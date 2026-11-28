@@ -28,8 +28,9 @@ only the chosen variants, changed by those answers. Tasks 2.2, 2.3, 2.9 and 2.10
   contractor has an IBAN, so the no-IBAN refusal is in the page but no sample contractor shows
   it.
 - The dark bar at the top belongs to the prototype, not to the panel: it switches the flow and
-  the phone frame («نمای گوشی» on a desktop), and in flow 3 the contractor. Issuing and receiving
-  open in the phone frame, because both are done on a phone.
+  the phone frame («نمای گوشی» on a desktop), and in flow 3 the contractor. Every flow opens on
+  the desktop, because the work is done mostly on a computer and the phone is for checking
+  (`docs/design/UI.md`, "Who it is for"); «نمای گوشی» shows how it reads on a phone.
 
 To change it: edit the HTML. The font block at the end is one long line; do not read the whole
 file into a session. The rejected variants are in git: the last commit that has them is
@@ -39,7 +40,7 @@ file into a session. The rejected variants are in git: the last commit that has 
 
 | Flow | Chosen | Why |
 |---|---|---|
-| Issuing work | **c**, step by step on a phone: who, which job, how many and how many days, which rate, check and issue | The owner's choice; the work is handed out in the workshop, not typed at a desk |
+| Issuing work | **c**, step by step: who, which job, how many and how many days, which rate, check and issue | The owner's choice. Done mostly on a computer, like every screen; the variant's first label «روی گوشی» was not the reason (corrected 1405/09/08) |
 | Receiving and checking | **a**, three counters (good, back for rework, rejected) | The owner's choice: "it has every part"; each count is said, nothing is assumed good |
 | Account and settlement | **b**, the summary first, the unsettled slips ticked, the full ledger folded | The owner's choice; the balance and what can be settled are read at a glance |
 

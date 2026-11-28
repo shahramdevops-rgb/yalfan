@@ -705,8 +705,12 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   **Built 1405/09/07** in one offline page, `docs/design/prototypes/flows.html` (3 + 3 + 2
   variants), sent to the owner's phone, with the questions to ask him in `docs/design/flows.md`;
   started almost empty, with round rates, at the developer's word.
-  **Done 1405/09/08.** The owner chose issuing step by step on a phone (c), receiving with three
-  counters (a) and the account with the summary first (b). The developer answered the questions
+  **Done 1405/09/08.** The owner chose issuing step by step (c), receiving with three counters
+  (a) and the account with the summary first (b). Corrected the same day: the page first opened
+  issuing and receiving in the phone frame, an assumption taken from variant c's own label («روی
+  گوشی»); the developer said the work is done mostly on a computer and the phone is for checking.
+  The page now opens on the desktop, with the three counters side by side and the count beside
+  the days, and the rule is in `docs/design/UI.md`. The developer answered the questions
   the same day (ROADMAP Phase 2, third round), and his answers changed the chosen variants:
     - One count per slip, not per colour, in issuing and in receiving.
     - A box for the number of days instead of the three buttons; the done page says a late slip

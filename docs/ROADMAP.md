@@ -377,7 +377,9 @@ Answered by the developer on 1405/09/06, first round (the rest is asked again be
   because a stock built half now would be rebuilt in Phase 6.
 - **A person checks the work brought back and marks it checked on a phone**; only checked work
   is credited to the contractor's account and can then be paid. So receiving and QC (2.3, 2.9)
-  are designed for a phone first.
+  are designed for a phone first. **Changed 1405/09/08:** the work is done mostly on a computer
+  and the phone is for checking, so receiving and QC are designed for the desktop first, like
+  every panel screen (`docs/design/UI.md`, "Who it is for").
 - **Advances are at the owner's discretion, and the settlement comes after the work is brought
   back and checked** (Q.12). **No cash**: every payment, advances included, goes to the IBAN the
   contractor gave, because the workshop wants every payout to go through the system.
@@ -445,7 +447,8 @@ reasons in `docs/design/flows.md`):
   comes out of the system by itself from the attendance and these rules (Q.5).
 
 - **2.0 Prototypes of the three daily flows.** Done 1405/09/08 (`docs/design/flows.md`): issuing
-  step by step on a phone, receiving with three counters, the account with the summary first.
+  step by step, receiving with three counters, the account with the summary first, all on the
+  desktop first.
   Left open: the owner has not yet seen the page as changed by the answers (parts, the rate step,
   the days box).
 - **2.0b Each model's parts and their rates (added 1405/09/08).** From the third round of

@@ -10,7 +10,9 @@
   here is tested, built or shipped, and nothing is saved; every name and number is made up.
 
   The owner chose one variant of each flow on 1405/09/08 (docs/design/flows.md): issuing step by
-  step on a phone, receiving with three counters, the account with the summary first. The
+  step, receiving with three counters, the account with the summary first. The page opens on the
+  desktop, because the work is done mostly on a computer and the phone is for checking; «نمای
+  گوشی» shows the same page at a phone's width. The
   rejected variants were deleted (the last commit that has them is cd43c4c), and the chosen ones
   were changed by the developer's answers: one count per slip, not per colour; a box for the days
   instead of buttons; a step that asks for the slip's rate; no slips for in-house workers.
@@ -197,6 +199,15 @@ p, h1, h2, h3 { margin: 0; }
 .footbar { position: sticky; bottom: 0; margin-inline: -1rem; margin-bottom: -2rem; padding: 1rem;
   background: var(--surface); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: .75rem;
   box-shadow: 0 -4px 12px rgb(0 0 0 / .05); }
+.counters { display: grid; gap: 1.25rem; }
+/* The desktop, where most of the work is done (1405/09/08): the three counters side by side, the
+   count beside the days, and the bar at the bottom an ordinary part of the page. */
+@container (min-width: 640px) {
+  .counters { grid-template-columns: repeat(3, 1fr); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; }
+  .footbar { position: static; margin: 0; padding: 0; background: none; border-top: 0; box-shadow: none; }
+  .footbar .btn.block { width: auto; min-width: 18rem; align-self: flex-start; }
+}
 .progress { display: flex; gap: .375rem; }
 .progress span { flex: 1; height: .375rem; border-radius: 999px; background: var(--fill-strong); }
 .progress span.on { background: var(--brand); }
@@ -365,7 +376,7 @@ function freshUI() {
 }
 
 let D = freshData();
-const UI = { flow: 'issue', phone: true, acct: 'ali', focus: null, top: false, ...freshUI() };
+const UI = { flow: 'issue', phone: false, acct: 'ali', focus: null, top: false, ...freshUI() };
 
 // ---------- Derived facts: what a real API would calculate ----------
 const party = (id) => D.parties.find((p) => p.id === id);
@@ -565,7 +576,7 @@ function frame(content, user) {
 // ---------- The prototype's own bar ----------
 const FLOWS = { issue: 'صدور کار', receive: 'تحویل و بررسی', account: 'حساب و تسویه' };
 const CHOSEN = {
-  issue: 'گام‌به‌گام روی گوشی: به چه کسی، چه کاری، چند تا و چند روز، با چه نرخی، بررسی و صدور.',
+  issue: 'گام‌به‌گام: به چه کسی، چه کاری، چند تا و چند روز، با چه نرخی، بررسی و صدور.',
   receive: 'همان لحظه که کار می‌رسد، مدیر یا اپراتور سالم و تعمیری و خراب را برای کل برگه می‌شمارد.',
   account: 'اول خلاصه: سه عدد بالای صفحه، برگه‌های تسویه‌نشده با تیک، و دفتر کامل جمع‌شده پایین صفحه.',
 };
@@ -584,7 +595,7 @@ function protoBar() {
   </div>`;
 }
 
-// ---------- Flow 1: issuing work, step by step on a phone ----------
+// ---------- Flow 1: issuing work, step by step ----------
 const reworkNotice = (p) => { const rw = reworkOut(p.id); return rw ? notice('warning', `${p.name} ${n(rw)} تکه‌ی برگشتی برای تعمیر دارد که هنوز نیاورده.`) : ''; };
 const STEPS = ['به چه کسی؟', 'چه کاری؟', 'چند تا و چند روز؟', 'با چه نرخی؟', 'بررسی و صدور'];
 function viewIssue() {
@@ -606,11 +617,11 @@ function viewIssue() {
   const part = partOf(o.model, f.part); const rem = remaining(o, f.part); const q = toInt(f.qty); const d = toInt(f.days);
   if (f.step === 3) {
     const over = q > rem;
-    return head + `<section class="card"><div class="between"><div><p class="title">${jobName(o.model, f.part)}</p><p class="detail">سفارش ${n(o.no)} · ${orderBags(o)}</p></div>
+    return head + `<div class="pair"><section class="card"><div class="between"><div><p class="title">${jobName(o.model, f.part)}</p><p class="detail">سفارش ${n(o.no)} · ${orderBags(o)}</p></div>
         <button class="tlink" data-act="set" data-path="ic.qty" data-val="${rem}" data-k="ic-all">همه‌ی ${n(rem)} تکه</button></div>
         ${stepper({ k: 'ic-q', path: 'ic.qty', value: f.qty, max: rem, label: 'چند تکه' })}
         ${over ? fieldErr(`بیشتر از ${n(rem)} تکه‌ی مانده است.`) : `<p class="hint">${n(rem)} تکه مانده. رنگ‌ها جدا شمرده نمی‌شوند؛ همین تعداد باید برگردد.</p>`}</section>
-      <section class="card">${daysField({ k: 'ic-days', path: 'ic.days', days: f.days })}</section>
+      <section class="card">${daysField({ k: 'ic-days', path: 'ic.days', days: f.days })}</section></div>
       <div class="footbar"><button class="btn primary big block" data-act="ic-next"${q === 0 || over || d === 0 ? ' disabled' : ''}>${q === 0 ? 'تعداد را بزنید' : d === 0 ? 'تعداد روز را بنویسید' : `بعدی: ${n(q)} تکه، ${n(d)} روز`}</button></div>`;
   }
   const rate = slipRate(f, part.rate);
@@ -646,7 +657,7 @@ function jobList(p) {
     + (open.length ? `<section class="card g4"><h2 class="h2">کارهای باز ${p.name}</h2><div class="list">${open.map((s) => slipRow(s)).join('')}</div></section>` : '');
 }
 
-// ---------- Flow 2: receiving and checking, the moment the work arrives (a phone first) ----------
+// ---------- Flow 2: receiving and checking, the moment the work arrives ----------
 function recvPartyList() {
   const s = UI.ra; const q = norm(s.q.trim());
   const list = D.parties.filter((p) => openSlips(p.id).length && (!q || norm(p.name).includes(q)));
@@ -678,7 +689,7 @@ function viewReceive() {
     ${stepper({ k: `ra-${key}`, path: `ra.c.${key}`, value: c[key], max: toInt(c[key]) + Math.max(left, 0), label })}${hint ? `<p class="hint">${hint}</p>` : ''}</div>`;
   return pageHeader({ back: `بازگشت به برگه‌های ${p.name}`, backAct: 'rv-back', title: `برگه‌ی ${n(x.no)}`, sub: `${p.name} · ${slipJob(x)}` })
     + `<section class="card"><div><h2 class="h2">چند تا آورده؟</h2><p class="hint">${n(out)} تکه پیشش${x.rework ? `، ${n(x.rework)} تای آن تعمیری` : ''}. رنگ‌ها جدا شمرده نمی‌شوند.</p></div>
-      ${cnt('acc', 'سالم')}${cnt('rew', 'برای تعمیر', 'پیش خودش برمی‌گردد؛ وقتی درست آورد، مزدش داده می‌شود.')}${cnt('rej', 'خراب', 'قابل تعمیر نیست و مزد ندارد. اگر مدیر بخواهد، جدا از حسابش کسر می‌شود.')}
+      <div class="counters">${cnt('acc', 'سالم')}${cnt('rew', 'برای تعمیر', 'پیش خودش برمی‌گردد؛ وقتی درست آورد، مزدش داده می‌شود.')}${cnt('rej', 'خراب', 'قابل تعمیر نیست و مزد ندارد. اگر مدیر بخواهد، جدا از حسابش کسر می‌شود.')}</div>
       <p class="small ${used > out ? 'ferr' : 'body'}">${used > out ? `بیشتر از ${n(out)} تکه‌ای است که پیشش بوده.` : left === 0 ? `همه‌ی ${n(out)} تکه شمرده شد.` : `${n(left)} تکه هنوز پیشش می‌ماند.`}</p></section>
     <div class="footbar">${ok ? `<div class="between"><p class="small body">${countWords(t)}</p>${credit ? `<div class="end"><p class="xs muted">به حساب ${p.name}</p>${money(credit)}</div>` : ''}</div>` : ''}
       <button class="btn primary big block" data-act="rv-save"${ok ? '' : ' disabled'}>${ok ? `ثبت: ${countWords(t)}` : 'تعدادها را بشمارید'}</button></div>`;
@@ -836,8 +847,6 @@ function setPath(path, val) {
   for (const p of parts.slice(0, -1)) { if (o[p] == null) o[p] = {}; o = o[p]; }
   o[parts[parts.length - 1]] = val;
 }
-/** Issuing and receiving are phone flows; the account is read at a desk. */
-function autoPhone() { UI.phone = UI.flow !== 'account'; }
 function openPay() {
   const bal = balance(UI.acct);
   UI.ac.pay = { kind: bal > 0 ? 'payment' : 'advance', amount: bal > 0 ? String(bal) : '', ref: '', reason: '', err: {} };
@@ -847,7 +856,7 @@ function choose(k, id) { PICKS[k].pick(id); UI.pk[k] = { q: '', hi: 0 }; UI.focu
 
 const ACT = {
   noop: () => toast('این دکمه در نمونه کار نمی‌کند.'),
-  flow: (d) => { UI.flow = d.v; autoPhone(); UI.mv = null; UI.top = true; },
+  flow: (d) => { UI.flow = d.v; UI.mv = null; UI.top = true; },
   acct: (d) => { UI.acct = d.v; UI.ac = freshUI().ac; },
   phone: () => { UI.phone = !UI.phone; },
   reset: () => { D = freshData(); Object.assign(UI, freshUI()); toast('همه‌چیز از نو شروع شد.'); UI.top = true; },

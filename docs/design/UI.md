@@ -22,6 +22,13 @@ buttons `h-12`), safe defaults, and no button where a direct action does the job
 edited by tapping it, a switch turns a thing on and off, a list is put in order by dragging;
 docs/ARCHITECTURE.md section 9).
 
+**The desktop first** (the developer, 1405/09/08): the work is done mostly on a computer or a
+laptop, because the system is big, and the phone is used mostly to check. So every screen is
+designed for the desktop first, Phase 2's issuing and receiving included, and also works on a
+phone, where it is checked at the end. The phone width is not where a screen's layout is
+decided: a desktop screen is never a stretched phone screen. The screenshots keep testing both
+widths (ADR 0028).
+
 ## Colours
 
 Only these names, by what they are for. Tailwind's own palette is switched off: `text-stone-500`,
