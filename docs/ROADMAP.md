@@ -478,6 +478,13 @@ reasons in `docs/design/flows.md`):
   quantities. *Done when:* totals can never exceed the issued quantity, proven by tests.
   Decided 1405/09/08: counted for the whole work order, checked the moment it arrives by the
   manager or the operator (no checker role).
+  A wrongly typed check is corrected, never edited (asked by the developer, 1405/09/08): the
+  wrong check is reversed, taking its credit back out of the account, and the right counts are
+  entered; both stay visible. After a settlement the work order no longer changes, so the fix is
+  an entry in the account with its reason; money paid beyond the right amount becomes his debt.
+  To ask in its plan: who may correct (proposal: the manager and the owner, because a correction
+  moves money in or out of an account), and whether a reason is required (proposal: yes, because
+  a correction with no reason means nothing later).
 - **2.4 Ledger core.** Append-only entries per party, calculated balance, reversal instead of
   delete. ADR on money. *Done when:* a reversed entry leaves the balance as before and both
   entries stay visible.
