@@ -19,6 +19,13 @@ variant.
 - **Shared made-up data**: a slip issued in the first flow is received in the second and credited
   in the third, so a whole day of the workshop can be shown. Nothing is saved; «از نو» starts
   over. Every name and number is made up.
+- **It starts almost empty** (the developer, 1405/09/07, so the owner is not lost in it): only
+  three production orders whose pieces are all cut, numbered 1 to 3; no slip, payment, debt or
+  settlement yet, so the developer builds the day up in front of him. Round rates given by the
+  developer: sewing 100,000 Toman a piece, 50,000 for the simpler shoulder bag; hardware 10,000;
+  packing set like hardware (not given by him). The city backpack has no packing rate, for
+  issuing question 3. Every contractor has an IBAN, so the no-IBAN refusal is in the page but
+  no sample contractor shows it.
 - The dark bar at the top belongs to the prototype, not to the panel: it switches the flow, the
   variant, the phone frame («نمای گوشی» on a desktop), and in flow 2c whose eyes the page is seen
   through; in flow 3 it switches the contractor. Its «سؤال‌هایی که این صفحه از صاحب کار
@@ -67,7 +74,7 @@ In both: a payment, an advance or a deduction (with its reason); the summary dia
 moves («به … مبلغ … ریال بابت …، به شبای …»); the warning while pieces are out for rework, with
 «پرداخت در هر حال»; no payment for a contractor with no IBAN; an advance larger than the work
 shown as his debt; a row reversed by a second row, both kept; a slip with pieces still out
-cannot be settled. Try «حسین نوری» in the top bar for the no-IBAN case and the debt.
+cannot be settled.
 
 ## Taken as proposals (the developer did not answer, 1405/09/07)
 

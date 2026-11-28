@@ -322,61 +322,45 @@ const fmtFull = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { weekday: 'long',
 const dayText = (o) => o === 0 ? 'امروز' : fmtDay.format(day(o));
 
 // ---------- Sample data: every name and number is made up ----------
+// Kept to the minimum on purpose (the developer, 1405/09/07), so the owner is not lost in it: round
+// rates given by the developer (sewing 100,000 Toman, 50,000 for the simpler shoulder bag;
+// hardware 10,000; packing set like hardware), and nothing has happened yet except the cutting.
+// The city backpack has no packing rate, for issuing question 3.
 const STAGES = [{ id: 'cut', name: 'برش' }, { id: 'sew', name: 'دوخت' }, { id: 'hw', name: 'یراق‌کاری' }, { id: 'pack', name: 'بسته‌بندی' }];
 const MODELS = {
-  101: { name: 'کوله شهری', rates: { cut: 150000, sew: 420000, hw: 85500 } },
-  102: { name: 'کیف مدرسه', rates: { sew: 380000, hw: 60000, pack: 25000 } },
-  105: { name: 'کیف دوشی', rates: { sew: 310000, hw: 45000, pack: 25000 } },
+  101: { name: 'کوله شهری', rates: { sew: 1000000, hw: 100000 } },
+  102: { name: 'کیف مدرسه', rates: { sew: 1000000, hw: 100000, pack: 100000 } },
+  105: { name: 'کیف دوشی', rates: { sew: 500000, hw: 100000, pack: 100000 } },
 };
 const OPERATOR = { name: 'سارا امینی', role: 'اپراتور دفتر' };
 const CHECKER = { name: 'حسن کریمی', role: 'بررسی‌کننده' };
 const OWNER = { name: 'رضا محمدی', role: 'مالک' };
 
 function freshData() {
-  const L = (line, qty, o = {}) => ({ line, qty, acc: 0, rej: 0, rework: 0, back: 0, pending: 0, ...o });
   return {
     parties: [
       { id: 'ali', name: 'علی رضایی', kind: 'contractor', stages: ['sew', 'hw'], iban: '۲۰۰۲' },
       { id: 'maryam', name: 'مریم احمدی', kind: 'contractor', stages: ['sew'], iban: '۷۷۴۱' },
-      { id: 'hossein', name: 'حسین نوری', kind: 'contractor', stages: ['sew'], iban: null },
+      { id: 'hossein', name: 'حسین نوری', kind: 'contractor', stages: ['sew'], iban: '۴۴۱۸' },
       { id: 'zahra', name: 'زهرا کاظمی', kind: 'contractor', stages: ['hw', 'pack'], iban: '۳۱۵۰' },
       { id: 'mohammad', name: 'محمد صادقی', kind: 'worker', stages: ['sew', 'pack'] },
     ],
+    // Only the cut work: three production orders, every piece cut, nothing given out yet.
     orders: [
-      { no: 14, model: 101, due: 13, cut: 300, lines: [{ bag: 'برزنت · مشکی', qty: 150 }, { bag: 'برزنت · سرمه‌ای', qty: 100 }, { bag: 'کتان · طوسی', qty: 50 }] },
-      { no: 15, model: 102, due: 20, cut: 120, lines: [{ bag: 'برزنت · سرمه‌ای · بزرگ', qty: 60 }, { bag: 'برزنت · مشکی · بزرگ', qty: 60 }] },
-      { no: 12, model: 105, due: -2, cut: 50, lines: [{ bag: 'چرم مصنوعی · قهوه‌ای', qty: 50 }] },
+      { no: 1, model: 101, due: 13, cut: 300, lines: [{ bag: 'برزنت · مشکی', qty: 150 }, { bag: 'برزنت · سرمه‌ای', qty: 100 }, { bag: 'کتان · طوسی', qty: 50 }] },
+      { no: 2, model: 102, due: 20, cut: 120, lines: [{ bag: 'برزنت · سرمه‌ای · بزرگ', qty: 60 }, { bag: 'برزنت · مشکی · بزرگ', qty: 60 }] },
+      { no: 3, model: 105, due: 25, cut: 50, lines: [{ bag: 'چرم مصنوعی · قهوه‌ای', qty: 50 }] },
     ],
-    slips: [
-      { no: 17, order: 12, stage: 'sew', party: 'ali', rate: 310000, issued: -30, back: -23, lines: [L(0, 20, { acc: 20 })] },
-      { no: 19, order: 15, stage: 'sew', party: 'ali', rate: 380000, issued: -20, back: -13, lines: [L(0, 35, { acc: 30, rework: 5 })] },
-      { no: 20, order: 12, stage: 'sew', party: 'maryam', rate: 310000, issued: -28, back: -21, lines: [L(0, 30, { acc: 30 })], settled: 6 },
-      { no: 21, order: 12, stage: 'hw', party: 'zahra', rate: 45000, issued: -16, back: -9, lines: [L(0, 50, { acc: 50 })] },
-      { no: 22, order: 15, stage: 'sew', party: 'mohammad', rate: null, issued: -5, back: 2, lines: [L(1, 40, { acc: 20 })] },
-      { no: 23, order: 14, stage: 'sew', party: 'ali', rate: 420000, issued: -3, back: 4, lines: [L(0, 60), L(1, 40)] },
-      { no: 24, order: 14, stage: 'sew', party: 'maryam', rate: 420000, issued: -2, back: 5, lines: [L(0, 50)] },
-      { no: 25, order: 14, stage: 'sew', party: 'hossein', rate: 420000, issued: -1, back: 6, lines: [L(0, 30)] },
-    ],
-    ledger: [
-      { id: 1, party: 'ali', at: -28, kind: 'advance', amount: -5000000, ref: '۴۵۲۱۸۷' },
-      { id: 2, party: 'ali', at: -23, kind: 'work', amount: 6200000, slip: 17, pieces: 20, rate: 310000 },
-      { id: 3, party: 'ali', at: -13, kind: 'work', amount: 11400000, slip: 19, pieces: 30, rate: 380000 },
-      { id: 4, party: 'ali', at: -10, kind: 'payment', amount: -1000000, ref: '۵۵۰۱۲', reversedBy: 5 },
-      { id: 5, party: 'ali', at: -10, kind: 'reversal', amount: 1000000, reverses: 4 },
-      { id: 6, party: 'ali', at: -9, kind: 'payment', amount: -10000000, ref: '۵۵۰۱۳' },
-      { id: 7, party: 'maryam', at: -21, kind: 'work', amount: 9300000, slip: 20, pieces: 30, rate: 310000 },
-      { id: 8, party: 'maryam', at: -18, kind: 'payment', amount: -9300000, ref: '۶۱۲۰۴' },
-      { id: 9, party: 'hossein', at: -40, kind: 'opening', amount: -3000000 },
-      { id: 10, party: 'zahra', at: -9, kind: 'work', amount: 2250000, slip: 21, pieces: 50, rate: 45000 },
-    ],
-    settlements: [{ no: 6, party: 'maryam', at: -18, slips: [20], earned: 9300000, balance: 0 }],
-    nextSlip: 26, nextSettle: 7, nextEntry: 11,
+    slips: [],
+    ledger: [],
+    settlements: [],
+    nextSlip: 1, nextSettle: 1, nextEntry: 1,
   };
 }
 
 function freshUI() {
   return {
-    ia: { order: 14, form: null, fresh: null },
+    ia: { order: 1, form: null, fresh: null },
     ib: { party: null, order: null, stage: null, qty: {}, days: 7, err: {} },
     ic: { step: 1, party: null, order: null, stage: null, qty: {}, days: 7, done: null, err: null },
     mv: null,
@@ -627,7 +611,7 @@ function protoBar() {
   const extra = f === 'receive' && v === 'c'
     ? `<div class="proto-row"><span class="proto-label">از چشم:</span>${tab('role', 'office', 'دفتر', UI.role === 'office')}${tab('role', 'checker', 'بررسی‌کننده (گوشی)', UI.role === 'checker')}</div>`
     : f === 'account'
-      ? `<div class="proto-row"><span class="proto-label">کنترات‌کار:</span>${tab('acct', 'ali', 'علی رضایی', UI.acct === 'ali')}${tab('acct', 'hossein', 'حسین نوری (بی‌شبا، بدهکار)', UI.acct === 'hossein')}${tab('acct', 'maryam', 'مریم احمدی', UI.acct === 'maryam')}${tab('acct', 'zahra', 'زهرا کاظمی', UI.acct === 'zahra')}</div>`
+      ? `<div class="proto-row"><span class="proto-label">کنترات‌کار:</span>${tab('acct', 'ali', 'علی رضایی', UI.acct === 'ali')}${tab('acct', 'hossein', 'حسین نوری', UI.acct === 'hossein')}${tab('acct', 'maryam', 'مریم احمدی', UI.acct === 'maryam')}${tab('acct', 'zahra', 'زهرا کاظمی', UI.acct === 'zahra')}</div>`
       : '';
   return `<div class="proto">
     <div class="proto-row"><strong>نمونه‌ی اولیه‌ی یلفان</strong><span class="proto-desc">همه‌ی نام‌ها و عددها ساختگی است و چیزی ذخیره نمی‌شود.</span><span class="spacer"></span>
@@ -789,7 +773,7 @@ function recvPartyList(sk, { title = 'تحویل و بررسی', sub = 'چه ک�
       return `<button class="tap" data-act="rv-party" data-sk="${sk}" data-v="${p.id}"><span class="grow"><span class="title block">${p.name}</span>
         <span class="detail block">${n(os.length)} برگه‌ی باز · ${n(out)} تکه پیشش</span></span>
         ${p.kind === 'worker' ? badge('neutral', 'کارگر ثابت') : ''}${rw ? badge('warning', `${n(rw)} تعمیری`) : ''}<span class="chev">${ICON.chev}</span></button>`;
-    }).join('') || '<p class="body">کسی با این نام کار باز ندارد.</p>'}</div>`;
+    }).join('') || (q ? '<p class="body">کسی با این نام کار باز ندارد.</p>' : '<section class="card"><p class="body">هنوز کاری پیش کسی نیست. اول در «صدور کار» برگه‌ای بدهید.</p></section>')}</div>`;
 }
 function recvSlipList(sk) {
   const p = party(UI[sk].party); const os = D.slips.filter((x) => x.party === p.id && slipOut(x) > 0);
