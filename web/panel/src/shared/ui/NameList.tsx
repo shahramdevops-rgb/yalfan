@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { t } from '../i18n/fa';
 import { FieldError } from './Form';
 import { InlineName } from './InlineName';
@@ -13,9 +13,9 @@ export interface NamedItem {
   isActive: boolean;
 }
 
-interface NameListProps {
+interface NameListProps<T extends NamedItem> {
   /** In the order to show. */
-  items: readonly NamedItem[];
+  items: readonly T[];
   /** Each answers the message to show when the API refuses, or nothing. */
   onRename: (id: string, name: string) => Promise<string | undefined>;
   /** Left out for a list whose items cannot be switched off (a model's sizes): no switch column. */
@@ -24,6 +24,8 @@ interface NameListProps {
   onMove?: (from: number, to: number) => void;
   moving?: boolean;
   emptyText: string;
+  /** More about a row, on a line under its name: the kind of work of a model's outside part. */
+  renderDetail?: (item: T) => ReactNode;
 }
 
 /**
@@ -31,12 +33,22 @@ interface NameListProps {
  * inactive row stays where it is, greyed and marked, so the switch stays under the finger and
  * undoing a slip is one more tap; nothing is deleted (ADR 0022).
  */
-export function NameList({ items, onRename, onSetActive, onMove, moving = false, emptyText }: NameListProps) {
+export function NameList<T extends NamedItem>({
+  items,
+  onRename,
+  onSetActive,
+  onMove,
+  moving = false,
+  emptyText,
+  renderDetail,
+}: NameListProps<T>) {
   if (items.length === 0) {
     return <p className="py-6 text-center text-muted">{emptyText}</p>;
   }
 
-  const row = (item: NamedItem) => <Row item={item} onRename={onRename} onSetActive={onSetActive} />;
+  const row = (item: T) => (
+    <Row item={item} onRename={onRename} onSetActive={onSetActive} detail={renderDetail?.(item)} />
+  );
 
   return (
     <div>
@@ -70,10 +82,12 @@ function Row({
   item,
   onRename,
   onSetActive,
+  detail,
 }: {
   item: NamedItem;
-  onRename: NameListProps['onRename'];
-  onSetActive: NameListProps['onSetActive'];
+  onRename: NameListProps<NamedItem>['onRename'];
+  onSetActive: NameListProps<NamedItem>['onSetActive'];
+  detail?: ReactNode;
 }) {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -104,6 +118,7 @@ function Row({
           />
         )}
       </div>
+      {detail}
       {error && <FieldError>{error}</FieldError>}
     </div>
   );

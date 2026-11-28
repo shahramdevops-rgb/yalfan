@@ -126,7 +126,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Identity** | User, OtpCode, RefreshToken | Everyone logs in with mobile + SMS code, no passwords (ADR 0012). Permissions come later |
 | **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductImage | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023) |
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
-| **Production** | Stage, ProductionOrder, WorkOrder, WorkOrderDelivery, QcResult, PieceRate | The heart of the system. See 7.1. Stages are one shared list with no route per model (ADR 0018), in an order the operator drags (ADR 0022). Piece rates are an append-only rate card per model and stage, with start dates (ADR 0021). Each model's own parts, inside or outside, with rates per part, come in 2.0b (1405/09/08) |
+| **Production** | Stage, ProductPart, ProductionOrder, WorkOrder, WorkOrderDelivery, QcResult, PieceRate | The heart of the system. See 7.1. Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per model and stage, with start dates (ADR 0021); they move to model × part in 2.0c |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
 | **Ledger** | LedgerEntry, CashAccount, Payment, Cheque, Expense | All money. See 7.2 |
 | **Attendance** | Device, Punch, Shift, AttendanceDay, Leave | Live board. See 8 |
@@ -160,8 +160,8 @@ ProductionOrder (model, colours, quantity, due date)
   start date, the same for every fabric, colour, size and contractor. The rate in force on a day
   is the latest start date that has come; a mistyped rate is corrected by a later entry with
   the same start date. The database refuses UPDATE and DELETE on the table.
-  **Changing in 2.0b** (answered 1405/09/08): the entries become model × part, because a model's
-  sewing is split into its own parts, each with its own rate.
+  **Changing in 2.0c** (answered 1405/09/08): the entries become model × part, because a model's
+  sewing is split into its own parts (ADR 0033), each with its own rate.
 - **Rate snapshot.** A work order copies the rate when it is issued. Changing a rate card later
   never changes old work orders. The same rule holds for material cost and selling price.
   Since 1405/09/08 the rate copied is the model's rate for the part, or another rate the manager
@@ -181,14 +181,17 @@ ProductionOrder (model, colours, quantity, due date)
   back from the first, unpaid, and a new work order goes to the second, so where each piece was
   and at which rate stays clear (1405/09/06). The cut count is recorded on the production order.
 - **Stages are data, one shared list** (ADR 0018, 1405/09/01): cutting (in the workshop only),
-  sewing (contractors or in-house day-wage workers), packing; the operator can add more, such as
-  a part of a job given out on its own ("sewing the handles"). There is **no route per model**:
-  a work order names the variant and the stage directly, and progress is counted per stage from
-  the work orders. The list has **one order, the order of the work**, which the operator changes
-  by dragging a stage, and every list of stages follows it (ADR 0022).
-  **Changing in 2.0b** (answered 1405/09/08): each model gets its own list of parts, not shared
-  between models (a handle in many, a back pocket in some), each done outside or inside the
-  workshop. That is the "route per model" ADR 0018 refused; the workshop's answer now asks for it.
+  sewing (contractors or in-house day-wage workers), packing; the operator can add more. The list
+  has **one order, the order of the work**, which the operator changes by dragging a stage, and
+  every list of stages follows it (ADR 0022). A stage is the kind of work contractors tick on
+  their profile and an outside part names.
+- **Each model has its own parts** (ADR 0033, 1405/09/08), not shared between models (a handle in
+  many, a back pocket in some): done **outside**, by a contractor, naming its stage, or
+  **inside**, by whoever is free, with no stage, rate or work order. The side is chosen when the
+  part is added and never changes. Every new model starts with three inside parts (ironing, the
+  hardware and its fitting, packing). The order is for reading only: outside parts first, then
+  inside ones, each dragged within its side; no part must be done before another. This replaces
+  ADR 0018's "no route per model" and "a part of a job is one more stage".
 
 ### 7.2 Money
 
@@ -627,3 +630,4 @@ server in the developer's.
 | 0030 | The panel's overlays on the browser's own dialog; toasts; behaviour tests in Playwright | 1.7c (written) |
 | 0031 | The panel's keyboard and data entry: Enter goes forward, the focus on a refusal and after a small form, typed dates, a rate's warning | 1.7d (written) |
 | 0032 | The panel's data table: a table and a phone's cards from one list of columns; the totals row and printing wait for their first use | 1.7e (written) |
+| 0033 | Each model's own parts, done outside (with its kind of work) or inside, never moved between the two | 2.0b (written) |

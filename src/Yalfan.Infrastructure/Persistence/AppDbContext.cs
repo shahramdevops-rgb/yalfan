@@ -30,6 +30,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
 
     public DbSet<PieceRate> PieceRates => Set<PieceRate>();
 
+    public DbSet<ProductPart> ProductParts => Set<ProductPart>();
+
     public DbSet<Contractor> Contractors => Set<Contractor>();
 
     public DbSet<Worker> Workers => Set<Worker>();

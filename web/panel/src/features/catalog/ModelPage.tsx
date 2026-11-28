@@ -19,6 +19,7 @@ import { moveItem } from '../../shared/ui/sortable';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { Switch } from '../../shared/ui/Switch';
 import { HistoryLink } from '../history/HistoryLink';
+import { PartsSection } from '../production/PartsSection';
 import { RateCardSection } from '../production/RateCardSection';
 import { BagPicker } from './BagPicker';
 import { bagsToAdd, existingPicks, type Picks } from './bags';
@@ -48,9 +49,9 @@ const sizeMaxLength = 30;
 /**
  * One model: its number, which never changes; its name, category and description, each saved as
  * soon as it is changed, with no save button (decided 1405/09/03); a switch for the model and one
- * for each bag; its contractors' piece rates, right under the name, because they are what a new
- * model still lacks when the operator lands here (ADR 0024); its sizes, renamed in place and
- * dragged into order; and more bags (ADR 0023).
+ * for each bag; its parts, outside and inside (ADR 0033), and its contractors' piece rates, right
+ * under the name, because they are what a new model still lacks when the operator lands here
+ * (ADR 0024); its sizes, renamed in place and dragged into order; and more bags (ADR 0023).
  */
 export function ModelPage() {
   const { id = '' } = useParams();
@@ -89,6 +90,7 @@ export function ModelPage() {
     <div key={model.id} className="flex max-w-3xl flex-col gap-6">
       <PageHeader back={back} actions={<HistoryLink kind="models" id={model.id} />} />
       <Profile product={model} write={write} />
+      <PartsSection productId={model.id} productIsActive={model.isActive} />
       <RateCardSection productId={model.id} productIsActive={model.isActive} />
       <Sizes product={model} write={write} />
       <Bags product={model} write={write} />

@@ -34,6 +34,9 @@ public interface IAppDbContext
     /// <summary>The rate card: append-only piece rates per model and stage (ADR 0021).</summary>
     DbSet<PieceRate> PieceRates { get; }
 
+    /// <summary>Each model's own parts, done outside or inside (ADR 0033).</summary>
+    DbSet<ProductPart> ProductParts { get; }
+
     /// <summary>Outside contractors; the stages each one does are reached through him (ADR 0019).</summary>
     DbSet<Contractor> Contractors { get; }
 

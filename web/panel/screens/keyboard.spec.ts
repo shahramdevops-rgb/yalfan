@@ -155,7 +155,8 @@ test('keyboard-model', async ({ page }) => {
 test('keyboard-rate', async ({ page }) => {
   const sent = recordBodies(page, 'POST', '/panel/production/rates');
   const line = (stage: string) => page.getByRole('button', { name: t('rates.change', { stage }) });
-  const form = page.getByRole('form');
+  // The rate's own small form, not the form under the model's parts (ADR 0033).
+  const form = page.getByRole('form').filter({ has: page.getByLabel(t('rates.form.amount')) });
   const amount = form.getByLabel(t('rates.form.amount'));
   const day = form.getByLabel(t('date.day'), { exact: true });
   const month = form.getByLabel(t('date.month'), { exact: true });

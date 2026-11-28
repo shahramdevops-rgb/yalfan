@@ -42,6 +42,11 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       ([, id]) => (id === sample.model.id ? { body: sample.model } : notFound('catalog.product_not_found')),
     ],
     ['GET', /^\/panel\/production\/stages$/, () => ({ body: sample.stages })],
+    [
+      'GET',
+      new RegExp(`^/panel/production/products/${uuid}/parts$`),
+      ([, id]) => (id === sample.model.id ? { body: sample.modelParts } : notFound('production.product_not_found')),
+    ],
     ['GET', /^\/panel\/production\/rates$/, () => ({ body: sample.rateCard })],
     ['GET', /^\/panel\/production\/rates\/history$/, () => ({ body: sample.rateHistory })],
     [

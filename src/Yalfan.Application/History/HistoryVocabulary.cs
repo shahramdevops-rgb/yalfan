@@ -3,7 +3,7 @@ namespace Yalfan.Application.History;
 /// <summary>Which part of an audit key names the part a row belongs to.</summary>
 internal enum OwnerKey
 {
-    /// <summary>The whole key: the row is the part (a model, a size, a bag, a rate).</summary>
+    /// <summary>The whole key: the row is the part (a model, a size, a bag, a rate, a part of its making).</summary>
     Whole,
 
     /// <summary>The first part: a translation row belongs to the row it translates (<c>&lt;size id&gt;,fa</c>).</summary>
@@ -66,6 +66,16 @@ internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IRead
             ["currency"] = null,
             ["startsOn"] = HistoryFieldName.StartsOn,
             ["enteredAt"] = null,
+        }),
+        [AuditedTables.ProductParts] = new(HistoryPart.Part, OwnerKey.Whole, new Dictionary<string, HistoryFieldName?>
+        {
+            // The name is the part's label too; a rename is shown with the old name.
+            ["name"] = HistoryFieldName.Name,
+            ["place"] = HistoryFieldName.Place,
+            ["stageId"] = HistoryFieldName.Stage,
+            ["position"] = HistoryFieldName.Position,
+            ["isActive"] = HistoryFieldName.Active,
+            ["productId"] = null,
         }),
         [AuditedTables.Contractors] = new(HistoryPart.Contractor, OwnerKey.Whole, Person(hasStartDate: false)),
         [AuditedTables.ContractorStages] = new(HistoryPart.Stage, OwnerKey.Last, new Dictionary<string, HistoryFieldName?>

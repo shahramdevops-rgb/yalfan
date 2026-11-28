@@ -557,6 +557,57 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Production.ProductPart", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Place")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("place");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<Guid?>("StageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stage_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_parts");
+
+                    b.HasIndex("StageId")
+                        .HasDatabaseName("ix_product_parts_stage_id");
+
+                    b.HasIndex("ProductId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_product_parts_product_id_name")
+                        .HasFilter("is_active");
+
+                    b.ToTable("product_parts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_product_parts_stage_on_outside_only", "(place = 'Outside') = (stage_id IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Production.Stage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -955,6 +1006,22 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_piece_rates_stages_stage_id");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Production.ProductPart", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_parts_products_product_id");
+
+                    b.HasOne("Yalfan.Domain.Production.Stage", null)
+                        .WithMany()
+                        .HasForeignKey("StageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_product_parts_stages_stage_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Catalog.Product", b =>

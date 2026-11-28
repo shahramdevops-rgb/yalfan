@@ -3,8 +3,8 @@
 Status: **Phase 1 finished** on 1405/09/06; the check of 1.6 was done by the developer on his
 own machine on 1405/09/08. Planned on 1405/08/24 (2026-11-15). Phase 2's open questions were
 answered on 1405/09/06 and 1405/09/08. **2.0 done 1405/09/08**: the owner chose the three flows
-(`docs/design/flows.md`). **Next: 2.0b** (each model's parts and their rates), then 2.1. Read
-`docs/ARCHITECTURE.md` first.
+(`docs/design/flows.md`). **2.0b done 1405/09/08** (each model's parts, ADR 0033). **Next: 2.0c**
+(rates per part), then 2.1. Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
 - Each task (for example `2.3`) is sized for one working session, and each runs in a new one.
@@ -338,7 +338,7 @@ and the slip's layout depends on the paper, now asked of the owner (O.4).
   - **1.6.2 Models.** Done 1405/09/03 (ADR 0023); the drag by finger waits for a real phone.
   - **1.6.3 Rates and the money display.** Done 1405/09/04 (ADR 0024). The check of 1.6 (a real
     model entered with its rates without help) was done by the developer on his own machine on
-    1405/09/08. The rates move from model × stage to model × part in 2.0b.
+    1405/09/08. The rates move from model × stage to model × part in 2.0c.
   - **1.6.4 Contractors and workers.** Done 1405/09/04 (ADR 0025); left open for the
     developer: Q.13. (Component tests: answered for 1.7c, behaviour tests in Playwright, ADR 0030.)
   - **1.6.5 Users and login numbers.** Done 1405/09/05 (ADR 0026).
@@ -451,19 +451,19 @@ reasons in `docs/design/flows.md`):
   desktop first.
   Left open: the owner has not yet seen the page as changed by the answers (parts, the rate step,
   the days box).
-- **2.0b Each model's parts and their rates (added 1405/09/08).** From the third round of
-  answers: a model gets its own list of parts, each done outside (with a piece rate) or inside
-  (no rate, no work order), and the rate card moves from model × stage to model × part. Why
-  before 2.1: 2.2 issues a part, not a stage, and the operator should not type models and rates
-  twice. Builds: the parts on the model's page, in the order the operator drags (as ADR 0022), the
-  rates per part with their history (ADR 0021's entries, never overwritten), the API and the
-  screens, an ADR replacing ADR 0018's "no route per model" and ADR 0021's model × stage.
-  Proposals, to be settled in its plan: each part points at one of the shared stages, so the
-  contractors offered for it are those who do that stage and progress can be grouped by stage;
-  the order of the parts is for reading only, with no rule that one must be done before another;
-  what becomes of the rates already entered per stage (only on the developer's machine; nothing
-  is live). *Done when:* a model's parts are entered with their rates in the panel, an inside
-  part takes no rate, and the rate on a day is read per part.
+- **2.0b Each model's parts.** Done 1405/09/08 (ADR 0033): every model has its parts, outside
+  (with its kind of work) or inside, never moved between the two; a new model starts with three
+  inside parts. Left open: not tried on a real phone; the owner has not seen the parts card.
+- **2.0c Rates per part (split from 2.0b on 1405/09/08).** The rate card moves from model ×
+  stage to model × part; the entries, their history and "never overwritten" stay (ADR 0021). The
+  rate is shown and entered on the outside part's row on the model's page, and the separate card
+  of rates per stage goes. An inside part takes no rate. Decided 1405/09/08: the rates entered
+  per stage so far (test data on the developer's machine only; nothing is live) are dropped, not
+  converted, because converting them would make parts named after stages («برش» with a rate,
+  while cutting is inside), and parts and rates are never deleted (proposal, not answered). ADR
+  0033 gets its rates section and ADR 0021 its new status. *Done when:* an inside part takes no
+  rate, an outside part's rate is entered with its history, and the rate on a day is read per
+  part.
 - **2.1 Production orders.** Model, colours and quantities, due date, status. *Done when:* an order
   can be opened, changed while unstarted, and closed. Builds the shared searchable picker
   (moved from 1.7c on 1405/09/06), as 2.0's chosen prototype shows it, operable by keyboard and
@@ -911,7 +911,7 @@ are paid today and how (cash, card transfer); who besides the owner may approve.
 | # | Question | Blocks |
 |---|---|---|
 | Q.1 | Real stages of making a bag, and which are done outside. **Answered 1405/09/01:** cutting (in-house only), sewing (contractors or in-house day-wage workers), packing; one shared list, no route per model (ADR 0018) | Phase 1 |
-| Q.2 | Contractor pay method and rates; what happens to rejects. **Method answered 1405/09/02:** by the piece, per model and stage (ADR 0021). **Rejects answered 1405/09/06:** a bad piece goes back to be fixed and only pieces done right are paid; a payment warns while pieces are out for rework, but is not refused. **Answered 1405/09/08:** a rate per model and part, not stage (2.0b); another rate may be given to one contractor on one work order | Phase 2 |
+| Q.2 | Contractor pay method and rates; what happens to rejects. **Method answered 1405/09/02:** by the piece, per model and stage (ADR 0021). **Rejects answered 1405/09/06:** a bad piece goes back to be fixed and only pieces done right are paid; a payment warns while pieces are out for rework, but is not refused. **Answered 1405/09/08:** a rate per model and part, not stage (parts in 2.0b, ADR 0033; rates in 2.0c); another rate may be given to one contractor on one work order | Phase 2 |
 | Q.3 | Stored money unit: Toman or Rial. **Answered 1405/08/24: Rial, everywhere** (stored and shown), ADR 0002. **Added 1405/09/02:** under every Rial amount shown, its Toman equivalent and its words in Toman (ADR 0002 point 9). **Changed 1405/09/04:** only the words in Toman, no Toman figure (ADR 0024) | 0.3 |
 | Q.4 | Do contractors receive raw material or cut pieces. **Answered 1405/09/06:** cut pieces and the hardware; what is handed over is tracked with stock in Phase 6 | Phase 2 / 6 |
 | Q.5 | Shift hours, grace period, overtime, leave rules. **Partly answered 1405/09/08:** a number of leave days per worker (not given yet); each minute late takes three minutes off the pay; the pay is calculated by the system | Phase 4 |

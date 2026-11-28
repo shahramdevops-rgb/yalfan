@@ -42,18 +42,21 @@ const fieldLabels: Record<HistoryFieldName, MessageKey> = {
   notes: 'parties.notes',
   startDate: 'parties.startDate',
   iban: 'history.field.iban',
+  place: 'history.field.place',
+  stage: 'history.field.stage',
 };
 
 type RecordPart = 'model' | 'contractor' | 'worker';
 
-/** A line, and whether it is about a bag or the order of the sizes, to fold or merge afterwards. */
+/** A line, and whether it is about a bag or the order of the sizes or parts, to fold or merge afterwards. */
 interface Drafted extends HistoryLine {
-  about?: 'bag' | 'sizeOrder';
+  about?: 'bag' | 'sizeOrder' | 'partOrder';
 }
 
 /**
- * The lines of one save, in the API's order: the record itself, then its sizes, bags, rates and
- * stages. The sizes dragged into a new order become one line; more than a few bags fold under one.
+ * The lines of one save, in the API's order: the record itself, then its sizes, bags, parts, rates
+ * and stages. The sizes or parts dragged into a new order become one line each; more than a few
+ * bags fold under one.
  */
 export function describeSave(changes: readonly HistoryChange[]): HistoryLine[] {
   const drafted = changes.flatMap(describeChange);
@@ -61,14 +64,14 @@ export function describeSave(changes: readonly HistoryChange[]): HistoryLine[] {
   const lines: HistoryLine[] = [];
   const bags = drafted.filter((line) => line.about === 'bag');
   const foldBags = bags.length > foldBagsAfter;
-  let sizeOrderShown = false;
+  const ordersShown = new Set<Drafted['about']>();
   let bagsShown = false;
 
   for (const { about, ...line } of drafted) {
-    if (about === 'sizeOrder') {
-      if (!sizeOrderShown) {
+    if (about === 'sizeOrder' || about === 'partOrder') {
+      if (!ordersShown.has(about)) {
         lines.push(line);
-        sizeOrderShown = true;
+        ordersShown.add(about);
       }
     } else if (about === 'bag' && foldBags) {
       if (!bagsShown) {
@@ -93,6 +96,8 @@ function describeChange(change: HistoryChange): Drafted[] {
       return describeSize(change);
     case 'bag':
       return describeBag(change).map((text) => ({ text, about: 'bag' }));
+    case 'part':
+      return describePart(change);
     case 'rate':
       return [describeRate(change)];
     case 'stage':
@@ -177,6 +182,40 @@ function describeBag(change: HistoryChange): string[] {
   });
 }
 
+/** A part of the model's making (ADR 0033): added on its side, renamed, moved, switched, given another kind of work. */
+function describePart(change: HistoryChange): Drafted[] {
+  const name = change.label ?? '';
+
+  if (change.action === 'created') {
+    const value = (field: HistoryFieldName) => change.fields.find((f) => f.name === field)?.new;
+    const partName = value('name') ?? name;
+    return [
+      {
+        text:
+          value('place') === 'Inside'
+            ? t('history.partAddedInside', { name: partName })
+            : t('history.partAddedOutside', { name: partName, stage: value('stage') ?? t('history.none') }),
+      },
+    ];
+  }
+
+  return change.fields.map((field) => {
+    if (field.name === 'position') {
+      return { text: t('history.partsReordered'), about: 'partOrder' };
+    }
+
+    if (field.name === 'name') {
+      return { text: t('history.partRenamed', { old: field.old ?? '', new: field.new ?? '' }) };
+    }
+
+    if (field.name === 'active') {
+      return { text: t(field.new === 'true' ? 'history.on.part' : 'history.off.part', { name }) };
+    }
+
+    return { text: t('history.ofPart', { name, change: changed(field) }) };
+  });
+}
+
 function describeRate(change: HistoryChange): Drafted {
   const startsOn = change.fields.find((field) => field.name === 'startsOn')?.new;
   const amount = change.fields.find((field) => field.name === 'amount')?.new;
@@ -238,6 +277,8 @@ function shown(name: HistoryFieldName, value: string | null): string {
       return t(value === 'true' ? 'list.columnActive' : 'list.inactive');
     case 'position':
       return toPersianDigits(value);
+    case 'place':
+      return t(value === 'Inside' ? 'parts.inside' : 'parts.outside');
     default:
       return value;
   }

@@ -4,11 +4,12 @@ using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Production;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Common;
+using Yalfan.Domain.Production;
 using static Yalfan.Application.History.AuditKeys;
 
 namespace Yalfan.Application.History.GetModelHistory;
 
-/// <summary>A model's change history, with its name, sizes, bags and rates (ADR 0027).</summary>
+/// <summary>A model's change history, with its name, sizes, bags, parts (ADR 0033) and rates (ADR 0027).</summary>
 public sealed record GetModelHistoryQuery(Guid ProductId, DateTimeOffset? Before);
 
 internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<GetModelHistoryQuery, HistoryPage>
@@ -29,8 +30,12 @@ internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<G
             .Select(rate => new { rate.Id, rate.StageId })
             .ToListAsync(cancellationToken);
 
-        // Sizes, bags and rates are never deleted, so today's rows are every row the model ever
-        // had. Only the Persian translation is read: the panel is Persian, and the store's other
+        var parts = ProductPart.InOrder(
+                await db.ProductParts.AsNoTracking().Where(part => part.ProductId == product.Id).ToListAsync(cancellationToken))
+            .ToList();
+
+        // Sizes, bags, parts and rates are never deleted, so today's rows are every row the model
+        // ever had. Only the Persian translation is read: the panel is Persian, and the store's other
         // languages join the history when they get a screen (Phase 11).
         var sizeKeys = product.Sizes.Select(size => Key(size.Id)).ToList();
         var page = await AuditTrail.ReadAsync(
@@ -41,6 +46,7 @@ internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<G
                 new AuditedRows(AuditedTables.ProductSizes, sizeKeys),
                 new AuditedRows(AuditedTables.ProductSizeTranslations, product.Sizes.Select(size => Persian(size.Id)).ToList()),
                 new AuditedRows(AuditedTables.ProductVariants, product.Variants.Select(variant => Key(variant.Id)).ToList()),
+                new AuditedRows(AuditedTables.ProductParts, parts.Select(part => Key(part.Id)).ToList()),
                 new AuditedRows(AuditedTables.PieceRates, rates.Select(rate => Key(rate.Id)).ToList()),
             ],
             query.Before,
@@ -59,12 +65,24 @@ internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<G
             names.Parts[Key(variant.Id)] = new PartName(variant.Sku, variant.Number);
         }
 
+        // A part reads in the order the model's page lists it: outside first, then inside.
+        for (var index = 0; index < parts.Count; index++)
+        {
+            names.Parts[Key(parts[index].Id)] = new PartName(parts[index].Name, index);
+        }
+
         var stages = await StageLists.InOrderAsync(db, cancellationToken);
         foreach (var rate in rates)
         {
             // Stages are never deleted, so the stage of a rate is always found.
             var stage = stages.FindIndex(s => s.Id == rate.StageId);
             names.Parts[Key(rate.Id)] = new PartName(stages[stage].Name, stage);
+        }
+
+        // The kind of work of an outside part, by the stage's name; stages are never deleted.
+        foreach (var stage in stages)
+        {
+            names.Ids[Key(stage.Id)] = stage.Name;
         }
 
         var categoryIds = page.IdsIn(AuditedTables.Products, "categoryId");

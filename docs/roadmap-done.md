@@ -734,3 +734,63 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   account were looked at. Not seen: on a real phone; by the owner, as changed.
   No reviewer run, because nothing in it is product code; the money display (Rial with its Toman
   words) was kept on every amount the page adds.
+- **2.0b Each model's parts (added 1405/09/08, split from the rates the same day).** From the
+  third round of answers: a model gets its own list of parts, each done outside (by a
+  contractor, with a piece rate from 2.0c) or inside (no rate, no work order). Why before 2.1:
+  2.2 issues a part, not a stage, and the operator should not type models and rates twice.
+  **Split while planned (1405/09/08):** the parts and the move of the rates together were the
+  size of 1.6.2 and 1.6.3 together, so the rates move in 2.0c; they stay per stage until then, so
+  nothing breaks between the two. Builds: the parts on the model's page, the API, the change
+  history, ADR 0033 (replacing ADR 0018's "no route per model").
+  Decided by the developer on the plan, 1405/09/08:
+  - **Every new model starts with three inside parts**, «اتوکاری», «یراق‌آلات و نصب» and
+    «بسته‌بندی», because almost every bag has them; a model without one switches it off. The
+    models already entered get them too, so old and new models read the same.
+  - **A part stays on the side it was added on, outside or inside**, and is never moved to the
+    other, because anyone in the workshop may do inside work, and moving parts would make the
+    system busy and complicated for nothing (his words). A part added on the wrong side is
+    switched off and added again, so a name need be unique only among the model's active parts.
+  - **Each outside part names its kind of work**, one of the shared stages (usually «دوخت»), so
+    2.2 offers only the contractors who do it; it can be changed. An inside part names none,
+    because it gets no contractor (proposal, not answered).
+  - **The order is for reading only**, dragged as the stages are; no part must be done before
+    another (proposal). Outside parts are listed first, then inside ones, each dragged within its
+    own group, so a new outside part lands above ironing and packing without being dragged.
+  - As every list of master data: never deleted, only switched off (ADR 0022); every staff role;
+    the last save wins (Q.13: a part holds no money or count). At most 30 parts to a model,
+    switched-off ones included, to stop a runaway request.
+  *Done when:* a model's parts are added in the panel, renamed, dragged, given their kind of work
+  when outside, and switched off; a new model starts with the three inside parts; each change is
+  in the model's history.
+  **Done 1405/09/08** (ADR 0033). Delivered:
+    - `ProductPart` in the Production module, with its rules in the Domain: a name once among a
+      model's active parts, the side fixed, an outside part naming a stage and an inside one
+      none, the order kept within each side, at most 30 parts. The table `product_parts`, with a
+      unique index on the active names and a check constraint for the stage rule.
+    - Every new model gets the three inside parts in the same save; the migration
+      `AddProductParts` gave the models already entered the same three (no audit entry, as the
+      seeded stages).
+    - The API `/panel/production/products/{productId}/parts`: list, add, rename, another kind of
+      work, order, switch off and on; each answers the whole list; every staff role.
+    - The «قسمت‌ها» card on the model's page, above the rates: two groups, an outside part's kind
+      of work as a list under its name, one form to add (side, kind of work, name with Enter).
+      `NameList` got `renderDetail`.
+    - The model's change history shows each part added on its side with its kind of work,
+      renamed, switched, given another kind of work, and a new order as one line.
+  How it was checked: `scripts/check.ps1`, all 8 green: 576 .NET tests, 41 of them new for parts,
+  among them a migration test from the database before parts with one model in it; 187 panel
+  tests; 44 screenshots, the model page's two pictures updated and looked at. A headless walk in
+  the installed Chrome against a throwaway database: a new model showed its three inside parts;
+  an outside part was refused without a kind of work, then added; the next kept the kind of work;
+  a name used twice was refused and came back into the field; an inside part went to the end;
+  «دسته» dragged above «تنه» with a real mouse; a kind of work changed, a part switched off, one
+  renamed in place; all as saved after a reload; the history's lines read right; no sideways
+  scroll at 390 px. Not seen: on a real phone, by the owner.
+  Found while building: Windows had reserved the ports 5041–5666, which hold the project's 5433,
+  5080 and 5173, so `docker compose up db` failed; the check ran on other ports and a throwaway
+  container, and the developer was told how to free them.
+  Review (`reviewer` on sonnet, the developer's choice): nothing broken; three questions. Two
+  users adding one name at the same moment get a 500 from the unique index, as the stages' names
+  do (left, written in ADR 0033); a deactivated model's parts may still be renamed, dragged and
+  switched, as its sizes may (written in ADR 0033); a stage sent for an inside part is refused as
+  inside before the stage is looked at (as meant).

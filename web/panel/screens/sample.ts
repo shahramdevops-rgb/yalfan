@@ -132,6 +132,29 @@ export const modelList: Schemas['ProductListItem'][] = [
   listedModel(126, 'کیف لپ‌تاپ باریک', laptopBags, 4),
 ];
 
+// The model's own parts (ADR 0033): outside first, each with its kind of work, one switched off;
+// then the three inside parts every model starts with.
+const part = (
+  n: number,
+  name: string,
+  stage: Schemas['StageSummary'] | null,
+  isActive = true,
+): Schemas['PartSummary'] => ({
+  id: id(700 + n),
+  name,
+  place: stage ? 'outside' : 'inside',
+  stage,
+  isActive,
+});
+export const modelParts: Schemas['PartSummary'][] = [
+  part(1, 'تنه', sewing),
+  part(2, 'دسته', sewing),
+  part(3, 'جیب عقب', sewing, false),
+  part(4, 'اتوکاری', null),
+  part(5, 'یراق‌آلات و نصب', null),
+  part(6, 'بسته‌بندی', null),
+];
+
 export const rateCard: Schemas['RateCardDetails'] = {
   productId: model.id,
   productNumber: model.number,

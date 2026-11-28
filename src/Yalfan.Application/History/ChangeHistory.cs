@@ -14,7 +14,7 @@ public sealed record HistorySave(DateTimeOffset At, string? By, IReadOnlyList<Hi
 
 /// <summary>
 /// What one save did to one part of the record: the model or person itself, a size, a bag, a
-/// rate or a stage. <see cref="Label"/> names the part (the size, the bag's code, the stage) with
+/// rate, a part of the model's making or a stage. <see cref="Label"/> names the part (the size, the bag's code, the stage) with
 /// today's name; null for the record itself.
 /// </summary>
 public sealed record HistoryChange(HistoryPart Part, HistoryAction Action, string? Label, IReadOnlyList<HistoryField> Fields);
@@ -33,6 +33,9 @@ public enum HistoryPart
     Size,
     Bag,
     Rate,
+
+    /// <summary>A part of the model's making (ADR 0033), named after its part, like a size.</summary>
+    Part,
     Contractor,
     Worker,
     Stage,
@@ -62,4 +65,10 @@ public enum HistoryFieldName
     Notes,
     StartDate,
     Iban,
+
+    /// <summary>Outside or inside, as stored: <c>Outside</c>, <c>Inside</c>. Recorded once, when the part is added.</summary>
+    Place,
+
+    /// <summary>The kind of work of an outside part: a stage, by its name.</summary>
+    Stage,
 }

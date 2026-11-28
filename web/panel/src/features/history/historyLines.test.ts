@@ -128,6 +128,39 @@ describe('describeSave', () => {
     ).toEqual([{ text: 'نرخ برش از ۱ دی ۱۴۰۵', amount: '1200000' }]);
   });
 
+  it('says on which side a part was added, and for an outside part its kind of work', () => {
+    expect(
+      texts([
+        change('part', 'created', 'تنه', [
+          { name: 'name', old: null, new: 'تنه' },
+          { name: 'place', old: null, new: 'Outside' },
+          { name: 'stage', old: null, new: 'دوخت' },
+        ]),
+        change('part', 'created', 'اتوکاری', [
+          { name: 'name', old: null, new: 'اتوکاری' },
+          { name: 'place', old: null, new: 'Inside' },
+        ]),
+      ]),
+    ).toEqual(['قسمت «تنه» اضافه شد: بیرون کارگاه، دوخت', 'قسمت «اتوکاری» اضافه شد: داخل کارگاه']);
+  });
+
+  it('makes one line of parts dragged into a new order, and tells a renamed, switched or re-kinded part', () => {
+    expect(
+      texts([
+        change('part', 'updated', 'تنه', [{ name: 'position', old: '1', new: '2' }]),
+        change('part', 'updated', 'دسته', [{ name: 'position', old: '2', new: '1' }]),
+        change('part', 'updated', 'دسته دوشی', [{ name: 'name', old: 'دسته', new: 'دسته دوشی' }]),
+        change('part', 'updated', 'جیب عقب', [{ name: 'active', old: 'true', new: 'false' }]),
+        change('part', 'updated', 'تنه', [{ name: 'stage', old: 'دوخت', new: 'دوخت دسته' }]),
+      ]),
+    ).toEqual([
+      'ترتیب قسمت‌ها عوض شد',
+      'نام قسمت «دسته» شد «دسته دوشی»',
+      'قسمت «جیب عقب» غیرفعال شد',
+      'قسمت «تنه»، نوع کار: دوخت ← دوخت دسته',
+    ]);
+  });
+
   it('says a stage was ticked or unticked, and shows a start date and a mobile as the panel does', () => {
     expect(
       texts([

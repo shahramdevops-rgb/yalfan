@@ -4,22 +4,29 @@ using Yalfan.Api.Common.Errors;
 using Yalfan.Api.Common.Security;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Production;
+using Yalfan.Application.Production.AddPart;
 using Yalfan.Application.Production.AddPieceRate;
+using Yalfan.Application.Production.ChangePartStage;
 using Yalfan.Application.Production.CreateStage;
 using Yalfan.Application.Production.GetPieceRateHistory;
 using Yalfan.Application.Production.GetRateCard;
+using Yalfan.Application.Production.ListParts;
 using Yalfan.Application.Production.ListStages;
+using Yalfan.Application.Production.RenamePart;
 using Yalfan.Application.Production.RenameStage;
+using Yalfan.Application.Production.ReorderParts;
 using Yalfan.Application.Production.ReorderStages;
+using Yalfan.Application.Production.SetPartActive;
 using Yalfan.Application.Production.SetStageActive;
+using Yalfan.Domain.Production;
 
 namespace Yalfan.Api.Endpoints.Panel;
 
 /// <summary>
-/// The shared stage list (ADR 0018) and the rate card (ADR 0021). Every staff role may use
-/// them, like the catalog lists, because the operator enters the master data with the rates
-/// (roadmap 1.6). There is no delete: work orders will point at stages, which are deactivated
-/// instead (ADR 0022), and the rate card is append-only.
+/// The shared stage list (ADR 0018), each model's parts (ADR 0033) and the rate card (ADR 0021).
+/// Every staff role may use them, like the catalog lists, because the operator enters the master
+/// data with the rates (roadmap 1.6). There is no delete: work orders will point at stages and
+/// parts, which are deactivated instead (ADR 0022), and the rate card is append-only.
 /// </summary>
 public sealed class ProductionEndpoints : IEndpointModule
 {
@@ -28,6 +35,7 @@ public sealed class ProductionEndpoints : IEndpointModule
         var production = endpoints.MapGroup("/panel/production").WithTags("Production").RequireAuthorization(Policies.Staff);
 
         MapStages(production.MapGroup("/stages"));
+        MapParts(production.MapGroup("/products/{productId:guid}/parts"));
         MapRates(production.MapGroup("/rates"));
     }
 
@@ -72,6 +80,65 @@ public sealed class ProductionEndpoints : IEndpointModule
                 (await handler.Handle(new SetStageActiveCommand(id, IsActive: true), cancellationToken)).ToOk());
     }
 
+    /// <summary>
+    /// A model's parts. Every change answers the model's whole list in its order, so the page
+    /// shows it as saved, as the stages' order does.
+    /// </summary>
+    private static void MapParts(RouteGroupBuilder parts)
+    {
+        parts.MapGet("/", async Task<Results<Ok<IReadOnlyList<PartSummary>>, ProblemHttpResult>> (
+                Guid productId,
+                IQueryHandler<ListPartsQuery, IReadOnlyList<PartSummary>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new ListPartsQuery(productId), cancellationToken)).ToOk());
+
+        parts.MapPost("/", async Task<Results<Ok<IReadOnlyList<PartSummary>>, ProblemHttpResult>> (
+                Guid productId,
+                AddPartRequest request,
+                ICommandHandler<AddPartCommand, IReadOnlyList<PartSummary>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new AddPartCommand(productId, request.Name, request.Place, request.StageId), cancellationToken)).ToOk());
+
+        // The whole list in its new order, after the operator dragged a part (as the stages, ADR 0022).
+        parts.MapPut("/order", async Task<Results<Ok<IReadOnlyList<PartSummary>>, ProblemHttpResult>> (
+                Guid productId,
+                ReorderPartsRequest request,
+                ICommandHandler<ReorderPartsCommand, IReadOnlyList<PartSummary>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new ReorderPartsCommand(productId, request.PartIds), cancellationToken)).ToOk());
+
+        parts.MapPut("/{partId:guid}", async Task<Results<Ok<IReadOnlyList<PartSummary>>, ProblemHttpResult>> (
+                Guid productId,
+                Guid partId,
+                RenameRequest request,
+                ICommandHandler<RenamePartCommand, IReadOnlyList<PartSummary>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new RenamePartCommand(productId, partId, request.Name), cancellationToken)).ToOk());
+
+        parts.MapPut("/{partId:guid}/stage", async Task<Results<Ok<IReadOnlyList<PartSummary>>, ProblemHttpResult>> (
+                Guid productId,
+                Guid partId,
+                ChangePartStageRequest request,
+                ICommandHandler<ChangePartStageCommand, IReadOnlyList<PartSummary>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new ChangePartStageCommand(productId, partId, request.StageId), cancellationToken)).ToOk());
+
+        // Not a delete: a switched-off part keeps its place and what points at it (ADR 0022).
+        parts.MapPost("/{partId:guid}/deactivate", async Task<Results<Ok<IReadOnlyList<PartSummary>>, ProblemHttpResult>> (
+                Guid productId,
+                Guid partId,
+                ICommandHandler<SetPartActiveCommand, IReadOnlyList<PartSummary>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetPartActiveCommand(productId, partId, IsActive: false), cancellationToken)).ToOk());
+
+        parts.MapPost("/{partId:guid}/activate", async Task<Results<Ok<IReadOnlyList<PartSummary>>, ProblemHttpResult>> (
+                Guid productId,
+                Guid partId,
+                ICommandHandler<SetPartActiveCommand, IReadOnlyList<PartSummary>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetPartActiveCommand(productId, partId, IsActive: true), cancellationToken)).ToOk());
+    }
+
     private static void MapRates(RouteGroupBuilder rates)
     {
         // The rates of one model in force on a day (?on=2026-11-23); without it, the workshop's today.
@@ -96,3 +163,12 @@ public sealed class ProductionEndpoints : IEndpointModule
                 (await handler.Handle(command, cancellationToken)).ToOk());
     }
 }
+
+/// <summary>A new part of a model: its name, outside or inside, and the kind of work of an outside part.</summary>
+public sealed record AddPartRequest(string? Name, PartPlace? Place, Guid? StageId);
+
+/// <summary>The body of putting a model's parts in a new order: every part, once.</summary>
+public sealed record ReorderPartsRequest(IReadOnlyList<Guid>? PartIds);
+
+/// <summary>The kind of work an outside part is, one of the shared stages.</summary>
+public sealed record ChangePartStageRequest(Guid? StageId);

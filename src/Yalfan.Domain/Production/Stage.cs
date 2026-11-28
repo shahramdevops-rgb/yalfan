@@ -3,10 +3,10 @@ using Yalfan.Domain.Common;
 namespace Yalfan.Domain.Production;
 
 /// <summary>
-/// A kind of work a bag goes through, such as cutting, sewing or packing. The stages are one
-/// shared list with no route per model: a work order will name the model and the stage directly
-/// (ADR 0018). Part of a job given out on its own, such as sewing only the handles, is one more
-/// stage in this list.
+/// A kind of work a bag goes through, such as cutting, sewing or packing: one shared list
+/// (ADR 0018). Since 1405/09/08 each model has its own parts (<see cref="ProductPart"/>,
+/// ADR 0033), and each part done outside names the stage it is, so a work order offers the
+/// contractors who do that stage; a stage is no longer a part of a job given out on its own.
 /// <para>
 /// The name is a single Persian column, not translation rows, because stages are shown only in
 /// the Persian panels, never in the store (ADR 0006 covers catalog text only). It is unique, so

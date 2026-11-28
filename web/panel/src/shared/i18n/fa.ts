@@ -188,6 +188,26 @@ const messages = {
   'model.addBagsButton': 'افزودن {count} کیف',
   'model.inactiveNoAdd': 'برای افزودن، اول مدل را فعال کنید.',
 
+  'parts.title': 'قسمت‌ها',
+  'parts.hint':
+    'هر قسمتِ دوخت این مدل که به کنتراتی داده می‌شود، و کارهایی که داخل کارگاه انجام می‌شود. برای تغییر نام، روی قسمت بزنید. برای جابه‌جا کردن، دستگیرهٔ کنارش را بکشید.',
+  'parts.outside': 'بیرون کارگاه',
+  'parts.outsideHint': 'به کنتراتی داده می‌شود و نرخ دارد.',
+  'parts.inside': 'داخل کارگاه',
+  'parts.insideHint': 'هر کسی در کارگاه انجامش می‌دهد؛ نرخ و برگهٔ کار ندارد.',
+  'parts.noOutside': 'هنوز قسمتی برای دادن به کنتراتی ندارد.',
+  'parts.noInside': 'کاری داخل کارگاه ندارد.',
+  'parts.stage': 'نوع کار',
+  'parts.stageOf': 'نوع کار «{name}»',
+  'parts.inactiveStage': '{name} (غیرفعال)',
+  'parts.add': 'قسمت تازه',
+  'parts.name': 'نام قسمت',
+  'parts.place': 'کجا انجام می‌شود؟',
+  'parts.chooseStage': 'انتخاب کنید',
+  'parts.addHint': 'بیرون یا داخل بعداً عوض نمی‌شود. اگر اشتباه شد، قسمت را خاموش کنید و دوباره اضافه کنید.',
+  'parts.noStages': 'هیچ مرحلهٔ فعالی نیست. مراحل را در «مراحل کار» ثبت یا فعال کنید.',
+  'parts.inactiveNoAdd': 'این مدل غیرفعال است و قسمت تازه نمی‌گیرد. برای افزودن، اول مدل را فعال کنید.',
+
   'rates.title': 'نرخ کنترات',
   'rates.hint':
     'مزد هر تکه در هر مرحله، به ریال. برای همهٔ پارچه‌ها، رنگ‌ها و سایزهای این مدل و برای همهٔ کنتراتی‌ها یکی است. برای نرخ تازه، روی نرخ بزنید.',
@@ -334,6 +354,13 @@ const messages = {
   'history.bagsAdded': '{count} کیف اضافه شد',
   'history.bagsChanged': '{count} تغییر در کیف‌ها',
   'history.rateAdded': 'نرخ {stage} از {date}',
+  'history.partAddedOutside': 'قسمت «{name}» اضافه شد: بیرون کارگاه، {stage}',
+  'history.partAddedInside': 'قسمت «{name}» اضافه شد: داخل کارگاه',
+  'history.partRenamed': 'نام قسمت «{old}» شد «{new}»',
+  'history.partsReordered': 'ترتیب قسمت‌ها عوض شد',
+  'history.on.part': 'قسمت «{name}» فعال شد',
+  'history.off.part': 'قسمت «{name}» غیرفعال شد',
+  'history.ofPart': 'قسمت «{name}»، {change}',
   'history.stageAdded': 'مرحلهٔ «{name}» اضافه شد',
   'history.stageRemoved': 'مرحلهٔ «{name}» برداشته شد',
   'history.field.name': 'نام',
@@ -345,6 +372,8 @@ const messages = {
   'history.field.amount': 'نرخ',
   'history.field.startsOn': 'شروع نرخ',
   'history.field.iban': 'شبا',
+  'history.field.place': 'جای کار',
+  'history.field.stage': 'نوع کار',
 } as const;
 
 // API error codes (ADR 0011) in the panel's words. A code that is missing here falls back to
@@ -388,7 +417,7 @@ const errorMessages: Record<string, string> = {
   'catalog.too_many_sizes': 'یک مدل بیش از بیست سایز نمی‌گیرد.',
   'catalog.size_order_outdated':
     'سایزهای این مدل در این فاصله عوض شده بود. فهرست تازه آمد؛ سایز را دوباره جابه‌جا کنید.',
-  'production.name_required': 'نام مرحله را بنویسید.',
+  'production.name_required': 'نام را بنویسید.',
   'production.name_too_long': 'این نام بیش از اندازه بلند است.',
   'production.name_taken': 'مرحله‌ای با این نام هست.',
   'production.stage_not_found': 'این مرحله پیدا نشد. صفحه را دوباره باز کنید.',
@@ -398,6 +427,14 @@ const errorMessages: Record<string, string> = {
   'production.product_not_found': 'این مدل پیدا نشد. صفحه را دوباره باز کنید.',
   'production.product_inactive': 'این مدل غیرفعال است. اول آن را در صفحهٔ مدل فعال کنید.',
   'production.rate_not_positive': 'نرخ باید بیشتر از صفر باشد.',
+  'production.part_not_found': 'این قسمت پیدا نشد. صفحه را دوباره باز کنید.',
+  'production.part_name_taken': 'این مدل قسمت روشنی با همین نام دارد.',
+  'production.part_stage_required': 'نوع کار را انتخاب کنید.',
+  'production.part_stage_not_allowed': 'کار داخل کارگاه نوع کار ندارد.',
+  'production.part_inside': 'این قسمت داخل کارگاه انجام می‌شود و نوع کار ندارد.',
+  'production.too_many_parts': 'یک مدل بیش از سی قسمت نمی‌گیرد، خاموش‌ها هم حساب‌اند.',
+  'production.part_order_outdated':
+    'قسمت‌های این مدل در این فاصله عوض شده بود. فهرست تازه آمد؛ قسمت را دوباره جابه‌جا کنید.',
   'parties.stage_inactive': 'یکی از مراحل تیک‌خورده غیرفعال است. اول آن را در «مراحل کار» فعال کنید.',
   'parties.full_name_required': 'نام را بنویسید.',
   'parties.full_name_too_long': 'این نام بیش از اندازه بلند است.',

@@ -19,6 +19,8 @@ public static class AuditedTables
 
     public const string PieceRates = "piece_rates";
 
+    public const string ProductParts = "product_parts";
+
     public const string Contractors = "contractors";
 
     public const string ContractorStages = "contractor_stages";

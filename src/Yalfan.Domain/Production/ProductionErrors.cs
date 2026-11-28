@@ -30,4 +30,34 @@ public static class ProductionErrors
 
     /// <summary>A piece rate is more than zero; a stage that is not paid has no rate at all.</summary>
     public static readonly Error RateNotPositive = Error.Validation("production.rate_not_positive");
+
+    /// <summary>The part is not one of this model's parts (ADR 0033).</summary>
+    public static readonly Error PartNotFound = Error.NotFound("production.part_not_found");
+
+    /// <summary>
+    /// Another active part of the same model already has this name; two models may share one
+    /// (a handle in many). A switched-off part's name may be used again.
+    /// </summary>
+    public static readonly Error PartNameTaken = Error.Conflict("production.part_name_taken");
+
+    /// <summary>An outside part names its kind of work (a stage), so a work order can offer the contractors who do it.</summary>
+    public static readonly Error PartStageRequired = Error.Validation("production.part_stage_required");
+
+    /// <summary>An inside part names no kind of work: it gets no contractor.</summary>
+    public static readonly Error PartStageNotAllowed = Error.Validation("production.part_stage_not_allowed");
+
+    /// <summary>
+    /// The part is done inside the workshop, which takes no kind of work here, and later no rate
+    /// and no work order (2.0c, 2.2). A part never moves between outside and inside.
+    /// </summary>
+    public static readonly Error PartInside = Error.Rule("production.part_inside");
+
+    /// <summary>The model has <c>ProductPart.MaxPerProduct</c> parts already, switched-off ones included.</summary>
+    public static readonly Error TooManyParts = Error.Rule("production.too_many_parts");
+
+    /// <summary>
+    /// The new order does not name every part of the model exactly once: it was made from an old
+    /// copy, for example while another user added a part. The panel reloads the parts.
+    /// </summary>
+    public static readonly Error PartOrderOutdated = Error.Conflict("production.part_order_outdated");
 }

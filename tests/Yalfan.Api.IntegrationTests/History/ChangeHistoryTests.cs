@@ -60,6 +60,10 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
             "/panel/production/rates",
             new { productId = id, stageId = await client.SeededStageAsync("برش"), amount = 1_200_000, startsOn = "2026-12-01" },
             Cancel));
+        await Step(client.PostAsJsonAsync(
+            $"/panel/production/products/{id}/parts",
+            new { name = "تنه", place = "outside", stageId = await client.SeededStageAsync("دوخت") },
+            Cancel));
 
         using var owner = await OwnerAsync();
         var response = await owner.GetAsync($"{History}/models/{id}", Cancel);
@@ -69,30 +73,46 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
         var page = await response.Body();
         Assert.Equal(JsonValueKind.Null, page.GetProperty("before").ValueKind);
         var saves = page.GetProperty("saves").EnumerateArray().ToList();
-        Assert.Equal(5, saves.Count);
+        Assert.Equal(6, saves.Count);
         Assert.All(saves, save => Assert.Equal("Test Operator", save.GetProperty("by").GetString()));
         Assert.True(saves.Select(save => save.GetProperty("at").GetDateTimeOffset()).SequenceEqual(
             saves.Select(save => save.GetProperty("at").GetDateTimeOffset()).OrderDescending()));
 
-        var rate = Assert.Single(Changes(saves[0]));
+        // A part names its kind of work by the stage's name, never by its id (ADR 0033).
+        var part = Assert.Single(Changes(saves[0]));
+        Assert.Equal(new Head("part", "created", "تنه"), HeadOf(part));
+        Assert.Equal([new Field("name", null, "تنه"), new Field("place", null, "Outside"), new Field("stage", null, "دوخت")], Fields(part));
+
+        var rate = Assert.Single(Changes(saves[1]));
         Assert.Equal(new Head("rate", "created", "برش"), HeadOf(rate));
         Assert.Equal([new Field("amount", null, "1200000"), new Field("startsOn", null, "2026-12-01")], Fields(rate));
 
-        var size = Assert.Single(Changes(saves[1]));
+        var size = Assert.Single(Changes(saves[2]));
         Assert.Equal(new Head("size", "created", "بزرگ"), HeadOf(size));
         Assert.Equal([new Field("name", null, "بزرگ")], Fields(size));
 
-        var off = Assert.Single(Changes(saves[2]));
+        var off = Assert.Single(Changes(saves[3]));
         Assert.Equal(new Head("bag", "updated", $"{number}-1"), HeadOf(off));
         Assert.Equal([new Field("active", "true", "false")], Fields(off));
 
-        var renamed = Assert.Single(Changes(saves[3]));
+        var renamed = Assert.Single(Changes(saves[4]));
         Assert.Equal(new Head("model", "updated", null), HeadOf(renamed));
         // In the history's own order, not the audit's: name, description, category.
         Assert.Equal([new Field("name", name, newName), new Field("category", firstCategory, secondCategory)], Fields(renamed));
 
-        var created = Changes(saves[4]);
-        Assert.Equal([new Head("model", "created", null), new Head("size", "created", "کوچک"), new Head("bag", "created", $"{number}-1")], created.Select(HeadOf));
+        // A new model comes with its three inside parts, in the same save (ADR 0033).
+        var created = Changes(saves[5]);
+        Assert.Equal(
+            [
+                new Head("model", "created", null),
+                new Head("size", "created", "کوچک"),
+                new Head("bag", "created", $"{number}-1"),
+                new Head("part", "created", "اتوکاری"),
+                new Head("part", "created", "یراق‌آلات و نصب"),
+                new Head("part", "created", "بسته‌بندی"),
+            ],
+            created.Select(HeadOf));
+        Assert.Equal([new Field("name", null, "اتوکاری"), new Field("place", null, "Inside")], Fields(created[3]));
         Assert.Equal([new Field("name", null, name), new Field("category", null, firstCategory)], Fields(created[0]));
         Assert.Equal(
             [new Field("fabric", null, fabricName), new Field("colour", null, colourName), new Field("size", null, "کوچک")],

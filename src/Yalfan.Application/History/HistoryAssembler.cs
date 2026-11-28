@@ -23,7 +23,7 @@ internal sealed class HistoryNames
 /// <summary>
 /// Turns the audit entries of each save into the history's words: the entries about one part
 /// become one change, fields that mean nothing to the owner are left out, ids become names, and
-/// the record itself comes first, then its sizes, bags, rates and stages, in their own order.
+/// the record itself comes first, then its sizes, bags, parts, rates and stages, in their own order.
 /// </summary>
 internal static class HistoryAssembler
 {
@@ -33,6 +33,7 @@ internal static class HistoryAssembler
         HistoryFieldName.Fabric,
         HistoryFieldName.Colour,
         HistoryFieldName.Size,
+        HistoryFieldName.Stage,
     ];
 
     public static async Task<HistoryPage> AssembleAsync(
@@ -146,7 +147,8 @@ internal static class HistoryAssembler
         HistoryPart.Model or HistoryPart.Contractor or HistoryPart.Worker => 0,
         HistoryPart.Size => 1,
         HistoryPart.Bag => 2,
-        HistoryPart.Rate => 3,
-        _ => 4,
+        HistoryPart.Part => 3,
+        HistoryPart.Rate => 4,
+        _ => 5,
     };
 }

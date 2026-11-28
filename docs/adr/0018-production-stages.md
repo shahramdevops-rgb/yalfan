@@ -1,9 +1,9 @@
 # ADR 0018 — Production stages: one shared list, no route per model
 
-- Status: accepted; **partly replaced by task 2.0b**: on 1405/09/08 the developer answered that
-  each model has its own parts, not shared between models, each done outside or inside the
-  workshop, with a rate per part. "No route per model" and "part of a job is one more stage" give
-  way to that; the shared stage list itself may stay (2.0b decides). Cutting and every inside
+- Status: accepted; **partly replaced by ADR 0033** (task 2.0b, 1405/09/08): each model has its
+  own parts, not shared between models, each done outside or inside the workshop, with a rate per
+  part (2.0c). "No route per model" and "part of a job is one more stage" give way to that; the
+  shared stage list stays, as the kind of work an outside part names and contractors do. Cutting and every inside
   part get no work order, which answers "whether the system refuses to give cutting to a
   contractor" below. ROADMAP Phase 2, third round.
 - Date: 2026-11-22 (1405/09/01)

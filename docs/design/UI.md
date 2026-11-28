@@ -111,7 +111,7 @@ this (only the colours are checked by a test); the review does.
 | `Chip` | A choice ticked by pressing it (a fabric, a stage, a role) |
 | `Switch` | On and off, instead of two buttons |
 | `InlineName` | A text edited where it stands: a tap, Enter or leaving saves, Escape puts it back |
-| `NameList`, `SortableList`, `AddNameForm` | The simple lists: a name, a switch, a handle to drag; adding names one after another |
+| `NameList`, `SortableList`, `AddNameForm` | The simple lists: a name, a switch, a handle to drag; adding names one after another. `renderDetail` puts one more line under a name (an outside part's kind of work, ADR 0033) |
 | `DataTable` | A list with several things to say about each row (a model's number, name, category and bags): a table from `sm` up, whose header stays at the top of the window, and a card per row on a phone. Each column says its `place` on the card (`lead`, `title`, `detail`, `end`), which also sets how it reads in the table. The whole row opens its page, but only the name is a link; an inactive row is greyed and marked (ADR 0032) |
 | `PagedTable` | A searched, paged list in a `DataTable`, with its loading, error and empty states and the `Pager` under it: the models, the contractors, the workers |
 | `SearchField`, `Pager` | A long list's search box and its pages |
