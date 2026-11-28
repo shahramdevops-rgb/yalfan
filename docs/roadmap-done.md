@@ -694,3 +694,39 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     the rows loading the next page were not marked busy (`aria-busy`); a selection anywhere on
     the page stopped a row's click (now only one inside the row). Its question whether the phone
     pictures really stayed equal: they did, in the run made before the models list grew to 26.
+
+## Phase 2 — Contractor work and accounts
+
+- **2.0 Prototypes of the three daily flows (added 1405/09/04).** Issuing work, receiving with
+  QC, and a contractor's statement and settlement, drawn as clickable mock-ups in two or three
+  variants each, before any code, and shown to the owner (and the operator once there is one).
+  Why: changing a drawing takes minutes, changing a built screen takes hours. *Done when:* one
+  variant of each flow is chosen and saved in `docs/design/`.
+  **Built 1405/09/07** in one offline page, `docs/design/prototypes/flows.html` (3 + 3 + 2
+  variants), sent to the owner's phone, with the questions to ask him in `docs/design/flows.md`;
+  started almost empty, with round rates, at the developer's word.
+  **Done 1405/09/08.** The owner chose issuing step by step on a phone (c), receiving with three
+  counters (a) and the account with the summary first (b). The developer answered the questions
+  the same day (ROADMAP Phase 2, third round), and his answers changed the chosen variants:
+    - One count per slip, not per colour, in issuing and in receiving.
+    - A box for the number of days instead of the three buttons; the done page says a late slip
+      tells the manager.
+    - A rate step after the count: the model's rate for the part or another for this slip
+      only, nothing chosen before the answer, with the rates given last for that part to this
+      contractor and to the others; moving work asks the same.
+    - Each model's own parts (the developer's school backpack): the jobs offered are the outside
+      parts the contractor can do; inside parts are never offered; a part with no rate is shown
+      refused at the job list, before anything is counted, rather than at the last step.
+    - No in-house worker in the lists; receiving done by the office operator, with no checker
+      login; a rejected piece says the manager may deduct for it.
+    - The rejected variants and the questions bar deleted (the last commit that has them is
+      `cd43c4c`); 974 lines instead of 1,233.
+  How it was checked: the script's syntax with `node --check`, then a throwaway Playwright walk
+  in the installed Chrome (not a project test): two slips of the city backpack's body, the second
+  with another rate after seeing the first one's; 20 pieces moved to a third contractor; 70 good,
+  5 rework and 2 rejected received; the account showing 70,000,000 Rial earned and the rework
+  warning, and the payment's confirmation offering «پرداخت در هر حال». No page error, and every
+  expected text found. The phone screenshots of the job list, the rate step, receiving and the
+  account were looked at. Not seen: on a real phone; by the owner, as changed.
+  No reviewer run, because nothing in it is product code; the money display (Rial with its Toman
+  words) was kept on every amount the page adds.

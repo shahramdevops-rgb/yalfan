@@ -1,14 +1,14 @@
 # The three daily flows of Phase 2: prototypes and the owner's choice
 
-Task 2.0 (docs/ROADMAP.md). Before any Phase 2 screen is built, the three daily flows are drawn as
-clickable prototypes in two or three variants each and shown to the owner (and to the operator
-once there is one), because changing a drawing takes minutes and changing a built screen takes
-hours. Built 1405/09/07; **waiting for the owner's choice.**
+Task 2.0 (docs/ROADMAP.md). Before any Phase 2 screen is built, the three daily flows were drawn
+as clickable prototypes in two or three variants each and shown to the owner, because changing a
+drawing takes minutes and changing a built screen takes hours. Built 1405/09/07; **the owner
+chose on 1405/09/08**, and the developer answered the questions the same day. The page now holds
+only the chosen variants, changed by those answers. Tasks 2.2, 2.3, 2.9 and 2.10 build from it.
 
 ## The file
 
-`docs/design/prototypes/flows.html`: one self-contained page with all three flows and every
-variant.
+`docs/design/prototypes/flows.html`: one self-contained page with the three chosen flows.
 - **One file, no network request** (the font is embedded): it is sent to the owner's phone in a
   messenger and opens offline, with no server.
 - **Outside the panel's code**, because the roadmap says "before any code", and a mock-up inside
@@ -21,115 +21,77 @@ variant.
   over. Every name and number is made up.
 - **It starts almost empty** (the developer, 1405/09/07, so the owner is not lost in it): only
   three production orders whose pieces are all cut, numbered 1 to 3; no slip, payment, debt or
-  settlement yet, so the developer builds the day up in front of him. Round rates given by the
-  developer: sewing 100,000 Toman a piece, 50,000 for the simpler shoulder bag; hardware 10,000;
-  packing set like hardware (not given by him). The city backpack has no packing rate, for
-  issuing question 3. Every contractor has an IBAN, so the no-IBAN refusal is in the page but
-  no sample contractor shows it.
-- The dark bar at the top belongs to the prototype, not to the panel: it switches the flow, the
-  variant, the phone frame («نمای گوشی» on a desktop), and in flow 2c whose eyes the page is seen
-  through; in flow 3 it switches the contractor. Its «سؤال‌هایی که این صفحه از صاحب کار
-  می‌پرسد» lists the questions below for the flow on screen.
+  settlement yet. Each model has its own parts, after the developer's school backpack
+  (1405/09/08): the outer body is sewn outside; ironing, the hardware and its fitting, and packing
+  are done inside and have no rate. Outside parts have round rates between 50,000 and 100,000
+  Toman. The city backpack's back pocket has no rate, so its refusal can be shown. Every
+  contractor has an IBAN, so the no-IBAN refusal is in the page but no sample contractor shows
+  it.
+- The dark bar at the top belongs to the prototype, not to the panel: it switches the flow and
+  the phone frame («نمای گوشی» on a desktop), and in flow 3 the contractor. Issuing and receiving
+  open in the phone frame, because both are done on a phone.
 
 To change it: edit the HTML. The font block at the end is one long line; do not read the whole
-file into a session.
+file into a session. The rejected variants are in git: the last commit that has them is
+`cd43c4c`.
 
-## The variants
+## The choice
 
-Each variant differs from the others in one real decision, not in looks.
-
-### 1. Issuing work (the operator, at the desk)
-
-| Variant | How | Good for |
+| Flow | Chosen | Why |
 |---|---|---|
-| a | From the production order's page: each stage says how many are given out and how many are left; «دادن دوخت» opens a small form under that stage, the counts already filled with what is left | Work given out order by order |
-| b | One «کار تازه» form typed from the paper slip: who, which order, which stage, how many of each bag, when back. Enter moves from field to field | The operator copying from paper with the numpad |
-| c | Step by step on a phone: who, which job, how many (large + and −), check and issue | The owner or the manager handing out work in the workshop |
+| Issuing work | **c**, step by step on a phone: who, which job, how many and how many days, which rate, check and issue | The owner's choice; the work is handed out in the workshop, not typed at a desk |
+| Receiving and checking | **a**, three counters (good, back for rework, rejected) | The owner's choice: "it has every part"; each count is said, nothing is assumed good |
+| Account and settlement | **b**, the summary first, the unsettled slips ticked, the full ledger folded | The owner's choice; the balance and what can be settled are read at a glance |
 
-In all three: the rate copied from the rate card is shown with the pay if every piece comes back
-right; a contractor with pieces out for rework is flagged; a stage with no rate refuses the slip;
-an in-house worker is in the list with no rate; moving work to someone else is one step
-(«انتقال به دیگری» on a slip: the unfinished pieces come back unpaid and a new slip goes out).
+Rejected: issuing from the production order's page (a) and a form typed from the paper slip (b);
+receiving as "all good unless said" (b) and in two steps, office then checker (c); the account
+as the paper notebook with a running balance (a).
 
-### 2. Receiving and checking (the checker, on a phone)
-
-| Variant | How | Good for |
-|---|---|---|
-| a | Three counters per bag: good, back for rework, rejected, with + and − or a typed number | Counting carefully, piece by piece |
-| b | "All good unless said": the number brought is filled in; one large «همه سالم است»; only if something is wrong, «چندتایش ایراد دارد» opens rework and rejected | The usual case in the fewest taps |
-| c | Two steps: the office writes how many came back; the checker's phone lists what waits for a check and marks it. Nothing is credited before the check | Bringing back and checking at different times or by different people |
-
-In all three: the counts can never pass what is still with the contractor; pieces back from
-rework are received the same way; the bar at the bottom says what will be saved and what it puts
-into the contractor's account. The checker's login sees only this page.
-
-### 3. A contractor's account and settlement (the owner)
-
-| Variant | How |
-|---|---|
-| a | Like the paper notebook: every row with its running balance, the balance on top, «ثبت پرداخت» and «تسویه» beside it |
-| b | Summary first: earned, paid and the balance on top; the unsettled slips ticked below with «تسویه‌ی ۲ برگه»; the full ledger folded at the bottom |
-
-In both: a payment, an advance or a deduction (with its reason); the summary dialog before money
-moves («به … مبلغ … ریال بابت …، به شبای …»); the warning while pieces are out for rework, with
-«پرداخت در هر حال»; no payment for a contractor with no IBAN; an advance larger than the work
-shown as his debt; a row reversed by a second row, both kept; a slip with pieces still out
-cannot be settled.
-
-## Taken as proposals (the developer did not answer, 1405/09/07)
-
-- **One slip carries several bags of one model**, a row per bag (fabric × colour × size), because
-  one handover is one paper slip with one number. If the owner says each colour is its own
-  slip, receiving becomes simpler (one set of counts per slip).
-- **No reviewer run for 2.0**, because nothing in it is product code; the prototype was checked
-  against `docs/design/UI.md` and the money rules by hand and clicked through in Chrome.
-
-## Questions for the owner
-
-Ask them while showing the page; they are also in its top bar.
+## The answers (the developer, 1405/09/08)
 
 Issuing:
-1. Does one slip carry several colours of a model (as drawn), or does each colour get its own?
-2. How many days does work usually take to come back? The «۳ روز، یک هفته، دو هفته» buttons are
-   only an example.
-3. A model with no rate for a stage (the city backpack for packing): refuse the slip (as drawn),
-   or type the rate there? (ADR 0021 leaves this to 2.2.)
-4. Moving work to another contractor: one step (as drawn), or two (take back, then issue)?
-5. Should an in-house worker also get slips, with no rate, so that progress shows all sewing?
-   (The open question of Phase 2.)
+- **One slip carries one part of one model for any mix of colours, counted as one number.** If
+  a contractor takes 100 pieces of mixed colours, he must bring 100 back; colours are not
+  counted. So no slip per colour, and the production order's progress (2.8) counts pieces, not
+  colours.
+- **The days are a number the operator types** (no «۳ روز، یک هفته…» buttons). A slip not back by
+  then tells the manager: first a list in the panel, then an SMS once the service line exists
+  (O.11, 10.5), because an in-panel notice needs no outside service and an SMS needs that line.
+- **Each model has its own parts** (قسمت), and a model's sewing may be split into several parts
+  with their own rates; part names are not shared (a handle is in many models, a back pocket in
+  some). Each part is done outside or inside the workshop. Ironing, the hardware and its fitting,
+  and packing are done inside, have no rate and get no slip. Different parts of one bag may go
+  to different contractors; their work does not overlap. Built in task 2.0b.
+- **A part done outside with no rate refuses the slip**, and says that the rate is written on the
+  model's page, because the rate is copied onto the slip on the day it is issued.
+- **Contractors are not all paid the same.** When a contractor is chosen, the manager is asked:
+  the model's rate for this part, or another rate. Another rate is for **this slip only** for now;
+  better rules may come once the workshop's way is known better. The step shows the rate given
+  last time for this part to this contractor and to the others, read from the slips, because the
+  developer wants to know what was given before.
+- **In-house workers get no slips for now.** They are paid a day wage, from attendance (Phase 4
+  and 5). The developer says when this changes.
+- Moving work to someone else stays one step (not answered, so as drawn), and asks the rate
+  question for the new contractor.
 
 Receiving:
-1. Is the work checked the moment it arrives (a, b), or received at the office and checked later
-   by someone else (c)?
-2. Who checks? If neither the manager nor the operator, his login sees only this page.
-3. A piece that cannot be fixed is simply not paid (as drawn); is anything also deducted?
-4. Must each colour be counted on its own (as drawn), or is the slip's total enough?
+- **The work is checked the moment it arrives**, by the manager or the office operator; no
+  separate checker login is built.
+- **A piece that cannot be fixed is not paid, and the manager may also deduct for it**, as a
+  separate entry with its reason in the account, or not, as he decides.
+- **One count per slip, not per colour** (see issuing).
 
 Account:
-1. Which variant is closer to the paper notebook?
-2. How often is a contractor settled: all finished slips at once, or slip by slip?
-3. Is the bank's reference required on every payment?
+- Variant b. Not answered, so as drawn: any set of finished slips is ticked and settled, so both
+  "all at once" and "slip by slip" work; the bank's reference is optional on a payment.
 
 ## Found while building
 
 - **The Toman words under every amount** (ADR 0024) make a long statement on a phone about twice
   as tall: each ledger row has two amounts, each with its words. Worth showing the owner on the
   phone before 2.10; the rule itself is not changed here.
-- **Counting per colour** makes receiving a block per bag; with three colours on a slip, variant
-  2a is long on a phone. This is tied to issuing question 1.
 - **A slip cannot be settled while any of its pieces are out**, rework included, because a settled
   slip cannot change and the repaired pieces would still have to be paid on it. So a contractor
   with one piece out for rework waits for that whole slip.
-
-## The choice
-
-To be filled once the owner has looked: for each flow, the chosen variant and why, and the
-answers to the questions above, each moved to where it belongs (ROADMAP, ADR, ARCHITECTURE). Then
-the rejected variants are deleted from `flows.html` (git keeps them), so that 2.1, 2.9 and 2.10
-see only one.
-
-| Flow | Chosen | Why |
-|---|---|---|
-| Issuing work | | |
-| Receiving and checking | | |
-| Account and settlement | | |
+- **Rework pieces taken back to move to someone else** lose their rework mark on the old slip; the
+  new contractor fixes or sews them at his own slip's rate. Whether that is right is asked in 2.2.

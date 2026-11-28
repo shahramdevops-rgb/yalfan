@@ -1,6 +1,10 @@
 # ADR 0021 — Piece rates: an append-only rate card per model and stage
 
-- Status: accepted
+- Status: accepted; **partly replaced by task 2.0b**: on 1405/09/08 the developer answered that a
+  rate belongs to a model and one of its own parts, not a stage, and that contractors are not all
+  paid the same: a work order may carry another rate for its contractor, for that work order
+  only. The entries, their history and "never overwritten" stay. The answer to "what a work order
+  does when its stage has no rate" below: it is refused (2.2). ROADMAP Phase 2, third round.
 - Date: 2026-11-23 (1405/09/02)
 - Written in: roadmap task 1.5
 

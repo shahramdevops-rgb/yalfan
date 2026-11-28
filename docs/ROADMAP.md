@@ -1,10 +1,10 @@
 # Yalfan — Roadmap
 
-Status: **Phase 1 finished** on 1405/09/06, except the check of 1.6 (waits for the developer,
-who does the operator's work for now). Planned on 1405/08/24 (2026-11-15). Phase 2's open
-questions were answered on 1405/09/06, except how in-house workers are counted. 2.0's prototypes
-were built on 1405/09/07 and wait for the owner's choice (`docs/design/flows.md`); 2.1 starts
-after it. Read `docs/ARCHITECTURE.md` first.
+Status: **Phase 1 finished** on 1405/09/06; the check of 1.6 was done by the developer on his
+own machine on 1405/09/08. Planned on 1405/08/24 (2026-11-15). Phase 2's open questions were
+answered on 1405/09/06 and 1405/09/08. **2.0 done 1405/09/08**: the owner chose the three flows
+(`docs/design/flows.md`). **Next: 2.0b** (each model's parts and their rates), then 2.1. Read
+`docs/ARCHITECTURE.md` first.
 
 How to use this file:
 - Each task (for example `2.3`) is sized for one working session, and each runs in a new one.
@@ -336,8 +336,9 @@ and the slip's layout depends on the paper, now asked of the owner (O.4).
   - **1.6.1 Lists and stages.** Done 1405/09/03 (ADR 0022); the drag by finger waits for a
     real phone.
   - **1.6.2 Models.** Done 1405/09/03 (ADR 0023); the drag by finger waits for a real phone.
-  - **1.6.3 Rates and the money display.** Done 1405/09/04 (ADR 0024), except the check of 1.6
-    (a real model entered with its rates without help), which waits for the developer.
+  - **1.6.3 Rates and the money display.** Done 1405/09/04 (ADR 0024). The check of 1.6 (a real
+    model entered with its rates without help) was done by the developer on his own machine on
+    1405/09/08. The rates move from model × stage to model × part in 2.0b.
   - **1.6.4 Contractors and workers.** Done 1405/09/04 (ADR 0025); left open for the
     developer: Q.13. (Component tests: answered for 1.7c, behaviour tests in Playwright, ADR 0030.)
   - **1.6.5 Users and login numbers.** Done 1405/09/05 (ADR 0026).
@@ -414,33 +415,69 @@ the proposal as written, marked "proposal"):
   from a stale page («کس دیگری این را عوض کرده، دوباره باز کنید»); the Phase 1 lists keep "the
   last save wins", because a change lost in silence costs most where money is counted, while the
   audit shows a changed name.
-- **Still open:** how in-house workers are given work and counted, asked of the workshop by the
-  developer. Until the answer the proposal stands: their sewing is a work order to the worker
-  with no rate and no pay line, so progress (2.8) shows all sewing. If they turn out to be paid
-  by the piece, O.9 and ADR 0021 change. Whether cutting may be issued to a contractor is decided
-  in 2.2.
+- **In-house workers**, left open in this round: answered in the third round below.
 
-- **2.0 Prototypes of the three daily flows (added 1405/09/04).** Issuing work, receiving with
-  QC, and a contractor's statement and settlement, drawn as clickable mock-ups in two or three
-  variants each, before any code, and shown to the owner (and the operator once there is one).
-  Why: changing a drawing takes minutes, changing a built screen takes hours. *Done when:* one
-  variant of each flow is chosen and saved in `docs/design/`.
-  **Built 1405/09/07, waiting for the owner's choice.** All variants are in one offline page,
-  `docs/design/prototypes/flows.html` (3 + 3 + 2 variants), sent to the owner's phone; the
-  variants, the questions to ask him and what was found are in `docs/design/flows.md`. Taken as
-  proposals: one slip carries several bags of one model, a row per bag; no reviewer run, since
-  nothing in it is product code. When he has chosen: record each choice with its reason in
-  `flows.md`, delete the rejected variants from the page, and move this entry to
-  `docs/roadmap-done.md`.
+Answered by the developer on 1405/09/08, third round, with the owner's choice of 2.0 (details and
+reasons in `docs/design/flows.md`):
+- **Each model has its own parts** (قسمت): a model's sewing may be split into parts, each with
+  its own rate, and part names are not shared between models (a handle is in many, a back pocket
+  in some). Each part is done outside or inside the workshop; ironing (اتوکاری), the hardware and
+  its fitting, and packing are inside, have no rate and get no work order. Different parts of one
+  bag may go to different contractors; their work does not overlap. This replaces ADR 0018's
+  "a part of a job is one more stage" and its "no route per model" (task 2.0b).
+- **An outside part with no rate refuses the work order** and points to the model's page.
+  Cutting and every inside part get no work order at all, which settles ADR 0018's question
+  whether cutting may be issued to a contractor.
+- **Contractors are not all paid the same**: when a contractor is chosen, the manager is asked
+  for the model's rate or another one, **for this work order only** for now; better rules may
+  come once the workshop is known better. The rates given before for that part, to him and to
+  the others, are shown, read from the work orders. This replaces ADR 0021's "the same for every
+  contractor".
+- **One count per work order, not per colour**: 100 pieces of mixed colours must come back as 100.
+- **The expected return is a number of days** the operator types; a late work order tells the
+  manager (in the panel first, by SMS once the service line exists).
+- **Work is checked the moment it arrives**, by the manager or the operator; no checker login.
+- **A piece that cannot be fixed** is not paid; the manager may also deduct for it, or not.
+- **In-house workers get no work orders for now**; they are paid a day wage, from attendance. The
+  developer says when this changes. So progress (2.8) counts the contractors' work only.
+- Said about attendance, kept for Phase 4 and 5: each worker may take a number of days of leave
+  (the number is not given yet), each minute late takes three minutes off the pay, and the pay
+  comes out of the system by itself from the attendance and these rules (Q.5).
+
+- **2.0 Prototypes of the three daily flows.** Done 1405/09/08 (`docs/design/flows.md`): issuing
+  step by step on a phone, receiving with three counters, the account with the summary first.
+  Left open: the owner has not yet seen the page as changed by the answers (parts, the rate step,
+  the days box).
+- **2.0b Each model's parts and their rates (added 1405/09/08).** From the third round of
+  answers: a model gets its own list of parts, each done outside (with a piece rate) or inside
+  (no rate, no work order), and the rate card moves from model × stage to model × part. Why
+  before 2.1: 2.2 issues a part, not a stage, and the operator should not type models and rates
+  twice. Builds: the parts on the model's page, in the order the operator drags (as ADR 0022), the
+  rates per part with their history (ADR 0021's entries, never overwritten), the API and the
+  screens, an ADR replacing ADR 0018's "no route per model" and ADR 0021's model × stage.
+  Proposals, to be settled in its plan: each part points at one of the shared stages, so the
+  contractors offered for it are those who do that stage and progress can be grouped by stage;
+  the order of the parts is for reading only, with no rule that one must be done before another;
+  what becomes of the rates already entered per stage (only on the developer's machine; nothing
+  is live). *Done when:* a model's parts are entered with their rates in the panel, an inside
+  part takes no rate, and the rate on a day is read per part.
 - **2.1 Production orders.** Model, colours and quantities, due date, status. *Done when:* an order
   can be opened, changed while unstarted, and closed. Builds the shared searchable picker
   (moved from 1.7c on 1405/09/06), as 2.0's chosen prototype shows it, operable by keyboard and
   tested in the Playwright image (ADR 0030); 2.2 reuses it for the contractor.
-- **2.2 Work orders: issue.** A stage of a production order given to a contractor: quantity, date,
+- **2.2 Work orders: issue.** A part of a production order given to a contractor: quantity, date,
   expected return date, rate snapshot. ADR on snapshots. *Done when:* changing the rate card
   afterwards does not change an issued work order.
+  Decided 1405/09/08 (`docs/design/flows.md`): one part per work order and one quantity, not per
+  colour; an inside part or an outside part with no rate is refused; the return is typed as a
+  number of days and stored as a date; the rate is the model's for the part or another one for
+  this work order only, chosen when the contractor is chosen, with the rates given before for
+  that part shown; moving work asks the same. To ask in its plan: rework pieces taken back to
+  move to someone else (`flows.md`, "Found while building").
 - **2.3 Work orders: delivery and QC.** One or many deliveries; accepted, rework, rejected
   quantities. *Done when:* totals can never exceed the issued quantity, proven by tests.
+  Decided 1405/09/08: counted for the whole work order, checked the moment it arrives by the
+  manager or the operator (no checker role).
 - **2.4 Ledger core.** Append-only entries per party, calculated balance, reversal instead of
   delete. ADR on money. *Done when:* a reversed entry leaves the balance as before and both
   entries stay visible.
@@ -454,6 +491,9 @@ the proposal as written, marked "proposal"):
   number and a remaining balance. *Done when:* a settled work order cannot be changed, only reversed.
 - **2.8 Production progress.** Per production order: ordered, at each stage, accepted, finished.
   *Done when:* the "300 ordered, 220 sewn, 180 ready" view comes from one query.
+  Since 1405/09/08 it counts only what work orders record: the outside parts, in pieces, not in
+  colours. Inside work (ironing, hardware, packing) and in-house sewing get no work order, so
+  what "finished" means is asked in its plan.
 - **2.9 Panel screens: work orders.** Issue, receive, QC in as few clicks as possible; printable
   work order slip. *Done when:* the operator issues and receives a work order in under a minute.
   Builds the panel's printing with the slip (moved from 1.7e on 1405/09/06, ADR 0032): the print
@@ -464,6 +504,8 @@ the proposal as written, marked "proposal"):
   1.7e on 1405/09/06, ADR 0032): a `<tfoot>` in `DataTable`.
 - **2.11 Contractor reports.** Owed per contractor, work not returned and overdue, reject and
   rework rate. *Done when:* each report matches hand-calculated test data.
+  Added 1405/09/08: overdue work orders are also shown to the manager in the panel, on their own,
+  because a late work order must tell him (the SMS comes in 10.5).
 
 ## Phase 3 — First release
 
@@ -525,6 +567,9 @@ Open questions: O.4, O.5, O.6, O.11; server in Iran, size and provider; panel ad
 Goal: the owner sees on his phone who is in the workshop right now and who came late.
 
 Open questions: O.7, O.8; fingerprint or face; one door or more; a wall screen or phone only.
+Partly answered 1405/09/08 (Q.5): each worker may take a number of days of leave (the number,
+and whether it is per month or per year, not given yet); each minute late takes three minutes
+off the pay; the pay comes out of the system by itself from attendance and these rules.
 
 - **4.0 Device spike.** Pick candidate devices available in Iran, test the push protocol against
   a throwaway endpoint, write ADR 0007 with the chosen model and the fallback. **No device is
@@ -561,6 +606,8 @@ answered: in-house workers are paid a day wage (1405/09/02).
   before Phase 5.
 - **5.2 In-house work records.** Work orders for in-house workers or teams using the Phase 2
   model. *Done when:* an in-house stage is recorded with the same screens as a contractor's.
+  **Not planned for now** (1405/09/08): in-house workers get no work orders and are paid a day
+  wage from attendance; the developer says when this changes.
 - **5.3 Advances.** Advance against pay, posted to the worker's ledger. *Done when:* advances
   reduce the next payslip.
 - **5.4 Payslip calculation.** Period, attendance, piecework, overtime, deductions, advances.
@@ -670,6 +717,8 @@ Open questions: O.11; which events send an SMS; who pays for SMS volume.
   *Done when:* a contractor with no training finds his balance.
 - **10.5 Notices.** SMS on work accepted, payment made, work overdue. Each kind can be turned off.
   *Done when:* each event sends exactly one message.
+  Added 1405/09/08: overdue work also sends an SMS to the manager, not only to the contractor
+  (shown in the panel from 2.11 until then).
 - **10.6 Worker view.** The same app for in-house workers: today's and this month's attendance,
   lateness and overtime, piecework, advances, payslips and payments, always up to date.
   *Done when:* tests prove one worker can never read another's data.
@@ -852,10 +901,10 @@ are paid today and how (cash, card transfer); who besides the owner may approve.
 | # | Question | Blocks |
 |---|---|---|
 | Q.1 | Real stages of making a bag, and which are done outside. **Answered 1405/09/01:** cutting (in-house only), sewing (contractors or in-house day-wage workers), packing; one shared list, no route per model (ADR 0018) | Phase 1 |
-| Q.2 | Contractor pay method and rates; what happens to rejects. **Method answered 1405/09/02:** by the piece, per model and stage (ADR 0021). **Rejects answered 1405/09/06:** a bad piece goes back to be fixed and only pieces done right are paid; a payment warns while pieces are out for rework, but is not refused | Phase 2 |
+| Q.2 | Contractor pay method and rates; what happens to rejects. **Method answered 1405/09/02:** by the piece, per model and stage (ADR 0021). **Rejects answered 1405/09/06:** a bad piece goes back to be fixed and only pieces done right are paid; a payment warns while pieces are out for rework, but is not refused. **Answered 1405/09/08:** a rate per model and part, not stage (2.0b); another rate may be given to one contractor on one work order | Phase 2 |
 | Q.3 | Stored money unit: Toman or Rial. **Answered 1405/08/24: Rial, everywhere** (stored and shown), ADR 0002. **Added 1405/09/02:** under every Rial amount shown, its Toman equivalent and its words in Toman (ADR 0002 point 9). **Changed 1405/09/04:** only the words in Toman, no Toman figure (ADR 0024) | 0.3 |
 | Q.4 | Do contractors receive raw material or cut pieces. **Answered 1405/09/06:** cut pieces and the hardware; what is handed over is tracked with stock in Phase 6 | Phase 2 / 6 |
-| Q.5 | Shift hours, grace period, overtime, leave rules | Phase 4 |
+| Q.5 | Shift hours, grace period, overtime, leave rules. **Partly answered 1405/09/08:** a number of leave days per worker (not given yet); each minute late takes three minutes off the pay; the pay is calculated by the system | Phase 4 |
 | Q.6 | In-house pay types; legal deductions in scope or not. **Pay type answered 1405/09/02: a day wage**; legal deductions still open | Phase 5 |
 | Q.7 | Wholesale price tiers, credit and return policy | Phase 8 |
 | Q.8 | Third language is English (assumed) | Phase 11 |

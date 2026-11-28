@@ -5,19 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>یلفان — نمونه‌ی سه جریان روزانه</title>
 <!--
-  Task 2.0 (docs/ROADMAP.md): clickable prototypes of the three daily flows of Phase 2, issuing
-  work, receiving with QC, and a contractor's account and settlement, each in two or three
-  variants, shown to the owner before any screen is built. Not product code: nothing here is
-  tested, built or shipped, and nothing is saved; every name and number is made up.
+  Task 2.0 (docs/ROADMAP.md): a clickable prototype of the three daily flows of Phase 2, issuing
+  work, receiving with QC, and a contractor's account and settlement. Not product code: nothing
+  here is tested, built or shipped, and nothing is saved; every name and number is made up.
+
+  The owner chose one variant of each flow on 1405/09/08 (docs/design/flows.md): issuing step by
+  step on a phone, receiving with three counters, the account with the summary first. The
+  rejected variants were deleted (the last commit that has them is cd43c4c), and the chosen ones
+  were changed by the developer's answers: one count per slip, not per colour; a box for the days
+  instead of buttons; a step that asks for the slip's rate; no slips for in-house workers.
 
   One self-contained file on purpose: it is sent to the owner's phone in a messenger and opens
   offline, so it makes no network request (the font is embedded at the end). The colours copy the
   role names and values of web/panel/src/index.css and the sizes follow docs/design/UI.md, so the
   owner judges the flow, not a different look. Container queries instead of media queries, so the
   "phone view" frame on a desktop lays the page out as a phone would.
-
-  Once the owner has chosen, the rejected variants are deleted (git keeps them) and the choice is
-  recorded in docs/design/flows.md.
 -->
 <style>
 :root {
@@ -68,9 +70,6 @@ p, h1, h2, h3 { margin: 0; }
 .proto .tab.quiet { border-style: dashed; }
 .proto-desc { color: var(--fill-strong); }
 .proto-label { color: var(--fill-off); }
-.proto details { color: var(--fill-strong); }
-.proto summary { cursor: pointer; color: var(--surface); }
-.proto ul { margin: .5rem 0 0; padding-inline-start: 1.25rem; display: flex; flex-direction: column; gap: .35rem; }
 .spacer { flex: 1; }
 @media (max-width: 520px) { .phone-toggle { display: none; } }
 
@@ -183,19 +182,12 @@ p, h1, h2, h3 { margin: 0; }
 .row { display: flex; align-items: center; gap: .75rem; padding: .875rem 0; border-top: 1px solid var(--line-soft); }
 .row:first-child { border-top: 0; padding-top: 0; }
 .row-end { display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; }
-.stage { display: flex; flex-direction: column; gap: .75rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .tap { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: start; background: var(--surface);
   border: 0; border-radius: .875rem; padding: 1rem; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .04); }
 .tap:hover { background: var(--subtle); }
+.tap.off { cursor: default; background: var(--subtle); }
 .tap .title { font-size: 1.05rem; }
 .chev { color: var(--faint); display: grid; }
-.qrow { display: flex; align-items: center; gap: .75rem; padding: .625rem 0; border-top: 1px solid var(--line-soft); }
-.qrow:first-child { border-top: 0; }
-.qrow .input { width: 6.5rem; flex-shrink: 0; }
-.qblock { display: flex; flex-direction: column; gap: .5rem; padding: .75rem 0; border-top: 1px solid var(--line-soft); }
-.qblock:first-of-type { border-top: 0; padding-top: 0; }
-.defects { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: end; }
-.defects .input { text-align: center; }
 
 .stepper { display: grid; grid-template-columns: 3.25rem 1fr 3.25rem; gap: .5rem; align-items: center; }
 .stepper button { height: 3.25rem; border-radius: .75rem; border: 0; background: var(--fill); font-size: 1.5rem; color: var(--ink); }
@@ -322,28 +314,32 @@ const fmtFull = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { weekday: 'long',
 const dayText = (o) => o === 0 ? 'امروز' : fmtDay.format(day(o));
 
 // ---------- Sample data: every name and number is made up ----------
-// Kept to the minimum on purpose (the developer, 1405/09/07), so the owner is not lost in it: round
-// rates given by the developer (sewing 100,000 Toman, 50,000 for the simpler shoulder bag;
-// hardware 10,000; packing set like hardware), and nothing has happened yet except the cutting.
-// The city backpack has no packing rate, for issuing question 3.
-const STAGES = [{ id: 'cut', name: 'برش' }, { id: 'sew', name: 'دوخت' }, { id: 'hw', name: 'یراق‌کاری' }, { id: 'pack', name: 'بسته‌بندی' }];
+// Kept to the minimum on purpose (the developer, 1405/09/07), so the owner is not lost in it:
+// nothing has happened yet except the cutting. Each model has its own parts (1405/09/08, after
+// the developer's school backpack): the outer body is sewn outside the workshop; ironing, the
+// hardware and its fitting, and packing are done inside. A part done outside has its own rate,
+// round figures between 50,000 and 100,000 Toman; a part done inside has none and gets no slip. A
+// part points at one of the shared stages, so the contractors offered for it are those who do that
+// stage (a proposal of task 2.0b). The city backpack's back pocket has no rate yet, to show that a
+// part with no rate refuses the slip.
+const STAGES = [{ id: 'cut', name: 'برش' }, { id: 'sew', name: 'دوخت' }, { id: 'iron', name: 'اتوکاری' }, { id: 'hw', name: 'یراق‌کاری' }, { id: 'pack', name: 'بسته‌بندی' }];
+const INSIDE = [{ id: 'iron', name: 'اتوکاری', stage: 'iron', inside: true }, { id: 'hw', name: 'یراق‌آلات و نصب', stage: 'hw', inside: true }, { id: 'pack', name: 'بسته‌بندی', stage: 'pack', inside: true }];
 const MODELS = {
-  101: { name: 'کوله شهری', rates: { sew: 1000000, hw: 100000 } },
-  102: { name: 'کیف مدرسه', rates: { sew: 1000000, hw: 100000, pack: 100000 } },
-  105: { name: 'کیف دوشی', rates: { sew: 500000, hw: 100000, pack: 100000 } },
+  101: { name: 'کوله شهری', parts: [{ id: 'body', name: 'تنه', stage: 'sew', rate: 1000000 }, { id: 'pocket', name: 'جیب عقب', stage: 'sew', rate: null }, { id: 'strap', name: 'دسته', stage: 'sew', rate: 500000 }, ...INSIDE] },
+  102: { name: 'کوله مدرسه', parts: [{ id: 'outer', name: 'تنه‌ی بیرونی', stage: 'sew', rate: 1000000 }, ...INSIDE] },
+  105: { name: 'کیف دوشی', parts: [{ id: 'body', name: 'تنه', stage: 'sew', rate: 500000 }, { id: 'strap', name: 'دسته', stage: 'sew', rate: 500000 }, ...INSIDE] },
 };
 const OPERATOR = { name: 'سارا امینی', role: 'اپراتور دفتر' };
-const CHECKER = { name: 'حسن کریمی', role: 'بررسی‌کننده' };
 const OWNER = { name: 'رضا محمدی', role: 'مالک' };
 
 function freshData() {
   return {
+    // Contractors only: in-house workers get no slips for now (1405/09/08).
     parties: [
-      { id: 'ali', name: 'علی رضایی', kind: 'contractor', stages: ['sew', 'hw'], iban: '۲۰۰۲' },
-      { id: 'maryam', name: 'مریم احمدی', kind: 'contractor', stages: ['sew'], iban: '۷۷۴۱' },
-      { id: 'hossein', name: 'حسین نوری', kind: 'contractor', stages: ['sew'], iban: '۴۴۱۸' },
-      { id: 'zahra', name: 'زهرا کاظمی', kind: 'contractor', stages: ['hw', 'pack'], iban: '۳۱۵۰' },
-      { id: 'mohammad', name: 'محمد صادقی', kind: 'worker', stages: ['sew', 'pack'] },
+      { id: 'ali', name: 'علی رضایی', stages: ['sew'], iban: '۲۰۰۲' },
+      { id: 'maryam', name: 'مریم احمدی', stages: ['sew'], iban: '۷۷۴۱' },
+      { id: 'hossein', name: 'حسین نوری', stages: ['sew'], iban: '۴۴۱۸' },
+      { id: 'zahra', name: 'زهرا کاظمی', stages: ['sew'], iban: '۳۱۵۰' },
     ],
     // Only the cut work: three production orders, every piece cut, nothing given out yet.
     orders: [
@@ -360,73 +356,64 @@ function freshData() {
 
 function freshUI() {
   return {
-    ia: { order: 1, form: null, fresh: null },
-    ib: { party: null, order: null, stage: null, qty: {}, days: 7, err: {} },
-    ic: { step: 1, party: null, order: null, stage: null, qty: {}, days: 7, done: null, err: null },
+    ic: { step: 1, party: null, order: null, part: null, qty: '', days: '', rateKind: null, rate: '', done: null },
     mv: null,
-    ra: { q: '', party: null, slip: null, c: {} },
-    rb: { q: '', party: null, slip: null, c: {}, defects: false },
-    rc: { q: '', party: null, slip: null, c: {}, check: null, cc: {}, defects: false },
-    ac: { pay: null, settle: false, ticks: {}, all: false },
+    ra: { q: '', party: null, slip: null, c: { acc: '', rew: '', rej: '' } },
+    ac: { pay: null, ticks: {}, all: false },
     pk: {},
   };
 }
 
 let D = freshData();
-const UI = { flow: 'issue', v: { issue: 'a', receive: 'a', account: 'a' }, phone: false, role: 'office', acct: 'ali', qOpen: false, focus: null, top: false, ...freshUI() };
+const UI = { flow: 'issue', phone: true, acct: 'ali', focus: null, top: false, ...freshUI() };
 
 // ---------- Derived facts: what a real API would calculate ----------
 const party = (id) => D.parties.find((p) => p.id === id);
 const order = (no) => D.orders.find((o) => o.no === no);
 const slip = (no) => D.slips.find((s) => s.no === no);
 const stageName = (id) => STAGES.find((s) => s.id === id).name;
-const rateOf = (model, stage) => MODELS[model].rates[stage] ?? null;
+const partOf = (model, id) => MODELS[model].parts.find((x) => x.id === id);
+const jobName = (model, part) => `${partOf(model, part).name} · ${MODELS[model].name}`;
+const slipJob = (s) => jobName(order(s.order).model, s.part);
 const orderTotal = (o) => sum(o.lines.map((l) => l.qty));
-const bag = (s, l) => order(s.order).lines[l.line].bag;
-const lineOut = (l) => l.qty - l.acc - l.rej - l.back - l.pending;
-const slipQty = (s) => sum(s.lines.map((l) => l.qty - l.back));
-const slipOut = (s) => sum(s.lines.map(lineOut));
-const slipAcc = (s) => sum(s.lines.map((l) => l.acc));
-const slipRework = (s) => sum(s.lines.map((l) => l.rework));
-const slipPending = (s) => sum(s.lines.map((l) => l.pending));
-const openSlips = (pid) => D.slips.filter((s) => s.party === pid && (slipOut(s) > 0 || slipPending(s) > 0));
-const reworkOut = (pid) => sum(D.slips.filter((s) => s.party === pid).map(slipRework));
-const pendingOf = (pid) => sum(D.slips.filter((s) => s.party === pid).map(slipPending));
+const orderBags = (o) => o.lines.map((l) => `${l.bag}: ${n(l.qty)}`).join('، ');
+// A slip is counted as one number, not per colour (1405/09/08): the pieces given, those that came
+// back good or rejected, those taken back to go to someone else, and how many of the pieces still
+// with him went back for rework.
+const slipOut = (s) => s.qty - s.acc - s.rej - s.taken;
+const openSlips = (pid) => D.slips.filter((s) => s.party === pid && slipOut(s) > 0);
+const reworkOut = (pid) => sum(D.slips.filter((s) => s.party === pid).map((s) => s.rework));
 const balance = (pid) => sum(D.ledger.filter((e) => e.party === pid).map((e) => e.amount));
-function remaining(o, stage) {
-  return o.lines.map((ln, i) => ln.qty - sum(D.slips.filter((s) => s.order === o.no && s.stage === stage)
-    .flatMap((s) => s.lines.filter((l) => l.line === i).map((l) => l.qty - l.back))));
+const remaining = (o, part) => orderTotal(o) - sum(D.slips.filter((s) => s.order === o.no && s.part === part).map((s) => s.qty - s.taken));
+/** The rate the slip will copy, or null while the rate question is not answered. */
+const slipRate = (f, card) => (f.rateKind === 'card' ? card : f.rateKind === 'other' && toInt(f.rate) > 0 ? toInt(f.rate) : null);
+/** The last rate of this part of this model on a slip to him, and to each of the others: read from the slips. */
+function pastRates(model, part, pid) {
+  const last = {};
+  D.slips.filter((s) => order(s.order).model === model && s.part === part).forEach((s) => { last[s.party] = s; });
+  return { his: last[pid] || null, others: Object.values(last).filter((s) => s.party !== pid) };
 }
 
 // ---------- What each step does to the data ----------
-function issueSlip(orderNo, stage, pid, perLine, days) {
-  const o = order(orderNo); const p = party(pid);
-  const s = { no: D.nextSlip++, order: orderNo, stage, party: pid, rate: p.kind === 'worker' ? null : rateOf(o.model, stage),
-    issued: 0, back: days, lines: perLine.map(([i, q]) => ({ line: i, qty: q, acc: 0, rej: 0, rework: 0, back: 0, pending: 0 })) };
+/** The slip copies its rate: the rate card's, or another one the manager gave this contractor. */
+function issueSlip(orderNo, part, pid, qty, days, rate) {
+  const s = { no: D.nextSlip++, order: orderNo, part, party: pid, rate, due: days, qty, acc: 0, rej: 0, rework: 0, taken: 0 };
   D.slips.push(s);
   return s;
 }
 /** Moving work never edits the slip: its unfinished pieces come back, unpaid, and a new slip goes out. */
-function moveWork(s, qty, toPid, days) {
-  let left = qty; const perLine = [];
-  s.lines.forEach((l) => { const take = Math.min(lineOut(l), left); if (take > 0) { l.back += take; left -= take; perLine.push([l.line, take]); l.rework = Math.max(0, Math.min(l.rework, lineOut(l))); } });
-  const t = issueSlip(s.order, s.stage, toPid, perLine, days);
+function moveWork(s, qty, toPid, days, rate) {
+  s.taken += qty; s.rework = Math.min(s.rework, slipOut(s));
+  const t = issueSlip(s.order, s.part, toPid, qty, days, rate);
   t.from = s.no; (s.moved = s.moved || []).push({ qty, to: t.no });
   return t;
 }
 /** A check: the good pieces are credited at the slip's copied rate; rework goes back to be fixed. */
-function applyCheck(s, per, fromPending) {
-  const t = { acc: 0, rew: 0, rej: 0 };
-  s.lines.forEach((l, i) => {
-    const c = per[i]; if (!c) return;
-    const got = c.acc + c.rew + c.rej; if (!got) return;
-    if (fromPending) l.pending -= got;
-    l.rework = l.rework - Math.min(l.rework, got) + c.rew;
-    l.acc += c.acc; l.rej += c.rej;
-    t.acc += c.acc; t.rew += c.rew; t.rej += c.rej;
-  });
-  if (s.rate && t.acc > 0) D.ledger.push({ id: D.nextEntry++, party: s.party, at: 0, kind: 'work', amount: t.acc * s.rate, slip: s.no, pieces: t.acc, rate: s.rate });
-  return t;
+function applyCheck(s, c) {
+  const got = c.acc + c.rew + c.rej;
+  s.rework = s.rework - Math.min(s.rework, got) + c.rew;
+  s.acc += c.acc; s.rej += c.rej;
+  if (c.acc > 0) D.ledger.push({ id: D.nextEntry++, party: s.party, at: 0, kind: 'work', amount: c.acc * s.rate, slip: s.no, pieces: c.acc, rate: s.rate });
 }
 function countWords(t) {
   const p = []; if (t.acc) p.push(`${n(t.acc)} سالم`); if (t.rew) p.push(`${n(t.rew)} تعمیر`); if (t.rej) p.push(`${n(t.rej)} خراب`);
@@ -483,9 +470,8 @@ function picker({ k, label, items, chosen, onPick, err, hint, placeholder }) {
 }
 const partyDetail = (p) => p.stages.map(stageName).join('، ');
 function partyBadges(p) {
-  const b = []; if (p.kind === 'worker') b.push(['neutral', 'کارگر ثابت']);
-  const rw = reworkOut(p.id); if (rw) b.push(['warning', `${n(rw)} تکه‌ی تعمیری`]);
-  return b;
+  const rw = reworkOut(p.id);
+  return rw ? [['warning', `${n(rw)} تکه‌ی تعمیری`]] : [];
 }
 function partyPicker({ k, label, stage, exclude, chosen, onPick, err, hint }) {
   const items = D.parties.filter((p) => p.id !== exclude && (!stage || p.stages.includes(stage)))
@@ -499,11 +485,11 @@ function textField({ k, label, value, path, hint, err, num, amount }) {
     <input id="${k}" class="input${num ? ' num-in' : ''}" data-k="${k}" data-in="${path}" data-nav inputmode="${num || amount ? 'numeric' : 'text'}"${amount ? ' data-caret-end' : ''} value="${esc(shown ?? '')}" autocomplete="off"${err ? ' aria-invalid="true"' : ''}>
     ${hint ? `<p class="hint">${hint}</p>` : ''}${fieldErr(err)}</div>`;
 }
-function daysField(path, days) {
-  const opts = [[3, '۳ روز'], [7, 'یک هفته'], [14, 'دو هفته']];
-  return `<div class="field"><span class="label">کی برمی‌گرداند؟</span><div class="chips">${opts.map(([d, t]) =>
-    `<button type="button" class="chip" aria-pressed="${days === d}" data-act="set" data-path="${path}" data-val="${d}" data-num data-nav>${t}</button>`).join('')}</div>
-    <p class="hint">تا ${fmtWeekDay.format(day(days))}</p></div>`;
+/** The days until the work is due back, typed by the operator (1405/09/08); a late slip tells the manager. */
+function daysField({ k, path, days, err }) {
+  const d = toInt(days);
+  return textField({ k, label: 'چند روزه برمی‌گرداند؟', value: days, path, num: true, err,
+    hint: d ? `تا ${fmtWeekDay.format(day(d))}. اگر دیرتر شد، به مدیر خبر داده می‌شود.` : 'تعداد روز را بنویسید. اگر دیرتر شد، به مدیر خبر داده می‌شود.' });
 }
 function stepper({ k, path, value, max, label }) {
   const v = toInt(value);
@@ -511,53 +497,62 @@ function stepper({ k, path, value, max, label }) {
     <input class="input" data-k="${k}" data-in="${path}" inputmode="numeric" aria-label="${label}" value="${v ? fa(v) : ''}" placeholder="۰">
     <button type="button" data-act="step" data-path="${path}" data-d="-1" data-max="${max}" aria-label="یکی کمتر"${v <= 0 ? ' disabled' : ''}>−</button></div>`;
 }
-function qtyRows({ kp, o, rem, qty, err, path }) {
-  return `<div class="field"><span class="label">چند تکه از هر کیف؟</span><div class="list">${o.lines.map((l, i) => rem[i] > 0 ? `
-    <div class="qrow"><div class="grow"><p>${l.bag}</p><p class="detail">${n(rem[i])} تکه مانده</p>${fieldErr(err['q' + i])}</div>
-    <input class="input num-in" aria-label="تعداد ${l.bag}" data-k="${kp}-q${i}" data-in="${path}.${i}" data-nav inputmode="numeric" value="${esc(digitsOnly(qty[i] ?? ''))}" placeholder="۰"${err['q' + i] ? ' aria-invalid="true"' : ''}></div>` : '').join('')}</div>
-    ${fieldErr(err.total)}</div>`;
-}
 
-/** A work order slip in a list: who, what, how many are still with him, and moving the rest. */
+/** A work order slip in a list: what, how many are still with him, when it is due, and moving the rest. */
 function slipRow(s, { movable = true } = {}) {
-  const p = party(s.party); const out = slipOut(s); const acc = slipAcc(s); const rw = slipRework(s); const pend = slipPending(s);
+  const out = slipOut(s);
   const facts = [];
-  if (acc) facts.push(`${n(acc)} سالم برگشته`);
-  if (out) facts.push(`${n(out)} تکه پیشش${rw ? `، ${n(rw)} تای آن تعمیری` : ''}`);
-  if (pend) facts.push(`${n(pend)} تکه منتظر بررسی`);
+  if (s.acc) facts.push(`${n(s.acc)} سالم برگشته`);
+  if (out) facts.push(`${n(out)} تکه پیشش${s.rework ? `، ${n(s.rework)} تای آن تعمیری` : ''}`);
   const moved = (s.moved || []).map((m) => `${n(m.qty)} تکه پس گرفته شد و با برگه‌ی ${n(m.to)} به ${party(slip(m.to).party).name} رفت`);
   const tags = [];
-  if (UI.ia.fresh === s.no || s.issued === 0) tags.push(['brand', 'تازه']);
-  if (out && s.back < 0) tags.push(['warning', 'دیرکرد']);
-  if (!out && !pend) tags.push(['muted', 'تمام شد']);
+  if (out && s.due < 0) tags.push(['warning', 'دیرکرد']);
+  if (!out) tags.push(['muted', 'تمام شد']);
   const open = UI.mv && UI.mv.slip === s.no;
-  return `<div class="row"><div class="grow"><p class="title">${p.name} ${p.kind === 'worker' ? badge('neutral', 'کارگر ثابت') : ''}</p>
-      <p class="detail">برگه‌ی ${n(s.no)} · ${s.lines.filter((l) => l.qty - l.back > 0).map((l) => `${bag(s, l)}: ${n(l.qty - l.back)}`).join('، ')} · برگشت ${dayText(s.back)}</p>
+  return `<div class="row"><div class="grow"><p class="title">برگه‌ی ${n(s.no)} · ${slipJob(s)}</p>
+      <p class="detail">${n(s.qty - s.taken)} تکه از سفارش ${n(s.order)} · برگشت ${dayText(s.due)}</p>
       ${s.from ? `<p class="detail">از برگه‌ی ${n(s.from)} منتقل شد</p>` : ''}
       ${facts.length ? `<p class="detail">${facts.join(' · ')}</p>` : ''}${moved.map((m) => `<p class="detail">${m}</p>`).join('')}</div>
     <div class="row-end">${badges(tags)}${movable && out > 0 && !open ? `<button class="tlink" data-act="mv-open" data-v="${s.no}" data-k="mv-open-${s.no}">انتقال به دیگری</button>` : ''}</div></div>
     ${open ? moveInset(s) : ''}`;
 }
 function moveInset(s) {
-  const mv = UI.mv; const p = party(s.party); const out = slipOut(s); const o = order(s.order);
+  const mv = UI.mv; const p = party(s.party); const out = slipOut(s); const model = order(s.order).model; const part = partOf(model, s.part);
   const q = toInt(mv.qty); const to = mv.party && party(mv.party); const err = mv.err || {};
-  const r = rateOf(o.model, s.stage);
   return `<div class="inset">
     <div><h3 class="h3">انتقال کار برگه‌ی ${n(s.no)}</h3>
     <p class="hint">${n(out)} تکه از این برگه هنوز پیش ${p.name} است. برگه‌ی ${n(s.no)} عوض نمی‌شود: این تکه‌ها بی‌مزد از ${p.name} پس گرفته می‌شوند و برگه‌ی تازه‌ای برای نفر دوم صادر می‌شود، تا معلوم بماند هر تکه کجا بوده و با چه نرخی.</p></div>
     ${textField({ k: 'mv-qty', label: 'چند تکه؟', value: mv.qty, path: 'mv.qty', hint: `حداکثر ${n(out)} تکه`, err: err.qty, num: true })}
-    ${partyPicker({ k: 'mv-party', label: 'به چه کسی؟', stage: s.stage, exclude: s.party, chosen: mv.party, onPick: (id) => { mv.party = id; }, err: err.party })}
-    ${daysField('mv.days', mv.days)}
-    ${to && to.kind !== 'worker' && r ? `<p class="small body">نرخ برگه‌ی تازه: ${n(r)} ریال هر تکه، از کارت نرخ امروز.</p>` : ''}
+    ${partyPicker({ k: 'mv-party', label: 'به چه کسی؟', stage: part.stage, exclude: s.party, chosen: mv.party, onPick: (id) => { mv.party = id; }, err: err.party })}
+    ${to ? rateChoice({ k: 'mv', f: mv, path: 'mv', model, part, p: to, err: err.rate }) : ''}
+    ${daysField({ k: 'mv-days', path: 'mv.days', days: mv.days, err: err.days })}
     <div class="btns"><button class="btn primary" data-act="mv-save" data-nav data-k="mv-save">${to && q > 0 ? `انتقال ${n(q)} تکه به ${to.name}` : 'انتقال'}</button>
     <button class="btn secondary" data-act="mv-cancel">انصراف</button></div></div>`;
+}
+/**
+ * The rate question, asked whenever a contractor is chosen (1405/09/08), because contractors are
+ * not all paid the same: the model's rate for this part, or another one on this slip only. Nothing
+ * is chosen before the answer. The rates given before, to him and to the others, are read from the
+ * slips, so the manager sees them without a second rate card.
+ */
+function rateChoice({ k, f, path, model, part, p, err }) {
+  const amt = toInt(f.rate); const past = pastRates(model, part.id, p.id);
+  const pastRow = (s, who) => `<div class="between"><p class="small body">${who}، برگه‌ی ${n(s.no)}</p>${money(s.rate)}</div>`;
+  const history = past.his || past.others.length
+    ? `<div class="list">${past.his ? pastRow(past.his, `آخرین بار به ${p.name}`) : ''}${past.others.map((s) => pastRow(s, `آخرین بار به ${party(s.party).name}`)).join('')}</div>`
+    : `<p class="hint">این قسمت هنوز به کسی داده نشده.</p>`;
+  return `<div class="field"><span class="label">با چه نرخی به ${p.name}؟</span>
+      <div class="between"><p class="small body">نرخ ${part.name} در صفحه‌ی مدل، هر تکه</p>${money(part.rate)}</div>
+      ${history}
+      <div class="chips"><button type="button" class="chip" aria-pressed="${f.rateKind === 'card'}" data-act="rate" data-path="${path}" data-val="card" data-k="${k}-rate-card" data-nav>همین نرخ</button>
+        <button type="button" class="chip" aria-pressed="${f.rateKind === 'other'}" data-act="rate" data-path="${path}" data-val="other" data-focus="${k}-rate" data-k="${k}-rate-other" data-nav>نرخ دیگر برای این برگه</button></div>${fieldErr(err)}</div>
+    ${f.rateKind === 'other' ? textField({ k: `${k}-rate`, label: `نرخ هر تکه برای ${p.name} (ریال)`, value: f.rate, path: `${path}.rate`, amount: true, hint: amt ? tomanLine(amt) : 'به ریال' }) : ''}`;
 }
 
 // ---------- The frame: sidebar, header, page ----------
 const NAV_FULL = [['home', 'داشبورد'], ['clip', 'سفارش‌ها و کار', 'issue'], ['inbox', 'تحویل و بررسی', 'receive'], ['wallet', 'کنترات‌کارها', 'account'], ['users', 'کارگران ثابت'], ['bag', 'مدل‌ها'], ['list', 'فهرست‌ها']];
-const NAV_CHECKER = [['inbox', 'تحویل و بررسی', 'receive']];
-function frame(content, user, nav) {
-  const items = (nav === 'checker' ? NAV_CHECKER : NAV_FULL).map(([ic, label, flow]) =>
+function frame(content, user) {
+  const items = NAV_FULL.map(([ic, label, flow]) =>
     `<li><button class="navi" data-act="${flow ? 'flow' : 'noop'}" data-v="${flow || ''}"${flow === UI.flow ? ' aria-current="page"' : ''}>${ICON[ic]}${label}</button></li>`).join('');
   return `<div class="frame"><aside class="side"><nav class="nav"><div class="brandbox"><span class="logo">${ICON.bag}</span><div><p class="bold">یلفان</p><p class="xs muted">پنل مدیریت کارگاه</p></div></div><ul>${items}</ul></nav></aside>
     <div class="main-col"><header class="top"><button class="icon-btn only-narrow" data-act="noop" aria-label="منو">${ICON.menu}</button>
@@ -569,319 +564,124 @@ function frame(content, user, nav) {
 
 // ---------- The prototype's own bar ----------
 const FLOWS = { issue: 'صدور کار', receive: 'تحویل و بررسی', account: 'حساب و تسویه' };
-const VARIANTS = {
-  issue: {
-    a: 'از صفحه‌ی سفارش تولید: هر مرحله نشان می‌دهد چند تکه مانده، و کار از زیر همان مرحله داده می‌شود.',
-    b: 'یک فرم «کار تازه» برای رونویسی از برگه‌ی کاغذی، با صفحه‌کلید: Enter به خانه‌ی بعد می‌رود.',
-    c: 'گام‌به‌گام روی گوشی، با دکمه‌های بزرگ: به چه کسی، چه کاری، چند تا، بررسی و صدور.',
-  },
-  receive: {
-    a: 'شمارنده‌ها: برای هر کیف، سالم و تعمیری و خراب را با + و − یا با تایپ عدد می‌شمارد.',
-    b: 'همه سالم، مگر خلافش: تعداد آورده را می‌زند و یک دکمه‌ی «همه سالم است»؛ فقط اگر ایراد داشت، تعمیری و خراب را می‌نویسد.',
-    c: 'دو مرحله: دفتر می‌نویسد چند تا آورد، بعد بررسی‌کننده روی گوشی‌اش علامت می‌زند. تا بررسی نشده، به حساب نمی‌رود. اول از چشم دفتر آوردن کاری را ثبت کنید، بعد از چشم بررسی‌کننده.',
-  },
-  account: {
-    a: 'مثل دفتر کاغذی: همه‌ی ردیف‌ها با مانده‌ی جاری، و خلاصه بالای آن.',
-    b: 'اول خلاصه: سه عدد بالای صفحه، برگه‌های تسویه‌نشده با تیک، و دفتر کامل جمع‌شده پایین صفحه.',
-  },
-};
-const QUESTIONS = {
-  issue: [
-    'یک برگه‌ی کار چند رنگ از یک مدل را با هم می‌برد (مثل این نمونه)، یا هر رنگ برگه‌ی خودش را دارد؟',
-    'کار معمولاً چند روزه برمی‌گردد؟ دکمه‌های «۳ روز، یک هفته، دو هفته» فقط نمونه است.',
-    'اگر مدلی برای مرحله‌ای هنوز نرخ ندارد (کوله شهری برای بسته‌بندی)، صدور رد شود (مثل این نمونه) یا نرخ همان‌جا نوشته شود؟',
-    'انتقال کار به کنترات‌کار دیگر یک قدم باشد (مثل این نمونه)، یا دو قدم جدا: اول پس‌گرفتن، بعد صدور؟',
-    'کارگر ثابت هم برگه‌ی کار بگیرد، بی‌نرخ (محمد صادقی)، تا پیشرفت سفارش همه‌ی دوخت را نشان بدهد؟',
-  ],
-  receive: [
-    'کار که می‌رسد همان لحظه بررسی می‌شود (شکل الف و ب)، یا اول در دفتر تحویل گرفته می‌شود و کس دیگری بعداً بررسی می‌کند (شکل ج)؟',
-    'بررسی را چه کسی می‌کند؟ اگر مدیر یا اپراتور نیست، ورودش فقط همین صفحه را می‌بیند.',
-    'تکه‌ی خراب (قابل تعمیر نیست) فقط مزد نمی‌گیرد (مثل این نمونه)، یا چیزی هم از حسابش کم می‌شود؟',
-    'شمردن برای هر رنگ جدا لازم است (مثل این نمونه)، یا جمع برگه کافی است؟',
-  ],
-  account: [
-    'دفتر کاغذی‌تان به کدام شکل نزدیک‌تر است؟',
-    'تسویه هر چند وقت یک بار است؟ همه‌ی برگه‌های تمام‌شده با هم، یا برگه‌به‌برگه؟',
-    'شماره‌ی پیگیری بانک برای هر پرداخت اجباری باشد؟',
-  ],
+const CHOSEN = {
+  issue: 'گام‌به‌گام روی گوشی: به چه کسی، چه کاری، چند تا و چند روز، با چه نرخی، بررسی و صدور.',
+  receive: 'همان لحظه که کار می‌رسد، مدیر یا اپراتور سالم و تعمیری و خراب را برای کل برگه می‌شمارد.',
+  account: 'اول خلاصه: سه عدد بالای صفحه، برگه‌های تسویه‌نشده با تیک، و دفتر کامل جمع‌شده پایین صفحه.',
 };
 function protoBar() {
-  const f = UI.flow; const v = UI.v[f];
+  const f = UI.flow;
   const tab = (act, val, label, on, quiet) => `<button class="tab${quiet ? ' quiet' : ''}" data-act="${act}" data-v="${val}" aria-pressed="${on}">${label}</button>`;
-  const extra = f === 'receive' && v === 'c'
-    ? `<div class="proto-row"><span class="proto-label">از چشم:</span>${tab('role', 'office', 'دفتر', UI.role === 'office')}${tab('role', 'checker', 'بررسی‌کننده (گوشی)', UI.role === 'checker')}</div>`
-    : f === 'account'
-      ? `<div class="proto-row"><span class="proto-label">کنترات‌کار:</span>${tab('acct', 'ali', 'علی رضایی', UI.acct === 'ali')}${tab('acct', 'hossein', 'حسین نوری', UI.acct === 'hossein')}${tab('acct', 'maryam', 'مریم احمدی', UI.acct === 'maryam')}${tab('acct', 'zahra', 'زهرا کاظمی', UI.acct === 'zahra')}</div>`
-      : '';
+  const accts = f === 'account'
+    ? `<div class="proto-row"><span class="proto-label">کنترات‌کار:</span>${D.parties.map((p) => tab('acct', p.id, p.name, UI.acct === p.id)).join('')}</div>`
+    : '';
   return `<div class="proto">
-    <div class="proto-row"><strong>نمونه‌ی اولیه‌ی یلفان</strong><span class="proto-desc">همه‌ی نام‌ها و عددها ساختگی است و چیزی ذخیره نمی‌شود.</span><span class="spacer"></span>
+    <div class="proto-row"><strong>نمونه‌ی یلفان</strong><span class="proto-desc">شکل‌هایی که صاحب کار انتخاب کرد. همه‌ی نام‌ها و عددها ساختگی است و چیزی ذخیره نمی‌شود.</span><span class="spacer"></span>
       ${tab('phone', '', UI.phone ? 'نمای دسکتاپ' : 'نمای گوشی', false, true).replace('class="tab', 'class="phone-toggle tab')}${tab('reset', '', 'از نو', false, true)}</div>
     <div class="proto-row">${Object.entries(FLOWS).map(([k, t]) => tab('flow', k, t, f === k)).join('')}</div>
-    <div class="proto-row"><span class="proto-label">شکل:</span>${Object.keys(VARIANTS[f]).map((k) => tab('variant', k, { a: 'الف', b: 'ب', c: 'ج' }[k], v === k)).join('')}<span class="proto-desc">${VARIANTS[f][v]}</span></div>
-    ${extra}
-    <details${UI.qOpen ? ' open' : ''}><summary data-act="questions">سؤال‌هایی که این صفحه از صاحب کار می‌پرسد</summary><ul>${QUESTIONS[f].map((q) => `<li>${q}</li>`).join('')}</ul></details>
+    <div class="proto-row"><span class="proto-desc">${CHOSEN[f]}</span></div>
+    ${accts}
   </div>`;
 }
 
-// ---------- Flow 1: issuing work ----------
-function checkIssue(o, stage, pid, qty) {
-  const rem = remaining(o, stage); const err = {}; let total = 0; const lines = [];
-  o.lines.forEach((l, i) => {
-    const q = toInt(qty[i]);
-    if (q > rem[i]) err['q' + i] = `بیشتر از ${n(rem[i])} تکه‌ی مانده است.`;
-    if (q > 0) { total += q; lines.push([i, q]); }
-  });
-  if (!pid) err.party = 'بگویید کار به چه کسی داده می‌شود.';
-  if (total === 0 && !Object.keys(err).some((k) => k.startsWith('q'))) err.total = 'دست‌کم تعداد یک کیف را بنویسید.';
-  const p = pid && party(pid);
-  const noRate = !!(p && p.kind !== 'worker' && rateOf(o.model, stage) == null);
-  return { err, total, lines, rem, noRate };
-}
-/** The rate copied onto the slip, its pay if all comes back right, and what to notice first. */
-function issueSummary(o, stage, p, total) {
-  if (!p) return '';
-  const out = [];
-  const rw = reworkOut(p.id);
-  if (rw) out.push(notice('warning', `${p.name} ${n(rw)} تکه‌ی برگشتی برای تعمیر دارد که هنوز نیاورده.`));
-  if (p.kind === 'worker') {
-    out.push(`<p class="small body">${p.name} کارگر ثابت است و روزمزد می‌گیرد؛ این برگه نرخ و مبلغ ندارد و فقط برای شمردن پیشرفت کار است.</p>`);
-    return out.join('');
-  }
-  const r = rateOf(o.model, stage);
-  if (r == null) {
-    out.push(notice('danger', `${MODELS[o.model].name} برای ${stageName(stage)} هنوز نرخ ندارد. اول نرخ را در صفحه‌ی مدل ثبت کنید؛ برگه بی‌نرخ صادر نمی‌شود، چون نرخ روز صدور روی برگه ثابت می‌ماند.`));
-    return out.join('');
-  }
-  out.push(`<div class="between"><div><p class="small body">نرخ ${stageName(stage)} ${MODELS[o.model].name}: ${n(r)} ریال هر تکه</p>
-    <p class="hint">از کارت نرخ امروز روی برگه کپی می‌شود؛ عوض‌شدن کارت نرخ بعداً این برگه را عوض نمی‌کند.</p></div>
-    ${total > 0 ? `<div class="end"><p class="xs muted">مزد ${n(total)} تکه، اگر همه سالم برگردد</p>${money(total * r, { large: true })}</div>` : ''}</div>`);
-  return out.join('');
-}
-const issueLabel = (p, total) => (p && total > 0 ? `صدور برگه: ${n(total)} تکه به ${p.name}` : 'صدور برگه');
-
-// Variant a: from the production order's page.
-function viewIssueA() {
-  const o = order(UI.ia.order); const m = MODELS[o.model];
-  const switcher = `<div class="chips">${D.orders.map((x) => `<button class="chip" aria-pressed="${x.no === o.no}" data-act="ia-order" data-v="${x.no}">سفارش ${n(x.no)} · ${MODELS[x.model].name}</button>`).join('')}</div>`;
-  const bags = `<section class="card g4"><h2 class="h2">کیف‌های این سفارش</h2><div class="list">${o.lines.map((l) =>
-    `<div class="row"><span class="grow">${l.bag}</span><span class="bold">${n(l.qty)}</span></div>`).join('')}</div></section>`;
-  return pageHeader({ back: 'بازگشت به سفارش‌های تولید', title: `${m.name} · سفارش ${n(o.no)}`, sub: `${n(orderTotal(o))} کیف · تحویل ${dayText(o.due)}` })
-    + switcher + bags
-    + `<section class="card"><div><h2 class="h2">مرحله‌ها</h2><p class="hint">هر مرحله نشان می‌دهد چند تکه داده شده و چند تکه مانده. کار را از زیر همان مرحله بدهید.</p></div>
-      ${STAGES.map((st) => stageBlock(o, st)).join('')}</section>`;
-}
-function stageBlock(o, st) {
-  if (st.id === 'cut') {
-    return `<div class="stage"><div class="between"><h3 class="h3">برش</h3>${badge('neutral', 'در کارگاه')}</div>
-      <p class="small body">${n(o.cut)} تکه بریده شد. برش روزمزد است؛ فقط تعدادش روی سفارش ثبت می‌شود.</p></div>`;
-  }
-  const slips = D.slips.filter((s) => s.order === o.no && s.stage === st.id);
-  const remT = sum(remaining(o, st.id)); const given = orderTotal(o) - remT; const acc = sum(slips.map(slipAcc));
-  const open = UI.ia.form && UI.ia.form.stage === st.id;
-  return `<div class="stage"><div class="between"><h3 class="h3">${st.name}</h3><span class="small body">${n(given)} از ${n(orderTotal(o))} داده شده · ${n(acc)} سالم برگشته</span></div>
-    ${slips.length ? `<div class="list">${slips.map((s) => slipRow(s)).join('')}</div>` : ''}
-    ${open ? issueInsetA(o, st.id) : remT > 0
-      ? `<button class="btn secondary self-start" data-act="ia-open" data-v="${st.id}" data-k="ia-open-${st.id}">دادن ${st.name} · ${n(remT)} تکه مانده</button>`
-      : '<p class="small muted">همه‌ی تکه‌های این مرحله داده شده.</p>'}</div>`;
-}
-function issueInsetA(o, stage) {
-  const f = UI.ia.form; const p = f.party && party(f.party);
-  const { total, rem, noRate } = checkIssue(o, stage, f.party, f.qty); const err = f.err || {};
-  return `<div class="inset"><h3 class="h3">دادن ${stageName(stage)}</h3>
-    ${partyPicker({ k: 'ia-party', label: 'به چه کسی؟', stage, chosen: f.party, onPick: (id) => { f.party = id; }, err: err.party, hint: `فقط کسانی که ${stageName(stage)} می‌کنند.` })}
-    ${qtyRows({ kp: 'ia', o, rem, qty: f.qty, err, path: 'ia.form.qty' })}
-    ${daysField('ia.form.days', f.days)}
-    ${issueSummary(o, stage, p, total)}
-    <div class="btns"><button class="btn primary" data-act="ia-save" data-nav data-k="ia-save"${noRate ? ' disabled' : ''}>${issueLabel(p, total)}</button>
-    <button class="btn secondary" data-act="ia-cancel">انصراف</button></div></div>`;
-}
-
-// Variant b: one "new work" form, typed from the paper slip.
-function viewIssueB() {
-  const f = UI.ib; const p = f.party && party(f.party); const o = f.order && order(f.order);
-  const myStages = p ? p.stages.filter((st) => st !== 'cut') : [];
-  const orderItems = D.orders.filter((x) => myStages.some((st) => sum(remaining(x, st)) > 0)).map((x) => ({
-    id: String(x.no), title: `سفارش ${n(x.no)} · ${MODELS[x.model].name}`, search: `${x.no} ${x.model}`,
-    detail: myStages.map((st) => `${stageName(st)}: ${n(sum(remaining(x, st)))} مانده`).join(' · '),
-  }));
-  const stageChoices = p && o ? myStages.filter((st) => sum(remaining(o, st)) > 0) : [];
-  if (stageChoices.length === 1) f.stage = stageChoices[0];
-  const ready = p && o && f.stage;
-  const c = ready ? checkIssue(o, f.stage, f.party, f.qty) : { total: 0, rem: [], noRate: false };
-  const err = f.err;
-  const today = D.slips.filter((s) => s.issued === 0);
-  return pageHeader({ back: 'بازگشت به برگه‌های کار', title: 'کار تازه', sub: 'برگه را همان‌طور که روی کاغذ نوشته شده وارد کنید. Enter شما را به خانه‌ی بعد می‌برد.' })
-    + `<div class="card"><div class="fields">
-      ${partyPicker({ k: 'ib-party', label: 'به چه کسی؟', chosen: f.party, onPick: (id) => { f.party = id; f.order = null; f.stage = null; f.qty = {}; }, err: err.party })}
-      ${p ? picker({ k: 'ib-order', label: 'کدام سفارش؟', items: orderItems, chosen: f.order ? String(f.order) : null, placeholder: 'شماره‌ی سفارش یا نام مدل…', onPick: (id) => { f.order = id ? +id : null; f.stage = null; f.qty = {}; }, err: err.order }) : ''}
-      ${p && o ? `<div class="field"><span class="label">چه کاری؟</span><div class="chips">${stageChoices.map((st) =>
-        `<button type="button" class="chip" aria-pressed="${f.stage === st}" data-act="set" data-path="ib.stage" data-val="${st}" data-nav>${stageName(st)}</button>`).join('')}</div>${fieldErr(err.stage)}</div>` : ''}
-      </div>
-      ${ready ? qtyRows({ kp: 'ib', o, rem: c.rem, qty: f.qty, err, path: 'ib.qty' }) + `<div class="fields">${daysField('ib.days', f.days)}</div>` + issueSummary(o, f.stage, p, c.total) : ''}
-      <div class="actions"><button class="btn primary self-start" data-act="ib-save" data-nav data-k="ib-save"${c.noRate ? ' disabled' : ''}>${issueLabel(p, c.total)}</button></div></div>
-      <section class="card g4"><h2 class="h2">برگه‌های امروز</h2>${today.length ? `<div class="list">${today.map((s) => slipRow(s)).join('')}</div>` : '<p class="small body">امروز هنوز برگه‌ای صادر نشده.</p>'}</section>`;
-}
-
-// Variant c: step by step on a phone.
-function viewIssueC() {
+// ---------- Flow 1: issuing work, step by step on a phone ----------
+const reworkNotice = (p) => { const rw = reworkOut(p.id); return rw ? notice('warning', `${p.name} ${n(rw)} تکه‌ی برگشتی برای تعمیر دارد که هنوز نیاورده.`) : ''; };
+const STEPS = ['به چه کسی؟', 'چه کاری؟', 'چند تا و چند روز؟', 'با چه نرخی؟', 'بررسی و صدور'];
+function viewIssue() {
   const f = UI.ic;
   if (f.done) {
     const s = slip(f.done);
-    return pageHeader({ title: 'برگه صادر شد' }) + `<section class="card">${notice('brand', `برگه‌ی ${n(s.no)} برای ${party(s.party).name} صادر شد.`)}
-      <div class="list">${slipRow(s)}</div><button class="btn primary big block" data-act="ic-new">کار تازه‌ی دیگر</button></section>`;
+    return pageHeader({ title: 'برگه صادر شد' }) + `<section class="card">${notice('brand', `برگه‌ی ${n(s.no)} برای ${party(s.party).name} صادر شد. اگر تا ${fmtWeekDay.format(day(s.due))} برنگردد، به مدیر خبر داده می‌شود.`)}
+      <div class="list">${slipRow(s, { movable: false })}</div><button class="btn primary big block" data-act="ic-new">کار تازه‌ی دیگر</button></section>`;
   }
-  const steps = ['به چه کسی؟', 'چه کاری؟', 'چند تا؟', 'بررسی و صدور'];
   const head = `<div class="ph">${f.step > 1 ? '<div class="ph-links"><button class="tlink" data-act="ic-back">بازگشت به گام قبل</button></div>' : ''}
-    <h1 class="h1">کار تازه</h1><p class="sub">گام ${n(f.step)} از ۴: ${steps[f.step - 1]}</p>
-    <div class="progress">${steps.map((_, i) => `<span class="${i < f.step ? 'on' : ''}"></span>`).join('')}</div></div>`;
+    <h1 class="h1">کار تازه</h1><p class="sub">گام ${n(f.step)} از ${n(STEPS.length)}: ${STEPS[f.step - 1]}</p>
+    <div class="progress">${STEPS.map((_, i) => `<span class="${i < f.step ? 'on' : ''}"></span>`).join('')}</div></div>`;
   const p = f.party && party(f.party); const o = f.order && order(f.order);
   if (f.step === 1) {
-    return head + `<div class="stack">${D.parties.map((x) => `<button class="tap" data-act="ic-party" data-v="${x.id}"><span class="grow"><span class="title block">${x.name}</span><span class="detail block">${partyDetail(x)}</span></span>${badges(partyBadges(x))}<span class="chev">${ICON.chev}</span></button>`).join('')}</div>`;
+    return head + `<div class="stack">${D.parties.map((x) => { const os = openSlips(x.id).length;
+      return `<button class="tap" data-act="ic-party" data-v="${x.id}"><span class="grow"><span class="title block">${x.name}</span><span class="detail block">${partyDetail(x)}${os ? ` · ${n(os)} برگه‌ی باز` : ''}</span></span>${badges(partyBadges(x))}<span class="chev">${ICON.chev}</span></button>`; }).join('')}</div>`;
   }
-  if (f.step === 2) {
-    const jobs = [];
-    D.orders.forEach((x) => p.stages.filter((st) => st !== 'cut').forEach((st) => { const r = sum(remaining(x, st)); if (r > 0) jobs.push({ x, st, r }); }));
-    return head + `<p class="body">کار برای ${p.name}:</p><div class="stack">${jobs.map((j) => `<button class="tap" data-act="ic-job" data-v="${j.x.no}" data-st="${j.st}"><span class="grow"><span class="title block">${stageName(j.st)} · ${MODELS[j.x.model].name}</span><span class="detail block">سفارش ${n(j.x.no)} · ${n(j.r)} تکه مانده · تحویل ${dayText(j.x.due)}</span></span><span class="chev">${ICON.chev}</span></button>`).join('') || `<p class="body">کاری برای ${p.name} نمانده.</p>`}</div>`;
-  }
-  const c = checkIssue(o, f.stage, f.party, f.qty);
+  if (f.step === 2) return head + jobList(p);
+  const part = partOf(o.model, f.part); const rem = remaining(o, f.part); const q = toInt(f.qty); const d = toInt(f.days);
   if (f.step === 3) {
-    const over = o.lines.some((l, i) => toInt(f.qty[i]) > c.rem[i]);
-    return head + o.lines.map((l, i) => c.rem[i] > 0 ? `<section class="card g4"><div class="between"><p class="title">${l.bag}</p>
-        <button class="tlink" data-act="set" data-path="ic.qty.${i}" data-val="${c.rem[i]}">همه‌ی ${n(c.rem[i])} تکه</button></div>
-        ${stepper({ k: `ic-q${i}`, path: `ic.qty.${i}`, value: f.qty[i], max: c.rem[i], label: l.bag })}
-        ${toInt(f.qty[i]) > c.rem[i] ? fieldErr(`بیشتر از ${n(c.rem[i])} تکه‌ی مانده است.`) : `<p class="hint">${n(c.rem[i])} تکه مانده</p>`}</section>` : '').join('')
-      + `<section class="card">${daysField('ic.days', f.days)}</section>
-      <div class="footbar"><button class="btn primary big block" data-act="ic-next"${c.total === 0 || over ? ' disabled' : ''}>${c.total ? `بعدی: ${n(c.total)} تکه` : 'تعداد را بزنید'}</button></div>`;
+    const over = q > rem;
+    return head + `<section class="card"><div class="between"><div><p class="title">${jobName(o.model, f.part)}</p><p class="detail">سفارش ${n(o.no)} · ${orderBags(o)}</p></div>
+        <button class="tlink" data-act="set" data-path="ic.qty" data-val="${rem}" data-k="ic-all">همه‌ی ${n(rem)} تکه</button></div>
+        ${stepper({ k: 'ic-q', path: 'ic.qty', value: f.qty, max: rem, label: 'چند تکه' })}
+        ${over ? fieldErr(`بیشتر از ${n(rem)} تکه‌ی مانده است.`) : `<p class="hint">${n(rem)} تکه مانده. رنگ‌ها جدا شمرده نمی‌شوند؛ همین تعداد باید برگردد.</p>`}</section>
+      <section class="card">${daysField({ k: 'ic-days', path: 'ic.days', days: f.days })}</section>
+      <div class="footbar"><button class="btn primary big block" data-act="ic-next"${q === 0 || over || d === 0 ? ' disabled' : ''}>${q === 0 ? 'تعداد را بزنید' : d === 0 ? 'تعداد روز را بنویسید' : `بعدی: ${n(q)} تکه، ${n(d)} روز`}</button></div>`;
+  }
+  const rate = slipRate(f, part.rate);
+  if (f.step === 4) {
+    return head + `<section class="card">${rateChoice({ k: 'ic', f, path: 'ic', model: o.model, part, p })}</section>
+      <div class="footbar"><button class="btn primary big block" data-act="ic-next"${rate ? '' : ' disabled'}>${rate ? 'بعدی: بررسی' : f.rateKind === 'other' ? 'نرخ را بنویسید' : 'یکی را انتخاب کنید'}</button></div>`;
   }
   return head + `<section class="card"><dl class="dl">
       <div><dt>به</dt><dd>${p.name}</dd></div>
-      <div><dt>کار</dt><dd>${stageName(f.stage)} · ${MODELS[o.model].name} · سفارش ${n(o.no)}</dd></div>
-      <div><dt>تعداد</dt><dd>${c.lines.map(([i, q]) => `${o.lines[i].bag}: ${n(q)}`).join('<br>')}</dd></div>
-      <div><dt>برگشت</dt><dd>${fmtWeekDay.format(day(f.days))}</dd></div></dl>
-    ${issueSummary(o, f.stage, p, c.total)}
-    <button class="btn primary big block" data-act="ic-save"${c.noRate ? ' disabled' : ''}>${issueLabel(p, c.total)}</button></section>`;
+      <div><dt>کار</dt><dd>${jobName(o.model, f.part)} · سفارش ${n(o.no)}</dd></div>
+      <div><dt>تعداد</dt><dd>${n(q)} تکه</dd></div>
+      <div><dt>برگشت</dt><dd>${n(d)} روز، تا ${fmtWeekDay.format(day(d))}</dd></div>
+      <div><dt>نرخ</dt><dd>${money(rate)}${f.rateKind === 'other' ? `<p class="hint">نرخ دیگری برای ${p.name}، به جای نرخ پیش‌فرض.</p>` : ''}</dd></div></dl>
+    ${reworkNotice(p)}
+    <div class="between"><p class="hint">نرخ روی برگه کپی می‌شود؛ عوض‌شدن کارت نرخ بعداً این برگه را عوض نمی‌کند.</p>
+      <div class="end"><p class="xs muted">مزد ${n(q)} تکه، اگر همه سالم برگردد</p>${money(q * rate, { large: true })}</div></div>
+    <button class="btn primary big block" data-act="ic-save">صدور برگه: ${n(q)} تکه به ${p.name}</button></section>`;
+}
+/**
+ * Step 2: the parts done outside that he can do and that still have pieces left, and his open
+ * slips. A part done inside gets no slip; a part with no rate refuses the slip (1405/09/08).
+ */
+function jobList(p) {
+  const jobs = [];
+  D.orders.forEach((x) => MODELS[x.model].parts.filter((pt) => !pt.inside && p.stages.includes(pt.stage)).forEach((pt) => {
+    const r = remaining(x, pt.id); if (r > 0) jobs.push({ x, pt, r });
+  }));
+  const open = openSlips(p.id);
+  return reworkNotice(p) + `<p class="body">کار برای ${p.name}:</p><div class="stack">${jobs.map((j) => j.pt.rate == null
+    ? `<div class="tap off"><div class="grow"><p class="title">${jobName(j.x.model, j.pt.id)}</p><p class="detail">سفارش ${n(j.x.no)} · ${n(j.r)} تکه مانده</p>
+        ${notice('danger', `${j.pt.name} ${MODELS[j.x.model].name} نرخ ندارد. اول نرخش را در صفحه‌ی مدل بنویسید؛ برگه بی‌نرخ صادر نمی‌شود.`)}</div></div>`
+    : `<button class="tap" data-act="ic-job" data-v="${j.x.no}" data-part="${j.pt.id}"><span class="grow"><span class="title block">${jobName(j.x.model, j.pt.id)}</span><span class="detail block">سفارش ${n(j.x.no)} · ${n(j.r)} تکه مانده · تحویل ${dayText(j.x.due)}</span></span><span class="chev">${ICON.chev}</span></button>`).join('') || `<p class="body">کاری برای ${p.name} نمانده.</p>`}</div>`
+    + (open.length ? `<section class="card g4"><h2 class="h2">کارهای باز ${p.name}</h2><div class="list">${open.map((s) => slipRow(s)).join('')}</div></section>` : '');
 }
 
-// ---------- Flow 2: receiving and checking (a phone first) ----------
-function recvPartyList(sk, { title = 'تحویل و بررسی', sub = 'چه کسی کار آورده؟' } = {}) {
-  const s = UI[sk]; const q = norm(s.q.trim());
-  const list = D.parties.filter((p) => D.slips.some((x) => x.party === p.id && slipOut(x) > 0) && (!q || norm(p.name).includes(q)));
-  return pageHeader({ title, sub })
-    + `<input class="input" data-k="${sk}-q" data-in="${sk}.q" placeholder="جستجوی نام…" aria-label="جستجوی نام" autocomplete="off" value="${esc(s.q)}">
+// ---------- Flow 2: receiving and checking, the moment the work arrives (a phone first) ----------
+function recvPartyList() {
+  const s = UI.ra; const q = norm(s.q.trim());
+  const list = D.parties.filter((p) => openSlips(p.id).length && (!q || norm(p.name).includes(q)));
+  return pageHeader({ title: 'تحویل و بررسی', sub: 'چه کسی کار آورده؟' })
+    + `<input class="input" data-k="ra-q" data-in="ra.q" placeholder="جستجوی نام…" aria-label="جستجوی نام" autocomplete="off" value="${esc(s.q)}">
     <div class="stack">${list.map((p) => {
-      const os = D.slips.filter((x) => x.party === p.id && slipOut(x) > 0); const out = sum(os.map(slipOut)); const rw = reworkOut(p.id);
-      return `<button class="tap" data-act="rv-party" data-sk="${sk}" data-v="${p.id}"><span class="grow"><span class="title block">${p.name}</span>
+      const os = openSlips(p.id); const out = sum(os.map(slipOut)); const rw = reworkOut(p.id);
+      return `<button class="tap" data-act="rv-party" data-v="${p.id}"><span class="grow"><span class="title block">${p.name}</span>
         <span class="detail block">${n(os.length)} برگه‌ی باز · ${n(out)} تکه پیشش</span></span>
-        ${p.kind === 'worker' ? badge('neutral', 'کارگر ثابت') : ''}${rw ? badge('warning', `${n(rw)} تعمیری`) : ''}<span class="chev">${ICON.chev}</span></button>`;
+        ${rw ? badge('warning', `${n(rw)} تعمیری`) : ''}<span class="chev">${ICON.chev}</span></button>`;
     }).join('') || (q ? '<p class="body">کسی با این نام کار باز ندارد.</p>' : '<section class="card"><p class="body">هنوز کاری پیش کسی نیست. اول در «صدور کار» برگه‌ای بدهید.</p></section>')}</div>`;
 }
-function recvSlipList(sk) {
-  const p = party(UI[sk].party); const os = D.slips.filter((x) => x.party === p.id && slipOut(x) > 0);
+function recvSlipList() {
+  const p = party(UI.ra.party);
   return pageHeader({ back: 'بازگشت به همه', backAct: 'rv-back', title: p.name, sub: 'کدام برگه را آورده؟' })
-    + `<div class="stack">${os.map((x) => {
-      const o = order(x.order); const out = slipOut(x); const rw = slipRework(x); const pend = slipPending(x);
-      return `<button class="tap" data-act="rv-slip" data-sk="${sk}" data-v="${x.no}"><span class="grow"><span class="title block">برگه‌ی ${n(x.no)} · ${MODELS[o.model].name}</span>
-        <span class="detail block">${stageName(x.stage)} · ${x.lines.map((l) => bag(x, l)).join('، ')}</span>
-        <span class="detail block">${n(out)} تکه پیشش · برگشت ${dayText(x.back)}</span></span>
-        ${rw ? badge('warning', `${n(rw)} تعمیری`) : ''}${x.back < 0 ? badge('warning', 'دیرکرد') : ''}${pend ? badge('neutral', `${n(pend)} منتظر بررسی`) : ''}<span class="chev">${ICON.chev}</span></button>`;
-    }).join('')}</div>`;
+    + `<div class="stack">${openSlips(p.id).map((x) => `<button class="tap" data-act="rv-slip" data-v="${x.no}"><span class="grow"><span class="title block">برگه‌ی ${n(x.no)} · ${slipJob(x)}</span>
+        <span class="detail block">${n(slipOut(x))} تکه پیشش · برگشت ${dayText(x.due)}</span></span>
+        ${x.rework ? badge('warning', `${n(x.rework)} تعمیری`) : ''}${x.due < 0 ? badge('warning', 'دیرکرد') : ''}<span class="chev">${ICON.chev}</span></button>`).join('')}</div>`;
 }
-function slipHead(x, back = 'rv-back') {
-  const p = party(x.party); const o = order(x.order);
-  return pageHeader({ back: `بازگشت به برگه‌های ${p.name}`, backAct: back, title: `برگه‌ی ${n(x.no)}`, sub: `${p.name} · ${stageName(x.stage)} · ${MODELS[o.model].name}` });
-}
-const outLines = (x) => x.lines.map((l, i) => ({ l, i, out: lineOut(l) })).filter((z) => z.out > 0);
-const reworkHint = (l, out) => `${n(out)} تکه پیشش${l.rework ? `، ${n(l.rework)} تای آن تعمیری` : ''}`;
-/** The bar at the bottom: what will be saved, and what it puts into the contractor's account. */
-function recvFoot(act, sk, x, t, ok, extra = '') {
-  const credit = x.rate ? t.acc * x.rate : 0;
-  return `<div class="footbar">${ok ? `<div class="between"><p class="small body">${countWords(t)}</p>${credit ? `<div class="end"><p class="xs muted">به حساب ${party(x.party).name}</p>${money(credit)}</div>` : ''}</div>` : ''}
-    <button class="btn primary big block" data-act="${act}" data-sk="${sk}"${ok ? '' : ' disabled'}>${ok ? `ثبت: ${countWords(t)}` : 'تعدادها را بشمارید'}</button>${extra}</div>`;
-}
-
-// Variant a: three counters per bag.
-function viewRecvA() {
+/** Three counters for the whole slip, not per colour: good, back for rework, rejected; never more than is with him. */
+function viewReceive() {
   const s = UI.ra;
-  if (!s.party) return recvPartyList('ra');
-  if (!s.slip) return recvSlipList('ra');
-  const x = slip(s.slip); const t = { acc: 0, rew: 0, rej: 0 }; let over = false;
-  const blocks = outLines(x).map(({ l, i, out }) => {
-    const c = s.c[i] || (s.c[i] = { acc: '', rew: '', rej: '' });
-    const a = toInt(c.acc); const r = toInt(c.rew); const j = toInt(c.rej); const used = a + r + j; const left = out - used;
-    if (used > out) over = true;
-    t.acc += a; t.rew += r; t.rej += j;
-    const cnt = (key, label, hint) => `<div class="field"><span class="label">${label}</span>
-      ${stepper({ k: `ra-${i}-${key}`, path: `ra.c.${i}.${key}`, value: c[key], max: toInt(c[key]) + Math.max(left, 0), label: `${label}، ${l.bag || bag(x, l)}` })}${hint ? `<p class="hint">${hint}</p>` : ''}</div>`;
-    return `<section class="card"><div><h2 class="h2">${bag(x, l)}</h2><p class="hint">${reworkHint(l, out)}</p></div>
-      ${cnt('acc', 'سالم')}${cnt('rew', 'برای تعمیر', 'پیش خودش برمی‌گردد؛ وقتی درست آورد، مزدش داده می‌شود.')}${cnt('rej', 'خراب', 'قابل تعمیر نیست؛ مزد ندارد.')}
-      <p class="small ${used > out ? 'ferr' : 'body'}">${used > out ? `بیشتر از ${n(out)} تکه‌ای است که پیشش بوده.` : left === 0 ? `همه‌ی ${n(out)} تکه شمرده شد.` : `${n(left)} تکه هنوز پیشش می‌ماند.`}</p></section>`;
-  }).join('');
-  return slipHead(x) + blocks + recvFoot('rv-save', 'ra', x, t, !over && t.acc + t.rew + t.rej > 0);
-}
-
-// Variant b: all good unless said otherwise.
-function defectRows(sk, x, lines, gotOf, editable) {
-  const s = UI[sk]; const t = { acc: 0, rew: 0, rej: 0 }; let bad = false; let gotT = 0;
-  const rows = lines.map(({ l, i, out }) => {
-    const c = s.c[i]; const got = gotOf(c, out); const rew = s.defects ? toInt(c.rew) : 0; const rej = s.defects ? toInt(c.rej) : 0;
-    const e1 = editable && got > out ? `بیشتر از ${n(out)} تکه‌ای است که پیشش بوده.` : '';
-    const e2 = rew + rej > got ? 'تعمیری و خراب از تکه‌های آمده بیشتر شد.' : '';
-    if (e1 || e2) bad = true;
-    gotT += got; t.acc += Math.max(got - rew - rej, 0); t.rew += rew; t.rej += rej;
-    const input = (key, label) => `<div class="field"><label class="label" for="${sk}-${i}-${key}">${label}</label><input id="${sk}-${i}-${key}" class="input num-in" data-k="${sk}-${i}-${key}" data-in="${sk}.c.${i}.${key}" inputmode="numeric" value="${esc(digitsOnly(c[key]))}" placeholder="۰"></div>`;
-    return `<div class="qblock"><div class="qrow"><div class="grow"><p class="title">${bag(x, l)}</p><p class="detail">${editable ? reworkHint(l, out) : `${n(got)} تکه آمده`}</p></div>
-        ${editable ? `<input class="input num-in" aria-label="چند تا آورده، ${bag(x, l)}" data-k="${sk}-${i}-got" data-in="${sk}.c.${i}.got" inputmode="numeric" value="${esc(digitsOnly(c.got))}"${e1 ? ' aria-invalid="true"' : ''}>` : ''}</div>${fieldErr(e1)}
-      ${s.defects ? `<div class="defects">${input('rew', 'برای تعمیر')}${input('rej', 'خراب')}</div><p class="small body">سالم: ${n(Math.max(got - rew - rej, 0))}</p>${fieldErr(e2)}` : ''}</div>`;
-  }).join('');
-  return { rows, t, bad, gotT };
-}
-function allGoodFoot(sk, x, gotT, ok, act) {
-  return `<div class="footbar">${x.rate && ok ? `<div class="between"><p class="small body">اگر همه سالم باشد، به حساب ${party(x.party).name}</p>${money(gotT * x.rate)}</div>` : ''}
-    <button class="btn primary big block" data-act="${act}" data-sk="${sk}"${ok ? '' : ' disabled'}>همه سالم است · ثبت ${n(gotT)} تکه</button>
-    <button class="btn secondary big block" data-act="set" data-path="${sk}.defects" data-val="1" data-bool${ok ? '' : ' disabled'}>چندتایش ایراد دارد</button></div>`;
-}
-function viewRecvB() {
-  const s = UI.rb;
-  if (!s.party) return recvPartyList('rb');
-  if (!s.slip) return recvSlipList('rb');
-  const x = slip(s.slip); const lines = outLines(x);
-  lines.forEach(({ i, out }) => { if (!s.c[i]) s.c[i] = { got: fa(out), rew: '', rej: '' }; });
-  const { rows, t, bad, gotT } = defectRows('rb', x, lines, (c) => toInt(c.got), true);
-  const ok = !bad && gotT > 0;
-  return slipHead(x) + `<section class="card"><div><h2 class="h2">چند تا آورده؟</h2><p class="hint">عدد هر کیف از قبل همه‌ی تکه‌های پیش اوست؛ اگر کمتر آورده، عوضش کنید.</p></div>${rows}</section>`
-    + (s.defects ? recvFoot('rv-save', 'rb', x, t, ok && t.acc + t.rew + t.rej > 0, '<button class="btn secondary big block" data-act="set" data-path="rb.defects" data-val="" data-bool>همه سالم بود</button>') : allGoodFoot('rb', x, gotT, ok, 'rv-allgood'));
-}
-
-// Variant c: the office writes what came back; the checker marks it later on his phone.
-function viewRecvC() {
-  const s = UI.rc;
-  if (UI.role === 'office') {
-    if (!s.party) return recvPartyList('rc', { sub: 'چه کسی کار آورده؟ اینجا فقط تعداد آمده نوشته می‌شود؛ بررسی‌کننده بعداً بررسی می‌کند.' });
-    if (!s.slip) return recvSlipList('rc');
-    const x = slip(s.slip); const lines = outLines(x); let bad = false; let gotT = 0;
-    const rows = lines.map(({ l, i, out }) => {
-      const c = s.c[i] || (s.c[i] = { got: '' }); const got = toInt(c.got); const e = got > out ? `بیشتر از ${n(out)} تکه‌ای است که پیشش بوده.` : '';
-      if (e) bad = true; gotT += got;
-      return `<div class="qblock"><div class="qrow"><div class="grow"><p class="title">${bag(x, l)}</p><p class="detail">${reworkHint(l, out)}</p></div>
-        <input class="input num-in" aria-label="چند تا آورد، ${bag(x, l)}" data-k="rc-${i}" data-in="rc.c.${i}.got" inputmode="numeric" value="${esc(digitsOnly(c.got))}" placeholder="۰"${e ? ' aria-invalid="true"' : ''}></div>${fieldErr(e)}</div>`;
-    }).join('');
-    const ok = !bad && gotT > 0;
-    return slipHead(x) + `<section class="card"><div><h2 class="h2">چند تا آورد؟</h2><p class="hint">تا بررسی‌کننده بررسی نکند، چیزی به حساب ${party(x.party).name} نمی‌رود.</p></div>${rows}
-      <div class="actions"><button class="btn primary self-start" data-act="rc-got"${ok ? '' : ' disabled'}>${ok ? `ثبت آوردن: ${n(gotT)} تکه` : 'تعداد آمده را بنویسید'}</button></div></section>`;
-  }
-  if (!s.check) {
-    const list = D.slips.filter((x) => slipPending(x) > 0);
-    return pageHeader({ title: 'منتظر بررسی', sub: list.length ? `${n(list.length)} برگه آمده و منتظر بررسی شماست.` : '' })
-      + (list.length ? `<div class="stack">${list.map((x) => `<button class="tap" data-act="rc-check" data-v="${x.no}"><span class="grow"><span class="title block">${party(x.party).name} · برگه‌ی ${n(x.no)}</span>
-        <span class="detail block">${MODELS[order(x.order).model].name} · ${stageName(x.stage)} · ${n(slipPending(x))} تکه آمده</span></span><span class="chev">${ICON.chev}</span></button>`).join('')}</div>`
-        : '<section class="card"><p class="body">چیزی منتظر بررسی نیست. وقتی دفتر بنویسد کسی کار آورده، اینجا می‌آید.</p></section>');
-  }
-  const x = slip(s.check); const lines = x.lines.map((l, i) => ({ l, i, out: l.pending })).filter((z) => z.out > 0);
-  lines.forEach(({ i }) => { if (!s.c[i] || s.c[i].got !== undefined) s.c[i] = { rew: '', rej: '' }; });
-  const { rows, t, bad, gotT } = defectRows('rc', x, lines, (c, out) => out, false);
-  const ok = !bad && gotT > 0;
-  return slipHead(x, 'rc-uncheck') + `<section class="card"><div><h2 class="h2">آمده</h2><p class="hint">اگر همه سالم است، یک دکمه کافی است.</p></div>${rows}</section>`
-    + (s.defects ? recvFoot('rc-save', 'rc', x, t, ok && t.acc + t.rew + t.rej > 0, '<button class="btn secondary big block" data-act="set" data-path="rc.defects" data-val="" data-bool>همه سالم بود</button>') : allGoodFoot('rc', x, gotT, ok, 'rc-allgood'));
+  if (!s.party) return recvPartyList();
+  if (!s.slip) return recvSlipList();
+  const x = slip(s.slip); const p = party(x.party); const out = slipOut(x); const c = s.c;
+  const t = { acc: toInt(c.acc), rew: toInt(c.rew), rej: toInt(c.rej) }; const used = t.acc + t.rew + t.rej; const left = out - used;
+  const ok = used > 0 && used <= out; const credit = t.acc * x.rate;
+  const cnt = (key, label, hint) => `<div class="field"><span class="label">${label}</span>
+    ${stepper({ k: `ra-${key}`, path: `ra.c.${key}`, value: c[key], max: toInt(c[key]) + Math.max(left, 0), label })}${hint ? `<p class="hint">${hint}</p>` : ''}</div>`;
+  return pageHeader({ back: `بازگشت به برگه‌های ${p.name}`, backAct: 'rv-back', title: `برگه‌ی ${n(x.no)}`, sub: `${p.name} · ${slipJob(x)}` })
+    + `<section class="card"><div><h2 class="h2">چند تا آورده؟</h2><p class="hint">${n(out)} تکه پیشش${x.rework ? `، ${n(x.rework)} تای آن تعمیری` : ''}. رنگ‌ها جدا شمرده نمی‌شوند.</p></div>
+      ${cnt('acc', 'سالم')}${cnt('rew', 'برای تعمیر', 'پیش خودش برمی‌گردد؛ وقتی درست آورد، مزدش داده می‌شود.')}${cnt('rej', 'خراب', 'قابل تعمیر نیست و مزد ندارد. اگر مدیر بخواهد، جدا از حسابش کسر می‌شود.')}
+      <p class="small ${used > out ? 'ferr' : 'body'}">${used > out ? `بیشتر از ${n(out)} تکه‌ای است که پیشش بوده.` : left === 0 ? `همه‌ی ${n(out)} تکه شمرده شد.` : `${n(left)} تکه هنوز پیشش می‌ماند.`}</p></section>
+    <div class="footbar">${ok ? `<div class="between"><p class="small body">${countWords(t)}</p>${credit ? `<div class="end"><p class="xs muted">به حساب ${p.name}</p>${money(credit)}</div>` : ''}</div>` : ''}
+      <button class="btn primary big block" data-act="rv-save"${ok ? '' : ' disabled'}>${ok ? `ثبت: ${countWords(t)}` : 'تعدادها را بشمارید'}</button></div>`;
 }
 
 // ---------- Flow 3: a contractor's account and settlement ----------
@@ -912,18 +712,17 @@ function balanceText(p, bal) {
   return bal > 0 ? `طلب ${p.name}` : bal < 0 ? `بدهی ${p.name} به کارگاه` : 'حساب صاف است';
 }
 function accountNotices(p, bal) {
-  const out = []; const rw = reworkOut(p.id); const pend = pendingOf(p.id);
+  const out = []; const rw = reworkOut(p.id);
   if (bal < 0) out.push(notice('warning', 'این بدهی از مزد کار بعدی‌اش کم می‌شود.'));
   if (rw) out.push(notice('warning', `${p.name} ${n(rw)} تکه‌ی ناقص دارد که هنوز تحویل نداده.`));
-  if (pend) out.push(notice('warning', `${n(pend)} تکه آمده و هنوز بررسی نشده؛ تا بررسی نشود به حساب نمی‌رود.`));
   if (!p.iban) out.push(notice('warning', `${p.name} شبا ندارد؛ تا شبا ثبت نشود، پرداختی برایش ثبت نمی‌شود.`));
   return out.join('');
 }
 function unsettled(p) {
-  return D.slips.filter((s) => s.party === p.id && !s.settled && s.rate != null && (slipAcc(s) > 0 || slipOut(s) > 0)).map((s) => {
-    const out = slipOut(s); const pend = slipPending(s); const rw = slipRework(s);
-    const why = out ? `${n(out)} تکه هنوز پیشش است${rw ? `، ${n(rw)} تای آن تعمیری` : ''}` : pend ? `${n(pend)} تکه منتظر بررسی است` : '';
-    return { s, ok: !why, why, earned: slipAcc(s) * s.rate };
+  return D.slips.filter((s) => s.party === p.id && !s.settled && (s.acc > 0 || slipOut(s) > 0)).map((s) => {
+    const out = slipOut(s);
+    const why = out ? `${n(out)} تکه هنوز پیشش است${s.rework ? `، ${n(s.rework)} تای آن تعمیری` : ''}` : '';
+    return { s, ok: !why, why, earned: s.acc * s.rate };
   });
 }
 const ticked = (u) => u.ok && UI.ac.ticks[u.s.no] !== false;
@@ -932,8 +731,8 @@ function settleList(p) {
   if (!list.length) return '<p class="small body">برگه‌ی تسویه‌نشده‌ای ندارد.</p>';
   const chosen = list.filter(ticked);
   return `<div class="list">${list.map((u) => `<button class="tick" data-act="tick" data-v="${u.s.no}" aria-pressed="${ticked(u)}"${u.ok ? '' : ' disabled'}>
-      <span class="box">${ticked(u) ? '✓' : ''}</span><span class="grow"><span class="block">برگه‌ی ${n(u.s.no)} · ${MODELS[order(u.s.order).model].name} · ${stageName(u.s.stage)}</span>
-      <span class="detail block">${n(slipAcc(u.s))} تکه‌ی سالم × ${n(u.s.rate)}${u.why ? ` · ${u.why}، هنوز تسویه نمی‌شود` : ''}</span></span>${money(u.earned, { off: !u.ok })}</button>`).join('')}</div>
+      <span class="box">${ticked(u) ? '✓' : ''}</span><span class="grow"><span class="block">برگه‌ی ${n(u.s.no)} · ${slipJob(u.s)}</span>
+      <span class="detail block">${n(u.s.acc)} تکه‌ی سالم × ${n(u.s.rate)}${u.why ? ` · ${u.why}، هنوز تسویه نمی‌شود` : ''}</span></span>${money(u.earned, { off: !u.ok })}</button>`).join('')}</div>
     <div class="actions"><div class="between"><p class="small body">کارکرد برگه‌های انتخاب‌شده</p>${money(sum(chosen.map((u) => u.earned)), { large: true })}</div>
     <p class="hint">برگه‌ی تسویه‌شده دیگر عوض نمی‌شود؛ اشتباهش فقط با یک ردیف برگشتی درست می‌شود.</p>
     <button class="btn primary self-start" data-act="st-save"${chosen.length ? '' : ' disabled'}>${chosen.length ? `تسویه‌ی ${n(chosen.length)} برگه` : 'برگه‌ای انتخاب نشده'}</button></div>`;
@@ -963,20 +762,12 @@ function payForm(p, bal) {
     ${over ? notice('warning', `این مبلغ ${n(amt - Math.max(bal, 0))} ریال بیشتر از طلب ${p.name} است؛ بقیه بدهی او می‌شود و از کار بعدی‌اش کم می‌شود.`) : ''}
     <div class="btns"><button class="btn primary" data-act="pay-save" data-k="pay-save">ثبت ${KIND[f.kind]}</button><button class="btn secondary" data-act="pay-cancel">انصراف</button></div></div>`;
 }
+/** The summary first: three numbers on top, the unsettled slips ticked, the full ledger folded at the bottom. */
 function viewAccount() {
   const p = party(UI.acct); const bal = balance(p.id); const a = UI.ac;
-  const head = pageHeader({ back: 'بازگشت به کنترات‌کارها', title: p.name, sub: 'حساب و تسویه' });
-  const balBig = `<div><p class="small body">${balanceText(p, bal)}</p>${bal ? money(Math.abs(bal), { huge: true }) : '<p class="h2">صفر</p>'}</div>`;
-  if (UI.v.account === 'a') {
-    return head + `<section class="card"><div class="between">${balBig}<div class="btns">
-        <button class="btn primary" data-act="pay-open" data-k="pay-open">ثبت پرداخت</button><button class="btn secondary" data-act="st-open" data-k="st-open">تسویه</button></div></div>
-      ${accountNotices(p, bal)}${a.pay ? payForm(p, bal) : ''}
-      ${a.settle ? `<div class="inset"><div><h3 class="h3">تسویه</h3><p class="hint">برگه‌هایی که تمام شده و بررسی شده‌اند را تیک بزنید.</p></div>${settleList(p)}<button class="btn secondary self-start" data-act="st-cancel">انصراف</button></div>` : ''}</section>
-      <section class="card g4"><h2 class="h2">دفتر حساب</h2>${ledgerView(p)}</section>${settlementsCard(p)}`;
-  }
   const earned = sum(D.ledger.filter((e) => e.party === p.id && e.kind === 'work').map((e) => e.amount));
   const rowsCount = D.ledger.filter((e) => e.party === p.id).length;
-  return head + `<section class="card"><div class="stats">
+  return pageHeader({ back: 'بازگشت به کنترات‌کارها', title: p.name, sub: 'حساب و تسویه' }) + `<section class="card"><div class="stats">
       <div class="stat"><p class="small body">کارکرد بررسی‌شده</p>${money(earned)}</div>
       <div class="stat"><p class="small body">پیش‌پرداخت، پرداخت و کسر</p>${money(earned - bal)}</div>
       <div class="stat main"><p class="small body">${balanceText(p, bal)}</p>${money(Math.abs(bal), { large: true })}</div></div>
@@ -990,13 +781,9 @@ function viewAccount() {
 const root = document.getElementById('root');
 const dlg = document.getElementById('dlg');
 function view() {
-  const f = UI.flow; const v = UI.v[f]; let content; let user = OPERATOR; let nav = 'full';
-  if (f === 'issue') content = v === 'a' ? viewIssueA() : v === 'b' ? viewIssueB() : viewIssueC();
-  else if (f === 'receive') {
-    if (!(v === 'c' && UI.role === 'office')) { user = CHECKER; nav = 'checker'; }
-    content = v === 'a' ? viewRecvA() : v === 'b' ? viewRecvB() : viewRecvC();
-  } else { user = OWNER; content = viewAccount(); }
-  return protoBar() + `<div class="app${UI.phone ? ' phone' : ''}">${frame(content, user, nav)}</div>`;
+  const f = UI.flow;
+  const content = f === 'issue' ? viewIssue() : f === 'receive' ? viewReceive() : viewAccount();
+  return protoBar() + `<div class="app${UI.phone ? ' phone' : ''}">${frame(content, f === 'account' ? OWNER : OPERATOR)}</div>`;
 }
 function navList() { return [...root.querySelectorAll('[data-nav]')].filter((x) => !x.disabled && x.offsetParent !== null); }
 function nextNav(el) {
@@ -1049,106 +836,61 @@ function setPath(path, val) {
   for (const p of parts.slice(0, -1)) { if (o[p] == null) o[p] = {}; o = o[p]; }
   o[parts[parts.length - 1]] = val;
 }
-const recvKey = () => ({ a: 'ra', b: 'rb', c: 'rc' })[UI.v.receive];
-function autoPhone() { UI.phone = UI.flow === 'receive' && !(UI.v.receive === 'c' && UI.role === 'office'); }
-function finishCheck(sk, x, per, fromPending) {
-  const t = applyCheck(x, per, fromPending); const p = party(x.party); const credit = x.rate ? t.acc * x.rate : 0;
-  toast(`برگه‌ی ${n(x.no)}: ${countWords(t)} ثبت شد.${credit ? ` ${n(credit)} ریال به حساب ${p.name} رفت.` : ''}`);
-  const s = UI[sk]; s.c = {}; s.defects = false;
-  if (sk === 'rc') s.check = null;
-  else { s.slip = null; if (!D.slips.some((y) => y.party === p.id && slipOut(y) > 0)) s.party = null; }
-  UI.top = true;
-}
+/** Issuing and receiving are phone flows; the account is read at a desk. */
+function autoPhone() { UI.phone = UI.flow !== 'account'; }
 function openPay() {
   const bal = balance(UI.acct);
   UI.ac.pay = { kind: bal > 0 ? 'payment' : 'advance', amount: bal > 0 ? String(bal) : '', ref: '', reason: '', err: {} };
-  UI.ac.settle = false; UI.focus = 'pay-amount';
+  UI.focus = 'pay-amount';
 }
 function choose(k, id) { PICKS[k].pick(id); UI.pk[k] = { q: '', hi: 0 }; UI.focusAfter = `${k}-change`; render(); }
 
 const ACT = {
   noop: () => toast('این دکمه در نمونه کار نمی‌کند.'),
   flow: (d) => { UI.flow = d.v; autoPhone(); UI.mv = null; UI.top = true; },
-  variant: (d) => { UI.v[UI.flow] = d.v; UI.mv = null; autoPhone(); UI.top = true; },
-  role: (d) => { UI.role = d.v; autoPhone(); UI.top = true; },
   acct: (d) => { UI.acct = d.v; UI.ac = freshUI().ac; },
   phone: () => { UI.phone = !UI.phone; },
   reset: () => { D = freshData(); Object.assign(UI, freshUI()); toast('همه‌چیز از نو شروع شد.'); UI.top = true; },
-  questions: () => { UI.qOpen = !UI.qOpen; },
   set: (d) => setPath(d.path, 'num' in d ? Number(d.val) : 'bool' in d ? d.val === '1' : d.val),
   step: (d) => { const v = Math.max(0, Math.min(Number(d.max), toInt(getPath(d.path)) + Number(d.d))); setPath(d.path, String(v)); },
   pick: (d) => choose(d.pk, d.id),
   unpick: (d) => { PICKS[d.pk].pick(null); UI.pk[d.pk] = { q: '', hi: 0 }; UI.focus = d.pk; },
+  rate: (d) => { setPath(`${d.path}.rateKind`, d.val); if (d.val === 'other') UI.focus = d.focus; },
 
-  'ia-order': (d) => { UI.ia.order = Number(d.v); UI.ia.form = null; UI.mv = null; },
-  'ia-open': (d) => {
-    const rem = remaining(order(UI.ia.order), d.v); const qty = {};
-    rem.forEach((r, i) => { if (r > 0) qty[i] = fa(r); });
-    UI.ia.form = { stage: d.v, party: null, qty, days: 7, err: {} }; UI.mv = null; UI.pk['ia-party'] = { q: '', hi: 0 }; UI.focus = 'ia-party';
+  'ic-party': (d) => { Object.assign(UI.ic, { party: d.v, step: 2 }); UI.mv = null; UI.top = true; },
+  'ic-job': (d) => { Object.assign(UI.ic, { order: Number(d.v), part: d.part, qty: '', rateKind: null, rate: '', step: 3 }); UI.mv = null; UI.top = true; },
+  'ic-next': () => { UI.ic.step += 1; UI.top = true; },
+  'ic-back': () => { UI.ic.step -= 1; UI.mv = null; UI.top = true; },
+  'ic-save': () => {
+    const f = UI.ic; const part = partOf(order(f.order).model, f.part);
+    f.done = issueSlip(f.order, f.part, f.party, toInt(f.qty), toInt(f.days), slipRate(f, part.rate)).no; UI.top = true;
   },
-  'ia-cancel': () => { UI.focus = `ia-open-${UI.ia.form.stage}`; UI.ia.form = null; },
-  'ia-save': () => {
-    const f = UI.ia.form; const o = order(UI.ia.order); const c = checkIssue(o, f.stage, f.party, f.qty);
-    if (Object.keys(c.err).length) { f.err = c.err; UI.focusErr = true; return; }
-    const s = issueSlip(o.no, f.stage, f.party, c.lines, f.days); UI.ia.fresh = s.no; UI.ia.form = null;
-    toast(`برگه‌ی ${n(s.no)} برای ${party(s.party).name} صادر شد.`);
-  },
-  'ib-save': () => {
-    const f = UI.ib; const o = f.order && order(f.order);
-    if (!f.party) { f.err = { party: 'بگویید کار به چه کسی داده می‌شود.' }; UI.focusErr = true; return; }
-    if (!o) { f.err = { order: 'بگویید کار از کدام سفارش است.' }; UI.focusErr = true; return; }
-    if (!f.stage) { f.err = { stage: 'بگویید چه کاری.' }; return; }
-    const c = checkIssue(o, f.stage, f.party, f.qty);
-    if (Object.keys(c.err).length) { f.err = c.err; UI.focusErr = true; return; }
-    const s = issueSlip(o.no, f.stage, f.party, c.lines, f.days);
-    toast(`برگه‌ی ${n(s.no)} برای ${party(s.party).name} صادر شد.`);
-    Object.assign(f, { party: null, order: null, stage: null, qty: {}, err: {} }); UI.pk['ib-party'] = { q: '', hi: 0 }; UI.pk['ib-order'] = { q: '', hi: 0 }; UI.focus = 'ib-party';
-  },
-  'ic-party': (d) => { Object.assign(UI.ic, { party: d.v, step: 2 }); UI.top = true; },
-  'ic-job': (d) => { Object.assign(UI.ic, { order: Number(d.v), stage: d.st, qty: {}, step: 3 }); UI.top = true; },
-  'ic-next': () => { UI.ic.step = 4; UI.top = true; },
-  'ic-back': () => { UI.ic.step -= 1; UI.top = true; },
-  'ic-save': () => { const f = UI.ic; const c = checkIssue(order(f.order), f.stage, f.party, f.qty); f.done = issueSlip(f.order, f.stage, f.party, c.lines, f.days).no; UI.top = true; },
   'ic-new': () => { UI.ic = freshUI().ic; UI.top = true; },
 
-  'mv-open': (d) => { const s = slip(Number(d.v)); UI.mv = { slip: s.no, qty: fa(slipOut(s)), party: null, days: 7, err: {} }; UI.ia.form = null; UI.pk['mv-party'] = { q: '', hi: 0 }; UI.focus = 'mv-qty'; },
+  'mv-open': (d) => { const s = slip(Number(d.v)); UI.mv = { slip: s.no, qty: fa(slipOut(s)), party: null, rateKind: null, rate: '', days: '', err: {} }; UI.pk['mv-party'] = { q: '', hi: 0 }; UI.focus = 'mv-qty'; },
   'mv-cancel': () => { UI.focus = `mv-open-${UI.mv.slip}`; UI.mv = null; },
   'mv-save': () => {
     const mv = UI.mv; const s = slip(mv.slip); const q = toInt(mv.qty); const out = slipOut(s); const err = {}; const from = party(s.party);
+    const rate = slipRate(mv, partOf(order(s.order).model, s.part).rate);
     if (q <= 0) err.qty = 'تعداد را بنویسید.'; else if (q > out) err.qty = `بیشتر از ${n(out)} تکه‌ی پیش ${from.name} است.`;
     const to = mv.party && party(mv.party);
     if (!to) err.party = 'بگویید به چه کسی.';
-    else if (to.kind !== 'worker' && rateOf(order(s.order).model, s.stage) == null) err.party = 'این مدل برای این مرحله نرخ ندارد.';
+    else if (!rate) err.rate = mv.rateKind === 'other' ? 'نرخ را بنویسید.' : 'بگویید با چه نرخی.';
+    if (!toInt(mv.days)) err.days = 'بنویسید چند روزه برمی‌گرداند.';
     if (Object.keys(err).length) { mv.err = err; UI.focusErr = true; return; }
-    const t = moveWork(s, q, to.id, mv.days); UI.mv = null; UI.ia.fresh = t.no;
+    const t = moveWork(s, q, to.id, toInt(mv.days), rate); UI.mv = null;
     toast(`${n(q)} تکه بی‌مزد از ${from.name} پس گرفته شد و با برگه‌ی ${n(t.no)} به ${to.name} رفت.`);
   },
 
-  'rv-party': (d) => { Object.assign(UI[d.sk], { party: d.v, slip: null, c: {} }); UI.top = true; },
-  'rv-slip': (d) => { Object.assign(UI[d.sk], { slip: Number(d.v), c: {}, defects: false }); UI.top = true; },
-  'rv-back': () => { const s = UI[recvKey()]; if (s.slip) s.slip = null; else s.party = null; UI.top = true; },
-  'rv-save': (d) => {
-    const s = UI[d.sk]; const x = slip(s.slip); const per = {};
-    Object.entries(s.c).forEach(([i, c]) => {
-      if (d.sk === 'ra') per[i] = { acc: toInt(c.acc), rew: toInt(c.rew), rej: toInt(c.rej) };
-      else { const rew = toInt(c.rew); const rej = toInt(c.rej); per[i] = { acc: toInt(c.got) - rew - rej, rew, rej }; }
-    });
-    finishCheck(d.sk, x, per, false);
-  },
-  'rv-allgood': () => { const s = UI.rb; const x = slip(s.slip); const per = {}; Object.entries(s.c).forEach(([i, c]) => { per[i] = { acc: toInt(c.got), rew: 0, rej: 0 }; }); finishCheck('rb', x, per, false); },
-  'rc-got': () => {
-    const s = UI.rc; const x = slip(s.slip); let total = 0;
-    Object.entries(s.c).forEach(([i, c]) => { const g = toInt(c.got); x.lines[i].pending += g; total += g; });
-    toast(`آوردن ${n(total)} تکه ثبت شد؛ منتظر بررسی است و هنوز به حساب ${party(x.party).name} نرفته.`);
-    s.slip = null; s.c = {}; if (!D.slips.some((y) => y.party === x.party && slipOut(y) > 0)) s.party = null; UI.top = true;
-  },
-  'rc-check': (d) => { Object.assign(UI.rc, { check: Number(d.v), c: {}, defects: false }); UI.top = true; },
-  'rc-uncheck': () => { UI.rc.check = null; UI.top = true; },
-  'rc-allgood': () => { const x = slip(UI.rc.check); const per = {}; x.lines.forEach((l, i) => { if (l.pending) per[i] = { acc: l.pending, rew: 0, rej: 0 }; }); finishCheck('rc', x, per, true); },
-  'rc-save': () => {
-    const x = slip(UI.rc.check); const per = {};
-    x.lines.forEach((l, i) => { if (!l.pending) return; const c = UI.rc.c[i] || {}; const rew = toInt(c.rew); const rej = toInt(c.rej); per[i] = { acc: l.pending - rew - rej, rew, rej }; });
-    finishCheck('rc', x, per, true);
+  'rv-party': (d) => { Object.assign(UI.ra, { party: d.v, slip: null }); UI.top = true; },
+  'rv-slip': (d) => { Object.assign(UI.ra, { slip: Number(d.v), c: { acc: '', rew: '', rej: '' } }); UI.top = true; },
+  'rv-back': () => { const s = UI.ra; if (s.slip) s.slip = null; else s.party = null; UI.top = true; },
+  'rv-save': () => {
+    const s = UI.ra; const x = slip(s.slip); const p = party(x.party);
+    const c = { acc: toInt(s.c.acc), rew: toInt(s.c.rew), rej: toInt(s.c.rej) };
+    applyCheck(x, c); const credit = c.acc * x.rate;
+    toast(`برگه‌ی ${n(x.no)}: ${countWords(c)} ثبت شد.${credit ? ` ${n(credit)} ریال به حساب ${p.name} رفت.` : ''}`);
+    s.slip = null; s.c = { acc: '', rew: '', rej: '' }; if (!openSlips(p.id).length) s.party = null; UI.top = true;
   },
 
   'pay-open': () => openPay(),
@@ -1173,13 +915,11 @@ const ACT = {
       },
     });
   },
-  'st-open': () => { UI.ac.settle = true; UI.ac.pay = null; },
-  'st-cancel': () => { UI.ac.settle = false; UI.focus = 'st-open'; },
   tick: (d) => { const no = Number(d.v); UI.ac.ticks[no] = UI.ac.ticks[no] === false; },
   'st-save': () => {
     const p = party(UI.acct); const chosen = unsettled(p).filter(ticked);
     const st = { no: D.nextSettle++, party: p.id, at: 0, slips: chosen.map((u) => u.s.no), earned: sum(chosen.map((u) => u.earned)), balance: balance(p.id) };
-    chosen.forEach((u) => { u.s.settled = st.no; }); D.settlements.push(st); UI.ac.ticks = {}; UI.ac.settle = false;
+    chosen.forEach((u) => { u.s.settled = st.no; }); D.settlements.push(st); UI.ac.ticks = {};
     toast(`تسویه‌ی ${n(st.no)} ثبت شد: ${n(chosen.length)} برگه.`);
     if (st.balance > 0 && p.iban) openPay();
   },
@@ -1206,7 +946,7 @@ document.addEventListener('input', (e) => {
   if (t.dataset.pkq) { const st = UI.pk[t.dataset.pkq]; st.q = t.value; st.hi = 0; render(); return; }
   if (t.dataset.in) {
     setPath(t.dataset.in, t.value);
-    for (const pre of ['ia.form', 'ib', 'mv', 'ac.pay']) if (t.dataset.in.startsWith(`${pre}.`)) { const o = getPath(pre); if (o && o.err) o.err = {}; }
+    for (const pre of ['mv', 'ac.pay']) if (t.dataset.in.startsWith(`${pre}.`)) { const o = getPath(pre); if (o && o.err) o.err = {}; }
     render();
   }
 });

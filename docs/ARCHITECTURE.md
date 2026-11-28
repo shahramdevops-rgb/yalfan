@@ -126,7 +126,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Identity** | User, OtpCode, RefreshToken | Everyone logs in with mobile + SMS code, no passwords (ADR 0012). Permissions come later |
 | **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductImage | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023) |
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
-| **Production** | Stage, ProductionOrder, WorkOrder, WorkOrderDelivery, QcResult, PieceRate | The heart of the system. See 7.1. Stages are one shared list with no route per model (ADR 0018), in an order the operator drags (ADR 0022). Piece rates are an append-only rate card per model and stage, with start dates (ADR 0021) |
+| **Production** | Stage, ProductionOrder, WorkOrder, WorkOrderDelivery, QcResult, PieceRate | The heart of the system. See 7.1. Stages are one shared list with no route per model (ADR 0018), in an order the operator drags (ADR 0022). Piece rates are an append-only rate card per model and stage, with start dates (ADR 0021). Each model's own parts, inside or outside, with rates per part, come in 2.0b (1405/09/08) |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
 | **Ledger** | LedgerEntry, CashAccount, Payment, Cheque, Expense | All money. See 7.2 |
 | **Attendance** | Device, Punch, Shift, AttendanceDay, Leave | Live board. See 8 |
@@ -143,7 +143,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 
 ```
 ProductionOrder (model, colours, quantity, due date)
-   └── WorkOrder (one stage, one contractor or one in-house worker/team)
+   └── WorkOrder (one part of the model, one contractor; one count for all its colours)
           ├── issued:    quantity + materials handed over
           ├── delivered: quantity brought back (one or many deliveries)
           ├── QC:        accepted / rework / rejected
@@ -160,8 +160,18 @@ ProductionOrder (model, colours, quantity, due date)
   start date, the same for every fabric, colour, size and contractor. The rate in force on a day
   is the latest start date that has come; a mistyped rate is corrected by a later entry with
   the same start date. The database refuses UPDATE and DELETE on the table.
+  **Changing in 2.0b** (answered 1405/09/08): the entries become model × part, because a model's
+  sewing is split into its own parts, each with its own rate.
 - **Rate snapshot.** A work order copies the rate when it is issued. Changing a rate card later
   never changes old work orders. The same rule holds for material cost and selling price.
+  Since 1405/09/08 the rate copied is the model's rate for the part, or another rate the manager
+  gives that contractor for that work order only, because contractors are not all paid the same.
+  The rates given before are read from the work orders, so no second rate card is kept.
+- **What gets a work order** (1405/09/08): only a part done outside the workshop, by a
+  contractor, with a rate. Parts done inside (ironing, the hardware and its fitting, packing),
+  cutting and in-house workers' sewing get none; in-house workers are paid a day wage from
+  attendance. A work order counts its pieces as one number, not per colour, and its expected
+  return is a date typed as a number of days; a late one is shown to the manager.
 - **Rework and rejects** stay on the contractor's record and drive the quality numbers
   (answered 1405/09/06): a bad piece goes back to the contractor and is paid once, when it comes
   back right; while pieces are out for rework, a payment to him warns but is not refused, because
@@ -176,6 +186,9 @@ ProductionOrder (model, colours, quantity, due date)
   a work order names the variant and the stage directly, and progress is counted per stage from
   the work orders. The list has **one order, the order of the work**, which the operator changes
   by dragging a stage, and every list of stages follows it (ADR 0022).
+  **Changing in 2.0b** (answered 1405/09/08): each model gets its own list of parts, not shared
+  between models (a handle in many, a back pocket in some), each done outside or inside the
+  workshop. That is the "route per model" ADR 0018 refused; the workshop's answer now asks for it.
 
 ### 7.2 Money
 
