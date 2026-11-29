@@ -8,13 +8,16 @@ namespace Yalfan.Application.Production;
 
 /// <summary>
 /// A production order as the panel shows it (ADR 0034). <see cref="Revision"/> goes back with
-/// every change, so a save from a stale page is refused.
+/// every change, so a save from a stale page is refused. <see cref="IsStarted"/> is true once any
+/// work order was issued from it, read from the work orders: its bags then no longer change, only
+/// its due date (ADR 0003).
 /// </summary>
 public sealed record ProductionOrderDetails(
     Guid Id,
     int Number,
     int Revision,
     ProductionOrderStatus Status,
+    bool IsStarted,
     OrderModel Product,
     DateOnly? DueOn,
     DateTimeOffset OpenedAt,
@@ -46,6 +49,13 @@ internal static class ProductionOrderRecords
         db.ProductionOrders
             .Include(order => order.Lines)
             .SingleOrDefaultAsync(order => order.Id == id, cancellationToken);
+
+    /// <summary>
+    /// Whether any work order was issued from the order. Not stored, so it can never disagree
+    /// with the work orders (ADR 0034 point 8).
+    /// </summary>
+    public static Task<bool> IsStartedAsync(IAppDbContext db, Guid orderId, CancellationToken cancellationToken) =>
+        db.WorkOrders.AnyAsync(workOrder => workOrder.ProductionOrderId == orderId, cancellationToken);
 
     /// <summary>
     /// The model's active flag, or null when there is no such model. Nothing new is made of a
@@ -138,6 +148,7 @@ internal static class ProductionOrderRecords
             order.Number,
             order.Revision,
             order.Status,
+            await IsStartedAsync(db, order.Id, cancellationToken),
             new OrderModel(product.Id, product.Number, product.PersianName, product.IsActive),
             order.DueOn,
             order.OpenedAt,

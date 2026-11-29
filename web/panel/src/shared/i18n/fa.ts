@@ -503,6 +503,7 @@ const errorMessages: Record<string, string> = {
   'production.due_date_past': 'موعد نمی‌تواند پیش از امروز باشد.',
   'production.variant_not_found': 'یکی از کیف‌ها از این مدل نیست. صفحه را دوباره باز کنید.',
   'production.variant_inactive': 'یکی از کیف‌ها در این فاصله غیرفعال شده است. صفحه را دوباره باز کنید.',
+  'production.order_started': 'از این سفارش کار داده شده است؛ تعداد کیف‌هایش دیگر عوض نمی‌شود، فقط موعدش.',
   'parties.stage_inactive': 'یکی از مراحل تیک‌خورده غیرفعال است. اول آن را در «مراحل کار» فعال کنید.',
   'parties.full_name_required': 'نام را بنویسید.',
   'parties.full_name_too_long': 'این نام بیش از اندازه بلند است.',

@@ -67,7 +67,7 @@ public class ProductionOrderTests
         var order = OpenOrder();
         var blackLine = order.Lines.Single(line => line.VariantId == Black).Id;
 
-        var changed = order.Change(1, [new(Black, 120), new(Grey, 30)], Today.AddDays(5), Today);
+        var changed = order.Change(1, [new(Black, 120), new(Grey, 30)], Today.AddDays(5), Today, started: false);
 
         Assert.True(changed.IsSuccess);
         Assert.Equal(new Dictionary<Guid, int> { [Black] = 120, [Grey] = 30 }, Counts(order));
@@ -81,13 +81,13 @@ public class ProductionOrderTests
     {
         var order = OpenOrder();
 
-        Assert.True(order.Change(1, [new(Black, 150), new(Navy, 99)], null, Today).IsSuccess);
+        Assert.True(order.Change(1, [new(Black, 150), new(Navy, 99)], null, Today, started: false).IsSuccess);
         Assert.Equal(2, order.Revision);
 
-        Assert.True(order.Change(2, [new(Black, 150), new(Navy, 99)], Today.AddDays(3), Today).IsSuccess);
+        Assert.True(order.Change(2, [new(Black, 150), new(Navy, 99)], Today.AddDays(3), Today, started: false).IsSuccess);
         Assert.Equal(3, order.Revision);
 
-        Assert.True(order.Change(3, [new(Black, 150), new(Navy, 99)], null, Today).IsSuccess);
+        Assert.True(order.Change(3, [new(Black, 150), new(Navy, 99)], null, Today, started: false).IsSuccess);
         Assert.Null(order.DueOn);
         Assert.Equal(4, order.Revision);
     }
@@ -97,7 +97,7 @@ public class ProductionOrderTests
     {
         var order = OpenOrder(Today.AddDays(4));
 
-        Assert.True(order.Change(1, [new(Navy, 100), new(Black, 150)], Today.AddDays(4), Today).IsSuccess);
+        Assert.True(order.Change(1, [new(Navy, 100), new(Black, 150)], Today.AddDays(4), Today, started: false).IsSuccess);
 
         Assert.Equal(1, order.Revision);
     }
@@ -106,9 +106,9 @@ public class ProductionOrderTests
     public void A_change_from_a_stale_page_is_refused_and_changes_nothing()
     {
         var order = OpenOrder();
-        Assert.True(order.Change(1, [new(Black, 10)], null, Today).IsSuccess);
+        Assert.True(order.Change(1, [new(Black, 10)], null, Today, started: false).IsSuccess);
 
-        var stale = order.Change(1, [new(Navy, 5)], Today.AddDays(9), Today);
+        var stale = order.Change(1, [new(Navy, 5)], Today.AddDays(9), Today, started: false);
 
         Assert.Equal(ProductionErrors.OrderChanged, stale.Error);
         Assert.Equal(new Dictionary<Guid, int> { [Black] = 10 }, Counts(order));
@@ -123,9 +123,9 @@ public class ProductionOrderTests
         var tomorrow = Today.AddDays(1);
 
         // The day after: the order is late, and its numbers can still be corrected.
-        Assert.True(order.Change(1, [new(Black, 140), new(Navy, 100)], Today, tomorrow).IsSuccess);
+        Assert.True(order.Change(1, [new(Black, 140), new(Navy, 100)], Today, tomorrow, started: false).IsSuccess);
 
-        Assert.Equal(ProductionErrors.DueDatePast, order.Change(2, [new(Black, 140)], Today.AddDays(-3), tomorrow).Error);
+        Assert.Equal(ProductionErrors.DueDatePast, order.Change(2, [new(Black, 140)], Today.AddDays(-3), tomorrow, started: false).Error);
         Assert.Equal(Today, order.DueOn);
     }
 
@@ -134,9 +134,9 @@ public class ProductionOrderTests
     {
         var order = OpenOrder();
 
-        Assert.Equal(ProductionErrors.OrderBagsRequired, order.Change(1, [], null, Today).Error);
-        Assert.Equal(ProductionErrors.OrderQuantityInvalid, order.Change(1, [new(Black, 0)], null, Today).Error);
-        Assert.Equal(ProductionErrors.OrderBagDuplicate, order.Change(1, [new(Navy, 1), new(Navy, 1)], null, Today).Error);
+        Assert.Equal(ProductionErrors.OrderBagsRequired, order.Change(1, [], null, Today, started: false).Error);
+        Assert.Equal(ProductionErrors.OrderQuantityInvalid, order.Change(1, [new(Black, 0)], null, Today, started: false).Error);
+        Assert.Equal(ProductionErrors.OrderBagDuplicate, order.Change(1, [new(Navy, 1), new(Navy, 1)], null, Today, started: false).Error);
         Assert.Equal(1, order.Revision);
         Assert.Equal(250, order.TotalQuantity);
     }
@@ -152,20 +152,20 @@ public class ProductionOrderTests
         Assert.Equal(later, order.ClosedAt);
         Assert.Equal(2, order.Revision);
 
-        Assert.Equal(ProductionErrors.OrderClosed, order.Change(2, [new(Black, 1)], null, Today).Error);
+        Assert.Equal(ProductionErrors.OrderClosed, order.Change(2, [new(Black, 1)], null, Today, started: false).Error);
 
         Assert.True(order.Reopen(2).IsSuccess);
         Assert.True(order.IsOpen);
         Assert.Null(order.ClosedAt);
         Assert.Equal(3, order.Revision);
-        Assert.True(order.Change(3, [new(Black, 1)], null, Today).IsSuccess);
+        Assert.True(order.Change(3, [new(Black, 1)], null, Today, started: false).IsSuccess);
     }
 
     [Fact]
     public void Closing_or_reopening_from_a_stale_page_is_refused()
     {
         var order = OpenOrder();
-        Assert.True(order.Change(1, [new(Black, 1)], null, Today).IsSuccess);
+        Assert.True(order.Change(1, [new(Black, 1)], null, Today, started: false).IsSuccess);
 
         Assert.Equal(ProductionErrors.OrderChanged, order.Close(1, Now).Error);
         Assert.True(order.IsOpen);

@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IProductNumbers, ProductNumberSequence>();
         services.AddScoped<IProductionOrderNumbers, ProductionOrderNumberSequence>();
+        services.AddScoped<IWorkOrderNumbers, WorkOrderNumberSequence>();
 
         // One audit interceptor per DbContext: it holds the entries of the save in progress.
         services.AddScoped<AuditInterceptor>();

@@ -96,4 +96,5 @@ Account:
   slip cannot change and the repaired pieces would still have to be paid on it. So a contractor
   with one piece out for rework waits for that whole slip.
 - **Rework pieces taken back to move to someone else** lose their rework mark on the old slip; the
-  new contractor fixes or sews them at his own slip's rate. Whether that is right is asked in 2.2.
+  new contractor fixes or sews them at his own slip's rate. Asked in the plan of 2.2 and taken as
+  drawn (1405/09/08, ADR 0003): the first contractor is paid nothing for them. Built in 2.3b.

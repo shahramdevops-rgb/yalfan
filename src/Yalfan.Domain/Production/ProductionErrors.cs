@@ -99,4 +99,42 @@ public static class ProductionErrors
     /// it is not made any more. A bag already on the order stays when it is switched off later.
     /// </summary>
     public static readonly Error VariantInactive = Error.Rule("production.variant_inactive");
+
+    /// <summary>
+    /// The bags of an order that work orders were issued from no longer change, only its due date:
+    /// the pieces given out were counted against them (ADR 0034, ADR 0003).
+    /// </summary>
+    public static readonly Error OrderStarted = Error.Rule("production.order_started");
+
+    public static readonly Error WorkOrderNotFound = Error.NotFound("production.work_order_not_found");
+
+    /// <summary>The contractor a work order names does not exist (Parties answers in its own codes).</summary>
+    public static readonly Error ContractorNotFound = Error.NotFound("production.contractor_not_found");
+
+    /// <summary>A switched-off contractor is given no new work; his old work orders stay (ADR 0022).</summary>
+    public static readonly Error ContractorInactive = Error.Rule("production.contractor_inactive");
+
+    /// <summary>
+    /// The contractor has not ticked the part's kind of work on his profile (decided on the plan
+    /// of 2.2): the stages there say what he does, and the fix is one tick on his profile.
+    /// </summary>
+    public static readonly Error ContractorStageMissing = Error.Rule("production.contractor_stage_missing");
+
+    /// <summary>
+    /// The outside part has no rate in force today, so no work order is issued for it (decided
+    /// 1405/09/08): the rate is copied on the day of issue. The rate is written on the model's page.
+    /// </summary>
+    public static readonly Error PartRateMissing = Error.Rule("production.part_rate_missing");
+
+    /// <summary>
+    /// The model's rate for the part was changed after the issuing page showed it (Q.13): nothing
+    /// is issued, and the page shows the rate again, so a rate is never paid unseen (ADR 0003).
+    /// </summary>
+    public static readonly Error RateChanged = Error.Conflict("production.rate_changed");
+
+    /// <summary>A work order gives out at least one piece.</summary>
+    public static readonly Error WorkQuantityInvalid = Error.Validation("production.work_quantity_invalid");
+
+    /// <summary>More pieces than are left of the part on the order: the order's pieces less those already given out.</summary>
+    public static readonly Error QuantityOverRemaining = Error.Rule("production.quantity_over_remaining");
 }

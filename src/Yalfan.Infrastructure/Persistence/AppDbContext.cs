@@ -35,6 +35,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
 
     public DbSet<ProductionOrder> ProductionOrders => Set<ProductionOrder>();
 
+    public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
+
     public DbSet<Contractor> Contractors => Set<Contractor>();
 
     public DbSet<Worker> Workers => Set<Worker>();
@@ -55,6 +57,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
 
         // Production order numbers, for the same reason (ADR 0034).
         modelBuilder.HasSequence<int>(ProductionOrderNumberSequence.Name).StartsAt(ProductionOrder.FirstNumber);
+
+        // Work order numbers, for the same reason (ADR 0003).
+        modelBuilder.HasSequence<int>(WorkOrderNumberSequence.Name).StartsAt(WorkOrder.FirstNumber);
 
         // After the configurations, so it sees every IBAN property they named (ADR 0019).
         modelBuilder.EncryptIbans(ibanCipher);

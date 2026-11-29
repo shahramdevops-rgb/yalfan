@@ -2540,6 +2540,111 @@
         }
       }
     },
+    "/panel/production/orders/{id}/issuing": {
+      "get": {
+        "tags": [
+          "Production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "partId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "contractorId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuingDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/production/work-orders": {
+      "post": {
+        "tags": [
+          "Production"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueWorkOrderCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/production/work-orders/{id}": {
+      "get": {
+        "tags": [
+          "Production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/users": {
       "get": {
         "tags": [
@@ -3564,6 +3669,113 @@
           }
         }
       },
+      "IssueWorkOrderCommand": {
+        "required": [
+          "productionOrderId",
+          "partId",
+          "contractorId",
+          "quantity",
+          "dueOn",
+          "rateKind",
+          "rate"
+        ],
+        "type": "object",
+        "properties": {
+          "productionOrderId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "partId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "contractorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "dueOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "rateKind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RateKind"
+              }
+            ]
+          },
+          "rate": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "IssuingDetails": {
+        "required": [
+          "piecesLeft",
+          "modelRate",
+          "lastToContractor",
+          "lastToOthers"
+        ],
+        "type": "object",
+        "properties": {
+          "piecesLeft": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modelRate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RateInForce"
+              }
+            ]
+          },
+          "lastToContractor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PastRate"
+              }
+            ]
+          },
+          "lastToOthers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PastRate"
+            }
+          }
+        }
+      },
       "LoginCodeRequested": {
         "required": [
           "expiresInSeconds",
@@ -3917,6 +4129,37 @@
           }
         }
       },
+      "PastRate": {
+        "required": [
+          "contractor",
+          "workOrderId",
+          "workOrderNumber",
+          "rate",
+          "issuedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "contractor": {
+            "$ref": "#/components/schemas/WorkOrderContractor"
+          },
+          "workOrderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workOrderNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PieceRateEntry": {
         "required": [
           "id",
@@ -4016,6 +4259,7 @@
           "number",
           "revision",
           "status",
+          "isStarted",
           "product",
           "dueOn",
           "openedAt",
@@ -4039,6 +4283,9 @@
           },
           "status": {
             "$ref": "#/components/schemas/ProductionOrderStatus"
+          },
+          "isStarted": {
+            "type": "boolean"
           },
           "product": {
             "$ref": "#/components/schemas/OrderModel"
@@ -4239,6 +4486,30 @@
             }
           }
         }
+      },
+      "RateInForce": {
+        "required": [
+          "amount",
+          "startsOn"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "RateKind": {
+        "enum": [
+          "model",
+          "other",
+          null
+        ]
       },
       "RenameRequest": {
         "required": [
@@ -4749,6 +5020,106 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "WorkOrderContractor": {
+        "required": [
+          "id",
+          "fullName",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WorkOrderDetails": {
+        "required": [
+          "id",
+          "number",
+          "revision",
+          "productionOrder",
+          "product",
+          "part",
+          "contractor",
+          "quantity",
+          "rate",
+          "modelRate",
+          "issuedAt",
+          "dueOn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productionOrder": {
+            "$ref": "#/components/schemas/WorkOrderProductionOrder"
+          },
+          "product": {
+            "$ref": "#/components/schemas/OrderModel"
+          },
+          "part": {
+            "$ref": "#/components/schemas/PartSummary"
+          },
+          "contractor": {
+            "$ref": "#/components/schemas/WorkOrderContractor"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "modelRate": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "WorkOrderProductionOrder": {
+        "required": [
+          "id",
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       }

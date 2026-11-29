@@ -10,9 +10,12 @@ using Yalfan.Application.Production.AddPieceRate;
 using Yalfan.Application.Production.ChangePartStage;
 using Yalfan.Application.Production.ChangeProductionOrder;
 using Yalfan.Application.Production.CreateStage;
+using Yalfan.Application.Production.GetIssuing;
 using Yalfan.Application.Production.GetPieceRateHistory;
 using Yalfan.Application.Production.GetProductionOrder;
 using Yalfan.Application.Production.GetRateCard;
+using Yalfan.Application.Production.GetWorkOrder;
+using Yalfan.Application.Production.IssueWorkOrder;
 using Yalfan.Application.Production.ListParts;
 using Yalfan.Application.Production.ListStages;
 using Yalfan.Application.Production.OpenProductionOrder;
@@ -29,11 +32,12 @@ using Yalfan.Domain.Production;
 namespace Yalfan.Api.Endpoints.Panel;
 
 /// <summary>
-/// The shared stage list (ADR 0018), each model's parts (ADR 0033), the rate card (ADR 0021) and
-/// the production orders (ADR 0034). Every staff role may use them, like the catalog lists,
-/// because the operator enters the master data with the rates (roadmap 1.6) and the orders from
-/// the paper. There is no delete: work orders will point at stages and parts, which are
-/// deactivated instead (ADR 0022), the rate card is append-only, and an order is closed.
+/// The shared stage list (ADR 0018), each model's parts (ADR 0033), the rate card (ADR 0021), the
+/// production orders (ADR 0034) and the work orders (ADR 0003). Every staff role may use them,
+/// like the catalog lists, because the operator enters the master data with the rates (roadmap
+/// 1.6) and the orders from the paper, and issues the work. There is no delete: work orders point
+/// at stages and parts, which are deactivated instead (ADR 0022), the rate card is append-only, an
+/// order is closed, and a work order is never deleted.
 /// </summary>
 public sealed class ProductionEndpoints : IEndpointModule
 {
@@ -45,6 +49,7 @@ public sealed class ProductionEndpoints : IEndpointModule
         MapParts(production.MapGroup("/products/{productId:guid}/parts"));
         MapRates(production.MapGroup("/rates"));
         MapOrders(production.MapGroup("/orders"));
+        MapWorkOrders(production.MapGroup("/work-orders"));
     }
 
     private static void MapStages(RouteGroupBuilder stages)
@@ -218,6 +223,35 @@ public sealed class ProductionEndpoints : IEndpointModule
                 ICommandHandler<SetProductionOrderClosedCommand, ProductionOrderDetails> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new SetProductionOrderClosedCommand(id, request.Revision, Closed: false), cancellationToken)).ToOk());
+
+        // What issuing one part of the order to a contractor shows: the pieces left, the model's
+        // rate today and the rates given before (ADR 0003).
+        orders.MapGet("/{id:guid}/issuing", async Task<Results<Ok<IssuingDetails>, ProblemHttpResult>> (
+                Guid id,
+                Guid? partId,
+                Guid? contractorId,
+                IQueryHandler<GetIssuingQuery, IssuingDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new GetIssuingQuery(id, partId, contractorId), cancellationToken)).ToOk());
+    }
+
+    /// <summary>
+    /// Work orders (ADR 0003): one outside part of a production order given to a contractor, at a
+    /// rate copied when it is issued. Nothing it was issued with is ever changed or deleted.
+    /// </summary>
+    private static void MapWorkOrders(RouteGroupBuilder workOrders)
+    {
+        workOrders.MapPost("/", async Task<Results<Ok<WorkOrderDetails>, ProblemHttpResult>> (
+                IssueWorkOrderCommand command,
+                ICommandHandler<IssueWorkOrderCommand, WorkOrderDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(command, cancellationToken)).ToOk());
+
+        workOrders.MapGet("/{id:guid}", async Task<Results<Ok<WorkOrderDetails>, ProblemHttpResult>> (
+                Guid id,
+                IQueryHandler<GetWorkOrderQuery, WorkOrderDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new GetWorkOrderQuery(id), cancellationToken)).ToOk());
     }
 }
 

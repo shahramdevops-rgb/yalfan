@@ -40,6 +40,9 @@ public interface IAppDbContext
     /// <summary>Production orders; their lines are reached through the order (ADR 0034).</summary>
     DbSet<ProductionOrder> ProductionOrders { get; }
 
+    /// <summary>Work orders: a part of a production order given to a contractor, at a copied rate (ADR 0003).</summary>
+    DbSet<WorkOrder> WorkOrders { get; }
+
     /// <summary>Outside contractors; the stages each one does are reached through him (ADR 0019).</summary>
     DbSet<Contractor> Contractors { get; }
 

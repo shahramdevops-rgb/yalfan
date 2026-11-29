@@ -942,3 +942,70 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   stayed true over an empty list. Answered and written in ADR 0034 point 20: closing drops numbers
   typed and not saved, with no question, because closing ends changes and a question would be
   pressed through unread. Kept: «۱۰۰٬۰۰۰» written in the message, as the API's constant is.
+
+- **2.2 Work orders: issue.** A part of a production order given to a contractor: quantity, date,
+  expected return date, rate snapshot. ADR on snapshots. *Done when:* changing the rate card
+  afterwards does not change an issued work order.
+  Decided 1405/09/08 (`docs/design/flows.md`): one part per work order and one quantity, not per
+  colour; an inside part or an outside part with no rate is refused; the return is typed as a
+  number of days and stored as a date; the rate is the model's for the part or another one for
+  this work order only, chosen when the contractor is chosen, with the rates given before for
+  that part shown; moving work asks the same. To ask in its plan: rework pieces taken back to
+  move to someone else (`flows.md`, "Found while building").
+  From 2.1 (ADR 0034, proposal taken as written): the first work order starts the production
+  order, read from its work orders, not stored; a started order's bags no longer change, only its
+  due date, because a moved deadline changes no count; a closed order gets no work order. The work
+  order carries its own revision, as the production order does (ADR 0034 point 14).
+  Split on the plan (1405/09/08): moving work and cancelling a mistaken work order went to 2.3b,
+  because the pieces still with a contractor need the deliveries of 2.3; the screens and the lists
+  they need stay in 2.9. API only, as 2.1 was.
+  Decided by the developer on the plan, 1405/09/08 (all five proposals as written, at his word):
+  rework pieces moved to someone else lose their mark and the first contractor is paid nothing for
+  them; a mistaken work order is never edited but cancelled while nothing has come back (2.3b); a
+  contractor without the part's kind of work is refused; a deactivated model or kind of work does
+  not stop an open order; every staff role may give another rate. Chosen while planning, each with
+  its reason in ADR 0003: the model's rate copied beside the rate; the page sends the rate it
+  showed and a changed model's rate is refused (409); a trigger keeps what was issued; issuing
+  raises the order's revision instead of a row lock; issued today, at today's rate; numbers from 1.
+  **Done 1405/09/08** (ADR 0003, written under the number kept for it). Delivered:
+    - Domain: `WorkOrder` (init-only, its own revision), `RateKind` and `AgreedRate`;
+      `ProductionOrder.IssueWork` and `PiecesLeft`; `Change` takes `started` and refuses new bags
+      on a started order; nine new codes in `ProductionErrors` (`order_started`,
+      `work_order_not_found`, `contractor_not_found`, `contractor_inactive`,
+      `contractor_stage_missing`, `part_rate_missing`, `rate_changed` 409,
+      `work_quantity_invalid`, `quantity_over_remaining`).
+    - Application: issue (the contractor checked by the use case, the number taken after every
+      read, the save mapping EF's concurrency failure to `order_changed`), get, the issuing read
+      (pieces left, the model's rate today, the last rate to him and to each other contractor);
+      `isStarted` in the order's details, read from the work orders.
+    - Infrastructure: the table `work_orders` (checks above zero, `RESTRICT` keys to the order, the
+      part and the contractor, two pairs of Money columns, `revision` as EF's concurrency token), the
+      sequence `work_order_numbers`, the trigger `reject_issued_work_order_change` (UPDATE of what
+      was issued, DELETE, TRUNCATE). Migration `WorkOrders`.
+    - API: `POST /panel/production/work-orders`, `GET /panel/production/work-orders/{id}`,
+      `GET /panel/production/orders/{id}/issuing`, under the staff policy;
+      `web/panel/openapi/panel.json` regenerated (additions only); `production.order_started` in
+      `fa.ts`; `isStarted` in the screenshots' sample order.
+  How it was checked: `scripts/check.ps1`, all 8 green (643 .NET tests, 198 panel tests, 54
+  screenshots and behaviour tests unchanged). New: 10 Domain tests and 23 API tests. The "Done
+  when": a work order at the model's rate and one at another rate keep their rates after the card
+  is corrected for the same start date and raised from a later one, while a new work order takes
+  the new rate. Also: read back as issued, numbers one after another; another rate leaves the card
+  alone; a model's rate changed meanwhile refused with 409 and nothing issued; 200 + 51 of 250
+  refused, the handle with its own 250; five issues at once never give out more than the order
+  (one or two kept, the others `order_changed` or `quantity_over_remaining`); a started order:
+  `isStarted`, a page loaded before the issue stale, fewer bags refused, a new due date saved;
+  every refusal by its code (unknown order, another model's part, an inside part, no rate, a
+  switched-off part, unknown, inactive or non-sewing contractor, past due date, closed order); a
+  deactivated model and kind of work not refusing; wrong fields by name; the rates given before,
+  across two orders of the model, newest first; the issuing read's refusals; the database refusing
+  seven raw changes (each rate, the count, the contractor, the time, DELETE, TRUNCATE) and letting
+  the revision and due date change; the audit with both rates in Rial and no entry for the order's
+  revision; every staff role allowed, anonymous 401; an unknown work order 404. The first full run
+  failed one test, which compared the issue's answer to the read-back time at 100 ns while the
+  database keeps microseconds; the test now compares to the microsecond, as the orders' test does.
+  No screen, so no browser walk. Not seen: by the owner.
+  Review (`reviewer` on sonnet, the developer's choice over the proposed opus): no finding. Kept, as
+  noted by the review: a contractor switched off at the same moment as an issue is not caught,
+  because he was active when checked and the work order is right, as for a bag switched off while
+  an order is saved (ADR 0034).

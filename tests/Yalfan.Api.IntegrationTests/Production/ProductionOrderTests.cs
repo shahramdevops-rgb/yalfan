@@ -169,8 +169,8 @@ public sealed class ProductionOrderTests(ApiFactory factory) : IClassFixture<Api
 
         // Both copies pass the Domain's check, as two requests loaded at the same moment would.
         // Each changes only a line: the revision is what puts the order's own row in the save.
-        Assert.True(first.Change(1, [new(model.Bags[0], 90)], null, today).IsSuccess);
-        Assert.True(second.Change(1, [new(model.Bags[0], 80)], null, today).IsSuccess);
+        Assert.True(first.Change(1, [new(model.Bags[0], 90)], null, today, started: false).IsSuccess);
+        Assert.True(second.Change(1, [new(model.Bags[0], 80)], null, today, started: false).IsSuccess);
         await firstDb.SaveChangesAsync(Cancel);
 
         await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => secondDb.SaveChangesAsync(Cancel));

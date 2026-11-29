@@ -126,7 +126,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Identity** | User, OtpCode, RefreshToken | Everyone logs in with mobile + SMS code, no passwords (ADR 0012). Permissions come later |
 | **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductImage | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023) |
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
-| **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, QcResult, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none |
+| **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, QcResult, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003) |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
 | **Ledger** | LedgerEntry, CashAccount, Payment, Cheque, Expense | All money. See 7.2 |
 | **Attendance** | Device, Punch, Shift, AttendanceDay, Leave | Live board. See 8 |
@@ -153,7 +153,8 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
 - **Production orders** (ADR 0034, task 2.1): one model, never changed; a line per bag (variant)
   with its number of pieces, a new bag only one in use (ADR 0023); an optional due date, typed in
   the panel as days from today and stored as the day; open or closed, reopened by any staff role;
-  "started" is read from the work orders (2.2), not stored. Numbered from 1 by a sequence.
+  "started" is read from the work orders, not stored; a started order's bags no longer change,
+  only its due date (ADR 0003). Numbered from 1 by a sequence.
 - **Wage method stays open.** Pay is always *part × accepted quantity × rate*. A product whose
   whole bag is paid as one price is simply a product with one outside part. So per-bag, per-part
   and mixed pay all fit, and the real rates can be entered later.
@@ -166,11 +167,19 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   model. An inside part and a switched-off one take no new rate. The rate in force on a day is
   the latest start date that has come; a mistyped rate is corrected by a later entry with the
   same start date. The database refuses UPDATE and DELETE on the table.
-- **Rate snapshot.** A work order copies the rate when it is issued. Changing a rate card later
-  never changes old work orders. The same rule holds for material cost and selling price.
-  Since 1405/09/08 the rate copied is the model's rate for the part, or another rate the manager
-  gives that contractor for that work order only, because contractors are not all paid the same.
-  The rates given before are read from the work orders, so no second rate card is kept.
+- **Rate snapshot** (ADR 0003, task 2.2). A work order copies the rate when it is issued.
+  Changing a rate card later never changes old work orders. The same rule holds for material cost
+  and selling price. Since 1405/09/08 the rate copied is the model's rate for the part, or another
+  rate the manager gives that contractor for that work order only, because contractors are not
+  all paid the same; the model's rate of that day is copied beside it, so another rate reads as
+  such. The page sends the rate it showed: a model's rate changed since is refused, never paid
+  unseen. What a work order was issued with never changes, in the Domain and by a database
+  trigger; a mistaken one is cancelled and issued again (2.3b). The rates given before are read
+  from the work orders, so no second rate card is kept.
+- **Issuing** (ADR 0003): today, from an open order, one active outside part with a rate today,
+  to an active contractor who does its kind of work, no more pieces than are left of that part
+  (the order's pieces less those already given out). Issuing raises the order's revision, so two
+  issues at the same moment cannot both pass the count.
 - **What gets a work order** (1405/09/08): only a part done outside the workshop, by a
   contractor, with a rate. Parts done inside (ironing, the hardware and its fitting, packing),
   cutting and in-house workers' sewing get none; in-house workers are paid a day wage from
@@ -610,7 +619,7 @@ server in the developer's.
 |---|---|---|
 | 0001 | Modular monolith with Clean Architecture | 0.1 |
 | 0002 | Money: stored unit, currency code, no deletion, calculated balances; the Toman words shown under every amount | 0.3 (amended 1405/09/02 and 1405/09/04) / 2.4 |
-| 0003 | Rates and prices are snapshotted on the document | 2.2 |
+| 0003 | Rates and prices are copied onto the document; work orders issued: the model's rate or another, both copied, what was issued never changed | 2.2 (written) |
 | 0004 | Stock as a movement ledger; a contractor is a warehouse | 6.2 |
 | 0005 | Gregorian UTC storage, localized display | 0.3 |
 | 0006 | Three-language store, Persian-only panels, catalog text in translation rows | 1.1 (written) |

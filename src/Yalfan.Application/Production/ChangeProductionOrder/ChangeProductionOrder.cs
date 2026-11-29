@@ -8,7 +8,8 @@ namespace Yalfan.Application.Production.ChangeProductionOrder;
 
 /// <summary>
 /// The bags, their numbers and the due date of an open order, saved from its page as a whole,
-/// with the <see cref="Revision"/> the page was showing (ADR 0034). The model never changes.
+/// with the <see cref="Revision"/> the page was showing (ADR 0034). The model never changes, and
+/// the bags no longer change once work orders were issued from it (ADR 0003).
 /// </summary>
 public sealed record ChangeProductionOrderCommand(Guid Id, int? Revision, IReadOnlyList<OrderLineRequest>? Lines, DateOnly? DueOn);
 
@@ -41,8 +42,13 @@ internal sealed class ChangeProductionOrderHandler(IAppDbContext db, IClock cloc
             .Select(bag => bag.VariantId)
             .ToList();
 
+        // "Started" is read from the work orders, never stored (ADR 0034 point 8): once any was
+        // issued, only the due date may change. An issue at the same moment raises the order's
+        // revision, so this save then changes nothing (ADR 0003).
+        var started = await ProductionOrderRecords.IsStartedAsync(db, order.Id, cancellationToken);
+
         // The Domain first: a stale page or a closed order is the answer, whatever the bags are.
-        var changed = order.Change(command.Revision!.Value, bags, command.DueOn, clock.Today);
+        var changed = order.Change(command.Revision!.Value, bags, command.DueOn, clock.Today, started);
         if (changed.IsFailure)
         {
             return changed.Error;

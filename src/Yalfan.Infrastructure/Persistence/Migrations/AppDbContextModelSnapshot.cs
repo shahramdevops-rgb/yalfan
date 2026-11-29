@@ -28,6 +28,8 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence<int>("production_order_numbers");
 
+            modelBuilder.HasSequence<int>("work_order_numbers");
+
             modelBuilder.Entity("Yalfan.Domain.Audit.AuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -722,6 +724,103 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.ToTable("stages", (string)null);
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Production.WorkOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ContractorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contractor_id");
+
+                    b.Property<DateOnly>("DueOn")
+                        .HasColumnType("date")
+                        .HasColumnName("due_on");
+
+                    b.Property<DateTimeOffset>("IssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<Guid>("PartId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("part_id");
+
+                    b.Property<Guid>("ProductionOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("production_order_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "ModelRate", "Yalfan.Domain.Production.WorkOrder.ModelRate#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<long>("Amount")
+                                .HasColumnType("bigint")
+                                .HasColumnName("model_rate");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("model_rate_currency");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Rate", "Yalfan.Domain.Production.WorkOrder.Rate#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<long>("Amount")
+                                .HasColumnType("bigint")
+                                .HasColumnName("rate");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("rate_currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_work_orders");
+
+                    b.HasIndex("ContractorId")
+                        .HasDatabaseName("ix_work_orders_contractor_id");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_work_orders_number");
+
+                    b.HasIndex("PartId")
+                        .HasDatabaseName("ix_work_orders_part_id");
+
+                    b.HasIndex("ProductionOrderId", "PartId")
+                        .HasDatabaseName("ix_work_orders_production_order_id_part_id");
+
+                    b.ToTable("work_orders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_work_orders_model_rate_positive", "model_rate > 0");
+
+                            t.HasCheckConstraint("ck_work_orders_quantity_positive", "quantity > 0");
+
+                            t.HasCheckConstraint("ck_work_orders_rate_positive", "rate > 0");
+
+                            t.HasCheckConstraint("ck_work_orders_revision_positive", "revision > 0");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Catalog.Category", b =>
                 {
                     b.OwnsMany("Yalfan.Domain.Catalog.NameTranslation", "Names", b1 =>
@@ -1126,6 +1225,30 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_production_order_lines_variant_variant_id");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Production.WorkOrder", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Parties.Contractor", null)
+                        .WithMany()
+                        .HasForeignKey("ContractorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_work_orders_contractors_contractor_id");
+
+                    b.HasOne("Yalfan.Domain.Production.ProductPart", null)
+                        .WithMany()
+                        .HasForeignKey("PartId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_work_orders_product_parts_part_id");
+
+                    b.HasOne("Yalfan.Domain.Production.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_work_orders_production_orders_production_order_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Catalog.Product", b =>

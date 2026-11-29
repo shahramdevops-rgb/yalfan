@@ -184,6 +184,7 @@ export const order: Schemas['ProductionOrderDetails'] = {
   number: 14,
   revision: 2,
   status: 'open',
+  isStarted: false,
   product: orderModel(modelList[0]!),
   dueOn: '2026-12-07',
   openedAt: '2026-11-22T07:00:00Z',

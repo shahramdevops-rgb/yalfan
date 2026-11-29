@@ -5,8 +5,9 @@ own machine on 1405/09/08. Planned on 1405/08/24 (2026-11-15). Phase 2's open qu
 answered on 1405/09/06 and 1405/09/08. **2.0 done 1405/09/08**: the owner chose the three flows
 (`docs/design/flows.md`). **2.0b done 1405/09/08** (each model's parts, ADR 0033). **2.0c done
 1405/09/08** (rates per part, ADR 0033). **2.1 done 1405/09/08** (production orders' API, ADR
-0034). **2.1b done 1405/09/08** (the orders' screens and the shared searchable picker). **Next:
-2.2.** Read `docs/ARCHITECTURE.md` first.
+0034). **2.1b done 1405/09/08** (the orders' screens and the shared searchable picker). **2.2
+done 1405/09/08** (issuing work orders' API, the rate copied onto them, ADR 0003). **Next: 2.3.**
+Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
 - Each task (for example `2.3`) is sized for one working session, and each runs in a new one.
@@ -475,19 +476,16 @@ reasons in `docs/design/flows.md`):
   the plan (all five proposals): the focus goes to the first bag after a pick; a row per bag under
   each fabric; a switch, not a button, closes; «دیرکرد» on an open order past its due date; 1 to
   365 days. Left open: not tried on a real phone nor by the owner; the order's change history.
-- **2.2 Work orders: issue.** A part of a production order given to a contractor: quantity, date,
-  expected return date, rate snapshot. ADR on snapshots. *Done when:* changing the rate card
-  afterwards does not change an issued work order.
-  Decided 1405/09/08 (`docs/design/flows.md`): one part per work order and one quantity, not per
-  colour; an inside part or an outside part with no rate is refused; the return is typed as a
-  number of days and stored as a date; the rate is the model's for the part or another one for
-  this work order only, chosen when the contractor is chosen, with the rates given before for
-  that part shown; moving work asks the same. To ask in its plan: rework pieces taken back to
-  move to someone else (`flows.md`, "Found while building").
-  From 2.1 (ADR 0034, proposal taken as written): the first work order starts the production
-  order, read from its work orders, not stored; a started order's bags no longer change, only its
-  due date, because a moved deadline changes no count; a closed order gets no work order. The work
-  order carries its own revision, as the production order does (ADR 0034 point 14).
+- **2.2 Work orders: issue.** Done 1405/09/08 (ADR 0003): the API only; a work order copies the
+  model's rate for the part, or another one, and the model's rate beside it; what was issued never
+  changes (a database trigger too); a model's rate changed while the page was open is refused; no
+  more pieces of a part than the order has; issuing raises the order's revision; a started order
+  keeps its bags. Decided on the plan (all five proposals as written; ADR 0003, Context): rework
+  pieces moved lose their mark, the first paid nothing; a mistaken work order is cancelled, never
+  edited (2.3b); a contractor without the part's kind of work is refused; a deactivated model or
+  kind of work does not stop an open order; every staff role may give another rate. Split before
+  building: moving work went to 2.3b, the screens and their lists stay in 2.9. Left open: the
+  owner has not seen it.
 - **2.3 Work orders: delivery and QC.** One or many deliveries; accepted, rework, rejected
   quantities. *Done when:* totals can never exceed the issued quantity, proven by tests.
   Decided 1405/09/08: counted for the whole work order, checked the moment it arrives by the
@@ -499,6 +497,15 @@ reasons in `docs/design/flows.md`):
   To ask in its plan: who may correct (proposal: the manager and the owner, because a correction
   moves money in or out of an account), and whether a reason is required (proposal: yes, because
   a correction with no reason means nothing later).
+- **2.3b Work orders: moving work and cancelling.** Pieces still with a contractor taken back,
+  unpaid, and given to another on a new work order, with the rate question asked again; a
+  mistaken work order cancelled («باطل») while none of its pieces has come back, every piece taken
+  back and the work order kept visible as cancelled. Split from 2.2 on its plan (1405/09/08),
+  because the pieces still with him are those given less those delivered (2.3). *Done when:* the
+  pieces taken back are given out again on the order, and neither the first work order's rate nor
+  its count changes. Decided on the plan of 2.2 (ADR 0003): rework pieces taken back lose their
+  rework mark, the first contractor is paid nothing for them, and the second sews or fixes them at
+  his own work order's rate; a mistaken work order is never edited.
 - **2.4 Ledger core.** Append-only entries per party, calculated balance, reversal instead of
   delete. ADR on money. *Done when:* a reversed entry leaves the balance as before and both
   entries stay visible.
@@ -522,6 +529,11 @@ reasons in `docs/design/flows.md`):
   work order slip. *Done when:* the operator issues and receives a work order in under a minute.
   Builds the panel's printing with the slip (moved from 1.7e on 1405/09/06, ADR 0032): the print
   stylesheet and the slip's layout for the paper the owner chooses in O.4.
+  From 2.2 (ADR 0003): the API of issuing is built (issue, read, and the step «با چه نرخی؟» with
+  the pieces left and the rates given before); the reads shaped by these screens come with them
+  (a contractor's jobs: the open orders' outside parts of his kinds of work with pieces left; his
+  work orders); the order's page shows a started order's bags read only (`isStarted`), as a
+  closed one's; the Persian messages of 2.2's new codes (only `order_started` is in `fa.ts`).
 - **2.10 Panel screens: contractor account.** Statement, balance, payments, settlement, printable
   receipt. *Done when:* a contractor's full statement prints on one page. The data table's totals
   row is built by the first screen that adds up a column, this one or one of 2.9 (moved from
