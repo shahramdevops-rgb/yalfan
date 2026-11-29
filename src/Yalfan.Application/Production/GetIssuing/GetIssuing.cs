@@ -85,14 +85,20 @@ internal sealed class GetIssuingHandler(IAppDbContext db, IClock clock) : IQuery
     /// <summary>
     /// The last work order of the part to each contractor who was given it, on any order of the
     /// model, newest first. A part is given to a few contractors over the years, so the work
-    /// orders of the part are read whole and the last of each is picked here.
+    /// orders of the part are read whole, with their rows, and the last of each is picked here.
+    /// A cancelled work order is left out: it was a mistake, most often of the rate itself, and
+    /// no piece was sewn at it, so it is no rate given before (ADR 0036, found by the review).
     /// </summary>
     private async Task<List<PastRate>> LastToEachAsync(Guid partId, CancellationToken cancellationToken)
     {
-        var given = await db.WorkOrders.AsNoTracking()
+        var workOrders = await db.WorkOrders.AsNoTracking()
+            .Include(workOrder => workOrder.Deliveries)
             .Where(workOrder => workOrder.PartId == partId)
-            .Select(workOrder => new { workOrder.Id, workOrder.Number, workOrder.ContractorId, Rate = workOrder.Rate.Amount, workOrder.IssuedAt })
             .ToListAsync(cancellationToken);
+        var given = workOrders
+            .Where(workOrder => !workOrder.IsCancelled)
+            .Select(workOrder => new { workOrder.Id, workOrder.Number, workOrder.ContractorId, Rate = workOrder.Rate.Amount, workOrder.IssuedAt })
+            .ToList();
 
         // The number breaks a tie between two issued at the same instant: the later number was issued last.
         var last = given

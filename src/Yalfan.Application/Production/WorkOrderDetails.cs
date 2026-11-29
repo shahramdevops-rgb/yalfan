@@ -17,6 +17,12 @@ namespace Yalfan.Application.Production;
 /// <see cref="Outstanding"/> still with the contractor, of which
 /// <see cref="ReworkOutstanding"/> were sent back to be fixed.
 /// </para>
+/// <para>
+/// What was taken back (ADR 0036): <see cref="TakenBack"/> pieces, moved to other work orders or
+/// taken back when it was cancelled (<see cref="IsCancelled"/>). A work order issued by a move
+/// names the one its pieces came from (<see cref="MovedFrom"/>); a move's row names the one they
+/// went to.
+/// </para>
 /// </summary>
 public sealed record WorkOrderDetails(
     Guid Id,
@@ -35,24 +41,35 @@ public sealed record WorkOrderDetails(
     int Rejected,
     int Outstanding,
     int ReworkOutstanding,
+    int TakenBack,
+    bool IsCancelled,
+    WorkOrderLink? MovedFrom,
     IReadOnlyList<WorkOrderDeliveryDetails> Deliveries);
 
 /// <summary>
-/// One check or reversal of a work order, in the order they were written (ADR 0035). A check
-/// taken back names the reversal that took it back (<see cref="ReversedBy"/>); a reversal names
-/// the check it takes back (<see cref="Reverses"/>) and why (<see cref="Reason"/>), and repeats
-/// that check's counts. Both stay, so a correction is visible.
+/// One row of a work order, in the order they were written, of its <see cref="Kind"/> (ADR 0035,
+/// ADR 0036). A check taken back names the reversal that took it back (<see cref="ReversedBy"/>);
+/// a reversal names the check it takes back (<see cref="Reverses"/>) and why (<see cref="Reason"/>),
+/// and repeats that check's counts. Both stay, so a correction is visible. A move and a
+/// cancellation count the pieces taken back (<see cref="TakenBack"/>); a move names the work
+/// order they went to (<see cref="MovedTo"/>), a cancellation says why.
 /// </summary>
 public sealed record WorkOrderDeliveryDetails(
     Guid Id,
     int Number,
+    DeliveryKind Kind,
     int Accepted,
     int Rework,
     int Rejected,
+    int TakenBack,
     DateTimeOffset RecordedAt,
     int? Reverses,
     int? ReversedBy,
+    WorkOrderLink? MovedTo,
     string? Reason);
+
+/// <summary>Another work order a move links to: its number and its contractor, as the panel names it.</summary>
+public sealed record WorkOrderLink(Guid Id, int Number, WorkOrderContractor Contractor);
 
 /// <summary>The production order a work order was issued from.</summary>
 public sealed record WorkOrderProductionOrder(Guid Id, int Number);
@@ -73,8 +90,10 @@ internal static class WorkOrderRecords
             .SingleOrDefaultAsync(workOrder => workOrder.Id == id, cancellationToken);
 
     /// <summary>
-    /// Saves what came back. Another save of the same work order since it was loaded moved its
-    /// revision in the database, so this one changes nothing and says so (ADR 0035).
+    /// Saves what came back or was taken back. Another save of the same work order since it was
+    /// loaded moved its revision in the database, so this one changes nothing and says so (ADR
+    /// 0035). A move also raises the order's revision (ADR 0036): when it is the order's row that
+    /// moved meanwhile, an issue or another move from the order, the answer says so instead.
     /// </summary>
     public static async Task<Result> SaveAsync(IAppDbContext db, CancellationToken cancellationToken)
     {
@@ -83,9 +102,11 @@ internal static class WorkOrderRecords
             await db.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException exception)
         {
-            return ProductionErrors.WorkOrderChanged;
+            return exception.Entries.Any(entry => entry.Entity is ProductionOrder)
+                ? ProductionErrors.OrderChanged
+                : ProductionErrors.WorkOrderChanged;
         }
     }
 
@@ -98,9 +119,41 @@ internal static class WorkOrderRecords
                 contractor.Stages.Select(stage => stage.StageId).ToList()))
             .SingleOrDefaultAsync(cancellationToken);
 
-    /// <summary>Every work order of the production order for the part: what has been given out of it so far.</summary>
+    /// <summary>
+    /// The contractor a new work order is given to, as issuing and moving work check him (ADR
+    /// 0003 point 8): he exists, is active and has ticked the part's kind of work. Another
+    /// module's row, so the use case checks him, not the Domain.
+    /// </summary>
+    public static async Task<Result<IssuingContractor>> CheckContractorAsync(
+        IAppDbContext db, Guid contractorId, ProductPart part, CancellationToken cancellationToken)
+    {
+        var contractor = await ContractorAsync(db, contractorId, cancellationToken);
+        if (contractor is null)
+        {
+            return ProductionErrors.ContractorNotFound;
+        }
+
+        if (!contractor.Contractor.IsActive)
+        {
+            return ProductionErrors.ContractorInactive;
+        }
+
+        // Only an outside part has a kind of work; an inside one is refused by the Domain.
+        if (part.StageId is { } stageId && !contractor.StageIds.Contains(stageId))
+        {
+            return ProductionErrors.ContractorStageMissing;
+        }
+
+        return contractor;
+    }
+
+    /// <summary>
+    /// Every work order of the production order for the part, with its deliveries: what has been
+    /// given out of it so far, less what was taken back (ADR 0036).
+    /// </summary>
     public static Task<List<WorkOrder>> IssuedAsync(IAppDbContext db, Guid productionOrderId, Guid partId, CancellationToken cancellationToken) =>
         db.WorkOrders.AsNoTracking()
+            .Include(workOrder => workOrder.Deliveries)
             .Where(workOrder => workOrder.ProductionOrderId == productionOrderId && workOrder.PartId == partId)
             .ToListAsync(cancellationToken);
 
@@ -133,16 +186,34 @@ internal static class WorkOrderRecords
         var rows = workOrder.Deliveries;
         var numbers = rows.ToDictionary(row => row.Id, row => row.Number);
         var reversedBy = rows.Where(row => row.IsReversal).ToDictionary(row => row.ReversesId!.Value, row => row.Number);
+
+        // The work orders its moves gave pieces to, and the one whose move issued it, if any.
+        var linked = rows.Where(row => row.MovedToWorkOrderId is not null).Select(row => row.MovedToWorkOrderId!.Value).ToList();
+        var movedFromId = await db.WorkOrders.AsNoTracking()
+            .SelectMany(other => other.Deliveries)
+            .Where(row => row.MovedToWorkOrderId == workOrder.Id)
+            .Select(row => (Guid?)row.WorkOrderId)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (movedFromId is { } fromId)
+        {
+            linked.Add(fromId);
+        }
+
+        var links = await LinksAsync(db, linked, cancellationToken);
+
         var deliveries = rows
             .Select(row => new WorkOrderDeliveryDetails(
                 row.Id,
                 row.Number,
+                row.Kind,
                 row.Accepted,
                 row.Rework,
                 row.Rejected,
+                row.TakenBack,
                 row.RecordedAt,
                 row.ReversesId is { } reverses ? numbers[reverses] : null,
                 reversedBy.TryGetValue(row.Id, out var reversal) ? reversal : null,
+                row.MovedToWorkOrderId is { } movedTo ? links[movedTo] : null,
                 row.Reason))
             .ToList();
 
@@ -163,7 +234,33 @@ internal static class WorkOrderRecords
             workOrder.Rejected,
             workOrder.Outstanding,
             workOrder.ReworkOutstanding,
+            workOrder.TakenBack,
+            workOrder.IsCancelled,
+            movedFromId is { } from ? links[from] : null,
             deliveries);
+    }
+
+    /// <summary>Other work orders a move links to, by id: their numbers and contractors.</summary>
+    private static async Task<Dictionary<Guid, WorkOrderLink>> LinksAsync(IAppDbContext db, List<Guid> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var workOrders = await db.WorkOrders.AsNoTracking()
+            .Where(workOrder => ids.Contains(workOrder.Id))
+            .Select(workOrder => new { workOrder.Id, workOrder.Number, workOrder.ContractorId })
+            .ToListAsync(cancellationToken);
+        var contractorIds = workOrders.Select(workOrder => workOrder.ContractorId).Distinct().ToList();
+        var contractors = await db.Contractors.AsNoTracking()
+            .Where(contractor => contractorIds.Contains(contractor.Id))
+            .Select(contractor => new WorkOrderContractor(contractor.Id, contractor.FullName, contractor.IsActive))
+            .ToDictionaryAsync(contractor => contractor.Id, cancellationToken);
+
+        return workOrders.ToDictionary(
+            workOrder => workOrder.Id,
+            workOrder => new WorkOrderLink(workOrder.Id, workOrder.Number, contractors[workOrder.ContractorId]));
     }
 }
 

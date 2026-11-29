@@ -2675,6 +2675,86 @@
         }
       }
     },
+    "/panel/production/work-orders/{id}/moves": {
+      "post": {
+        "tags": [
+          "Production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/production/work-orders/{id}/cancellation": {
+      "post": {
+        "tags": [
+          "Production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancellationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/production/work-orders": {
       "post": {
         "tags": [
@@ -3130,6 +3210,28 @@
             "items": {
               "$ref": "#/components/schemas/VariantToAdd"
             }
+          }
+        }
+      },
+      "CancellationRequest": {
+        "required": [
+          "revision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3662,6 +3764,14 @@
           }
         }
       },
+      "DeliveryKind": {
+        "enum": [
+          "check",
+          "reversal",
+          "move",
+          "cancellation"
+        ]
+      },
       "DeliveryRequest": {
         "required": [
           "revision",
@@ -4005,6 +4115,64 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "MoveRequest": {
+        "required": [
+          "revision",
+          "quantity",
+          "contractorId",
+          "dueOn",
+          "rateKind",
+          "rate"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "quantity": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "contractorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "dueOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "rateKind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RateKind"
+              }
+            ]
+          },
+          "rate": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -5221,12 +5389,15 @@
         "required": [
           "id",
           "number",
+          "kind",
           "accepted",
           "rework",
           "rejected",
+          "takenBack",
           "recordedAt",
           "reverses",
           "reversedBy",
+          "movedTo",
           "reason"
         ],
         "type": "object",
@@ -5239,6 +5410,9 @@
             "type": "integer",
             "format": "int32"
           },
+          "kind": {
+            "$ref": "#/components/schemas/DeliveryKind"
+          },
           "accepted": {
             "type": "integer",
             "format": "int32"
@@ -5248,6 +5422,10 @@
             "format": "int32"
           },
           "rejected": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "takenBack": {
             "type": "integer",
             "format": "int32"
           },
@@ -5268,6 +5446,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "movedTo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkOrderLink"
+              }
+            ]
           },
           "reason": {
             "type": [
@@ -5295,6 +5483,9 @@
           "rejected",
           "outstanding",
           "reworkOutstanding",
+          "takenBack",
+          "isCancelled",
+          "movedFrom",
           "deliveries"
         ],
         "type": "object",
@@ -5359,11 +5550,49 @@
             "type": "integer",
             "format": "int32"
           },
+          "takenBack": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isCancelled": {
+            "type": "boolean"
+          },
+          "movedFrom": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkOrderLink"
+              }
+            ]
+          },
           "deliveries": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorkOrderDeliveryDetails"
             }
+          }
+        }
+      },
+      "WorkOrderLink": {
+        "required": [
+          "id",
+          "number",
+          "contractor"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "contractor": {
+            "$ref": "#/components/schemas/WorkOrderContractor"
           }
         }
       },

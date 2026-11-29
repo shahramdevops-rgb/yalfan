@@ -7,6 +7,7 @@ using Yalfan.Application.Common.Paging;
 using Yalfan.Application.Production;
 using Yalfan.Application.Production.AddPart;
 using Yalfan.Application.Production.AddPieceRate;
+using Yalfan.Application.Production.CancelWorkOrder;
 using Yalfan.Application.Production.ChangePartStage;
 using Yalfan.Application.Production.ChangeProductionOrder;
 using Yalfan.Application.Production.CorrectDelivery;
@@ -19,6 +20,7 @@ using Yalfan.Application.Production.GetWorkOrder;
 using Yalfan.Application.Production.IssueWorkOrder;
 using Yalfan.Application.Production.ListParts;
 using Yalfan.Application.Production.ListStages;
+using Yalfan.Application.Production.MoveWork;
 using Yalfan.Application.Production.OpenProductionOrder;
 using Yalfan.Application.Production.RecordDelivery;
 using Yalfan.Application.Production.RenamePart;
@@ -241,7 +243,9 @@ public sealed class ProductionEndpoints : IEndpointModule
     /// Work orders (ADR 0003): one outside part of a production order given to a contractor, at a
     /// rate copied when it is issued. Nothing it was issued with is ever changed or deleted. What
     /// comes back is recorded as deliveries, and a wrong check is corrected by a reversal, never
-    /// edited (ADR 0035); each answers the whole work order with its new revision.
+    /// edited (ADR 0035). Pieces still with him are moved to another contractor, and a mistaken
+    /// work order cancelled, by taking them back (ADR 0036). Each change answers the whole work
+    /// order with its new revision.
     /// </summary>
     private static void MapWorkOrders(RouteGroupBuilder workOrders)
     {
@@ -266,6 +270,23 @@ public sealed class ProductionEndpoints : IEndpointModule
                     new CorrectDeliveryCommand(id, deliveryId, request.Revision, request.Reason, request.Accepted, request.Rework, request.Rejected),
                     cancellationToken)).ToOk())
             .RequireAuthorization(Policies.OwnerOrManager);
+
+        // Every staff role, as issuing: neither moves money (decided on the plan of 2.3b, ADR 0036).
+        workOrders.MapPost("/{id:guid}/moves", async Task<Results<Ok<WorkOrderDetails>, ProblemHttpResult>> (
+                Guid id,
+                MoveRequest request,
+                ICommandHandler<MoveWorkCommand, WorkOrderDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(
+                    new MoveWorkCommand(id, request.Revision, request.Quantity, request.ContractorId, request.DueOn, request.RateKind, request.Rate),
+                    cancellationToken)).ToOk());
+
+        workOrders.MapPost("/{id:guid}/cancellation", async Task<Results<Ok<WorkOrderDetails>, ProblemHttpResult>> (
+                Guid id,
+                CancellationRequest request,
+                ICommandHandler<CancelWorkOrderCommand, WorkOrderDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new CancelWorkOrderCommand(id, request.Revision, request.Reason), cancellationToken)).ToOk());
 
         workOrders.MapPost("/", async Task<Results<Ok<WorkOrderDetails>, ProblemHttpResult>> (
                 IssueWorkOrderCommand command,
@@ -292,6 +313,15 @@ public sealed record DeliveryRequest(int? Revision, int? Accepted, int? Rework, 
 
 /// <summary>Why a check is taken back, and the right counts (all zero to only take it back), with the work order's revision.</summary>
 public sealed record CorrectionRequest(int? Revision, string? Reason, int? Accepted, int? Rework, int? Rejected);
+
+/// <summary>
+/// Pieces still with a contractor moved to another one: how many, to whom, the day they are due
+/// back, and the rate agreed for him, with the revision of the work order the page was showing.
+/// </summary>
+public sealed record MoveRequest(int? Revision, int? Quantity, Guid? ContractorId, DateOnly? DueOn, RateKind? RateKind, long? Rate);
+
+/// <summary>Why a mistaken work order is cancelled, with its revision the page was showing.</summary>
+public sealed record CancellationRequest(int? Revision, string? Reason);
 
 /// <summary>A new part of a model: its name, outside or inside, and the kind of work of an outside part.</summary>
 public sealed record AddPartRequest(string? Name, PartPlace? Place, Guid? StageId);

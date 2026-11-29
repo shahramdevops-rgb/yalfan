@@ -831,6 +831,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("accepted");
 
+                    b.Property<Guid?>("MovedToWorkOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("moved_to_work_order_id");
+
                     b.Property<int>("Number")
                         .HasColumnType("integer")
                         .HasColumnName("number");
@@ -856,12 +860,19 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("rework");
 
+                    b.Property<int>("TakenBack")
+                        .HasColumnType("integer")
+                        .HasColumnName("taken_back");
+
                     b.Property<Guid>("WorkOrderId")
                         .HasColumnType("uuid")
                         .HasColumnName("work_order_id");
 
                     b.HasKey("Id")
                         .HasName("pk_work_order_deliveries");
+
+                    b.HasIndex("MovedToWorkOrderId")
+                        .HasDatabaseName("ix_work_order_deliveries_moved_to_work_order_id");
 
                     b.HasIndex("ReversesId")
                         .HasDatabaseName("ix_work_order_deliveries_reverses_id");
@@ -871,13 +882,17 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
                     b.ToTable("work_order_deliveries", null, t =>
                         {
-                            t.HasCheckConstraint("ck_work_order_deliveries_counts_not_negative", "accepted >= 0 AND rework >= 0 AND rejected >= 0");
+                            t.HasCheckConstraint("ck_work_order_deliveries_counts_not_negative", "accepted >= 0 AND rework >= 0 AND rejected >= 0 AND taken_back >= 0");
 
-                            t.HasCheckConstraint("ck_work_order_deliveries_counts_some", "accepted + rework + rejected > 0");
+                            t.HasCheckConstraint("ck_work_order_deliveries_counts_some", "accepted + rework + rejected + taken_back > 0");
+
+                            t.HasCheckConstraint("ck_work_order_deliveries_moved_on_take_back", "moved_to_work_order_id IS NULL OR taken_back > 0");
 
                             t.HasCheckConstraint("ck_work_order_deliveries_number_positive", "number > 0");
 
-                            t.HasCheckConstraint("ck_work_order_deliveries_reason_on_reversal", "(reverses_id IS NULL) = (reason IS NULL)");
+                            t.HasCheckConstraint("ck_work_order_deliveries_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL OR (taken_back > 0 AND moved_to_work_order_id IS NULL))");
+
+                            t.HasCheckConstraint("ck_work_order_deliveries_taken_back_alone", "taken_back = 0 OR (accepted = 0 AND rework = 0 AND rejected = 0 AND reverses_id IS NULL)");
                         });
                 });
 
@@ -1313,6 +1328,12 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Yalfan.Domain.Production.WorkOrderDelivery", b =>
                 {
+                    b.HasOne("Yalfan.Domain.Production.WorkOrder", null)
+                        .WithMany()
+                        .HasForeignKey("MovedToWorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_work_order_deliveries_work_orders_moved_to_work_order_id");
+
                     b.HasOne("Yalfan.Domain.Production.WorkOrderDelivery", null)
                         .WithMany()
                         .HasForeignKey("ReversesId")

@@ -51,11 +51,22 @@ internal static class ProductionOrderRecords
             .SingleOrDefaultAsync(order => order.Id == id, cancellationToken);
 
     /// <summary>
-    /// Whether any work order was issued from the order. Not stored, so it can never disagree
-    /// with the work orders (ADR 0034 point 8).
+    /// Whether any work order was issued from the order and not cancelled. Not stored, so it can
+    /// never disagree with the work orders (ADR 0034 point 8). A cancelled work order holds none of
+    /// the order's pieces, so an order whose every work order is cancelled may have its bags fixed
+    /// again: a cancellation is mostly a mistake seen right after issuing (decided on the plan of
+    /// 2.3b, ADR 0036). An order has a handful of work orders, so they are read whole and the
+    /// Domain says which is cancelled.
     /// </summary>
-    public static Task<bool> IsStartedAsync(IAppDbContext db, Guid orderId, CancellationToken cancellationToken) =>
-        db.WorkOrders.AnyAsync(workOrder => workOrder.ProductionOrderId == orderId, cancellationToken);
+    public static async Task<bool> IsStartedAsync(IAppDbContext db, Guid orderId, CancellationToken cancellationToken)
+    {
+        var workOrders = await db.WorkOrders.AsNoTracking()
+            .Include(workOrder => workOrder.Deliveries)
+            .Where(workOrder => workOrder.ProductionOrderId == orderId)
+            .ToListAsync(cancellationToken);
+
+        return workOrders.Exists(workOrder => !workOrder.IsCancelled);
+    }
 
     /// <summary>
     /// The model's active flag, or null when there is no such model. Nothing new is made of a

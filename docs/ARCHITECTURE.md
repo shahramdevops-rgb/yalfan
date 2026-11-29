@@ -126,7 +126,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Identity** | User, OtpCode, RefreshToken | Everyone logs in with mobile + SMS code, no passwords (ADR 0012). Permissions come later |
 | **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductImage | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023) |
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
-| **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003). What comes back is a delivery checked as it arrives, three counts in one row; a wrong check is reversed by a row of its own, never edited (ADR 0035) |
+| **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003). What comes back is a delivery checked as it arrives, three counts in one row; a wrong check is reversed by a row of its own, never edited (ADR 0035). Pieces still with a contractor are moved to another on a new work order, and a mistaken work order cancelled, by rows that take them back (ADR 0036) |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
 | **Ledger** | LedgerEntry, CashAccount, Payment, Cheque, Expense | All money. See 7.2 |
 | **Attendance** | Device, Punch, Shift, AttendanceDay, Leave | Live board. See 8 |
@@ -147,13 +147,15 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
           ├── issued:    quantity + materials handed over
           ├── delivered: one or many deliveries, each checked as it arrives:
           │              accepted / rework / rejected; a wrong check reversed (ADR 0035)
+          ├── taken back: unfinished pieces moved to another contractor's new work order,
+          │              or every one when a mistaken work order is cancelled (ADR 0036)
           └── pay line:  accepted quantity × rate snapshot  →  LedgerEntry
 ```
 
 - **Production orders** (ADR 0034, task 2.1): one model, never changed; a line per bag (variant)
   with its number of pieces, a new bag only one in use (ADR 0023); an optional due date, typed in
   the panel as days from today and stored as the day; open or closed, reopened by any staff role;
-  "started" is read from the work orders, not stored; a started order's bags no longer change,
+  "started" is read from the work orders (any not cancelled, ADR 0036), not stored; a started order's bags no longer change,
   only its due date (ADR 0003). Numbered from 1 by a sequence.
 - **Wage method stays open.** Pay is always *part × accepted quantity × rate*. A product whose
   whole bag is paid as one price is simply a product with one outside part. So per-bag, per-part
@@ -174,11 +176,11 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   all paid the same; the model's rate of that day is copied beside it, so another rate reads as
   such. The page sends the rate it showed: a model's rate changed since is refused, never paid
   unseen. What a work order was issued with never changes, in the Domain and by a database
-  trigger; a mistaken one is cancelled and issued again (2.3b). The rates given before are read
+  trigger; a mistaken one is cancelled and issued again (ADR 0036). The rates given before are read
   from the work orders, so no second rate card is kept.
 - **Issuing** (ADR 0003): today, from an open order, one active outside part with a rate today,
   to an active contractor who does its kind of work, no more pieces than are left of that part
-  (the order's pieces less those already given out). Issuing raises the order's revision, so two
+  (the order's pieces less those its work orders hold: given out less taken back, ADR 0036). Issuing raises the order's revision, so two
   issues at the same moment cannot both pass the count.
 - **What gets a work order** (1405/09/08): only a part done outside the workshop, by a
   contractor, with a rate. Parts done inside (ironing, the hardware and its fitting, packing),
@@ -199,9 +201,21 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   manager or the owner: a reversal with its reason takes it back, the right counts are entered,
   and both rows stay. The rows are append-only (a trigger), and each delivery or correction raises
   the work order's revision, so a stale page or a second save at the same moment is refused.
-- **Moving work** to another contractor never edits the work order: the unfinished pieces come
-  back from the first, unpaid, and a new work order goes to the second, so where each piece was
-  and at which rate stays clear (1405/09/06). The cut count is recorded on the production order.
+- **Moving work** to another contractor never edits the work order (1405/09/06, ADR 0036, task
+  2.3b): the unfinished pieces are taken back from the first, unpaid, and a new work order goes to
+  the second in the same save, an issue in every way with the rate question asked again, so where
+  each piece was and at which rate stays clear. Never to the one who has them; a closed order
+  refuses it. The untouched pieces are taken back first, so his rework stays with him as long as
+  any piece does; rework taken back loses its mark and is paid to nobody on the first work order.
+  The pieces taken back are a row of the deliveries' table, numbered and walked with the checks,
+  and the order gives them out again. The move raises both revisions.
+- **A mistaken work order is cancelled** («باطل», ADR 0036), never edited, while no check of it
+  stands: every piece still with him is taken back in one row with its reason, and it stays visible
+  as cancelled and takes nothing more. A closed order does not refuse it; an order whose every work
+  order is cancelled is not started. Any staff role moves and cancels, as any issues: neither moves
+  money. The database refuses a take-back reversed, a move to the wrong work order and any row
+  after a cancellation.
+- **The cut count** is recorded on the production order (2.8).
 - **Stages are data, one shared list** (ADR 0018, 1405/09/01): cutting (in the workshop only),
   sewing (contractors or in-house day-wage workers), packing; the operator can add more. The list
   has **one order, the order of the work**, which the operator changes by dragging a stage, and
@@ -663,3 +677,4 @@ server in the developer's.
 | 0033 | Each model's own parts, done outside (with its kind of work) or inside, never moved between the two; the rates per outside part | 2.0b, 2.0c (written) |
 | 0034 | Production orders: a line per bag, numbers from 1, open and closed; a save from a stale page refused by the record's revision | 2.1 (written) |
 | 0035 | Deliveries checked as they arrive, three counts in one row; a wrong check reversed by a row of its own, never edited; append-only | 2.3 (written) |
+| 0036 | Moving work and cancelling a work order: pieces taken back as rows of the deliveries, never an edit; the untouched pieces first | 2.3b (written) |

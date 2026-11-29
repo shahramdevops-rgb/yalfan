@@ -7,7 +7,8 @@ answered on 1405/09/06 and 1405/09/08. **2.0 done 1405/09/08**: the owner chose 
 1405/09/08** (rates per part, ADR 0033). **2.1 done 1405/09/08** (production orders' API, ADR
 0034). **2.1b done 1405/09/08** (the orders' screens and the shared searchable picker). **2.2
 done 1405/09/08** (issuing work orders' API, the rate copied onto them, ADR 0003). **2.3 done
-1405/09/08** (deliveries checked as they arrive, a wrong check reversed, ADR 0035). **Next: 2.3b.**
+1405/09/08** (deliveries checked as they arrive, a wrong check reversed, ADR 0035). **2.3b done
+1405/09/08** (moving work and cancelling a work order, ADR 0036). **Next: 2.4.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -496,18 +497,15 @@ reasons in `docs/design/flows.md`):
   is required; the pieces brought back count against the rework first; a closed order or a
   switched-off contractor does not refuse. Left open: the owner has not seen it; the Persian
   messages of the new codes come with the screens (2.9); a correction after a settlement (2.7).
-- **2.3b Work orders: moving work and cancelling.** Pieces still with a contractor taken back,
-  unpaid, and given to another on a new work order, with the rate question asked again; a
-  mistaken work order cancelled («باطل») while none of its pieces has come back, every piece taken
-  back and the work order kept visible as cancelled. Split from 2.2 on its plan (1405/09/08),
-  because the pieces still with him are those given less those delivered (2.3). *Done when:* the
-  pieces taken back are given out again on the order, and neither the first work order's rate nor
-  its count changes. Decided on the plan of 2.2 (ADR 0003): rework pieces taken back lose their
-  rework mark, the first contractor is paid nothing for them, and the second sews or fixes them at
-  his own work order's rate; a mistaken work order is never edited.
-  From 2.3 (ADR 0035): the pieces still with him are `WorkOrder.Outstanding` (given less good less
-  rejected); pieces taken back come off it too, and the walk of `ReworkOutstanding` must drop the
-  rework mark of those taken back. "None of its pieces has come back" is: no standing check.
+- **2.3b Work orders: moving work and cancelling.** Done 1405/09/08 (ADR 0036): the API only;
+  pieces still with a contractor taken back, unpaid, as a row of the deliveries, and given to
+  another on a new work order in the same save, with the rate asked again; a mistaken work order
+  cancelled with its reason while no check stands; neither the first work order's count nor its
+  rate changes; the order gives the pieces taken back out again. Decided on the plan (all five
+  proposals): the untouched pieces are taken back first; a cancellation says why; every staff
+  role moves and cancels; a closed order refuses a move, not a cancellation; an order whose every
+  work order is cancelled is not started. Left open: the owner has not seen it; the screens and
+  the Persian messages of the new codes come with 2.9.
 - **2.4 Ledger core.** Append-only entries per party, calculated balance, reversal instead of
   delete. ADR on money. *Done when:* a reversed entry leaves the balance as before and both
   entries stay visible.
@@ -516,6 +514,7 @@ reasons in `docs/design/flows.md`):
   accepted) gives the expected payable.
   From 2.3 (ADR 0035): one entry per delivery row, posted in the same save as the row: a check
   credits its good pieces × the work order's `rate`; a reversal takes the same amount back.
+  From 2.3b (ADR 0036): a row of pieces taken back (a move or a cancellation) posts nothing.
 - **2.6 Advances and payments.** Advance, payment, deduction; method (cash, transfer, cheque as
   plain text for now) and an optional bank reference, so that a payment created by a payout
   item in Phase 15 is the same record as one typed by hand. *Done when:* balance = earned − advances − payments in every test case.
@@ -529,6 +528,8 @@ reasons in `docs/design/flows.md`):
   Since 1405/09/08 it counts only what work orders record: the outside parts, in pieces, not in
   colours. Inside work (ironing, hardware, packing) and in-house sewing get no work order, so
   what "finished" means is asked in its plan.
+  From 2.3b (ADR 0036): a work order's share of the order is what it holds (`given`: its quantity
+  less the pieces taken back), never its quantity, or pieces moved would be counted twice.
   From 2.1 (proposal taken as written): the cut count is recorded here, one number per production
   order with no worker's name, so "300 ordered, 300 cut, 220 sewn" reads in one place; no work
   order depends on it, since issuing is capped by the ordered pieces.
@@ -544,6 +545,9 @@ reasons in `docs/design/flows.md`):
   From 2.3 (ADR 0035): receiving (three counters, every count said) and correcting (the manager and
   the owner only, with a reason) build on the two delivery routes; the Persian messages of 2.3's
   seven codes; a stale revision says so and loads the work order again.
+  From 2.3b (ADR 0036): «انتقال به دیگری» as one inset on the work order's page, as drawn (how
+  many, to whom, the rate step read from the issuing route, the days), and the cancellation with
+  its reason; a cancelled work order shown as such; the Persian messages of 2.3b's five codes.
 - **2.10 Panel screens: contractor account.** Statement, balance, payments, settlement, printable
   receipt. *Done when:* a contractor's full statement prints on one page. The data table's totals
   row is built by the first screen that adds up a column, this one or one of 2.9 (moved from

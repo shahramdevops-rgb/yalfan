@@ -35,27 +35,45 @@ public sealed record DeliveryCounts(int Accepted, int Rework, int Rejected)
 }
 
 /// <summary>
-/// One row of a work order's deliveries (ADR 0035): pieces brought back and checked the moment
-/// they arrive, by the manager or the operator, as three counts; or a reversal, which takes a
-/// wrongly typed check back with its reason. Reached only through its <see cref="WorkOrder"/>,
-/// which keeps the rules.
+/// One row of a work order's deliveries (ADR 0035, ADR 0036), of one <see cref="DeliveryKind"/>:
+/// pieces brought back and checked the moment they arrive, by the manager or the operator, as
+/// three counts; a reversal, which takes a wrongly typed check back with its reason; or pieces
+/// still with the contractor taken back undone and unpaid, to move them to another contractor or
+/// because the work order was a mistake and is cancelled. Reached only through its
+/// <see cref="WorkOrder"/>, which keeps the rules.
 /// <para>
 /// A row is never changed or deleted (the database refuses both), because the checks are what a
 /// contractor is paid for (task 2.5): a wrong check is reversed and the right counts entered, and
 /// both stay visible. A reversal copies the counts it takes back, so it reads on its own, and
 /// what has come back is the checks less the reversals.
 /// </para>
+/// <para>
+/// Pieces taken back are rows of the same table, numbered with the checks, because the rework
+/// still with him is counted by walking both in one order (ADR 0036). A take-back is never
+/// reversed: its pieces are on another work order, or the work order is cancelled.
+/// </para>
 /// </summary>
 public sealed class WorkOrderDelivery : Entity
 {
-    /// <summary>A correction's reason is a short sentence («۱۰ تا را اشتباه سالم زدم»), not a note.</summary>
+    /// <summary>
+    /// A reason is a short sentence («۱۰ تا را اشتباه سالم زدم», «تعداد را اشتباه نوشتم»), not a
+    /// note: a correction's or a cancellation's.
+    /// </summary>
     public const int ReasonMaxLength = 200;
 
     private WorkOrderDelivery()
     {
     }
 
-    private WorkOrderDelivery(Guid workOrderId, int number, DeliveryCounts counts, DateTimeOffset recordedAt, Guid? reversesId, string? reason)
+    private WorkOrderDelivery(
+        Guid workOrderId,
+        int number,
+        DeliveryCounts counts,
+        DateTimeOffset recordedAt,
+        Guid? reversesId,
+        string? reason,
+        int takenBack = 0,
+        Guid? movedToWorkOrderId = null)
     {
         WorkOrderId = workOrderId;
         Number = number;
@@ -65,6 +83,8 @@ public sealed class WorkOrderDelivery : Entity
         RecordedAt = recordedAt;
         ReversesId = reversesId;
         Reason = reason;
+        TakenBack = takenBack;
+        MovedToWorkOrderId = movedToWorkOrderId;
     }
 
     public Guid WorkOrderId { get; private init; }
@@ -90,10 +110,30 @@ public sealed class WorkOrderDelivery : Entity
     /// <summary>The check this row takes back, or null for a check.</summary>
     public Guid? ReversesId { get; private init; }
 
-    /// <summary>Why the check was taken back; exactly on a reversal.</summary>
+    /// <summary>Why the check was taken back, or why the work order was cancelled; exactly on a reversal and a cancellation.</summary>
     public string? Reason { get; private init; }
 
+    /// <summary>
+    /// The pieces taken back undone, unpaid: above zero only on a move or a cancellation, whose
+    /// three counts are zero, because nothing of them was checked.
+    /// </summary>
+    public int TakenBack { get; private init; }
+
+    /// <summary>The work order a move gave the pieces taken back to; null on every other row.</summary>
+    public Guid? MovedToWorkOrderId { get; private init; }
+
     public bool IsReversal => ReversesId is not null;
+
+    /// <summary>A move or a cancellation: pieces taken back, not brought back checked.</summary>
+    public bool IsTakeBack => TakenBack > 0;
+
+    public DeliveryKind Kind => this switch
+    {
+        { IsReversal: true } => DeliveryKind.Reversal,
+        { IsTakeBack: true, MovedToWorkOrderId: not null } => DeliveryKind.Move,
+        { IsTakeBack: true } => DeliveryKind.Cancellation,
+        _ => DeliveryKind.Check,
+    };
 
     public DeliveryCounts Counts => new(Accepted, Rework, Rejected);
 
@@ -102,4 +142,10 @@ public sealed class WorkOrderDelivery : Entity
 
     internal static WorkOrderDelivery Reversal(WorkOrderDelivery check, int number, string reason, DateTimeOffset recordedAt) =>
         new(check.WorkOrderId, number, check.Counts, recordedAt, check.Id, reason);
+
+    internal static WorkOrderDelivery Move(Guid workOrderId, int number, int takenBack, Guid movedToWorkOrderId, DateTimeOffset recordedAt) =>
+        new(workOrderId, number, DeliveryCounts.None, recordedAt, reversesId: null, reason: null, takenBack, movedToWorkOrderId);
+
+    internal static WorkOrderDelivery Cancellation(Guid workOrderId, int number, int takenBack, string reason, DateTimeOffset recordedAt) =>
+        new(workOrderId, number, DeliveryCounts.None, recordedAt, reversesId: null, reason, takenBack);
 }

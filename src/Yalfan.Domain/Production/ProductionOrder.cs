@@ -233,9 +233,11 @@ public sealed class ProductionOrder : Entity
 
     /// <summary>
     /// The pieces of <paramref name="part"/> still to be given out from this order: all its
-    /// pieces, less those on the work orders already issued for that part. Every part of a bag is
-    /// sewn on every piece, so each part has the order's whole count to give out.
-    /// <paramref name="issued"/> are every work order of this order for that part.
+    /// pieces, less those the work orders already issued for that part hold, which is what they
+    /// gave out less what was taken back from them (ADR 0036), so pieces taken back are given out
+    /// again. Every part of a bag is sewn on every piece, so each part has the order's whole count
+    /// to give out. <paramref name="issued"/> are every work order of this order for that part,
+    /// with their deliveries.
     /// </summary>
     public int PiecesLeft(ProductPart part, IReadOnlyCollection<WorkOrder> issued)
     {
@@ -247,7 +249,7 @@ public sealed class ProductionOrder : Entity
             throw new ArgumentException("The work orders given are not all of this order and part.", nameof(issued));
         }
 
-        return TotalQuantity - issued.Sum(workOrder => workOrder.Quantity);
+        return TotalQuantity - issued.Sum(workOrder => workOrder.Given);
     }
 
     /// <summary>
@@ -280,6 +282,88 @@ public sealed class ProductionOrder : Entity
         DateOnly today,
         DateTimeOffset issuedAt)
     {
+        EnsureIssueArguments(number, part, modelRate, contractorId, rate, today);
+
+        var allowed = CheckIssue(part, modelRate, quantity, () => PiecesLeft(part, issued), rate, dueOn, today);
+        if (allowed.IsFailure)
+        {
+            return allowed.Error;
+        }
+
+        Revision++;
+        return new WorkOrder(number, Id, part.Id, contractorId, quantity, rate.Amount, modelRate!.Amount, issuedAt, dueOn);
+    }
+
+    /// <summary>
+    /// Moves <paramref name="quantity"/> pieces still with the contractor of <paramref name="from"/>
+    /// to another one (ADR 0036): they are taken back from him, unpaid, and a new work order of
+    /// this order gives them to <paramref name="contractorId"/>, at the rate asked again for him,
+    /// due back on <paramref name="dueOn"/>. <paramref name="from"/> is never edited: neither its
+    /// count nor its rate changes, only a row is added to it, which names the new work order, so
+    /// where each piece was and at which rate stays clear (1405/09/06). The first contractor is
+    /// paid nothing for the pieces taken back, rework among them; the second sews or fixes them at
+    /// his own work order's rate (ADR 0003 question 1).
+    /// <para>
+    /// The new work order passes every rule of issuing (an open order, an outside part switched on
+    /// with a rate today, the rate the page showed, a due date not past); the caller checks the
+    /// contractor, as for an issue. <paramref name="revision"/> is the revision of
+    /// <paramref name="from"/> the page was showing. <paramref name="issued"/> are every work
+    /// order of this order for the part as loaded, before the move: the pieces taken back are
+    /// added to what is left, so they can always be given out again. Both revisions are raised, so
+    /// a move and another change of either at the same moment do not both pass.
+    /// </para>
+    /// </summary>
+    public Result<WorkOrder> MoveWork(
+        int number,
+        WorkOrder from,
+        int revision,
+        ProductPart part,
+        IReadOnlyCollection<WorkOrder> issued,
+        PieceRate? modelRate,
+        Guid contractorId,
+        int quantity,
+        AgreedRate rate,
+        DateOnly dueOn,
+        DateOnly today,
+        DateTimeOffset movedAt)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        EnsureIssueArguments(number, part, modelRate, contractorId, rate, today);
+        if (from.ProductionOrderId != Id || from.PartId != part.Id)
+        {
+            throw new ArgumentException("Work is moved within its own order and part.", nameof(from));
+        }
+
+        var takeBack = from.CheckTakeBack(revision, quantity);
+        if (takeBack.IsFailure)
+        {
+            return takeBack.Error;
+        }
+
+        if (contractorId == from.ContractorId)
+        {
+            return ProductionErrors.MoveSameContractor;
+        }
+
+        var allowed = CheckIssue(part, modelRate, quantity, () => PiecesLeft(part, issued) + quantity, rate, dueOn, today);
+        if (allowed.IsFailure)
+        {
+            return allowed.Error;
+        }
+
+        Revision++;
+        var moved = new WorkOrder(number, Id, part.Id, contractorId, quantity, rate.Amount, modelRate!.Amount, movedAt, dueOn);
+        from.TakeBack(quantity, moved.Id, movedAt);
+        return moved;
+    }
+
+    /// <summary>The page that sent the change was showing this revision, or the change is refused.</summary>
+    private Result CheckRevision(int revision) =>
+        revision == Revision ? Result.Success() : ProductionErrors.OrderChanged;
+
+    /// <summary>What a caller of issuing must never pass: each is a bug, not a user's mistake.</summary>
+    private static void EnsureIssueArguments(int number, ProductPart part, PieceRate? modelRate, Guid contractorId, AgreedRate rate, DateOnly today)
+    {
         ArgumentOutOfRangeException.ThrowIfLessThan(number, WorkOrder.FirstNumber);
         ArgumentNullException.ThrowIfNull(part);
         ArgumentNullException.ThrowIfNull(rate);
@@ -299,7 +383,15 @@ public sealed class ProductionOrder : Entity
         {
             throw new ArgumentException("The model's rate given is not the part's rate in force today.", nameof(modelRate));
         }
+    }
 
+    /// <summary>
+    /// The rules a new work order of this order meets (ADR 0003 point 8), in the order they are
+    /// answered. <paramref name="piecesLeft"/> is asked only once the part is known to be this
+    /// order's outside part, switched on and with a rate.
+    /// </summary>
+    private Result CheckIssue(ProductPart part, PieceRate? modelRate, int quantity, Func<int> piecesLeft, AgreedRate rate, DateOnly dueOn, DateOnly today)
+    {
         if (!IsOpen)
         {
             return ProductionErrors.OrderClosed;
@@ -330,7 +422,7 @@ public sealed class ProductionOrder : Entity
             return ProductionErrors.WorkQuantityInvalid;
         }
 
-        if (quantity > PiecesLeft(part, issued))
+        if (quantity > piecesLeft())
         {
             return ProductionErrors.QuantityOverRemaining;
         }
@@ -347,18 +439,8 @@ public sealed class ProductionOrder : Entity
             return ProductionErrors.RateChanged;
         }
 
-        if (!rate.Amount.IsPositive)
-        {
-            return ProductionErrors.RateNotPositive;
-        }
-
-        Revision++;
-        return new WorkOrder(number, Id, part.Id, contractorId, quantity, rate.Amount, modelRate.Amount, issuedAt, dueOn);
+        return rate.Amount.IsPositive ? Result.Success() : ProductionErrors.RateNotPositive;
     }
-
-    /// <summary>The page that sent the change was showing this revision, or the change is refused.</summary>
-    private Result CheckRevision(int revision) =>
-        revision == Revision ? Result.Success() : ProductionErrors.OrderChanged;
 
     /// <summary>The same bags as the order's lines, each with the same number of pieces.</summary>
     private bool HasTheseBags(IReadOnlyCollection<OrderedBag> bags) =>

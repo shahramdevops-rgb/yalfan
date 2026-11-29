@@ -66,21 +66,10 @@ internal sealed class IssueWorkOrderHandler(IAppDbContext db, IWorkOrderNumbers 
             return ProductionErrors.PartNotFound;
         }
 
-        var contractor = await WorkOrderRecords.ContractorAsync(db, command.ContractorId!.Value, cancellationToken);
-        if (contractor is null)
+        var contractor = await WorkOrderRecords.CheckContractorAsync(db, command.ContractorId!.Value, part, cancellationToken);
+        if (contractor.IsFailure)
         {
-            return ProductionErrors.ContractorNotFound;
-        }
-
-        if (!contractor.Contractor.IsActive)
-        {
-            return ProductionErrors.ContractorInactive;
-        }
-
-        // Only an outside part has a kind of work; an inside one is refused by the Domain below.
-        if (part.StageId is { } stageId && !contractor.StageIds.Contains(stageId))
-        {
-            return ProductionErrors.ContractorStageMissing;
+            return contractor.Error;
         }
 
         var issued = await WorkOrderRecords.IssuedAsync(db, order.Id, part.Id, cancellationToken);
@@ -96,7 +85,7 @@ internal sealed class IssueWorkOrderHandler(IAppDbContext db, IWorkOrderNumbers 
             part,
             issued,
             modelRate,
-            contractor.Contractor.Id,
+            contractor.Value.Contractor.Id,
             command.Quantity!.Value,
             rate,
             command.DueOn!.Value,

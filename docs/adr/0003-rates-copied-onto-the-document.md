@@ -6,6 +6,8 @@
 - Builds on: ADR 0021 and ADR 0033 (the rate card per outside part), ADR 0034 (production orders,
   the revision, "started" read from the work orders), the developer's answers of 1405/09/08
   (`docs/design/flows.md`, ROADMAP Phase 2, third round)
+- Completed by: ADR 0036 (task 2.3b), which builds questions 1 and 2 and point 9's pieces taken
+  back: moving work and cancelling a mistaken work order
 
 ## Context
 

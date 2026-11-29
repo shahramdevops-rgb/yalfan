@@ -12,13 +12,14 @@ namespace Yalfan.Domain.Production;
 /// What it was issued with never changes: every property below but the revision is init-only,
 /// there is no method that changes one, and the database refuses an UPDATE of those columns and
 /// any DELETE. So changing the rate card afterwards cannot reach an issued work order, and a
-/// mistaken one is not edited but taken back (task 2.3b).
+/// mistaken one is not edited but cancelled (ADR 0036).
 /// </para>
 /// <para>
 /// What comes back is added as rows (ADR 0035): each delivery checked the moment it arrives, as
-/// good, rework and rejected counts, and a wrong check reversed, never edited. The pieces still
-/// with the contractor are counted from those rows, never stored, and never fewer than none: no
-/// more pieces come back than were given out.
+/// good, rework and rejected counts, and a wrong check reversed, never edited. Pieces taken back
+/// undone, to move them to another contractor or because the work order is cancelled, are rows
+/// of the same kind (ADR 0036). The pieces still with the contractor are counted from those rows,
+/// never stored, and never fewer than none: no more pieces come back than were given out.
 /// </para>
 /// </summary>
 public sealed class WorkOrder : Entity
@@ -71,7 +72,7 @@ public sealed class WorkOrder : Entity
     /// <summary>
     /// The pieces given out, for all the order's colours together (decided 1405/09/08): if he
     /// takes 100 of mixed colours, he must bring 100 back. Never changed; pieces taken back are
-    /// recorded on their own (task 2.3b).
+    /// recorded on their own rows (<see cref="TakenBack"/>, ADR 0036).
     /// </summary>
     public int Quantity { get; private init; }
 
@@ -98,7 +99,8 @@ public sealed class WorkOrder : Entity
     public DateOnly DueOn { get; private init; }
 
     /// <summary>
-    /// The work order's version, from 1, raised by every later change (a delivery, a correction),
+    /// The work order's version, from 1, raised by every later change (a delivery, a correction,
+    /// a move, a cancellation),
     /// so a save from a stale page is refused (Q.13, ADR 0034 point 14). It also keeps two saves
     /// at the same moment apart: both name the same revision, so only the first is saved, and the
     /// other cannot bring back more pieces than are out (ADR 0035).
@@ -118,26 +120,58 @@ public sealed class WorkOrder : Entity
     public int Rejected => StandingChecks().Sum(check => check.Rejected);
 
     /// <summary>
-    /// The pieces still with the contractor: those given out less those that came back good or
-    /// rejected. Pieces sent back for rework are among them. Counted, never stored, so it can
-    /// never disagree with the rows; pieces taken back will come off it too (task 2.3b).
+    /// The pieces taken back undone and unpaid (ADR 0036): moved to another contractor, or every
+    /// piece still with him when the work order was cancelled. A take-back is never reversed.
     /// </summary>
-    public int Outstanding => Quantity - Accepted - Rejected;
+    public int TakenBack => _deliveries.Where(row => row.IsTakeBack).Sum(row => row.TakenBack);
+
+    /// <summary>
+    /// The pieces of the order this work order holds: those given out less those taken back. The
+    /// order's pieces left to give out are counted from it, so pieces taken back are given out
+    /// again on a new work order (ADR 0036).
+    /// </summary>
+    public int Given => Quantity - TakenBack;
+
+    /// <summary>
+    /// The pieces still with the contractor: those given out less those that came back good or
+    /// rejected, and less those taken back. Pieces sent back for rework are among them. Counted,
+    /// never stored, so it can never disagree with the rows.
+    /// </summary>
+    public int Outstanding => Quantity - Accepted - Rejected - TakenBack;
+
+    /// <summary>
+    /// Cancelled («باطل», ADR 0036): every piece still with him was taken back because it was a
+    /// mistake. Read from the rows, never stored; it takes nothing more, and stays visible.
+    /// </summary>
+    public bool IsCancelled => _deliveries.Any(row => row.Kind == DeliveryKind.Cancellation);
 
     /// <summary>
     /// How many of the pieces still with him were sent back to be fixed: only a warning when he
-    /// is paid (decided 1405/09/06), never a refusal. The checks are walked in order, and the
-    /// pieces each one brings back are counted against the rework first (as on the prototype the
-    /// owner chose from; decided on the plan of 2.3), so the operator types no fourth count.
+    /// is paid (decided 1405/09/06), never a refusal. The rows that stand are walked in order. The
+    /// pieces each check brings back are counted against the rework first (as on the prototype the
+    /// owner chose from; decided on the plan of 2.3), so the operator types no fourth count. Pieces
+    /// taken back are counted against the untouched pieces first, so the rework stays with him as
+    /// long as any piece does (decided on the plan of 2.3b, as on the prototype): his own faulty
+    /// pieces are his to fix; those taken back with them lose their mark (ADR 0003 question 1).
     /// </summary>
     public int ReworkOutstanding
     {
         get
         {
             var rework = 0;
-            foreach (var check in StandingChecks())
+            var withHim = Quantity;
+            foreach (var row in StandingRows())
             {
-                rework = rework - Math.Min(rework, check.Counts.Total) + check.Rework;
+                if (row.IsTakeBack)
+                {
+                    withHim -= row.TakenBack;
+                    rework = Math.Min(rework, withHim);
+                }
+                else
+                {
+                    rework = rework - Math.Min(rework, row.Counts.Total) + row.Rework;
+                    withHim -= row.Accepted + row.Rejected;
+                }
             }
 
             return rework;
@@ -156,14 +190,14 @@ public sealed class WorkOrder : Entity
     /// whole work order, at least one piece and no more than are still with him, recorded at
     /// <paramref name="recordedAt"/>, the moment it is saved. A closed order or a switched-off
     /// contractor does not refuse it: the pieces are sewn and he is owed for them (decided on the
-    /// plan of 2.3).
+    /// plan of 2.3). A cancelled work order takes nothing more (ADR 0036).
     /// </summary>
     public Result<WorkOrderDelivery> RecordDelivery(int revision, DeliveryCounts counts, DateTimeOffset recordedAt)
     {
         ArgumentNullException.ThrowIfNull(counts);
         counts.EnsureInRange();
 
-        var current = CheckRevision(revision);
+        var current = CheckChangeable(revision);
         if (current.IsFailure)
         {
             return current.Error;
@@ -198,14 +232,15 @@ public sealed class WorkOrder : Entity
         ArgumentNullException.ThrowIfNull(counts);
         counts.EnsureInRange();
 
-        var current = CheckRevision(revision);
+        var current = CheckChangeable(revision);
         if (current.IsFailure)
         {
             return current;
         }
 
+        // Pieces taken back are no check: nothing of them was counted, so nothing is corrected.
         var wrong = _deliveries.SingleOrDefault(delivery => delivery.Id == deliveryId);
-        if (wrong is null)
+        if (wrong is null || wrong.IsTakeBack)
         {
             return ProductionErrors.DeliveryNotFound;
         }
@@ -243,15 +278,116 @@ public sealed class WorkOrder : Entity
         return Result.Success();
     }
 
-    /// <summary>The page that sent the change was showing this revision, or the change is refused.</summary>
-    private Result CheckRevision(int revision) =>
-        revision == Revision ? Result.Success() : ProductionErrors.WorkOrderChanged;
+    /// <summary>
+    /// A mistaken work order (a wrong count, contractor or rate) cancelled («باطل», ADR 0003
+    /// question 2, ADR 0036), never edited: every piece still with him is taken back, unpaid, in
+    /// one row with the <paramref name="reason"/>, and the work order stays visible as cancelled;
+    /// the right one is then issued. Only while none of its pieces has come back, that is no check
+    /// stands: once one does, he is owed for it, and the rest is moved instead. Pieces moved
+    /// before stay on the work orders they went to. A closed order does not refuse it, because it
+    /// gives nothing out (decided on the plan of 2.3b).
+    /// </summary>
+    public Result Cancel(int revision, string? reason, DateTimeOffset cancelledAt)
+    {
+        var current = CheckChangeable(revision);
+        if (current.IsFailure)
+        {
+            return current;
+        }
+
+        if (StandingChecks().Any())
+        {
+            return ProductionErrors.WorkOrderDelivered;
+        }
+
+        if (Outstanding == 0)
+        {
+            return ProductionErrors.NothingOutstanding;
+        }
+
+        var trimmed = reason?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return ProductionErrors.ReasonRequired;
+        }
+
+        if (trimmed.Length > WorkOrderDelivery.ReasonMaxLength)
+        {
+            return ProductionErrors.ReasonTooLong;
+        }
+
+        _deliveries.Add(WorkOrderDelivery.Cancellation(Id, NextDeliveryNumber(), Outstanding, trimmed, cancelledAt));
+        Revision++;
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Whether <paramref name="quantity"/> pieces still with him may be taken back to move them to
+    /// another contractor (ADR 0036): from the page that showed this revision, from a work order
+    /// not cancelled, at least one piece and no more than are still with him, rework included.
+    /// Asked by <see cref="ProductionOrder.MoveWork"/> before it changes anything.
+    /// </summary>
+    internal Result CheckTakeBack(int revision, int quantity)
+    {
+        var current = CheckChangeable(revision);
+        if (current.IsFailure)
+        {
+            return current;
+        }
+
+        if (quantity < 1)
+        {
+            return ProductionErrors.WorkQuantityInvalid;
+        }
+
+        return quantity > Outstanding ? ProductionErrors.TakeBackOverOutstanding : Result.Success();
+    }
+
+    /// <summary>
+    /// Takes <paramref name="quantity"/> pieces back, unpaid, to the work order
+    /// <paramref name="movedToWorkOrderId"/> issued for them in the same save (ADR 0036). Neither
+    /// this work order's count nor its rate changes; only its rows and its revision.
+    /// <see cref="CheckTakeBack"/> was asked first, so a take-back it would refuse is a bug.
+    /// </summary>
+    internal WorkOrderDelivery TakeBack(int quantity, Guid movedToWorkOrderId, DateTimeOffset movedAt)
+    {
+        if (IsCancelled || quantity < 1 || quantity > Outstanding || movedToWorkOrderId == Guid.Empty || movedToWorkOrderId == Id)
+        {
+            throw new InvalidOperationException("A take-back the checks would refuse: they were not asked first.");
+        }
+
+        var row = WorkOrderDelivery.Move(Id, NextDeliveryNumber(), quantity, movedToWorkOrderId, movedAt);
+        _deliveries.Add(row);
+        Revision++;
+        return row;
+    }
+
+    /// <summary>
+    /// A change is made from the page that showed this revision, or refused; and a cancelled work
+    /// order takes no change at all (ADR 0036).
+    /// </summary>
+    private Result CheckChangeable(int revision)
+    {
+        if (revision != Revision)
+        {
+            return ProductionErrors.WorkOrderChanged;
+        }
+
+        return IsCancelled ? ProductionErrors.WorkOrderCancelled : Result.Success();
+    }
 
     private int NextDeliveryNumber() => _deliveries.Count + 1;
 
     /// <summary>The checks that count: every check no reversal takes back, in the order they were written.</summary>
     private IEnumerable<WorkOrderDelivery> StandingChecks() =>
+        StandingRows().Where(row => !row.IsTakeBack);
+
+    /// <summary>
+    /// The rows that count, in the order they were written: every check no reversal takes back,
+    /// and every take-back, which is never reversed.
+    /// </summary>
+    private IEnumerable<WorkOrderDelivery> StandingRows() =>
         _deliveries
-            .Where(delivery => !delivery.IsReversal && !IsReversed(delivery))
-            .OrderBy(delivery => delivery.Number);
+            .Where(row => !row.IsReversal && !IsReversed(row))
+            .OrderBy(row => row.Number);
 }

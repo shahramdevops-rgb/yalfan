@@ -6,6 +6,8 @@
 - Builds on: ADR 0003 (work orders, their own revision), ADR 0034 (a save from a stale page refused
   by the record's revision), ADR 0013 (the audit), the developer's answers of 1405/09/06 and
   1405/09/08 (ROADMAP Phase 2; `docs/design/flows.md`, "Receiving")
+- Completed by: ADR 0036 (task 2.3b): pieces taken back are rows of this table, walked with the
+  checks in point 5, and the trigger of point 10 keeps their rules too
 
 ## Context
 

@@ -56,6 +56,9 @@ internal sealed class WorkOrderConfiguration : IEntityTypeConfiguration<WorkOrde
         builder.Ignore(workOrder => workOrder.Rejected);
         builder.Ignore(workOrder => workOrder.Outstanding);
         builder.Ignore(workOrder => workOrder.ReworkOutstanding);
+        builder.Ignore(workOrder => workOrder.TakenBack);
+        builder.Ignore(workOrder => workOrder.Given);
+        builder.Ignore(workOrder => workOrder.IsCancelled);
 
         // What came back, as rows added to the work order and never changed (ADR 0035). Restrict:
         // a work order is never deleted, and its deliveries are what its contractor is paid for.

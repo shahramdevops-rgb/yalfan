@@ -163,9 +163,37 @@ public static class ProductionErrors
     /// </summary>
     public static readonly Error DeliveryReversed = Error.Rule("production.delivery_reversed");
 
-    /// <summary>A correction says why (decided on the plan of 2.3): one with no reason means nothing later.</summary>
+    /// <summary>
+    /// A correction or a cancellation says why (decided on the plans of 2.3 and 2.3b): one with no
+    /// reason means nothing later.
+    /// </summary>
     public static readonly Error ReasonRequired = Error.Validation("production.reason_required");
 
-    /// <summary>A correction's reason is at most <c>WorkOrderDelivery.ReasonMaxLength</c> characters.</summary>
+    /// <summary>A reason is at most <c>WorkOrderDelivery.ReasonMaxLength</c> characters.</summary>
     public static readonly Error ReasonTooLong = Error.Validation("production.reason_too_long");
+
+    /// <summary>
+    /// The work order is cancelled (ADR 0036): every piece still with him was taken back, so it
+    /// takes no delivery, correction, move or second cancellation. It stays visible as it is.
+    /// </summary>
+    public static readonly Error WorkOrderCancelled = Error.Rule("production.work_order_cancelled");
+
+    /// <summary>
+    /// A work order with a check that stands is not cancelled: some of its pieces came back and he
+    /// is owed for them (ADR 0003 question 2). The pieces still with him are moved instead, or a
+    /// wrong check is corrected first.
+    /// </summary>
+    public static readonly Error WorkOrderDelivered = Error.Rule("production.work_order_delivered");
+
+    /// <summary>No piece is still with him to cancel: every one was moved to other work orders already.</summary>
+    public static readonly Error NothingOutstanding = Error.Rule("production.nothing_outstanding");
+
+    /// <summary>More pieces to move than are still with the contractor, rework included (ADR 0036).</summary>
+    public static readonly Error TakeBackOverOutstanding = Error.Rule("production.take_back_over_outstanding");
+
+    /// <summary>
+    /// Work is moved to another contractor, not to the one who has it: that would change the rate
+    /// of pieces he already holds, while a wrong rate is fixed by cancelling the work order (ADR 0036).
+    /// </summary>
+    public static readonly Error MoveSameContractor = Error.Rule("production.move_same_contractor");
 }

@@ -1077,3 +1077,75 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   order or a switched-off contractor still takes deliveries (ADR 0035, question 4). Not covered,
   as the review notes: the audit of a refused or conflicting save, which writes nothing because
   the save is rolled back.
+- **2.3b Work orders: moving work and cancelling.** Pieces still with a contractor taken back,
+  unpaid, and given to another on a new work order, with the rate question asked again; a
+  mistaken work order cancelled («باطل») while none of its pieces has come back, every piece taken
+  back and the work order kept visible as cancelled. Split from 2.2 on its plan (1405/09/08),
+  because the pieces still with him are those given less those delivered (2.3). *Done when:* the
+  pieces taken back are given out again on the order, and neither the first work order's rate nor
+  its count changes. Decided on the plan of 2.2 (ADR 0003): rework pieces taken back lose their
+  rework mark, the first contractor is paid nothing for them, and the second sews or fixes them at
+  his own work order's rate; a mistaken work order is never edited.
+  From 2.3 (ADR 0035): the pieces still with him are `WorkOrder.Outstanding` (given less good less
+  rejected); pieces taken back come off it too, and the walk of `ReworkOutstanding` must drop the
+  rework mark of those taken back. "None of its pieces has come back" is: no standing check.
+  Decided by the developer on the plan, 1405/09/08 (all five proposals, «ادامه بده»): in a partial
+  move the untouched pieces are taken back first, so his rework stays with him as long as any
+  piece does, as the prototype draws it; a cancellation says why, at most 200 characters, and a
+  move asks no reason; every staff role moves and cancels, because neither moves money; a closed
+  order refuses a move (it gives work out) but not a cancellation; an order whose every work order
+  is cancelled is not started, so its bags may be fixed. Chosen while planning, each with its
+  reason in ADR 0036: pieces taken back are a row of the deliveries' table, numbered and walked
+  with the checks, because the rework count needs one order; a row's kind is read from its
+  columns, never stored, and so is "cancelled"; a take-back is never reversed and is no check to
+  correct; a move is one save that raises both the work order's and the order's revision; never
+  to the contractor who has the pieces, because that would change their rate; the trigger keeps a
+  move to its own order and part, another contractor and exactly the pieces taken back, and
+  refuses any row after a cancellation.
+  **Done 1405/09/08** (ADR 0036). Delivered:
+    - Domain: `DeliveryKind` (check, reversal, move, cancellation, read from the row); on
+      `WorkOrderDelivery` `TakenBack` and `MovedToWorkOrderId`; on `WorkOrder` `TakenBack`, `Given`,
+      `IsCancelled`, `Cancel`, the take-back a move makes, `Outstanding` less what was taken back
+      and the rework walk through the take-backs; on `ProductionOrder` `MoveWork` (the issue's
+      checks shared with `IssueWork`) and the pieces left counted from `Given`; five new codes in
+      `ProductionErrors` (`work_order_cancelled`, `work_order_delivered`, `nothing_outstanding`,
+      `take_back_over_outstanding`, `move_same_contractor`).
+    - Application: move work and cancel a work order; the contractor's checks of issuing shared by
+      both; the save answering `order_changed` when the order's row moved under a move; the work
+      order's details with `takenBack`, `isCancelled`, `movedFrom`, and each row's `kind`,
+      `takenBack` and `movedTo`; "started" counts only work orders not cancelled.
+    - Infrastructure: the columns `taken_back` and `moved_to_work_order_id` (`RESTRICT` to
+      `work_orders`), the check constraints of a row's shape, and the trigger
+      `guard_work_order_delivery` replaced with the take-backs' rules. Migration
+      `WorkOrderTakeBacks`.
+    - API: `POST /panel/production/work-orders/{id}/moves` and `…/{id}/cancellation` (every staff
+      role); `web/panel/openapi/panel.json` regenerated (additions only). The Persian messages of
+      the new codes come with the screens (2.9), as for 2.2 and 2.3.
+  How it was checked: `scripts/check.ps1`, all 8 green (696 .NET tests, 198 panel tests, 54
+  screenshots and behaviour tests unchanged). New: 12 Domain tests and 13 API tests. The "Done
+  when": 100 given, 70 good and 10 rework back, 15 moved at another rate: the first work order
+  still reads 100 at the card's rate, in the API and in its database row, with 15 still with him,
+  all ten rework among them; the new work order has 15 at its own rate and names where they came
+  from; the pieces left on the order are 150 before and after; a cancelled work order of all 250
+  gives them back, and 250 are issued again. Five moves sent at once from one revision keep
+  exactly one, the others answered 409 (eight runs, never a server error). Also: the untouched
+  pieces taken first and rework losing its mark; the rework recounted when an earlier check is
+  taken back after a move; moved pieces moved on, never back to the one who has them; a
+  cancellation after a move takes only the rest; every refusal by its code, nothing saved; a stale
+  page refused for both; wrong fields by name; a closed order refusing a move and not a
+  cancellation; an order whose only work order is cancelled not started and its bags changed;
+  every staff role allowed, anonymous 401; the database refusing three malformed rows by their
+  constraints and five by the trigger (a take-back reversed, another order's work order, the same
+  contractor, other pieces, a work order already given another move's pieces) while the right move
+  passes, and any row after a cancellation; the audit with who moved and cancelled, the pieces,
+  the work order moved to, the reason, and no entry for the revision alone; a cancelled work
+  order's rate not offered as a rate given before. The first runs failed nothing but the contract
+  test, which rewrote `panel.json` as it should. No screen, so no browser walk. Not seen: by the
+  owner.
+  Review (`reviewer` on sonnet, as proposed in the plan): nothing important; two minor findings,
+  both fixed. A cancelled work order was still offered by the issuing step as the last rate given
+  to its contractor, while a cancellation is most often of a mistyped rate: it is left out now (ADR
+  0036 point 8, with a test); also found by the session's own search before the review came back.
+  The migration's `Down` with take-back rows would have failed on a check constraint with an
+  unclear message: it now refuses first and says why. Not covered, as the review notes: it read the
+  tests' names, not their bodies.
