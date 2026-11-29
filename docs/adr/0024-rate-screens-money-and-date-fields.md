@@ -1,6 +1,9 @@
 # ADR 0024 — The rate card screen, the money display, the amount and date fields
 
-- Status: accepted
+- Status: accepted; **the rate card moved onto the parts' rows in task 2.0c** (ADR 0033, "The
+  rates per part"): the separate card per stage is gone, and each outside part shows its rate, its
+  raise to come and its history on its own row, with the same form. The money display and the two
+  fields are unchanged.
 - Date: 2026-11-25 (1405/09/04)
 - Written in: roadmap task 1.6.3 (the third part of 1.6)
 

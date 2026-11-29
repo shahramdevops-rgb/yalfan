@@ -63,7 +63,7 @@ Issuing:
   some). Each part is done outside or inside the workshop. Ironing, the hardware and its fitting,
   and packing are done inside, have no rate and get no slip. Different parts of one bag may go
   to different contractors; their work does not overlap. Built in task 2.0b (ADR 0033); the rates
-  per part in 2.0c.
+  per part, on each outside part's row, in 2.0c.
 - **A part done outside with no rate refuses the slip**, and says that the rate is written on the
   model's page, because the rate is copied onto the slip on the day it is issued.
 - **Contractors are not all paid the same.** When a contractor is chosen, the manager is asked:

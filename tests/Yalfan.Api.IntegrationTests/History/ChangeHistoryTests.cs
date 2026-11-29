@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Yalfan.Api.IntegrationTests.Catalog;
 using Yalfan.Api.IntegrationTests.Parties;
+using Yalfan.Api.IntegrationTests.Production;
 using Yalfan.Application.History;
 using Yalfan.Domain.Audit;
 using Yalfan.Domain.Identity;
@@ -56,13 +57,11 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
         await Step(client.PutAsJsonAsync($"{Products}/{id}", new { name = newName, categoryId = category }, Cancel));
         await Step(client.PostAsync($"{Products}/{id}/variants/{bag.GetProperty("id").GetGuid()}/deactivate", null, Cancel));
         await Step(client.PostAsJsonAsync($"{Products}/{id}/sizes", new { name = "بزرگ" }, Cancel));
+        var body = await client.AddOutsidePartAsync(id, "تنه");
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
         await Step(client.PostAsJsonAsync(
             "/panel/production/rates",
-            new { productId = id, stageId = await client.SeededStageAsync("برش"), amount = 1_200_000, startsOn = "2026-12-01" },
-            Cancel));
-        await Step(client.PostAsJsonAsync(
-            $"/panel/production/products/{id}/parts",
-            new { name = "تنه", place = "outside", stageId = await client.SeededStageAsync("دوخت") },
+            new { productId = id, partId = body, amount = 1_200_000, startsOn = "2026-12-01" },
             Cancel));
 
         using var owner = await OwnerAsync();
@@ -78,14 +77,16 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.True(saves.Select(save => save.GetProperty("at").GetDateTimeOffset()).SequenceEqual(
             saves.Select(save => save.GetProperty("at").GetDateTimeOffset()).OrderDescending()));
 
+        // A rate reads under its part's name (ADR 0033), never the part's id.
+        var rate = Assert.Single(Changes(saves[0]));
+        Assert.Equal(new Head("rate", "created", "تنه"), HeadOf(rate));
+        Assert.Equal([new Field("amount", null, "1200000"), new Field("startsOn", null, "2026-12-01")], Fields(rate));
+        Assert.DoesNotContain(body.ToString(), text, StringComparison.OrdinalIgnoreCase);
+
         // A part names its kind of work by the stage's name, never by its id (ADR 0033).
-        var part = Assert.Single(Changes(saves[0]));
+        var part = Assert.Single(Changes(saves[1]));
         Assert.Equal(new Head("part", "created", "تنه"), HeadOf(part));
         Assert.Equal([new Field("name", null, "تنه"), new Field("place", null, "Outside"), new Field("stage", null, "دوخت")], Fields(part));
-
-        var rate = Assert.Single(Changes(saves[1]));
-        Assert.Equal(new Head("rate", "created", "برش"), HeadOf(rate));
-        Assert.Equal([new Field("amount", null, "1200000"), new Field("startsOn", null, "2026-12-01")], Fields(rate));
 
         var size = Assert.Single(Changes(saves[2]));
         Assert.Equal(new Head("size", "created", "بزرگ"), HeadOf(size));
@@ -261,10 +262,7 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
             sizes = Small,
             variants = new[] { new { fabricId = await client.CreateFabricAsync(), colourId = await client.CreateColourAsync(), size = "کوچک" } },
         });
-        await Step(client.PostAsJsonAsync(
-            "/panel/production/rates",
-            new { productId = product, stageId = await client.SeededStageAsync("برش"), amount = 10_000, startsOn = "2026-01-01" },
-            Cancel));
+        await client.AddRateAsync(product, await client.AddOutsidePartAsync(product, "تنه"), 10_000, "2026-01-01");
         await client.CreateContractorAsync(iban: Iban);
         await client.CreateWorkerAsync(iban: Iban);
 

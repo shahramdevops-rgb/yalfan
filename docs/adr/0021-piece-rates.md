@@ -5,6 +5,10 @@
   paid the same: a work order may carry another rate for its contractor, for that work order
   only. The entries, their history and "never overwritten" stay. The answer to "what a work order
   does when its stage has no rate" below: it is refused (2.2). ROADMAP Phase 2, third round.
+  **Built in task 2.0c** (ADR 0033, "The rates per part"): an entry names one outside part, with
+  no model or stage column; an inside or switched-off part takes no rate; the entries per stage
+  were dropped. Read "stage" below as "part" since then; the rule of which entry is in force, the
+  append-only table and the API's addresses are unchanged.
 - Date: 2026-11-23 (1405/09/02)
 - Written in: roadmap task 1.5
 

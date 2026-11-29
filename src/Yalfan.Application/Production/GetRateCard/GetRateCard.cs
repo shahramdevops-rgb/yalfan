@@ -14,20 +14,21 @@ namespace Yalfan.Application.Production.GetRateCard;
 public sealed record GetRateCardQuery(Guid? ProductId, DateOnly? On);
 
 /// <summary>
-/// Every active stage in the order of the work, each with the rate in force on
-/// <paramref name="On"/>. A stage with no rate yet is listed without one, so the screen shows
-/// what is still missing. A deactivated stage is left out, because nothing new is given out at
-/// it; its rates stay in the history (ADR 0022).
+/// Every outside part of the model in the order of its page, each with the rate in force on
+/// <paramref name="On"/>. A part with no rate yet is listed without one, so the screen shows what
+/// is still missing. A switched-off part is listed with its flag: the model's page shows it greyed
+/// in place, and a work order leaves it out (ADR 0022). An inside part takes no rate and is not
+/// listed (ADR 0033).
 /// </summary>
 public sealed record RateCardDetails(
     Guid ProductId,
     int ProductNumber,
     string ProductName,
     DateOnly On,
-    IReadOnlyList<StageRate> Stages);
+    IReadOnlyList<PartRate> Parts);
 
-/// <summary>The rate of one stage: the pay for one piece in Rial and the day it started; both null when there is none.</summary>
-public sealed record StageRate(StageSummary Stage, long? Amount, DateOnly? StartsOn);
+/// <summary>The rate of one outside part: the pay for one piece in Rial and the day it started; both null when there is none.</summary>
+public sealed record PartRate(PartSummary Part, long? Amount, DateOnly? StartsOn);
 
 public sealed class GetRateCardValidator : AbstractValidator<GetRateCardQuery>
 {
@@ -49,19 +50,20 @@ internal sealed class GetRateCardHandler(IAppDbContext db, IClock clock)
         }
 
         var on = query.On ?? clock.Today;
-        var stages = (await PieceRateLookups.StagesAsync(db, cancellationToken)).Where(stage => stage.IsActive);
+        var parts = await PieceRateLookups.OutsidePartsAsync(db, product.Id, cancellationToken);
+        var partIds = parts.Select(part => part.Id).ToList();
 
-        // Every entry of the model that has started by that day: a few per stage, so the rule of
-        // which one is in force runs in the Domain, not in SQL.
+        // Every entry of the model's parts that has started by that day: a few per part, so the
+        // rule of which one is in force runs in the Domain, not in SQL.
         var entries = await db.PieceRates.AsNoTracking()
-            .Where(rate => rate.ProductId == product.Id && rate.StartsOn <= on)
+            .Where(rate => partIds.Contains(rate.PartId) && rate.StartsOn <= on)
             .ToListAsync(cancellationToken);
 
-        var rates = stages
-            .Select(stage =>
+        var rates = parts
+            .Select(part =>
             {
-                var inForce = RateCard.InForceOn(entries, product.Id, stage.Id, on);
-                return new StageRate(stage, inForce?.Amount.Amount, inForce?.StartsOn);
+                var inForce = RateCard.InForceOn(entries, part.Id, on);
+                return new PartRate(part, inForce?.Amount.Amount, inForce?.StartsOn);
             })
             .ToList();
 

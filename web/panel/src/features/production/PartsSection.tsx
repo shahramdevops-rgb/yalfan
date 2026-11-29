@@ -13,6 +13,8 @@ import { Notice } from '../../shared/ui/Notice';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { moveItem } from '../../shared/ui/sortable';
 import { partsApi, partsKey, type Part, type PartPlace } from './partsApi';
+import { PartRate } from './PartRate';
+import { useRates, type Rates } from './useRates';
 import { defaultStage, sideOf, withSide } from './parts';
 import { stagesApi, stagesKey, type Stage } from './stagesApi';
 
@@ -30,7 +32,7 @@ const places: readonly PartPlace[] = ['outside', 'inside'];
 
 /**
  * A model's own parts (ADR 0033), in two groups: those given to a contractor, each with its kind
- * of work, and those done inside the workshop. A part is renamed where it stands, dragged within
+ * of work and its piece rate, and those done inside the workshop, which take no rate. A part is renamed where it stands, dragged within
  * its own group and switched off, never deleted, as every list (ADR 0022). Its side is chosen when
  * it is added and never changes (decided 1405/09/08). Every answer is the whole list, so each
  * change is sent after the one before it and the card shows the list as saved.
@@ -41,6 +43,7 @@ export function PartsSection({ productId, productIsActive }: { productId: string
   const key = partsKey(productId);
   const parts = useQuery({ queryKey: key, queryFn: () => partsApi.list(productId) });
   const stages = useQuery({ queryKey: stagesKey, queryFn: stagesApi.list });
+  const rates = useRates(productId);
   const write: PartsWrite = useSerialWrites<Part[]>(key);
   const [moving, setMoving] = useState(false);
   const [moveError, setMoveError] = useState<string>();
@@ -79,24 +82,26 @@ export function PartsSection({ productId, productIsActive }: { productId: string
     }
   }
 
-  const loaded = parts.data && stages.data;
+  const loadError = parts.error ?? stages.error ?? rates.error;
+  const shared = rates.rates;
 
   return (
     <Card labelledBy={headingId}>
       <CardHeader id={headingId} title={t('parts.title')} hint={t('parts.hint')} />
 
-      {(parts.isPending || stages.isPending) && !parts.isError && !stages.isError && <ListSkeleton rows={3} />}
-      {(parts.isError || stages.isError) && (
+      {(parts.isPending || stages.isPending || rates.isPending) && !loadError && <ListSkeleton rows={3} />}
+      {loadError && (
         <LoadError
-          error={parts.error ?? stages.error}
+          error={loadError}
           onRetry={() => {
             void parts.refetch();
             void stages.refetch();
+            rates.refetch();
           }}
         />
       )}
 
-      {loaded && (
+      {parts.data && stages.data && shared && (
         <>
           {places.map((side) => (
             <Side
@@ -105,6 +110,8 @@ export function PartsSection({ productId, productIsActive }: { productId: string
               productId={productId}
               parts={sideOf(parts.data, side)}
               stages={stages.data}
+              rates={shared}
+              productIsActive={productIsActive}
               write={write}
               moving={moving}
               onMove={(from, to) => void move(side, from, to)}
@@ -130,13 +137,15 @@ interface SideProps {
   /** This side's parts, in their order. */
   parts: Part[];
   stages: Stage[];
+  rates: Rates;
+  productIsActive: boolean;
   write: PartsWrite;
   moving: boolean;
   onMove: (from: number, to: number) => void;
 }
 
-/** One group of parts: its title, what it means, and its list. */
-function Side({ side, productId, parts, stages, write, moving, onMove }: SideProps) {
+/** One group of parts: its title, what it means, and its list; an outside part has its kind of work and its rate. */
+function Side({ side, productId, parts, stages, rates, productIsActive, write, moving, onMove }: SideProps) {
   const headingId = useId();
   const outside = side === 'outside';
 
@@ -161,7 +170,15 @@ function Side({ side, productId, parts, stages, write, moving, onMove }: SidePro
         emptyText={t(outside ? 'parts.noOutside' : 'parts.noInside')}
         renderDetail={
           outside
-            ? (part) => <StageSelect productId={productId} part={part} stages={stages} write={write} />
+            ? (part) => (
+                <PartRate
+                  productId={productId}
+                  part={part}
+                  rates={rates}
+                  canAdd={productIsActive && part.isActive}
+                  lead={<StageSelect productId={productId} part={part} stages={stages} write={write} />}
+                />
+              )
             : undefined
         }
       />

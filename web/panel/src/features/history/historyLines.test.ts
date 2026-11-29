@@ -97,10 +97,10 @@ describe('describeSave', () => {
     const lines = describeSave([
       change('model', 'created', null, [{ name: 'name', old: null, new: 'کوله' }]),
       ...bags,
-      change('rate', 'created', 'برش', [{ name: 'amount', old: null, new: '10000' }]),
+      change('rate', 'created', 'تنه', [{ name: 'amount', old: null, new: '10000' }]),
     ]);
 
-    expect(lines.map((line) => line.text)).toEqual(['مدل ساخته شد', '۷ کیف اضافه شد', 'نرخ برش از ']);
+    expect(lines.map((line) => line.text)).toEqual(['مدل ساخته شد', '۷ کیف اضافه شد', 'نرخ تنه از ']);
     expect(lines[1]?.folded).toBe(true);
     expect(lines[1]?.details).toHaveLength(foldBagsAfter + 1);
     expect(lines[1]?.details?.[0]).toBe(`کیف ${ltr('۱۰۱-۱')} اضافه شد: برزنت، مشکی`);
@@ -117,15 +117,15 @@ describe('describeSave', () => {
     expect(lines.some((line) => line.folded)).toBe(false);
   });
 
-  it('shows a new rate with its stage, its first day and its amount', () => {
+  it('shows a new rate with its part, its first day and its amount', () => {
     expect(
       describeSave([
-        change('rate', 'created', 'برش', [
+        change('rate', 'created', 'تنه', [
           { name: 'amount', old: null, new: '1200000' },
           { name: 'startsOn', old: null, new: '2026-12-22' },
         ]),
       ]),
-    ).toEqual([{ text: 'نرخ برش از ۱ دی ۱۴۰۵', amount: '1200000' }]);
+    ).toEqual([{ text: 'نرخ تنه از ۱ دی ۱۴۰۵', amount: '1200000' }]);
   });
 
   it('says on which side a part was added, and for an outside part its kind of work', () => {

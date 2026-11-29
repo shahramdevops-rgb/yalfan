@@ -66,7 +66,8 @@ with who and when, each change in the workshop's words. The plan below was accep
   each part uses the existing `(entity_type, entity_id, occurred_at)` index and **no migration**
   is needed. This works because sizes, bags, rates and stages are never deleted, so today's rows
   are every row the record ever had; a stage unticked later has no row today, so every stage is
-  asked for (there are only a few).
+  asked for (there are only a few). The one exception: the rates per stage (test data) dropped by
+  the migration of task 2.0c, whose entries no history reaches any more (ADR 0033).
 - Only the Persian translation is read: the panel is Persian, and the store's other languages join
   the history when they get a screen (Phase 11).
 - **A save is every entry with the same moment, user and request.** The interceptor reads the

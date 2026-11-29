@@ -1,5 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { attempt } from '../../shared/api/refusal';
 import { formatDate, formatDay } from '../../shared/format/dates';
 import { toPersianDigits } from '../../shared/format/digits';
@@ -7,13 +7,12 @@ import { toJalali } from '../../shared/format/jalali';
 import { t } from '../../shared/i18n/fa';
 import { AmountField } from '../../shared/ui/AmountField';
 import { Button } from '../../shared/ui/Button';
-import { Card, CardHeader } from '../../shared/ui/Card';
 import { InsetForm } from '../../shared/ui/Form';
 import { JalaliDateField } from '../../shared/ui/JalaliDateField';
 import { Money } from '../../shared/ui/Money';
 import { Notice } from '../../shared/ui/Notice';
-import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import type { Part } from './partsApi';
 import {
   correctedBy,
   entriesOf,
@@ -24,13 +23,8 @@ import {
   upcomingRate,
   type EntryState,
 } from './rates';
-import { rateCardKey, rateHistoryKey, ratesApi, ratesKey, type RateEntry, type StageRate } from './ratesApi';
-
-/** The stage whose form is open, and the start date it opens with when it corrects an entry. */
-interface Editing {
-  stageId: string;
-  startsOn?: string;
-}
+import { rateHistoryKey, ratesApi, ratesKey, type RateEntry } from './ratesApi';
+import type { Rates } from './useRates';
 
 /** How many Jalali years back and ahead the start date offers (ADR 0024). */
 const yearsBack = 10;
@@ -43,178 +37,92 @@ const stateTone = {
   replaced: 'muted',
 } as const satisfies Record<EntryState, string>;
 
-/**
- * A model's piece rates (ADR 0021): every active stage in the order of the work with the rate in
- * force today, a raise already entered for later, and the stage's history. A tap on a rate opens
- * the form for a new one; a tap on an entry of the history opens it on that entry's start date,
- * which corrects it. Nothing is edited or deleted: every rate is a new entry (ADR 0024).
- *
- * The start date of the last new rate saved is remembered while the page is open, and the next
- * new rate opens on it: a raise is entered stage after stage on one date (ADR 0031).
- */
-export function RateCardSection({ productId, productIsActive }: { productId: string; productIsActive: boolean }) {
-  const headingId = useId();
-  const card = useQuery({ queryKey: rateCardKey(productId), queryFn: () => ratesApi.card(productId) });
-  const history = useQuery({ queryKey: rateHistoryKey(productId), queryFn: () => ratesApi.history(productId) });
-  const [editing, setEditing] = useState<Editing | null>(null);
-  const [lastStartsOn, setLastStartsOn] = useState<string>();
-  const [openHistories, setOpenHistories] = useState<ReadonlySet<string>>(new Set());
-
-  const toggleHistory = (stageId: string, open?: boolean) =>
-    setOpenHistories((before) => {
-      const after = new Set(before);
-      if (open ?? !after.has(stageId)) {
-        after.add(stageId);
-      } else {
-        after.delete(stageId);
-      }
-
-      return after;
-    });
-
-  return (
-    <Card labelledBy={headingId}>
-      <CardHeader id={headingId} title={t('rates.title')} hint={t('rates.hint')} />
-
-      {!productIsActive && <Notice tone="warning">{t('rates.inactiveNoAdd')}</Notice>}
-
-      {(card.isPending || history.isPending) && !card.isError && !history.isError && <ListSkeleton rows={3} />}
-      {(card.isError || history.isError) && (
-        <LoadError
-          error={card.error ?? history.error}
-          onRetry={() => {
-            void card.refetch();
-            void history.refetch();
-          }}
-        />
-      )}
-
-      {card.data && history.data && card.data.stages.length === 0 && (
-        <p className="text-muted">{t('rates.noStages')}</p>
-      )}
-
-      {card.data && history.data && card.data.stages.length > 0 && (
-        <ul className="divide-y divide-line-soft">
-          {card.data.stages.map((rate) => (
-            <StageRow
-              key={rate.stage.id}
-              productId={productId}
-              rate={rate}
-              entries={entriesOf(history.data, rate.stage.id)}
-              on={card.data.on}
-              canAdd={productIsActive}
-              editing={editing?.stageId === rate.stage.id ? editing : null}
-              lastStartsOn={lastStartsOn}
-              onEdit={(startsOn) => setEditing({ stageId: rate.stage.id, startsOn })}
-              onSaved={(startsOn, corrected) => {
-                // A correction opens on its entry's date; only a date chosen for a new rate is kept.
-                if (!corrected) {
-                  setLastStartsOn(startsOn);
-                }
-              }}
-              onClose={() => setEditing(null)}
-              historyOpen={openHistories.has(rate.stage.id)}
-              onToggleHistory={(open) => toggleHistory(rate.stage.id, open)}
-            />
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
-interface StageRowProps {
+interface PartRateProps {
   productId: string;
-  rate: StageRate;
-  /** This stage's entries, newest first. */
-  entries: RateEntry[];
-  /** The workshop's today, as the API answered it. */
-  on: string;
+  part: Part;
+  rates: Rates;
+  /** Whether a new rate may be entered: the model and the part are both active. */
   canAdd: boolean;
-  editing: Editing | null;
-  /** The start date of the last new rate saved on this page, which a new one opens on. */
-  lastStartsOn?: string;
-  onEdit: (startsOn?: string) => void;
-  /** Called with the start date of a saved rate, and whether it was a correction. */
-  onSaved: (startsOn: string, corrected: boolean) => void;
-  onClose: () => void;
-  historyOpen: boolean;
-  onToggleHistory: (open?: boolean) => void;
+  /** What stands before the rate on the part's line: its kind of work. */
+  lead: ReactNode;
 }
 
-function StageRow({
-  productId,
-  rate,
-  entries,
-  on,
-  canAdd,
-  editing,
-  lastStartsOn,
-  onEdit,
-  onSaved,
-  onClose,
-  historyOpen,
-  onToggleHistory,
-}: StageRowProps) {
+/**
+ * An outside part's piece rate, on its row of the parts card (ADR 0033): the rate in force today,
+ * a raise already entered for later, and the part's history. A tap on the rate opens the form for
+ * a new one; a tap on an entry of the history opens it on that entry's start date, which corrects
+ * it. Nothing is edited or deleted: every rate is a new entry (ADR 0021, ADR 0024). A switched-off
+ * part shows its rate greyed and takes no new one, as nothing new is given to it (ADR 0022).
+ */
+export function PartRate({ productId, part, rates, canAdd, lead }: PartRateProps) {
   const historyId = useId();
-  // The stage's rate, which opens its form and gets the focus back when the form closes.
+  // The part's rate, which opens its form and gets the focus back when the form closes.
   const line = useRef<HTMLButtonElement>(null);
+  const { on } = rates;
+  const entries = entriesOf(rates.history, part.id);
+  const rate = rates.current.get(part.id);
   const upcoming = upcomingRate(entries, on);
-  const { stage } = rate;
+  const editing = rates.editing?.partId === part.id ? rates.editing : null;
+  const historyOpen = rates.historyOpen(part.id);
+  const greyed = !part.isActive;
 
-  const current =
-    rate.amount != null && rate.startsOn != null ? (
-      <span className="flex flex-col gap-0.5">
-        <Money amount={rate.amount} large />
-        <span className="text-sm text-muted">{t('rates.since', { date: formatDay(rate.startsOn) })}</span>
+  const current = rate ? (
+    <span className="flex flex-col gap-0.5">
+      <Money amount={rate.amount} muted={greyed} />
+      <span className={`text-xs ${greyed ? 'text-faint' : 'text-muted'}`}>
+        {t('rates.since', { date: formatDay(rate.startsOn) })}
       </span>
-    ) : (
-      <span className="flex flex-col">
-        <span className="font-medium text-warning">{t('rates.none')}</span>
-        {canAdd && <span className="text-xs text-muted">{t('rates.noneTap')}</span>}
-      </span>
-    );
+    </span>
+  ) : (
+    <span className="flex flex-col">
+      <span className={`font-medium ${greyed ? 'text-faint' : 'text-warning'}`}>{t('rates.none')}</span>
+      {canAdd && <span className="text-xs text-muted">{t('rates.noneTap')}</span>}
+    </span>
+  );
 
   return (
-    <li className="flex flex-col gap-3 py-4">
-      <div className="flex gap-4">
-        <p className={`w-24 shrink-0 pt-1 font-bold sm:w-32 ${stage.isActive ? '' : 'text-faint'}`}>{stage.name}</p>
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-          {canAdd ? (
-            <button
-              ref={line}
-              type="button"
-              onClick={() => onEdit()}
-              title={t('rates.change', { stage: stage.name })}
-              className="-mx-2 rounded-md px-2 py-1 text-start hover:bg-fill focus-visible:outline-2 focus-visible:outline-brand"
-            >
-              {current}
-              <span className="sr-only">{t('rates.change', { stage: stage.name })}</span>
-            </button>
-          ) : (
-            <div className="py-1">{current}</div>
-          )}
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-start gap-x-8 gap-y-2">
+        {lead}
+        <div className="flex items-start gap-2">
+          <span className="shrink-0 pt-1 text-sm text-muted">{t('rates.label')}</span>
+          <div className="flex min-w-0 flex-col items-start gap-1.5">
+            {canAdd ? (
+              <button
+                ref={line}
+                type="button"
+                onClick={() => rates.setEditing({ partId: part.id })}
+                title={t('rates.change', { part: part.name })}
+                className="-mx-2 rounded-md px-2 py-1 text-start hover:bg-fill focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                {current}
+                <span className="sr-only">{t('rates.change', { part: part.name })}</span>
+              </button>
+            ) : (
+              <div className="py-1">{current}</div>
+            )}
 
-          {upcoming && (
-            <Notice tone="warning">
-              <span className="flex items-start gap-2">
-                <span className="shrink-0 pt-0.5">{t('rates.upcoming', { date: formatDay(upcoming.startsOn) })}</span>
-                <Money amount={upcoming.amount} />
-              </span>
-            </Notice>
-          )}
+            {upcoming && (
+              <Notice tone="warning">
+                <span className="flex items-start gap-2">
+                  <span className="shrink-0 pt-0.5">{t('rates.upcoming', { date: formatDay(upcoming.startsOn) })}</span>
+                  <Money amount={upcoming.amount} />
+                </span>
+              </Notice>
+            )}
 
-          {entries.length > 0 && (
-            <button
-              type="button"
-              aria-expanded={historyOpen}
-              aria-controls={historyId}
-              onClick={() => onToggleHistory()}
-              className="text-sm text-brand hover:underline"
-            >
-              {t('rates.history', { count: toPersianDigits(String(entries.length)) })}
-            </button>
-          )}
+            {entries.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={historyOpen}
+                aria-controls={historyId}
+                onClick={() => rates.toggleHistory(part.id)}
+                className="text-sm text-brand hover:underline"
+              >
+                {t('rates.history', { count: toPersianDigits(String(entries.length)) })}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -225,29 +133,39 @@ function StageRow({
               key={entry.id}
               entry={entry}
               state={entryState(entry, entries, on)}
-              onCorrect={canAdd && !entry.isReplaced ? () => onEdit(entry.startsOn) : undefined}
+              onCorrect={
+                canAdd && !entry.isReplaced
+                  ? () => rates.setEditing({ partId: part.id, startsOn: entry.startsOn })
+                  : undefined
+              }
             />
           ))}
         </ol>
       )}
 
-      {editing && (
+      {/* Closed as soon as the part or the model is switched off, which would refuse the rate. */}
+      {editing && canAdd && (
         <RateForm
           // A new form for each start date it opens with, so a correction starts clean.
           key={editing.startsOn ?? 'new'}
           productId={productId}
-          rate={rate}
+          part={part}
           entries={entries}
           on={on}
           startsOn={editing.startsOn}
-          opensOn={editing.startsOn ?? lastStartsOn ?? on}
+          opensOn={editing.startsOn ?? rates.lastStartsOn ?? on}
           line={line}
-          onSaved={onSaved}
-          onClose={onClose}
-          onHidden={() => onToggleHistory(true)}
+          onSaved={(startsOn, corrected) => {
+            // A correction opens on its entry's date; only a date chosen for a new rate is kept.
+            if (!corrected) {
+              rates.setLastStartsOn(startsOn);
+            }
+          }}
+          onClose={() => rates.setEditing(null)}
+          onHidden={() => rates.toggleHistory(part.id, true)}
         />
       )}
-    </li>
+    </div>
   );
 }
 
@@ -280,14 +198,14 @@ function HistoryRow({ entry, state, onCorrect }: { entry: RateEntry; state: Entr
 
 interface RateFormProps {
   productId: string;
-  rate: StageRate;
+  part: Part;
   entries: RateEntry[];
   on: string;
   /** Set when the form corrects an entry: its start date. */
   startsOn?: string;
   /** The day the form opens on: a corrected entry's, else the last new rate's, else today. */
   opensOn: string;
-  /** The stage's rate, which gets the focus back when the form closes. */
+  /** The part's rate, which gets the focus back when the form closes. */
   line: RefObject<HTMLButtonElement | null>;
   onSaved: (startsOn: string, corrected: boolean) => void;
   onClose: () => void;
@@ -297,7 +215,7 @@ interface RateFormProps {
 
 function RateForm({
   productId,
-  rate,
+  part,
   entries,
   on,
   startsOn: correcting,
@@ -354,7 +272,7 @@ function RateForm({
     setBusy(true);
     setError(undefined);
     const refused = await attempt(
-      () => ratesApi.add({ productId, stageId: rate.stage.id, amount: Number(digits), startsOn }),
+      () => ratesApi.add({ productId, partId: part.id, amount: Number(digits), startsOn }),
       () => undefined,
       'amount',
     );
@@ -365,9 +283,9 @@ function RateForm({
       return;
     }
 
-    // The form closes on the refreshed card, so the new rate is in place when it does.
+    // The form closes on the refreshed rates, so the new rate is in place when it does.
     await queryClient.invalidateQueries({ queryKey: ratesKey(productId) });
-    const fresh = entriesOf(queryClient.getQueryData<RateEntry[]>(rateHistoryKey(productId)) ?? [], rate.stage.id);
+    const fresh = entriesOf(queryClient.getQueryData<RateEntry[]>(rateHistoryKey(productId)) ?? [], part.id);
     const saved = correctedBy(fresh, startsOn);
     if (saved && saved.id !== inForceOn(fresh, on)?.id && saved.id !== upcomingRate(fresh, on)?.id) {
       onHidden();
@@ -388,7 +306,7 @@ function RateForm({
   return (
     <InsetForm labelledBy={headingId} onSubmit={save} onKeyDown={onKeyDown} returnFocus={line}>
       <h3 id={headingId} className="font-bold">
-        {t(corrected ? 'rates.form.correctTitle' : 'rates.form.title', { stage: rate.stage.name })}
+        {t(corrected ? 'rates.form.correctTitle' : 'rates.form.title', { part: part.name })}
       </h3>
 
       {reference && (

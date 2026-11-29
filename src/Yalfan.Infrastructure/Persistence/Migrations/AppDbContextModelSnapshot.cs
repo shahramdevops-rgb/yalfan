@@ -515,13 +515,9 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("entered_at");
 
-                    b.Property<Guid>("ProductId")
+                    b.Property<Guid>("PartId")
                         .HasColumnType("uuid")
-                        .HasColumnName("product_id");
-
-                    b.Property<Guid>("StageId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("stage_id");
+                        .HasColumnName("part_id");
 
                     b.Property<DateOnly>("StartsOn")
                         .HasColumnType("date")
@@ -545,11 +541,8 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_piece_rates");
 
-                    b.HasIndex("StageId")
-                        .HasDatabaseName("ix_piece_rates_stage_id");
-
-                    b.HasIndex("ProductId", "StageId", "StartsOn")
-                        .HasDatabaseName("ix_piece_rates_product_id_stage_id_starts_on");
+                    b.HasIndex("PartId", "StartsOn")
+                        .HasDatabaseName("ix_piece_rates_part_id_starts_on");
 
                     b.ToTable("piece_rates", null, t =>
                         {
@@ -993,19 +986,12 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Yalfan.Domain.Production.PieceRate", b =>
                 {
-                    b.HasOne("Yalfan.Domain.Catalog.Product", null)
+                    b.HasOne("Yalfan.Domain.Production.ProductPart", null)
                         .WithMany()
-                        .HasForeignKey("ProductId")
+                        .HasForeignKey("PartId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_piece_rates_products_product_id");
-
-                    b.HasOne("Yalfan.Domain.Production.Stage", null)
-                        .WithMany()
-                        .HasForeignKey("StageId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_piece_rates_stages_stage_id");
+                        .HasConstraintName("fk_piece_rates_product_parts_part_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Production.ProductPart", b =>

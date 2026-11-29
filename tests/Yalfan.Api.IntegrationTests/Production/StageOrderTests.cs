@@ -28,7 +28,6 @@ public sealed class StageOrderTests(ApiFactory factory) : IClassFixture<ApiFacto
         var handles = await client.CreateStageAsync(CatalogApi.UniqueName("دوخت دسته"));
         var sewing = await client.SeededStageAsync("دوخت");
         var contractor = await client.CreateContractorAsync(stageIds: [handles, sewing]);
-        var (product, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف دستی") });
 
         // «دوخت دسته» goes from the end of the list to right after «دوخت».
         var order = await IdsAsync(client);
@@ -43,10 +42,6 @@ public sealed class StageOrderTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var details = await (await client.GetAsync($"{ContractorApi.Contractors}/{contractor.Id()}", Cancel)).Body();
         Assert.Equal([sewing, handles], details.GetProperty("stages").EnumerateArray().Select(s => s.GetProperty("id").GetGuid()));
-
-        var card = await (await client.GetAsync($"/panel/production/rates?productId={product}", Cancel)).Body();
-        var cardOrder = card.GetProperty("stages").EnumerateArray().Select(s => s.GetProperty("stage").GetProperty("id").GetGuid()).ToList();
-        Assert.Equal(cardOrder.IndexOf(sewing) + 1, cardOrder.IndexOf(handles));
     }
 
     [Fact]

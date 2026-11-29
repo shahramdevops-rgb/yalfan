@@ -130,7 +130,7 @@ this (only the colours are checked by a test); the review does.
   of a group with a `FieldError` (ADR 0031).
 - A step that cannot be undone says what it will do on its button («افزودن ۶ کیف»; ADR 0023).
   The summary dialog before a money action («به … مبلغ … ریال بابت …») comes with the first
-  payment (2.6); a rate, corrected from its own card, has none, and its form warns of an amount
+  payment (2.6); a rate, corrected from its part's row, has none, and its form warns of an amount
   five times the one it is measured against, or a fifth of it (ADR 0031).
 - A list with columns is a `DataTable`, never a table or a list of links written in the page; a
   list edited where it stands (a model's bags: a switch and a refusal per row) stays a list. No

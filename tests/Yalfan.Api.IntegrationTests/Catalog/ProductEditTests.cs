@@ -98,13 +98,13 @@ public sealed class ProductEditTests(ApiFactory factory) : IClassFixture<ApiFact
             name = CatalogApi.UniqueName("کیف پول"),
             variants = new[] { new { fabricId = fabric, colourId = await client.CreateColourAsync() } },
         });
-        var sewing = await client.SeededStageAsync("دوخت");
+        var body = await client.AddOutsidePartAsync(id, "تنه");
 
         var deactivated = await client.PostAsync($"{Products}/{id}/deactivate", null, Cancel);
         var bag = await AddBag(client, id, fabric, await client.CreateColourAsync());
         var size = await client.PostAsJsonAsync($"{Products}/{id}/sizes", new { name = "بزرگ" }, Cancel);
         var rate = await client.PostAsJsonAsync(
-            "/panel/production/rates", new { productId = id, stageId = sewing, amount = 500_000, startsOn = "2026-12-01" }, Cancel);
+            "/panel/production/rates", new { productId = id, partId = body, amount = 500_000, startsOn = "2026-12-01" }, Cancel);
 
         var details = await deactivated.Body();
         Assert.False(details.GetProperty("isActive").GetBoolean());

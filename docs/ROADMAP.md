@@ -3,8 +3,8 @@
 Status: **Phase 1 finished** on 1405/09/06; the check of 1.6 was done by the developer on his
 own machine on 1405/09/08. Planned on 1405/08/24 (2026-11-15). Phase 2's open questions were
 answered on 1405/09/06 and 1405/09/08. **2.0 done 1405/09/08**: the owner chose the three flows
-(`docs/design/flows.md`). **2.0b done 1405/09/08** (each model's parts, ADR 0033). **Next: 2.0c**
-(rates per part), then 2.1. Read `docs/ARCHITECTURE.md` first.
+(`docs/design/flows.md`). **2.0b done 1405/09/08** (each model's parts, ADR 0033). **2.0c done
+1405/09/08** (rates per part, ADR 0033). **Next: 2.1.** Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
 - Each task (for example `2.3`) is sized for one working session, and each runs in a new one.
@@ -338,7 +338,7 @@ and the slip's layout depends on the paper, now asked of the owner (O.4).
   - **1.6.2 Models.** Done 1405/09/03 (ADR 0023); the drag by finger waits for a real phone.
   - **1.6.3 Rates and the money display.** Done 1405/09/04 (ADR 0024). The check of 1.6 (a real
     model entered with its rates without help) was done by the developer on his own machine on
-    1405/09/08. The rates move from model × stage to model × part in 2.0c.
+    1405/09/08. The rates moved from model × stage to the model's outside parts in 2.0c.
   - **1.6.4 Contractors and workers.** Done 1405/09/04 (ADR 0025); left open for the
     developer: Q.13. (Component tests: answered for 1.7c, behaviour tests in Playwright, ADR 0030.)
   - **1.6.5 Users and login numbers.** Done 1405/09/05 (ADR 0026).
@@ -454,16 +454,11 @@ reasons in `docs/design/flows.md`):
 - **2.0b Each model's parts.** Done 1405/09/08 (ADR 0033): every model has its parts, outside
   (with its kind of work) or inside, never moved between the two; a new model starts with three
   inside parts. Left open: not tried on a real phone; the owner has not seen the parts card.
-- **2.0c Rates per part (split from 2.0b on 1405/09/08).** The rate card moves from model ×
-  stage to model × part; the entries, their history and "never overwritten" stay (ADR 0021). The
-  rate is shown and entered on the outside part's row on the model's page, and the separate card
-  of rates per stage goes. An inside part takes no rate. Decided 1405/09/08: the rates entered
-  per stage so far (test data on the developer's machine only; nothing is live) are dropped, not
-  converted, because converting them would make parts named after stages («برش» with a rate,
-  while cutting is inside), and parts and rates are never deleted (proposal, not answered). ADR
-  0033 gets its rates section and ADR 0021 its new status. *Done when:* an inside part takes no
-  rate, an outside part's rate is entered with its history, and the rate on a day is read per
-  part.
+- **2.0c Rates per part.** Done 1405/09/08 (ADR 0033, "The rates per part"): a rate names one
+  outside part and stands on its row on the model's page; an inside or switched-off part takes
+  none; the rates per stage (test data) were dropped by the migration. Left open: not tried on a
+  real phone; the owner has not seen the rates on the parts' rows. The developer's own database
+  loses its test rates when his API next starts (Development applies the migration).
 - **2.1 Production orders.** Model, colours and quantities, due date, status. *Done when:* an order
   can be opened, changed while unstarted, and closed. Builds the shared searchable picker
   (moved from 1.7c on 1405/09/06), as 2.0's chosen prototype shows it, operable by keyboard and

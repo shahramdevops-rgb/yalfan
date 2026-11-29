@@ -10,7 +10,7 @@ import * as sample from './sample';
 
 test.skip(({ isMobile }) => isMobile, 'behaviour without a picture: one width is enough');
 
-const [cutting, sewing, fitting] = sample.stages;
+const [cutting, sewing] = sample.stages;
 const contractor = sample.contractorDetails;
 
 /** The bodies of the requests sent to one route, in the order they were sent. */
@@ -154,8 +154,10 @@ test('keyboard-model', async ({ page }) => {
 
 test('keyboard-rate', async ({ page }) => {
   const sent = recordBodies(page, 'POST', '/panel/production/rates');
-  const line = (stage: string) => page.getByRole('button', { name: t('rates.change', { stage }) });
-  // The rate's own small form, not the form under the model's parts (ADR 0033).
+  // The rate is on the row of each outside part of the model (ADR 0033).
+  const [body, handle, frontPocket] = sample.modelParts;
+  const line = (part: string) => page.getByRole('button', { name: t('rates.change', { part }) });
+  // The rate's own small form, not the form under the model's parts.
   const form = page.getByRole('form').filter({ has: page.getByLabel(t('rates.form.amount')) });
   const amount = form.getByLabel(t('rates.form.amount'));
   const day = form.getByLabel(t('date.day'), { exact: true });
@@ -165,16 +167,16 @@ test('keyboard-rate', async ({ page }) => {
 
   await onPage(page, `/models/${sample.model.id}`, sample.model.name, async () => {
     // Opened from its line by the keyboard, the amount first.
-    await line(cutting!.name).focus();
+    await line(handle!.name).focus();
     await page.keyboard.press('Enter');
     await expect(amount).toBeFocused();
 
-    // A zero too many is caught while it is typed, against today's 150,000.
+    // A zero too many is caught while it is typed, against today's 85,500.
     const tooHigh = t('rates.form.muchHigher', { rate: t('rates.form.todaysRate') });
-    await page.keyboard.type('1500000');
+    await page.keyboard.type('855000');
     await expect(page.getByText(tooHigh)).toBeVisible();
     await page.keyboard.press('Control+A');
-    await page.keyboard.type('180000');
+    await page.keyboard.type('90000');
     await expect(page.getByText(tooHigh)).toBeHidden();
 
     // Enter through the three lists of today's date to the button, and Enter saves.
@@ -187,10 +189,10 @@ test('keyboard-rate', async ({ page }) => {
     await page.keyboard.press('Enter');
     await expect(form).toBeHidden();
     // The focus is back on the line that opened it, not at the start of the page.
-    await expect(line(cutting!.name)).toBeFocused();
+    await expect(line(handle!.name)).toBeFocused();
 
-    // A raise from 10 Dey 1405, the numbers typed on the lists, for the next stage.
-    await line(sewing!.name).focus();
+    // A raise from 10 Dey 1405, the numbers typed on the lists, for another part.
+    await line(body!.name).focus();
     await page.keyboard.press('Enter');
     await page.keyboard.type('460000');
     await page.keyboard.press('Enter');
@@ -211,21 +213,21 @@ test('keyboard-rate', async ({ page }) => {
 
     // Written out, not worked out with the panel's own calendar.
     expect(sent).toEqual([
-      { productId: sample.model.id, stageId: cutting!.id, amount: 180_000, startsOn: sample.today },
-      { productId: sample.model.id, stageId: sewing!.id, amount: 460_000, startsOn: '2026-12-31' },
+      { productId: sample.model.id, partId: handle!.id, amount: 90_000, startsOn: sample.today },
+      { productId: sample.model.id, partId: body!.id, amount: 460_000, startsOn: '2026-12-31' },
     ]);
 
-    // The next new rate opens on the date of the last one, for a raise entered stage after stage.
-    await line(fitting!.name).focus();
+    // The next new rate opens on the date of the last one, for a raise entered part after part.
+    await line(frontPocket!.name).focus();
     await page.keyboard.press('Enter');
     await expect(day).toHaveValue('10');
     await expect(month).toHaveValue('10');
-    await expect(form.getByText(t('rates.form.future'))).toBeVisible();
+    await expect(form.getByText(t('rates.form.futureNoRate'))).toBeVisible();
 
     // Escape closes it, and the focus is back on its line.
     await page.keyboard.press('Escape');
     await expect(form).toBeHidden();
-    await expect(line(fitting!.name)).toBeFocused();
+    await expect(line(frontPocket!.name)).toBeFocused();
   });
 });
 

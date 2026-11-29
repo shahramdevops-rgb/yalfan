@@ -117,25 +117,25 @@ public sealed class InactiveMasterDataTests(ApiFactory factory) : IClassFixture<
     }
 
     [Fact]
-    public async Task An_inactive_stage_leaves_the_rate_card_takes_no_new_rate_and_keeps_its_history()
+    public async Task An_inactive_stage_leaves_the_rates_of_its_parts_alone()
     {
+        // Since 2.0c a rate belongs to a part, not a stage (ADR 0033): the part keeps its kind of
+        // work, marked inactive, and its rate, and takes a new one. Whether work is given out at an
+        // inactive stage is the work order's question (2.2).
         using var client = await factory.CreateClientAsAsync(Role.Operator);
         var (product, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف مدرسه") });
         var stage = await client.CreateStageAsync(CatalogApi.UniqueName("دوخت بند"));
-        await client.AddRateAsync(product, stage, 500_000, "2026-01-01");
+        var parts = await client.AddPartAsync(product, "بند", "outside", stage);
+        var strap = parts.Single(p => p.GetProperty("name").GetString() == "بند").GetProperty("id").GetGuid();
+        await client.AddRateAsync(product, strap, 500_000, "2026-01-01");
         await client.DeactivateAsync($"/panel/production/stages/{stage}");
 
-        var card = await (await client.GetAsync($"/panel/production/rates?productId={product}", Cancel)).Body();
-        var newRate = await client.PostAsJsonAsync(
-            "/panel/production/rates", new { productId = product, stageId = stage, amount = 600_000, startsOn = "2026-12-01" }, Cancel);
-        var history = await (await client.GetAsync($"/panel/production/rates/history?productId={product}&stageId={stage}", Cancel)).Body();
+        await client.AddRateAsync(product, strap, 600_000, "2026-12-01");
+        var card = await (await client.GetAsync($"/panel/production/rates?productId={product}&on=2026-12-01", Cancel)).Body();
 
-        Assert.DoesNotContain(card.GetProperty("stages").EnumerateArray(), s => s.GetProperty("stage").GetProperty("id").GetGuid() == stage);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, newRate.StatusCode);
-        Assert.Equal("production.stage_inactive", await newRate.ErrorCode());
-        var entry = Assert.Single(history.EnumerateArray());
-        Assert.Equal(500_000, entry.GetProperty("amount").GetInt64());
-        Assert.False(entry.GetProperty("stage").GetProperty("isActive").GetBoolean());
+        var rate = Assert.Single(card.GetProperty("parts").EnumerateArray());
+        Assert.Equal(600_000, rate.GetProperty("amount").GetInt64());
+        Assert.False(rate.GetProperty("part").GetProperty("stage").GetProperty("isActive").GetBoolean());
     }
 
     private static Task<HttpResponseMessage> CreateModel(HttpClient client, Guid category, Guid fabric, Guid colour) =>

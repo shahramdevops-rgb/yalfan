@@ -8,35 +8,37 @@ using Yalfan.Domain.Production;
 namespace Yalfan.Application.Production.AddPieceRate;
 
 /// <summary>
-/// A new entry in the rate card: the pay for one piece of a model at a stage, in Rial, from a
-/// start date on (ADR 0021). The start date may be in the past or the future. Entering a rate
-/// with the start date of an existing entry corrects that entry; the old one stays, replaced.
+/// A new entry in the rate card: the pay for one piece of one of a model's outside parts, in
+/// Rial, from a start date on (ADR 0021, ADR 0033). The start date may be in the past or the
+/// future. Entering a rate with the start date of an existing entry corrects that entry; the old
+/// one stays, replaced. The part is reached only through its own model.
 /// </summary>
-public sealed record AddPieceRateCommand(Guid? ProductId, Guid? StageId, long? Amount, DateOnly? StartsOn);
+public sealed record AddPieceRateCommand(Guid? ProductId, Guid? PartId, long? Amount, DateOnly? StartsOn);
 
 public sealed class AddPieceRateValidator : AbstractValidator<AddPieceRateCommand>
 {
     public AddPieceRateValidator()
     {
         RuleFor(command => command.ProductId).NotEmpty();
-        RuleFor(command => command.StageId).NotEmpty();
+        RuleFor(command => command.PartId).NotEmpty();
         RuleFor(command => command.Amount).NotNull().GreaterThan(0);
         RuleFor(command => command.StartsOn).NotNull();
     }
 }
 
+/// <summary>
+/// No stale-page check (Q.13): a rate is always a new entry and never overwrites another, so two
+/// users entering rates at once both stay in the history, and the start dates decide.
+/// </summary>
 internal sealed class AddPieceRateHandler(IAppDbContext db, IClock clock)
     : ICommandHandler<AddPieceRateCommand, PieceRateEntry>
 {
     public async Task<Result<PieceRateEntry>> Handle(AddPieceRateCommand command, CancellationToken cancellationToken)
     {
         var productId = command.ProductId!.Value;
-        var stageId = command.StageId!.Value;
+        var partId = command.PartId!.Value;
 
-        var productIsActive = await db.Products.AsNoTracking()
-            .Where(product => product.Id == productId)
-            .Select(product => (bool?)product.IsActive)
-            .SingleOrDefaultAsync(cancellationToken);
+        var productIsActive = await ModelParts.ProductIsActiveAsync(db, productId, cancellationToken);
         if (productIsActive is null)
         {
             return ProductionErrors.ProductNotFound;
@@ -48,23 +50,16 @@ internal sealed class AddPieceRateHandler(IAppDbContext db, IClock clock)
             return ProductionErrors.ProductInactive;
         }
 
-        var stage = await db.Stages.AsNoTracking().SingleOrDefaultAsync(s => s.Id == stageId, cancellationToken);
-        if (stage is null)
+        // Another model's part is not found, as everywhere a part is reached (ADR 0033).
+        var part = await db.ProductParts.AsNoTracking()
+            .SingleOrDefaultAsync(p => p.Id == partId && p.ProductId == productId, cancellationToken);
+        if (part is null)
         {
-            return ProductionErrors.StageNotFound;
+            return ProductionErrors.PartNotFound;
         }
 
-        if (!stage.IsActive)
-        {
-            return ProductionErrors.StageInactive;
-        }
-
-        var created = PieceRate.Create(
-            productId,
-            stageId,
-            Money.Rial(command.Amount!.Value),
-            command.StartsOn!.Value,
-            clock.UtcNow);
+        // An inside part and a switched-off one are refused by the Domain.
+        var created = PieceRate.Create(part, Money.Rial(command.Amount!.Value), command.StartsOn!.Value, clock.UtcNow);
         if (created.IsFailure)
         {
             return created.Error;
@@ -74,12 +69,6 @@ internal sealed class AddPieceRateHandler(IAppDbContext db, IClock clock)
         db.PieceRates.Add(rate);
         await db.SaveChangesAsync(cancellationToken);
 
-        return new PieceRateEntry(
-            rate.Id,
-            StageSummary.Of(stage),
-            rate.Amount.Amount,
-            rate.StartsOn,
-            rate.EnteredAt,
-            IsReplaced: false);
+        return PieceRateEntry.Of(rate, isReplaced: false);
     }
 }

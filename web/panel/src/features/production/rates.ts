@@ -1,9 +1,9 @@
-// What the rate card shows around the rate in force, read from the history the API sends. The
+// What a part's rate shows around the rate in force, read from the history the API sends. The
 // API decides which entries are replaced (ADR 0021); these only sort what it answered.
 
 export interface RateHistoryEntry {
   id: string;
-  stage: { id: string };
+  partId: string;
   amount: number;
   /** A calendar day, "2026-11-25"; ISO days compare correctly as text. */
   startsOn: string;
@@ -12,13 +12,13 @@ export interface RateHistoryEntry {
 
 export type EntryState = 'current' | 'future' | 'past' | 'replaced';
 
-/** One stage's entries, newest first, as the API orders them. */
-export const entriesOf = <T extends RateHistoryEntry>(history: readonly T[], stageId: string): T[] =>
-  history.filter((entry) => entry.stage.id === stageId);
+/** One part's entries, newest first, as the API orders them. */
+export const entriesOf = <T extends RateHistoryEntry>(history: readonly T[], partId: string): T[] =>
+  history.filter((entry) => entry.partId === partId);
 
 /**
- * The next change already entered for a stage: the earliest start date after `on` among the
- * entries that were not corrected. Shown on the card, so a raise entered for next month is seen
+ * The next change already entered for a part: the earliest start date after `on` among the
+ * entries that were not corrected. Shown on the part's row, so a raise entered for next month is seen
  * as saved and is not typed in again.
  */
 export function upcomingRate<T extends RateHistoryEntry>(entries: readonly T[], on: string): T | undefined {

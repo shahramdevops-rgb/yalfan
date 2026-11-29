@@ -132,8 +132,8 @@ export const modelList: Schemas['ProductListItem'][] = [
   listedModel(126, 'کیف لپ‌تاپ باریک', laptopBags, 4),
 ];
 
-// The model's own parts (ADR 0033): outside first, each with its kind of work, one switched off;
-// then the three inside parts every model starts with.
+// The model's own parts (ADR 0033): outside first, each with its kind of work, one with no rate
+// yet and one switched off; then the three inside parts every model starts with.
 const part = (
   n: number,
   name: string,
@@ -146,32 +146,48 @@ const part = (
   stage,
   isActive,
 });
+const body = part(1, 'تنه', sewing);
+const handle = part(2, 'دسته', sewing);
+const frontPocket = part(7, 'جیب جلو', sewing);
+const backPocket = part(3, 'جیب عقب', sewing, false);
 export const modelParts: Schemas['PartSummary'][] = [
-  part(1, 'تنه', sewing),
-  part(2, 'دسته', sewing),
-  part(3, 'جیب عقب', sewing, false),
+  body,
+  handle,
+  frontPocket,
+  backPocket,
   part(4, 'اتوکاری', null),
   part(5, 'یراق‌آلات و نصب', null),
   part(6, 'بسته‌بندی', null),
 ];
 
+// The rates of the outside parts (ADR 0033): the body with a raise already entered for next
+// month, the handle with a corrected entry, the front pocket with none yet, and the switched-off
+// back pocket with its old rate. The inside parts take none.
 export const rateCard: Schemas['RateCardDetails'] = {
   productId: model.id,
   productNumber: model.number,
   productName: model.name,
   on: today,
-  stages: [
-    { stage: cutting, amount: 150_000, startsOn: '2026-11-01' },
-    { stage: sewing, amount: 420_000, startsOn: '2026-11-15' },
-    { stage: fitting, amount: 85_500, startsOn: '2026-11-01' },
-    { stage: packing, amount: null, startsOn: null },
+  parts: [
+    { part: body, amount: 420_000, startsOn: '2026-11-15' },
+    { part: handle, amount: 85_500, startsOn: '2026-11-01' },
+    { part: frontPocket, amount: null, startsOn: null },
+    { part: backPocket, amount: 150_000, startsOn: '2026-11-01' },
   ],
 };
 
 export const rateHistory: Schemas['PieceRateEntry'][] = [
   {
+    id: id(800),
+    partId: body.id,
+    amount: 450_000,
+    startsOn: '2026-12-22',
+    enteredAt: '2026-11-20T07:00:00Z',
+    isReplaced: false,
+  },
+  {
     id: id(801),
-    stage: sewing,
+    partId: body.id,
     amount: 420_000,
     startsOn: '2026-11-15',
     enteredAt: '2026-11-14T07:10:00Z',
@@ -179,23 +195,15 @@ export const rateHistory: Schemas['PieceRateEntry'][] = [
   },
   {
     id: id(802),
-    stage: sewing,
+    partId: body.id,
     amount: 380_000,
     startsOn: '2026-11-01',
     enteredAt: '2026-10-30T08:00:00Z',
     isReplaced: false,
   },
   {
-    id: id(803),
-    stage: cutting,
-    amount: 150_000,
-    startsOn: '2026-11-01',
-    enteredAt: '2026-10-30T08:02:00Z',
-    isReplaced: false,
-  },
-  {
     id: id(804),
-    stage: fitting,
+    partId: handle.id,
     amount: 85_500,
     startsOn: '2026-11-01',
     enteredAt: '2026-10-30T08:05:00Z',
@@ -203,11 +211,19 @@ export const rateHistory: Schemas['PieceRateEntry'][] = [
   },
   {
     id: id(805),
-    stage: fitting,
+    partId: handle.id,
     amount: 58_500,
     startsOn: '2026-11-01',
     enteredAt: '2026-10-30T08:04:00Z',
     isReplaced: true,
+  },
+  {
+    id: id(803),
+    partId: backPocket.id,
+    amount: 150_000,
+    startsOn: '2026-11-01',
+    enteredAt: '2026-10-30T08:02:00Z',
+    isReplaced: false,
   },
 ];
 

@@ -1,14 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Yalfan.Application.History;
-using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Production;
 
 namespace Yalfan.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// The rate card (ADR 0021). The table is append-only: the migration that creates it adds a
+/// The rate card (ADR 0021), per outside part of a model (ADR 0033). The table is append-only: the migration that creates it adds a
 /// trigger that refuses UPDATE, DELETE and TRUNCATE, so an old rate can never be overwritten,
 /// even by a bug or a hand-written query.
 /// </summary>
@@ -21,9 +20,9 @@ internal sealed class PieceRateConfiguration : IEntityTypeConfiguration<PieceRat
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
 
-        // Restrict: a model or a stage with rates must never disappear under them.
-        builder.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<Stage>().WithMany().HasForeignKey(x => x.StageId).OnDelete(DeleteBehavior.Restrict);
+        // Restrict: a part with rates must never disappear under them; parts are only switched off
+        // (ADR 0033). The part names its model, so a rate has no model column that could disagree.
+        builder.HasOne<ProductPart>().WithMany().HasForeignKey(x => x.PartId).OnDelete(DeleteBehavior.Restrict);
 
         // The first money in the database (ADR 0002, point 8): a bigint of Rial and a 3-letter
         // currency code, as plain columns of the row.
@@ -40,7 +39,7 @@ internal sealed class PieceRateConfiguration : IEntityTypeConfiguration<PieceRat
         builder.Property(x => x.StartsOn);
         builder.Property(x => x.EnteredAt);
 
-        // The rate card of one model is read by stage and start date.
-        builder.HasIndex(x => new { x.ProductId, x.StageId, x.StartsOn });
+        // The rate card is read by part and start date.
+        builder.HasIndex(x => new { x.PartId, x.StartsOn });
     }
 }

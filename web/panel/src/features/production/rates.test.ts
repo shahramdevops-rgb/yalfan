@@ -11,11 +11,11 @@ import {
 } from './rates';
 
 const today = '2026-11-25';
-const sewing = 'sewing';
+const body = 'body';
 
 const entry = (id: string, startsOn: string, amount: number, isReplaced = false): RateHistoryEntry => ({
   id,
-  stage: { id: sewing },
+  partId: body,
   amount,
   startsOn,
   isReplaced,
@@ -29,7 +29,7 @@ const typo = entry('typo', '2026-11-22', 12_000, true);
 const old = entry('old', '2025-03-21', 100_000);
 const history = [raise, correction, typo, old];
 
-describe('the rate card around today', () => {
+describe('the rate of a part around today', () => {
   it('finds the rate in force, skipping the corrected entry and the raise to come', () => {
     expect(inForceOn(history, today)).toBe(correction);
     expect(inForceOn(history, '2026-01-01')).toBe(old);
@@ -52,9 +52,9 @@ describe('the rate card around today', () => {
     expect(correctedBy(history, '2026-11-23')).toBeUndefined();
   });
 
-  it('keeps one stage apart from the others', () => {
-    const cutting = { ...entry('cut', '2026-11-01', 50_000), stage: { id: 'cutting' } };
-    expect(entriesOf([...history, cutting], sewing)).toEqual(history);
+  it('keeps one part apart from the others, even of the same kind of work', () => {
+    const handle = { ...entry('handle', '2026-11-01', 50_000), partId: 'handle' };
+    expect(entriesOf([...history, handle], body)).toEqual(history);
   });
 });
 

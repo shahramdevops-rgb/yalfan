@@ -1,6 +1,6 @@
 # ADR 0033 — Each model's own parts, done outside or inside the workshop
 
-- Status: accepted; the rates per part are added by task 2.0c
+- Status: accepted; the rates per part added by task 2.0c (1405/09/08, "The rates per part" below)
 - Date: 2026-11-29 (1405/09/08)
 - Written in: roadmap task 2.0b
 - Replaces: in ADR 0018, "no route per model" and "a part of a job is one more stage"
@@ -108,8 +108,8 @@ ProductPart: model, name, place (Outside | Inside), stage (outside only), positi
 
 ### The screen
 
-- **A «قسمت‌ها» card on the model's page, under the name and above the rates**, where 2.0c puts
-  each outside part's rate.
+- **A «قسمت‌ها» card on the model's page, under the name**, with each outside part's rate on its
+  row since 2.0c (below).
 - **Two groups, «بیرون کارگاه» and «داخل کارگاه»**, each saying in a line what it means, each a
   `NameList`: the name edited where it stands, a switch, a handle to drag within the group. An
   outside part shows its kind of work on a line under its name, as a list that saves when another
@@ -124,11 +124,86 @@ ProductPart: model, name, place (Outside | Inside), stage (outside only), positi
 - The model's change history shows each part added on its side (with its kind of work), renamed,
   switched, given another kind of work, and the parts dragged into a new order as one line.
 
+## The rates per part (task 2.0c)
+
+Task 2.0c moved the piece rates of ADR 0021 from model × stage to the model's outside parts. The
+entries, their history, "never overwritten" and the rule of which one is in force stay as ADR
+0021 wrote them; only what an entry belongs to changed. The developer accepted the plan on
+1405/09/08 with its two questions as proposed: a switched-off part takes no new rate, and the
+rate stands on the part's row.
+
+### What is stored
+
+```
+PieceRate: part, amount (Money, Rial), starts on (date), entered at (instant)
+```
+
+- **A rate names only its part** (`part_id`, a `RESTRICT` foreign key to `product_parts`), with
+  no model or stage column, because a part belongs to one model and never moves, so a second
+  column could only disagree with it. A model's rates are read through its parts. The index is
+  (`part_id`, `starts_on`).
+- **Only an outside part takes a rate, and only while it is active**: `PieceRate.Create` takes the
+  part and refuses an inside one (`production.part_inside`) and a switched-off one
+  (`production.part_inactive`, 422), because an inside part gets no work order and nothing new is
+  given to a switched-off one (ADR 0022). The side never changes, so no database rule is needed
+  to keep a rate on an outside part. A deactivated model still refuses with
+  `production.product_inactive`, checked by the use case because the model is the catalog's row.
+- **One code for "this is for outside parts only"**: `production.part_inside` answers a stage for
+  an inside part, a rate for one, and in 2.2 a work order for one; its Persian message names both.
+- **The part's stage plays no part in its rates**: a deactivated stage no longer refuses a rate.
+  Whether work is given out at an inactive stage is the work order's question (2.2).
+- **The rates entered per stage were dropped, not converted**: proposed in the plan of 2.0b on
+  1405/09/08 and left unanswered, so taken as written (his word for that round), then named again
+  in the plan of 2.0c, which he accepted. They were test data on the developer's machine only, and
+  converting them would have made parts named after stages («برش» with a rate, while cutting is
+  inside). The migration `RatesPerPart` switches off the table's truncate trigger for one
+  `TRUNCATE` inside its transaction and on again: the only time the append-only table is emptied,
+  done in the open, in a migration. Their audit entries stay, because `audit_entries` is
+  append-only too; no row is left to read them by (ADR 0027 notes the exception). The tool
+  proposed renaming `stage_id` to `part_id`; the columns are dropped and added instead, because a
+  stage's id is not a part's.
+- **The migration cannot be undone**: its `Down` throws, because going back would have to empty
+  the table again (a part's rate cannot become a stage's), and by then the rates per part are real
+  money that a routine `database update` to an older migration must never erase. A database that
+  must go back is restored from its backup (found in the review of 2.0c).
+- **No stale-page check** (Q.13): a rate is always a new entry and overwrites nothing, so two
+  users entering rates at once both stay in the history, and the start dates decide.
+
+### The API (`/panel/production/rates`, every staff role, as before)
+
+- `POST /`: `productId`, `partId`, amount in Rial, start date. The part is reached only through
+  its model: another model's part is `production.part_not_found`.
+- `GET /?productId=…&on=…`: every outside part of the model in the order of its page, switched-off
+  ones included with their flag, each with the rate in force on that day or none; inside parts
+  are not listed. This is the read a work order makes when it is issued (2.2), which leaves out
+  the switched-off parts.
+- `GET /history?productId=…&partId=…`: every entry of the model's outside parts, or of one,
+  grouped by part in the order of the page, newest first, each naming its `partId`. An inside part
+  or another model's part is `production.part_not_found`.
+- The addresses stay those of task 1.5, with `partId` in place of `stageId`, rather than moving
+  under the part's own address, so the change stays small.
+- The model's change history shows a rate under its part's name, in the order of the parts.
+
+### The screen
+
+- **The separate rate card is gone**; the rate stands on the row of each outside part, after its
+  kind of work: «مزد هر تکه», the amount with its Toman line, the day it started, a raise already
+  entered for later, and the part's history. A tap on the rate opens the same small form as
+  before (ADR 0024), under the row; a tap on an entry of the history corrects it. The last start
+  date chosen is still remembered for the next part while the page is open (ADR 0031).
+- **A part with no rate says so in the warning colour**, «هنوز نرخ ندارد», because a work order
+  for it will be refused (2.2).
+- **A switched-off part shows its rate greyed, with no form**, and its history stays readable. A
+  form left open closes as soon as the part or the model is switched off, because the rate would
+  be refused.
+- **An inside part shows no rate at all.**
+
 ## Consequences
 
 - ADR 0018's shared stage list stays: a stage is now a kind of work that contractors do and an
   outside part names, and cutting and packing stay in it as the workshop's stages.
-- 2.0c moves the piece rates from model × stage to model × part; an inside part takes no rate.
+- The piece rates belong to the model's outside parts since 2.0c (above); ADR 0021's rules on the
+  entries stay.
 - 2.2 issues one outside part with a rate, offering the contractors who do its stage, and refuses
   an inside part and a part with no rate.
 - 2.8 counts the outside parts' work orders; an inside part gets none.

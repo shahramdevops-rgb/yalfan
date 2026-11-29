@@ -66,7 +66,7 @@ public sealed class ProductionEndpoints : IEndpointModule
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(command, cancellationToken)).ToOk());
 
-        // Not a delete: an inactive stage is left out of the pickers and the rate card (ADR 0022).
+        // Not a delete: an inactive stage is left out of the pickers (ADR 0022); the rates belong to parts (ADR 0033).
         stages.MapPost("/{id:guid}/deactivate", async Task<Results<Ok<StageSummary>, ProblemHttpResult>> (
                 Guid id,
                 ICommandHandler<SetStageActiveCommand, StageSummary> handler,
@@ -151,10 +151,10 @@ public sealed class ProductionEndpoints : IEndpointModule
 
         rates.MapGet("/history", async Task<Results<Ok<IReadOnlyList<PieceRateEntry>>, ProblemHttpResult>> (
                 Guid? productId,
-                Guid? stageId,
+                Guid? partId,
                 IQueryHandler<GetPieceRateHistoryQuery, IReadOnlyList<PieceRateEntry>> handler,
                 CancellationToken cancellationToken) =>
-                (await handler.Handle(new GetPieceRateHistoryQuery(productId, stageId), cancellationToken)).ToOk());
+                (await handler.Handle(new GetPieceRateHistoryQuery(productId, partId), cancellationToken)).ToOk());
 
         rates.MapPost("/", async Task<Results<Ok<PieceRateEntry>, ProblemHttpResult>> (
                 AddPieceRateCommand command,

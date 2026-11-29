@@ -126,7 +126,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Identity** | User, OtpCode, RefreshToken | Everyone logs in with mobile + SMS code, no passwords (ADR 0012). Permissions come later |
 | **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductImage | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023) |
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
-| **Production** | Stage, ProductPart, ProductionOrder, WorkOrder, WorkOrderDelivery, QcResult, PieceRate | The heart of the system. See 7.1. Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per model and stage, with start dates (ADR 0021); they move to model × part in 2.0c |
+| **Production** | Stage, ProductPart, ProductionOrder, WorkOrder, WorkOrderDelivery, QcResult, PieceRate | The heart of the system. See 7.1. Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
 | **Ledger** | LedgerEntry, CashAccount, Payment, Cheque, Expense | All money. See 7.2 |
 | **Attendance** | Device, Punch, Shift, AttendanceDay, Leave | Live board. See 8 |
@@ -150,18 +150,18 @@ ProductionOrder (model, colours, quantity, due date)
           └── pay line:  accepted quantity × rate snapshot  →  LedgerEntry
 ```
 
-- **Wage method stays open.** Pay is always *stage × accepted quantity × rate*. A product whose
-  whole bag is paid as one price is simply a product with one paid stage. So per-bag, per-stage and
-  mixed pay all fit, and the real rates can be entered later.
+- **Wage method stays open.** Pay is always *part × accepted quantity × rate*. A product whose
+  whole bag is paid as one price is simply a product with one outside part. So per-bag, per-part
+  and mixed pay all fit, and the real rates can be entered later.
 - **Who is paid by the piece** (answered 1405/09/02): outside contractors, by the number of
   pieces (کنترات). In-house workers are paid a day wage, held per worker in payroll (5.1), not in
   the rate card.
-- **Rate card** (ADR 0021): append-only `PieceRate` entries of model × stage × amount in Rial ×
-  start date, the same for every fabric, colour, size and contractor. The rate in force on a day
-  is the latest start date that has come; a mistyped rate is corrected by a later entry with
-  the same start date. The database refuses UPDATE and DELETE on the table.
-  **Changing in 2.0c** (answered 1405/09/08): the entries become model × part, because a model's
-  sewing is split into its own parts (ADR 0033), each with its own rate.
+- **Rate card** (ADR 0021): append-only `PieceRate` entries of one outside part of a model ×
+  amount in Rial × start date (since 2.0c, ADR 0033: a model's sewing is split into its own parts,
+  each with its own rate), the same for every fabric, colour and size. The part alone names the
+  model. An inside part and a switched-off one take no new rate. The rate in force on a day is
+  the latest start date that has come; a mistyped rate is corrected by a later entry with the
+  same start date. The database refuses UPDATE and DELETE on the table.
 - **Rate snapshot.** A work order copies the rate when it is issued. Changing a rate card later
   never changes old work orders. The same rule holds for material cost and selling price.
   Since 1405/09/08 the rate copied is the model's rate for the part, or another rate the manager
@@ -618,10 +618,10 @@ server in the developer's.
 | 0018 | Production stages: one shared list, no route per model | 1.2 (written) |
 | 0019 | Contractors; IBANs stored encrypted, shown masked | 1.3 (written) |
 | 0020 | In-house workers: stages as the job, start date, mobile unique among workers | 1.4 (written) |
-| 0021 | Piece rates: an append-only rate card per model and stage | 1.5 (written) |
+| 0021 | Piece rates: an append-only rate card per model and stage (per outside part since 2.0c, ADR 0033) | 1.5 (written) |
 | 0022 | Inactive master data; the stages in an order dragged by the operator | 1.6.1 (written) |
 | 0023 | The model screens: bags per fabric, every size, sizes added later | 1.6.2 (written) |
-| 0024 | The rate card screen; the money display, the amount and the Jalali date fields | 1.6.3 (written) |
+| 0024 | The rate card screen (on the parts' rows since 2.0c); the money display, the amount and the Jalali date fields | 1.6.3 (written) |
 | 0025 | The contractor and worker screens; the IBAN on screen; no browser cache for the panel API | 1.6.4 (written) |
 | 0026 | The users screen; owner accounts with several login numbers from the configuration; a 10-minute access token | 1.6.5 (written) |
 | 0027 | The change history of a model, a contractor and a worker; an IBAN as set, replaced or removed | 1.6.6 (written) |
@@ -630,4 +630,4 @@ server in the developer's.
 | 0030 | The panel's overlays on the browser's own dialog; toasts; behaviour tests in Playwright | 1.7c (written) |
 | 0031 | The panel's keyboard and data entry: Enter goes forward, the focus on a refusal and after a small form, typed dates, a rate's warning | 1.7d (written) |
 | 0032 | The panel's data table: a table and a phone's cards from one list of columns; the totals row and printing wait for their first use | 1.7e (written) |
-| 0033 | Each model's own parts, done outside (with its kind of work) or inside, never moved between the two | 2.0b (written) |
+| 0033 | Each model's own parts, done outside (with its kind of work) or inside, never moved between the two; the rates per outside part | 2.0b, 2.0c (written) |

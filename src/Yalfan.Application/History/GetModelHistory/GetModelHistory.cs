@@ -25,14 +25,16 @@ internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<G
             return CatalogErrors.ProductNotFound;
         }
 
-        var rates = await db.PieceRates.AsNoTracking()
-            .Where(rate => rate.ProductId == product.Id)
-            .Select(rate => new { rate.Id, rate.StageId })
-            .ToListAsync(cancellationToken);
-
         var parts = ProductPart.InOrder(
                 await db.ProductParts.AsNoTracking().Where(part => part.ProductId == product.Id).ToListAsync(cancellationToken))
             .ToList();
+
+        // A rate names only its part, and the part names the model (ADR 0033).
+        var partIds = parts.Select(part => part.Id).ToList();
+        var rates = await db.PieceRates.AsNoTracking()
+            .Where(rate => partIds.Contains(rate.PartId))
+            .Select(rate => new { rate.Id, rate.PartId })
+            .ToListAsync(cancellationToken);
 
         // Sizes, bags, parts and rates are never deleted, so today's rows are every row the model
         // ever had. Only the Persian translation is read: the panel is Persian, and the store's other
@@ -71,13 +73,15 @@ internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<G
             names.Parts[Key(parts[index].Id)] = new PartName(parts[index].Name, index);
         }
 
-        var stages = await StageLists.InOrderAsync(db, cancellationToken);
+        // A rate reads under its part's name, in the order of the parts. Parts are never deleted,
+        // so the part of a rate is always found.
         foreach (var rate in rates)
         {
-            // Stages are never deleted, so the stage of a rate is always found.
-            var stage = stages.FindIndex(s => s.Id == rate.StageId);
-            names.Parts[Key(rate.Id)] = new PartName(stages[stage].Name, stage);
+            var part = parts.FindIndex(p => p.Id == rate.PartId);
+            names.Parts[Key(rate.Id)] = new PartName(parts[part].Name, part);
         }
+
+        var stages = await StageLists.InOrderAsync(db, cancellationToken);
 
         // The kind of work of an outside part, by the stage's name; stages are never deleted.
         foreach (var stage in stages)

@@ -8,10 +8,10 @@ using Yalfan.Domain.Production;
 namespace Yalfan.Application.Production.GetPieceRateHistory;
 
 /// <summary>
-/// Every rate ever entered for one model, or for one stage of it when
-/// <paramref name="StageId"/> is given: past, current, future and replaced (ADR 0021).
+/// Every rate ever entered for one model, or for one of its parts when
+/// <paramref name="PartId"/> is given: past, current, future and replaced (ADR 0021).
 /// </summary>
-public sealed record GetPieceRateHistoryQuery(Guid? ProductId, Guid? StageId);
+public sealed record GetPieceRateHistoryQuery(Guid? ProductId, Guid? PartId);
 
 public sealed class GetPieceRateHistoryValidator : AbstractValidator<GetPieceRateHistoryQuery>
 {
@@ -22,8 +22,8 @@ public sealed class GetPieceRateHistoryValidator : AbstractValidator<GetPieceRat
 }
 
 /// <summary>
-/// Grouped by stage in the order of the work, and within a stage the newest first: the latest
-/// start date, then the latest entry. No paging: a model has a few entries per stage a year.
+/// Grouped by part in the order of the model's page, and within a part the newest first: the
+/// latest start date, then the latest entry. No paging: a model has a few entries per part a year.
 /// </summary>
 internal sealed class GetPieceRateHistoryHandler(IAppDbContext db)
     : IQueryHandler<GetPieceRateHistoryQuery, IReadOnlyList<PieceRateEntry>>
@@ -39,26 +39,24 @@ internal sealed class GetPieceRateHistoryHandler(IAppDbContext db)
             return ProductionErrors.ProductNotFound;
         }
 
-        var stages = await PieceRateLookups.StagesAsync(db, cancellationToken);
-        if (query.StageId is { } stageId && stages.All(stage => stage.Id != stageId))
+        // Another model's part, or an inside one, has no rates of this model.
+        var parts = await PieceRateLookups.OutsidePartsAsync(db, productId, cancellationToken);
+        if (query.PartId is { } partId && parts.All(part => part.Id != partId))
         {
-            return ProductionErrors.StageNotFound;
+            return ProductionErrors.PartNotFound;
         }
 
+        var partIds = parts
+            .Select(part => part.Id)
+            .Where(id => query.PartId == null || id == query.PartId)
+            .ToList();
         var entries = await db.PieceRates.AsNoTracking()
-            .Where(rate => rate.ProductId == productId)
-            .Where(rate => query.StageId == null || rate.StageId == query.StageId)
+            .Where(rate => partIds.Contains(rate.PartId))
             .ToListAsync(cancellationToken);
 
-        var history = stages
-            .SelectMany(stage => RateCard.NewestFirst(entries.Where(entry => entry.StageId == stage.Id))
-                .Select(entry => new PieceRateEntry(
-                    entry.Id,
-                    stage,
-                    entry.Amount.Amount,
-                    entry.StartsOn,
-                    entry.EnteredAt,
-                    RateCard.IsReplaced(entry, entries))))
+        var history = partIds
+            .SelectMany(id => RateCard.NewestFirst(entries.Where(entry => entry.PartId == id))
+                .Select(entry => PieceRateEntry.Of(entry, RateCard.IsReplaced(entry, entries))))
             .ToList();
 
         return history;

@@ -13,7 +13,7 @@ public static class ProductionErrors
 
     public static readonly Error StageNotFound = Error.NotFound("production.stage_not_found");
 
-    /// <summary>A new rate for a deactivated stage; its old rates stay (ADR 0022).</summary>
+    /// <summary>A deactivated stage newly chosen as an outside part's kind of work (ADR 0022).</summary>
     public static readonly Error StageInactive = Error.Rule("production.stage_inactive");
 
     /// <summary>
@@ -28,7 +28,7 @@ public static class ProductionErrors
     /// <summary>A new rate for a deactivated model; its old rates stay (task 1.6.2, ADR 0023).</summary>
     public static readonly Error ProductInactive = Error.Rule("production.product_inactive");
 
-    /// <summary>A piece rate is more than zero; a stage that is not paid has no rate at all.</summary>
+    /// <summary>A piece rate is more than zero; a part that is not paid is done inside and has no rate at all.</summary>
     public static readonly Error RateNotPositive = Error.Validation("production.rate_not_positive");
 
     /// <summary>The part is not one of this model's parts (ADR 0033).</summary>
@@ -47,10 +47,14 @@ public static class ProductionErrors
     public static readonly Error PartStageNotAllowed = Error.Validation("production.part_stage_not_allowed");
 
     /// <summary>
-    /// The part is done inside the workshop, which takes no kind of work here, and later no rate
-    /// and no work order (2.0c, 2.2). A part never moves between outside and inside.
+    /// The part is done inside the workshop, so it takes no kind of work, no rate (2.0c) and later
+    /// no work order (2.2): what was asked is for outside parts only. A part never moves between
+    /// outside and inside.
     /// </summary>
     public static readonly Error PartInside = Error.Rule("production.part_inside");
+
+    /// <summary>A new rate for a switched-off part, which is given no new work; its old rates stay (ADR 0022).</summary>
+    public static readonly Error PartInactive = Error.Rule("production.part_inactive");
 
     /// <summary>The model has <c>ProductPart.MaxPerProduct</c> parts already, switched-off ones included.</summary>
     public static readonly Error TooManyParts = Error.Rule("production.too_many_parts");

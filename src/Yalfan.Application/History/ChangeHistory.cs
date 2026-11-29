@@ -14,7 +14,7 @@ public sealed record HistorySave(DateTimeOffset At, string? By, IReadOnlyList<Hi
 
 /// <summary>
 /// What one save did to one part of the record: the model or person itself, a size, a bag, a
-/// rate, a part of the model's making or a stage. <see cref="Label"/> names the part (the size, the bag's code, the stage) with
+/// rate, a part of the model's making or a stage. <see cref="Label"/> names the part (the size, the bag's code, the rate's part, the stage) with
 /// today's name; null for the record itself.
 /// </summary>
 public sealed record HistoryChange(HistoryPart Part, HistoryAction Action, string? Label, IReadOnlyList<HistoryField> Fields);

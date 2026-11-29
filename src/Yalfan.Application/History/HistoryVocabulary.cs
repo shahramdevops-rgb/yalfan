@@ -59,9 +59,9 @@ internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IRead
         }),
         [AuditedTables.PieceRates] = new(HistoryPart.Rate, OwnerKey.Whole, new Dictionary<string, HistoryFieldName?>
         {
-            // The stage is the rate's label.
-            ["productId"] = null,
-            ["stageId"] = null,
+            // The part is the rate's label (ADR 0033). The rates per stage, dropped in 2.0c with
+            // their rows, named a model and a stage; no row is left to read their entries by.
+            ["partId"] = null,
             ["amount"] = HistoryFieldName.Amount,
             ["currency"] = null,
             ["startsOn"] = HistoryFieldName.StartsOn,

@@ -220,7 +220,7 @@ function describeRate(change: HistoryChange): Drafted {
   const startsOn = change.fields.find((field) => field.name === 'startsOn')?.new;
   const amount = change.fields.find((field) => field.name === 'amount')?.new;
   const text = t('history.rateAdded', {
-    stage: change.label ?? '',
+    part: change.label ?? '',
     date: startsOn ? formatDay(startsOn) : '',
   });
 

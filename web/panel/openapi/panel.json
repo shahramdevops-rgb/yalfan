@@ -2289,7 +2289,7 @@
             }
           },
           {
-            "name": "stageId",
+            "name": "partId",
             "in": "query",
             "schema": {
               "type": "string",
@@ -2660,7 +2660,7 @@
       "AddPieceRateCommand": {
         "required": [
           "productId",
-          "stageId",
+          "partId",
           "amount",
           "startsOn"
         ],
@@ -2673,7 +2673,7 @@
             ],
             "format": "uuid"
           },
-          "stageId": {
+          "partId": {
             "type": [
               "null",
               "string"
@@ -3486,6 +3486,33 @@
           "inside"
         ]
       },
+      "PartRate": {
+        "required": [
+          "part",
+          "amount",
+          "startsOn"
+        ],
+        "type": "object",
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/PartSummary"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "startsOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "PartSummary": {
         "required": [
           "id",
@@ -3524,7 +3551,7 @@
       "PieceRateEntry": {
         "required": [
           "id",
-          "stage",
+          "partId",
           "amount",
           "startsOn",
           "enteredAt",
@@ -3536,8 +3563,9 @@
             "type": "string",
             "format": "uuid"
           },
-          "stage": {
-            "$ref": "#/components/schemas/StageSummary"
+          "partId": {
+            "type": "string",
+            "format": "uuid"
           },
           "amount": {
             "type": "integer",
@@ -3660,7 +3688,7 @@
           "productNumber",
           "productName",
           "on",
-          "stages"
+          "parts"
         ],
         "type": "object",
         "properties": {
@@ -3679,10 +3707,10 @@
             "type": "string",
             "format": "date"
           },
-          "stages": {
+          "parts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StageRate"
+              "$ref": "#/components/schemas/PartRate"
             }
           }
         }
@@ -3847,33 +3875,6 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
-          }
-        }
-      },
-      "StageRate": {
-        "required": [
-          "stage",
-          "amount",
-          "startsOn"
-        ],
-        "type": "object",
-        "properties": {
-          "stage": {
-            "$ref": "#/components/schemas/StageSummary"
-          },
-          "amount": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int64"
-          },
-          "startsOn": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
           }
         }
       },

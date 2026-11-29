@@ -794,3 +794,57 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   do (left, written in ADR 0033); a deactivated model's parts may still be renamed, dragged and
   switched, as its sizes may (written in ADR 0033); a stage sent for an inside part is refused as
   inside before the stage is looked at (as meant).
+- **2.0c Rates per part (split from 2.0b on 1405/09/08).** The rate card moves from model ×
+  stage to model × part; the entries, their history and "never overwritten" stay (ADR 0021). The
+  rate is shown and entered on the outside part's row on the model's page, and the separate card
+  of rates per stage goes. An inside part takes no rate. Decided 1405/09/08: the rates entered
+  per stage so far (test data on the developer's machine only; nothing is live) are dropped, not
+  converted, because converting them would make parts named after stages («برش» with a rate,
+  while cutting is inside), and parts and rates are never deleted (proposal, not answered). ADR
+  0033 gets its rates section and ADR 0021 its new status. *Done when:* an inside part takes no
+  rate, an outside part's rate is entered with its history, and the rate on a day is read per
+  part.
+  Decided by the developer on the plan, 1405/09/08 (both as proposed):
+  - **A switched-off part takes no new rate**; its rate is shown greyed with no form, because
+    nothing new is given to a switched-off item (ADR 0022) and switching it on is one tap.
+  - **The rate stands on the part's row**, after its kind of work, as the plan drew it.
+  - **The test rates per stage are dropped by the migration**: the proposal above was left
+    unanswered in 2.0b and so taken as written; this plan named it again, and he accepted it.
+  Chosen while planning, each with its reason in ADR 0033: a rate names only its part (no model
+  column that could disagree); `production.part_inside` is the one code for "outside parts only";
+  the addresses of task 1.5 stay, with `partId` for `stageId`; no stale-page check, because a
+  rate overwrites nothing.
+  **Done 1405/09/08** (ADR 0033, "The rates per part"). Delivered:
+    - `PieceRate` names one part; `PieceRate.Create` takes the part and refuses an inside one
+      (`production.part_inside`) and a switched-off one (`production.part_inactive`, new);
+      `RateCard` reads per part. A deactivated stage no longer touches the rates.
+    - The migration `RatesPerPart`: the rates per stage emptied with the truncate trigger off for
+      that one statement, `product_id` and `stage_id` dropped, `part_id` added with a `RESTRICT`
+      key to `product_parts` (the tool's rename of `stage_id` replaced, because a stage's id is
+      not a part's).
+    - `/panel/production/rates`: `partId` in the body and the history's filter; the card lists
+      every outside part in the page's order, switched-off ones flagged; another model's or an
+      inside part is `production.part_not_found` in the history.
+    - The model's page: the separate rate card removed (`RateCardSection` deleted); `PartRate`
+      on each outside part's row with the same form, history and warnings, `useRates` holding
+      what the rows share. A part with no rate says so in the warning colour.
+    - The model's change history names the part of a rate («نرخ تنه از …»).
+  How it was checked: `scripts/check.ps1`, all 8 green (583 .NET tests, 187 panel tests, 44
+  screenshots), then the .NET checks again after the migration test was added: 584 of 584. New or
+  rewritten: the Domain's rules per part (inside, switched off, a correction replacing only its
+  own part); the API's rates per part (two parts of one kind of work, an inside part 422, a
+  switched-off part 422 with its history kept, another model's part 404, the audit naming
+  `partId` and no model); a migration test from the database of 2.0b with one rate per stage,
+  which finds the rows gone, both triggers on again and a `TRUNCATE` still refused. The model
+  page's two screenshots updated and looked at; the keyboard test of the rate form now runs on
+  the parts' rows. A headless walk in the installed Chrome against a throwaway database: a new
+  model showed no rate on its inside parts; two outside parts showed «هنوز نرخ ندارد»; rates
+  entered, a correction on the same day marked «اصلاح‌شده» in the history; a switched-off part lost
+  its form and kept its rate; all as saved after a reload; the history read «نرخ تنه از ۸ آذر
+  ۱۴۰۵»; no sideways scroll at 390 px; no page error. Not seen: on a real phone, by the owner.
+  Review (`reviewer` on opus, because rates are money): no blocker; two to fix and one question,
+  all taken. The migration's `Down` emptied the append-only table too, so a routine rollback would
+  have erased real rates: it now refuses (written in ADR 0033). ADR 0022 and ADR 0027 and an
+  endpoint comment still stated the stage rules for rates: ADR 0022 got a status note, ADR 0027 a
+  line on the dropped rows, the comment fixed. Whether dropping the test rates was really agreed:
+  the records now say how (proposed, left unanswered, named again in this plan and accepted).
