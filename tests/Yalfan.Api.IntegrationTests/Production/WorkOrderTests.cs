@@ -355,7 +355,10 @@ public sealed class WorkOrderTests(ApiFactory factory) : IClassFixture<ApiFactor
     [InlineData("update work_orders set contractor_id = gen_random_uuid()")]
     [InlineData("update work_orders set issued_at = now()")]
     [InlineData("delete from work_orders")]
-    [InlineData("truncate work_orders")]
+
+    // A plain TRUNCATE is refused by PostgreSQL itself since deliveries point at work orders
+    // (2.3); CASCADE gets past that, so it shows the trigger refusing it.
+    [InlineData("truncate work_orders cascade")]
     public async Task The_database_refuses_to_change_what_a_work_order_was_issued_with(string sql)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);

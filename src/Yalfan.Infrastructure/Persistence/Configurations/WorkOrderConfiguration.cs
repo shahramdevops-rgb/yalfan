@@ -52,6 +52,19 @@ internal sealed class WorkOrderConfiguration : IEntityTypeConfiguration<WorkOrde
         builder.Property(workOrder => workOrder.Revision).IsConcurrencyToken();
 
         builder.Ignore(workOrder => workOrder.HasOtherRate);
+        builder.Ignore(workOrder => workOrder.Accepted);
+        builder.Ignore(workOrder => workOrder.Rejected);
+        builder.Ignore(workOrder => workOrder.Outstanding);
+        builder.Ignore(workOrder => workOrder.ReworkOutstanding);
+
+        // What came back, as rows added to the work order and never changed (ADR 0035). Restrict:
+        // a work order is never deleted, and its deliveries are what its contractor is paid for.
+        builder.HasMany(workOrder => workOrder.Deliveries)
+            .WithOne()
+            .HasForeignKey(delivery => delivery.WorkOrderId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(workOrder => workOrder.Deliveries).HasField("_deliveries").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 
     private static void MapMoney(ComplexPropertyBuilder<Money> money, string column)

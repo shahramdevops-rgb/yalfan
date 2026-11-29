@@ -9,6 +9,7 @@ using Yalfan.Application.Production.AddPart;
 using Yalfan.Application.Production.AddPieceRate;
 using Yalfan.Application.Production.ChangePartStage;
 using Yalfan.Application.Production.ChangeProductionOrder;
+using Yalfan.Application.Production.CorrectDelivery;
 using Yalfan.Application.Production.CreateStage;
 using Yalfan.Application.Production.GetIssuing;
 using Yalfan.Application.Production.GetPieceRateHistory;
@@ -19,6 +20,7 @@ using Yalfan.Application.Production.IssueWorkOrder;
 using Yalfan.Application.Production.ListParts;
 using Yalfan.Application.Production.ListStages;
 using Yalfan.Application.Production.OpenProductionOrder;
+using Yalfan.Application.Production.RecordDelivery;
 using Yalfan.Application.Production.RenamePart;
 using Yalfan.Application.Production.RenameStage;
 using Yalfan.Application.Production.ReorderParts;
@@ -237,10 +239,34 @@ public sealed class ProductionEndpoints : IEndpointModule
 
     /// <summary>
     /// Work orders (ADR 0003): one outside part of a production order given to a contractor, at a
-    /// rate copied when it is issued. Nothing it was issued with is ever changed or deleted.
+    /// rate copied when it is issued. Nothing it was issued with is ever changed or deleted. What
+    /// comes back is recorded as deliveries, and a wrong check is corrected by a reversal, never
+    /// edited (ADR 0035); each answers the whole work order with its new revision.
     /// </summary>
     private static void MapWorkOrders(RouteGroupBuilder workOrders)
     {
+        workOrders.MapPost("/{id:guid}/deliveries", async Task<Results<Ok<WorkOrderDetails>, ProblemHttpResult>> (
+                Guid id,
+                DeliveryRequest request,
+                ICommandHandler<RecordDeliveryCommand, WorkOrderDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(
+                    new RecordDeliveryCommand(id, request.Revision, request.Accepted, request.Rework, request.Rejected),
+                    cancellationToken)).ToOk());
+
+        // Only the owner and the manager: a correction moves money in or out of an account
+        // (decided on the plan of 2.3).
+        workOrders.MapPost("/{id:guid}/deliveries/{deliveryId:guid}/correction", async Task<Results<Ok<WorkOrderDetails>, ProblemHttpResult>> (
+                Guid id,
+                Guid deliveryId,
+                CorrectionRequest request,
+                ICommandHandler<CorrectDeliveryCommand, WorkOrderDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(
+                    new CorrectDeliveryCommand(id, deliveryId, request.Revision, request.Reason, request.Accepted, request.Rework, request.Rejected),
+                    cancellationToken)).ToOk())
+            .RequireAuthorization(Policies.OwnerOrManager);
+
         workOrders.MapPost("/", async Task<Results<Ok<WorkOrderDetails>, ProblemHttpResult>> (
                 IssueWorkOrderCommand command,
                 ICommandHandler<IssueWorkOrderCommand, WorkOrderDetails> handler,
@@ -260,6 +286,12 @@ public sealed record ChangeProductionOrderRequest(int? Revision, IReadOnlyList<O
 
 /// <summary>The revision of the record the page was showing, for a step that names nothing else (ADR 0034).</summary>
 public sealed record RevisionRequest(int? Revision);
+
+/// <summary>Pieces brought back, as the three counts of their check, with the work order's revision the page was showing.</summary>
+public sealed record DeliveryRequest(int? Revision, int? Accepted, int? Rework, int? Rejected);
+
+/// <summary>Why a check is taken back, and the right counts (all zero to only take it back), with the work order's revision.</summary>
+public sealed record CorrectionRequest(int? Revision, string? Reason, int? Accepted, int? Rework, int? Rejected);
 
 /// <summary>A new part of a model: its name, outside or inside, and the kind of work of an outside part.</summary>
 public sealed record AddPartRequest(string? Name, PartPlace? Place, Guid? StageId);

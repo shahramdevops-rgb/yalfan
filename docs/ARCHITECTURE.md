@@ -126,7 +126,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Identity** | User, OtpCode, RefreshToken | Everyone logs in with mobile + SMS code, no passwords (ADR 0012). Permissions come later |
 | **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductImage | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023) |
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
-| **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, QcResult, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003) |
+| **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003). What comes back is a delivery checked as it arrives, three counts in one row; a wrong check is reversed by a row of its own, never edited (ADR 0035) |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
 | **Ledger** | LedgerEntry, CashAccount, Payment, Cheque, Expense | All money. See 7.2 |
 | **Attendance** | Device, Punch, Shift, AttendanceDay, Leave | Live board. See 8 |
@@ -145,8 +145,8 @@ Each module is a folder with the same name in Domain, Application and Api.
 ProductionOrder (one model, a line per bag with its pieces, optional due date; open or closed)
    └── WorkOrder (one part of the model, one contractor; one count for all its colours)
           ├── issued:    quantity + materials handed over
-          ├── delivered: quantity brought back (one or many deliveries)
-          ├── QC:        accepted / rework / rejected
+          ├── delivered: one or many deliveries, each checked as it arrives:
+          │              accepted / rework / rejected; a wrong check reversed (ADR 0035)
           └── pay line:  accepted quantity × rate snapshot  →  LedgerEntry
 ```
 
@@ -190,6 +190,15 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   back right; while pieces are out for rework, a payment to him warns but is not refused, because
   holding money back is the owner's call. A piece that cannot be fixed is not paid; a deduction
   for it is a separate entry with its reason.
+- **Deliveries** (ADR 0035, task 2.3): pieces brought back are checked the moment they arrive, by
+  the manager or the operator, as one row of three counts for the whole work order (good, rework,
+  rejected), recorded at the moment it is saved. What has come back is counted from the checks no
+  reversal takes back, never stored, and never more than the pieces still with him, so it never
+  exceeds what was issued. Pieces sent back for rework stay with him, and the pieces each check
+  brings back are counted against the rework first. A wrong check is corrected in one step by the
+  manager or the owner: a reversal with its reason takes it back, the right counts are entered,
+  and both rows stay. The rows are append-only (a trigger), and each delivery or correction raises
+  the work order's revision, so a stale page or a second save at the same moment is refused.
 - **Moving work** to another contractor never edits the work order: the unfinished pieces come
   back from the first, unpaid, and a new work order goes to the second, so where each piece was
   and at which rate stays clear (1405/09/06). The cut count is recorded on the production order.
@@ -431,7 +440,9 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   JWT access token in the body and a 7-day rotating refresh token in an HttpOnly, Secure,
   SameSite=Strict cookie; a reused refresh token revokes the whole session. Endpoints are closed
   by default. Roles: Owner, Manager, Operator now; Contractor, RetailCustomer, WholesaleCustomer
-  with their phases. Fine-grained permissions on top; `/panel/*` needs a staff role, and a
+  with their phases. Policies: `staff` (every staff role), `owner`, and `owner-or-manager` for a
+  step that moves money after the fact, such as correcting a check (ADR 0035). Fine-grained
+  permissions on top; `/panel/*` needs a staff role, and a
   contractor's token can reach only `/contractor/*` and only that contractor's rows.
 - **API enums** travel as camelCase names (`"operator"`), never numbers.
 - **A save from a stale page (Q.13, ADR 0034):** a record that holds counts or money carries its
@@ -651,3 +662,4 @@ server in the developer's.
 | 0032 | The panel's data table: a table and a phone's cards from one list of columns; the totals row and printing wait for their first use | 1.7e (written) |
 | 0033 | Each model's own parts, done outside (with its kind of work) or inside, never moved between the two; the rates per outside part | 2.0b, 2.0c (written) |
 | 0034 | Production orders: a line per bag, numbers from 1, open and closed; a save from a stale page refused by the record's revision | 2.1 (written) |
+| 0035 | Deliveries checked as they arrive, three counts in one row; a wrong check reversed by a row of its own, never edited; append-only | 2.3 (written) |

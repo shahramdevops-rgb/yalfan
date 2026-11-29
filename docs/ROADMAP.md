@@ -6,7 +6,8 @@ answered on 1405/09/06 and 1405/09/08. **2.0 done 1405/09/08**: the owner chose 
 (`docs/design/flows.md`). **2.0b done 1405/09/08** (each model's parts, ADR 0033). **2.0c done
 1405/09/08** (rates per part, ADR 0033). **2.1 done 1405/09/08** (production orders' API, ADR
 0034). **2.1b done 1405/09/08** (the orders' screens and the shared searchable picker). **2.2
-done 1405/09/08** (issuing work orders' API, the rate copied onto them, ADR 0003). **Next: 2.3.**
+done 1405/09/08** (issuing work orders' API, the rate copied onto them, ADR 0003). **2.3 done
+1405/09/08** (deliveries checked as they arrive, a wrong check reversed, ADR 0035). **Next: 2.3b.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -486,17 +487,15 @@ reasons in `docs/design/flows.md`):
   kind of work does not stop an open order; every staff role may give another rate. Split before
   building: moving work went to 2.3b, the screens and their lists stay in 2.9. Left open: the
   owner has not seen it.
-- **2.3 Work orders: delivery and QC.** One or many deliveries; accepted, rework, rejected
-  quantities. *Done when:* totals can never exceed the issued quantity, proven by tests.
-  Decided 1405/09/08: counted for the whole work order, checked the moment it arrives by the
-  manager or the operator (no checker role).
-  A wrongly typed check is corrected, never edited (asked by the developer, 1405/09/08): the
-  wrong check is reversed, taking its credit back out of the account, and the right counts are
-  entered; both stay visible. After a settlement the work order no longer changes, so the fix is
-  an entry in the account with its reason; money paid beyond the right amount becomes his debt.
-  To ask in its plan: who may correct (proposal: the manager and the owner, because a correction
-  moves money in or out of an account), and whether a reason is required (proposal: yes, because
-  a correction with no reason means nothing later).
+- **2.3 Work orders: delivery and QC.** Done 1405/09/08 (ADR 0035): the API only; each delivery
+  is one row of three counts (good, rework, rejected), checked as it arrives; what came back is
+  counted, never stored, and never more than is still with him; a wrong check is corrected in one
+  step by a reversal with its reason and the right counts, both kept; append-only by a trigger;
+  the work order's revision refuses a stale page and the second of two saves. Decided on the plan
+  (all four proposals): the manager and the owner correct (policy `owner-or-manager`); a reason
+  is required; the pieces brought back count against the rework first; a closed order or a
+  switched-off contractor does not refuse. Left open: the owner has not seen it; the Persian
+  messages of the new codes come with the screens (2.9); a correction after a settlement (2.7).
 - **2.3b Work orders: moving work and cancelling.** Pieces still with a contractor taken back,
   unpaid, and given to another on a new work order, with the rate question asked again; a
   mistaken work order cancelled («باطل») while none of its pieces has come back, every piece taken
@@ -506,17 +505,25 @@ reasons in `docs/design/flows.md`):
   its count changes. Decided on the plan of 2.2 (ADR 0003): rework pieces taken back lose their
   rework mark, the first contractor is paid nothing for them, and the second sews or fixes them at
   his own work order's rate; a mistaken work order is never edited.
+  From 2.3 (ADR 0035): the pieces still with him are `WorkOrder.Outstanding` (given less good less
+  rejected); pieces taken back come off it too, and the walk of `ReworkOutstanding` must drop the
+  rework mark of those taken back. "None of its pieces has come back" is: no standing check.
 - **2.4 Ledger core.** Append-only entries per party, calculated balance, reversal instead of
   delete. ADR on money. *Done when:* a reversed entry leaves the balance as before and both
   entries stay visible.
 - **2.5 Pay lines.** Accepted quantity × snapshot rate posts to the contractor's ledger; rework
   and rejects handled by the decided rule. *Done when:* the sample from the brief (100 issued, 92
   accepted) gives the expected payable.
+  From 2.3 (ADR 0035): one entry per delivery row, posted in the same save as the row: a check
+  credits its good pieces × the work order's `rate`; a reversal takes the same amount back.
 - **2.6 Advances and payments.** Advance, payment, deduction; method (cash, transfer, cheque as
   plain text for now) and an optional bank reference, so that a payment created by a payout
   item in Phase 15 is the same record as one typed by hand. *Done when:* balance = earned − advances − payments in every test case.
 - **2.7 Settlement.** Close a set of work orders for one contractor into a settlement with a
   number and a remaining balance. *Done when:* a settled work order cannot be changed, only reversed.
+  From 2.3 (ADR 0035): a settled work order refuses a delivery's correction (the fix is then an
+  entry in the account with its reason), and a work order is settled only when nothing is
+  outstanding, rework included.
 - **2.8 Production progress.** Per production order: ordered, at each stage, accepted, finished.
   *Done when:* the "300 ordered, 220 sewn, 180 ready" view comes from one query.
   Since 1405/09/08 it counts only what work orders record: the outside parts, in pieces, not in
@@ -534,6 +541,9 @@ reasons in `docs/design/flows.md`):
   (a contractor's jobs: the open orders' outside parts of his kinds of work with pieces left; his
   work orders); the order's page shows a started order's bags read only (`isStarted`), as a
   closed one's; the Persian messages of 2.2's new codes (only `order_started` is in `fa.ts`).
+  From 2.3 (ADR 0035): receiving (three counters, every count said) and correcting (the manager and
+  the owner only, with a reason) build on the two delivery routes; the Persian messages of 2.3's
+  seven codes; a stale revision says so and loads the work order again.
 - **2.10 Panel screens: contractor account.** Statement, balance, payments, settlement, printable
   receipt. *Done when:* a contractor's full statement prints on one page. The data table's totals
   row is built by the first screen that adds up a column, this one or one of 2.9 (moved from

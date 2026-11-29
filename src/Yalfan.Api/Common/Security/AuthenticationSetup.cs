@@ -15,6 +15,13 @@ public static class Policies
     public const string Staff = "staff";
 
     public const string Owner = "owner";
+
+    /// <summary>
+    /// The owner and the manager, not the operator: for a step that moves money in or out of an
+    /// account after the fact, such as correcting a check (ADR 0035), so the person who typed a
+    /// mistake is not the one who undoes it alone.
+    /// </summary>
+    public const string OwnerOrManager = "owner-or-manager";
 }
 
 public static class AuthenticationSetup
@@ -57,7 +64,8 @@ public static class AuthenticationSetup
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(Policies.Staff, policy => policy.RequireRole(
                 nameof(Role.Owner), nameof(Role.Manager), nameof(Role.Operator)))
-            .AddPolicy(Policies.Owner, policy => policy.RequireRole(nameof(Role.Owner)));
+            .AddPolicy(Policies.Owner, policy => policy.RequireRole(nameof(Role.Owner)))
+            .AddPolicy(Policies.OwnerOrManager, policy => policy.RequireRole(nameof(Role.Owner), nameof(Role.Manager)));
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();

@@ -1,0 +1,67 @@
+using FluentValidation;
+using Yalfan.Application.Common;
+using Yalfan.Application.Common.Handlers;
+using Yalfan.Domain.Common;
+using Yalfan.Domain.Production;
+
+namespace Yalfan.Application.Production.CorrectDelivery;
+
+/// <summary>
+/// A wrongly typed check corrected (ADR 0035): it is taken back with its reason, and the right
+/// counts, when any is above zero, are entered in the same save. All three zero only takes the
+/// check back, for one typed on the wrong work order. Sent with the revision the page was showing.
+/// </summary>
+public sealed record CorrectDeliveryCommand(
+    Guid WorkOrderId,
+    Guid DeliveryId,
+    int? Revision,
+    string? Reason,
+    int? Accepted,
+    int? Rework,
+    int? Rejected);
+
+public sealed class CorrectDeliveryValidator : AbstractValidator<CorrectDeliveryCommand>
+{
+    public CorrectDeliveryValidator()
+    {
+        RuleFor(command => command.Revision).Revision();
+        RuleFor(command => command.Reason).NotEmpty().MaximumLength(WorkOrderDelivery.ReasonMaxLength);
+        RuleFor(command => command.Accepted).Count();
+        RuleFor(command => command.Rework).Count();
+        RuleFor(command => command.Rejected).Count();
+    }
+}
+
+/// <summary>
+/// Only the manager and the owner correct, because a correction moves money in or out of a
+/// contractor's account (decided on the plan of 2.3); the API's policy checks it, and the audit
+/// records who. Until settlements exist (task 2.7) every standing check may be corrected; a
+/// settled work order will refuse it then.
+/// </summary>
+internal sealed class CorrectDeliveryHandler(IAppDbContext db, IClock clock)
+    : ICommandHandler<CorrectDeliveryCommand, WorkOrderDetails>
+{
+    public async Task<Result<WorkOrderDetails>> Handle(CorrectDeliveryCommand command, CancellationToken cancellationToken)
+    {
+        var workOrder = await WorkOrderRecords.LoadAsync(db, command.WorkOrderId, cancellationToken);
+        if (workOrder is null)
+        {
+            return ProductionErrors.WorkOrderNotFound;
+        }
+
+        var counts = DeliveryRules.Counts(command.Accepted, command.Rework, command.Rejected);
+        var corrected = workOrder.CorrectDelivery(command.Revision!.Value, command.DeliveryId, command.Reason, counts, clock.UtcNow);
+        if (corrected.IsFailure)
+        {
+            return corrected.Error;
+        }
+
+        var saved = await WorkOrderRecords.SaveAsync(db, cancellationToken);
+        if (saved.IsFailure)
+        {
+            return saved.Error;
+        }
+
+        return await WorkOrderRecords.DetailsAsync(db, workOrder, cancellationToken);
+    }
+}

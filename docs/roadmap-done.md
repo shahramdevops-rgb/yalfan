@@ -1009,3 +1009,71 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   noted by the review: a contractor switched off at the same moment as an issue is not caught,
   because he was active when checked and the work order is right, as for a bag switched off while
   an order is saved (ADR 0034).
+- **2.3 Work orders: delivery and QC.** One or many deliveries; accepted, rework, rejected
+  quantities. *Done when:* totals can never exceed the issued quantity, proven by tests.
+  Decided 1405/09/08: counted for the whole work order, checked the moment it arrives by the
+  manager or the operator (no checker role).
+  A wrongly typed check is corrected, never edited (asked by the developer, 1405/09/08): the
+  wrong check is reversed, taking its credit back out of the account, and the right counts are
+  entered; both stay visible. After a settlement the work order no longer changes, so the fix is
+  an entry in the account with its reason; money paid beyond the right amount becomes his debt.
+  To ask in its plan: who may correct (proposal: the manager and the owner, because a correction
+  moves money in or out of an account), and whether a reason is required (proposal: yes, because
+  a correction with no reason means nothing later).
+  Decided by the developer on the plan, 1405/09/08 (all four proposals, «اوکیه»): only the manager
+  and the owner correct; a reason is required, at most 200 characters; the pieces brought back
+  are counted against the rework first, as on the prototype, so no fourth count is typed; a closed
+  order or a switched-off contractor does not refuse a delivery or a correction, because the
+  pieces are sewn and he is owed for them. Chosen while planning, each with its reason in ADR
+  0035: a delivery and its check are one row, recorded at the moment it is saved; a correction is
+  one step (reversal and right counts in one save); a reversal is a row of its own that copies the
+  counts; the work order's revision refuses a stale page and the second of two saves; no money
+  posted yet (2.5). Found while building and decided with its reason (ADR 0035 point 11): no unique
+  index on the number or on `reverses_id`, because nothing makes EF raise the revision before it
+  writes the new rows, so the loser of two saves at once could fail with a server error instead of
+  the 409; the trigger keeps a check from being reversed twice instead.
+  **Done 1405/09/08** (ADR 0035). Delivered:
+    - Domain: `WorkOrderDelivery` (a check, or a reversal with its reason; never changed) and
+      `DeliveryCounts`; on `WorkOrder` the deliveries, `RecordDelivery`, `CorrectDelivery`, and
+      `Accepted`, `Rejected`, `Outstanding`, `ReworkOutstanding` counted from the standing checks;
+      seven new codes in `ProductionErrors` (`work_order_changed` 409, `delivery_empty`,
+      `delivery_over_outstanding`, `delivery_not_found`, `delivery_reversed`, `reason_required`,
+      `reason_too_long`).
+    - Application: record a delivery and correct one (every count sent, zero included; the save
+      mapping EF's concurrency failure to `work_order_changed`); the work order's details with the
+      totals and the deliveries (a check names the reversal that took it back, a reversal the check
+      and the reason).
+    - Infrastructure: the table `work_order_deliveries` (counts not negative and some, a reason
+      exactly on a reversal, `RESTRICT` keys to the work order and to the check reversed), the
+      trigger `guard_work_order_delivery` (UPDATE, DELETE, TRUNCATE refused; a reversal must take
+      back one standing check of its work order with its counts). Migration `WorkOrderDeliveries`.
+    - API: `POST /panel/production/work-orders/{id}/deliveries` (every staff role) and
+      `POST …/deliveries/{deliveryId}/correction` under the new policy `owner-or-manager`; the
+      work order's read with the totals and the deliveries; `web/panel/openapi/panel.json`
+      regenerated (additions only). The Persian messages of the new codes come with the screens
+      (2.9), as for 2.2.
+  How it was checked: `scripts/check.ps1`, all 8 green (671 .NET tests, 198 panel tests, 54
+  screenshots and behaviour tests unchanged). New: 12 Domain tests and 16 API tests. The "Done
+  when": a delivery one piece over what is still with him refused, by the Domain and the API,
+  after several deliveries and after a correction (the right counts may use the wrong check's
+  pieces, no more); every last piece back and then nothing more; five deliveries sent at once from
+  one revision keep exactly one, the others `work_order_changed` (nine runs, never a server
+  error). Also: the three counts read back; rework that stays out and comes back; the rework
+  counted first, and recounted when an earlier check is taken back; a stale page refused for a
+  delivery and a correction; a correction with both rows visible and its reason trimmed; a check
+  only taken back; a check taken back once and a reversal never; every refusal by its code; wrong
+  fields by name, a missing count included; a closed order and a switched-off contractor not
+  refusing; the operator answered 403 for a correction, anonymous 401; the database refusing an
+  UPDATE, a DELETE and a TRUNCATE of a delivery, and five malformed reversals (other counts,
+  another work order's check, a check already taken back, a reversal, an unknown row) while the
+  right one passes; the audit with who checked, the counts, the reversal's reason and no entry for
+  the revision alone. Changed: the work orders' TRUNCATE test now runs `truncate … cascade`,
+  because the new key makes PostgreSQL refuse a plain one before the trigger. The first runs failed
+  three tests, all in the tests: a sum miscounted by hand, `InclusiveBetween` answering
+  `validation.out_of_range` both ways, and a read-back compared at 100 ns while the database keeps
+  microseconds. No screen, so no browser walk. Not seen: by the owner.
+  Review (`reviewer` on sonnet, the developer's choice over the proposed opus): no finding. Noted
+  by the review, both already decided: a correction has no settlement guard until 2.7, and a closed
+  order or a switched-off contractor still takes deliveries (ADR 0035, question 4). Not covered,
+  as the review notes: the audit of a refused or conflicting save, which writes nothing because
+  the save is rolled back.

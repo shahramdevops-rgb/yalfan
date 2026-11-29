@@ -137,4 +137,35 @@ public static class ProductionErrors
 
     /// <summary>More pieces than are left of the part on the order: the order's pieces less those already given out.</summary>
     public static readonly Error QuantityOverRemaining = Error.Rule("production.quantity_over_remaining");
+
+    /// <summary>
+    /// The work order was changed by someone else after the page that sent this save was loaded
+    /// (Q.13): a delivery or a correction was saved meanwhile. Nothing is saved; the page loads
+    /// the work order again (ADR 0035).
+    /// </summary>
+    public static readonly Error WorkOrderChanged = Error.Conflict("production.work_order_changed");
+
+    /// <summary>A delivery counts at least one piece, good, rework or rejected.</summary>
+    public static readonly Error DeliveryEmpty = Error.Validation("production.delivery_empty");
+
+    /// <summary>
+    /// More pieces counted than are still with the contractor: those given out less those already
+    /// back good or rejected (ADR 0035). Totals never exceed what was issued.
+    /// </summary>
+    public static readonly Error DeliveryOverOutstanding = Error.Rule("production.delivery_over_outstanding");
+
+    /// <summary>The delivery to correct is not one of this work order's.</summary>
+    public static readonly Error DeliveryNotFound = Error.NotFound("production.delivery_not_found");
+
+    /// <summary>
+    /// The delivery was already taken back, or is itself a reversal: a check is taken back once,
+    /// and a reversal is never taken back, the check is entered again (ADR 0035).
+    /// </summary>
+    public static readonly Error DeliveryReversed = Error.Rule("production.delivery_reversed");
+
+    /// <summary>A correction says why (decided on the plan of 2.3): one with no reason means nothing later.</summary>
+    public static readonly Error ReasonRequired = Error.Validation("production.reason_required");
+
+    /// <summary>A correction's reason is at most <c>WorkOrderDelivery.ReasonMaxLength</c> characters.</summary>
+    public static readonly Error ReasonTooLong = Error.Validation("production.reason_too_long");
 }

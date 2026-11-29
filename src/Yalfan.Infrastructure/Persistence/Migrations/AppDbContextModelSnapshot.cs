@@ -821,6 +821,66 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Production.WorkOrderDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Accepted")
+                        .HasColumnType("integer")
+                        .HasColumnName("accepted");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<int>("Rejected")
+                        .HasColumnType("integer")
+                        .HasColumnName("rejected");
+
+                    b.Property<Guid?>("ReversesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reverses_id");
+
+                    b.Property<int>("Rework")
+                        .HasColumnType("integer")
+                        .HasColumnName("rework");
+
+                    b.Property<Guid>("WorkOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_order_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_work_order_deliveries");
+
+                    b.HasIndex("ReversesId")
+                        .HasDatabaseName("ix_work_order_deliveries_reverses_id");
+
+                    b.HasIndex("WorkOrderId", "Number")
+                        .HasDatabaseName("ix_work_order_deliveries_work_order_id_number");
+
+                    b.ToTable("work_order_deliveries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_work_order_deliveries_counts_not_negative", "accepted >= 0 AND rework >= 0 AND rejected >= 0");
+
+                            t.HasCheckConstraint("ck_work_order_deliveries_counts_some", "accepted + rework + rejected > 0");
+
+                            t.HasCheckConstraint("ck_work_order_deliveries_number_positive", "number > 0");
+
+                            t.HasCheckConstraint("ck_work_order_deliveries_reason_on_reversal", "(reverses_id IS NULL) = (reason IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Catalog.Category", b =>
                 {
                     b.OwnsMany("Yalfan.Domain.Catalog.NameTranslation", "Names", b1 =>
@@ -1251,6 +1311,22 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_work_orders_production_orders_production_order_id");
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Production.WorkOrderDelivery", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Production.WorkOrderDelivery", null)
+                        .WithMany()
+                        .HasForeignKey("ReversesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_work_order_deliveries_work_order_deliveries_reverses_id");
+
+                    b.HasOne("Yalfan.Domain.Production.WorkOrder", null)
+                        .WithMany("Deliveries")
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_work_order_deliveries_work_orders_work_order_id");
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Catalog.Product", b =>
                 {
                     b.Navigation("Sizes");
@@ -1261,6 +1337,11 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Yalfan.Domain.Production.ProductionOrder", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Production.WorkOrder", b =>
+                {
+                    b.Navigation("Deliveries");
                 });
 #pragma warning restore 612, 618
         }
