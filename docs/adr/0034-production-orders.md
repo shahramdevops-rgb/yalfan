@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-29 (1405/09/08)
-- Written in: roadmap task 2.1 (the API); the screens follow in 2.1b
+- Written in: roadmap task 2.1 (the API); "The screens" added by task 2.1b the same day
 - Builds on: Q.13 (answered 1405/09/06), ADR 0016 (model numbers), ADR 0022 and ADR 0023 (what
   may be used for new work), ADR 0033 (the parts a work order will give out)
 
@@ -106,10 +106,51 @@ Every change answers the whole order with its new revision. The search finds an 
 number, or by its model's number or name, Persian digits included. Every staff role may use them,
 like the rest of Production, because the operator enters the orders from the paper.
 
+### The screens (task 2.1b)
+
+Built 1405/09/08 on the plan of 2.1b, whose five proposals the developer accepted as written:
+
+15. **«سفارش‌ها» comes first in the sidebar**, after the dashboard: the orders are the day's work.
+16. **The list** shows the number, the model («۱۰۱ · کوله شهری»), the pieces and bags, the due date;
+    a closed order is greyed and marked «بسته» (the data table took an `inactiveLabel` for it,
+    since «غیرفعال» is not the word for an order); **an open order past its due date is marked
+    «دیرکرد»**, so the manager sees it without a report. Display only; no rule changes.
+17. **The shared searchable picker** (`SearchPicker`, `docs/design/UI.md`): a box with its list
+    open under it, the arrows move, Enter picks, Escape empties the box; once picked, the item in
+    a box with «عوض کردن». A combobox with its listbox, the focus staying in the box. **After a
+    pick the focus goes to the picked box and the page moves it to its next field** (the model's
+    first bag), never to «عوض کردن», where the prototype put it: the next Enter, pressed to move
+    on (ADR 0031), would have undone the pick. **While the list is still for older letters**
+    (typing has paused less than 300 ms ago, or the answer is on its way), **Enter picks nothing**,
+    or it would pick from the old list (found by the review of 2.1b). The models are searched on
+    the server, because the workshop has many, **with `isActive=true` filtered before the paging**
+    (as for contractors, ADR 0025), so no model in use hides behind a switched-off one on the first
+    page; the first twenty are shown, and more letters narrow them. The picker shows what it is
+    given, so 2.2 can filter the five to fifteen contractors of a stage in the page.
+18. **A row per bag, under its fabric**, each with a number box, not a grid of colours × sizes: the
+    same on a desk and a phone, Enter goes down the boxes in reading order, and it works with any
+    number of sizes. A box left empty (or 0) leaves the bag off. Each box is named by its fabric
+    as well (`aria-labelledby`), since two fabrics may both have «مشکی · کوچک»: found by the
+    browser walk of 2.1b.
+19. **The due date is typed as 1 to 365 days**, with «موعد تحویل: <weekday and date>» under it
+    (decided 1405/09/08); more than a year is a slip of the finger. On the order's page the box
+    starts with the days left (empty once the date has passed), and **a due date not touched is
+    sent as it was saved**, not counted again from today, so a page left open overnight does not
+    move it by a day.
+20. **A switch «سفارش باز است» closes and reopens**, not a button: undone by switching back, so
+    nothing is asked first (ADR 0030), as the model's own switch. A closed order shows its bags
+    read only, in a data table. Numbers typed and not saved are dropped when the order is closed,
+    with no question: closing says no more change is made to it, and they are seen gone at once
+    (asked by the review of 2.1b; answered so, because a question here would be pressed through
+    unread, ADR 0030).
+21. **A stale save** (409) shows «کس دیگری این سفارش را … عوض کرده بود…» above the form and loads
+    the order again; the form is drawn anew from the new revision, so what was typed is replaced
+    by what is saved. A save that changes nothing keeps the revision, and the form stays.
+
 ## Consequences
 
 - Each page that changes an order keeps the revision it loaded and sends it back; after a 409 it
-  loads the order again. 2.1b builds this on the order's page.
+  loads the order again (built on the order's page in 2.1b, point 21).
 - The open orders are the day's work and lead the list with no filter control.
 - A refused open may use up an order number (a past due date is checked after the number is
   taken); harmless for a label, as for models.

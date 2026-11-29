@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { modelTitle } from '../src/features/production/orderForm';
+import { t } from '../src/shared/i18n/fa';
 import { answerApi } from './api';
 import { waitUntilLoaded } from './open';
 import * as sample from './sample';
@@ -19,6 +21,10 @@ interface Screen {
 const screens: Screen[] = [
   { name: 'login', path: '/login', signedIn: false, shows: null },
   { name: 'dashboard', path: '/', shows: sample.owner.fullName },
+  { name: 'orders', path: '/orders', shows: modelTitle(sample.orderList[1]!.product) },
+  // A model to pick: the picker's first search has answered.
+  { name: 'order-new', path: '/orders/new', shows: modelTitle(sample.modelList[0]!) },
+  { name: 'order', path: `/orders/${sample.order.id}`, shows: t('order.title', { number: '۱۴' }) },
   { name: 'models', path: '/models', shows: sample.modelList[2]!.name },
   { name: 'model', path: `/models/${sample.model.id}`, shows: sample.model.name },
   // A fabric to tick: the lists of fabrics and colours have loaded.

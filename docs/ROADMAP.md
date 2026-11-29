@@ -5,7 +5,8 @@ own machine on 1405/09/08. Planned on 1405/08/24 (2026-11-15). Phase 2's open qu
 answered on 1405/09/06 and 1405/09/08. **2.0 done 1405/09/08**: the owner chose the three flows
 (`docs/design/flows.md`). **2.0b done 1405/09/08** (each model's parts, ADR 0033). **2.0c done
 1405/09/08** (rates per part, ADR 0033). **2.1 done 1405/09/08** (production orders' API, ADR
-0034). **Next: 2.1b.** Read `docs/ARCHITECTURE.md` first.
+0034). **2.1b done 1405/09/08** (the orders' screens and the shared searchable picker). **Next:
+2.2.** Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
 - Each task (for example `2.3`) is sized for one working session, and each runs in a new one.
@@ -467,18 +468,13 @@ reasons in `docs/design/flows.md`):
   Taken as proposed, not answered: any staff role closes and reopens, no «لغو»; the cut count
   goes to 2.8; after the start only the due date changes (2.2). Left open: the owner has not
   seen it; the order's change history for the owner is not built.
-- **2.1b Production orders: the panel's screens.** The orders' list, a new order and the order's
-  page, on the API of 2.1 (ADR 0034). *Done when:* the operator opens an order, changes it and
-  closes it in the panel, and a save from a stale page says so and loads the order again. Builds
-  the shared searchable picker (moved from 1.7c on 1405/09/06), as 2.0's chosen prototype shows
-  it, operable by keyboard and tested in the Playwright image (ADR 0030); 2.2 reuses it for the
-  contractor.
-  Decided by the developer on 1405/09/08 (2.1's plan): **the due date is typed as a number of
-  days**, as for a work order, and the system writes under the field «موعد تحویل: …», the day it
-  falls on counted from the workshop's today, so the operator sees the date; the API gets the day.
-  To ask in its plan: once picked, where the focus goes (proposal: to the next field, because the
-  prototype put it on «عوض کردن», where the next Enter would undo the pick, against ADR 0031); the
-  bags as rows per fabric, or a grid of colours × sizes for a model with sizes.
+- **2.1b Production orders: the panel's screens.** Done 1405/09/08 (ADR 0034, "The screens"):
+  «سفارش‌ها» in the sidebar; the list with closed orders greyed and late ones marked; a new order
+  from the keyboard alone through the shared `SearchPicker`; the order's page with its form, a
+  switch to close and reopen, and a stale save that says so and loads the order again. Decided on
+  the plan (all five proposals): the focus goes to the first bag after a pick; a row per bag under
+  each fabric; a switch, not a button, closes; «دیرکرد» on an open order past its due date; 1 to
+  365 days. Left open: not tried on a real phone nor by the owner; the order's change history.
 - **2.2 Work orders: issue.** A part of a production order given to a contractor: quantity, date,
   expected return date, rate snapshot. ADR on snapshots. *Done when:* changing the rate card
   afterwards does not change an issued work order.

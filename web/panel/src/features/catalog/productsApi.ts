@@ -29,6 +29,9 @@ const atVariant = (id: string, variantId: string) => ({ params: { path: { id, va
 export const productsApi = {
   search: (search: string, page: number) =>
     unwrap(api.GET('/panel/catalog/products', { params: { query: { search: search || undefined, page } } })),
+  /** The models in use only, filtered before the paging: what a new order may be for (ADR 0034). */
+  searchInUse: (search: string) =>
+    unwrap(api.GET('/panel/catalog/products', { params: { query: { search: search || undefined, isActive: true } } })),
   get: (id: string) => unwrap(api.GET('/panel/catalog/products/{id}', at(id))),
   create: (product: NewProduct) => unwrap(api.POST('/panel/catalog/products', { body: product })),
   update: (id: string, profile: ProductProfile) =>
@@ -61,6 +64,7 @@ export const productsApi = {
 /** Every search page lives under this key, so one change refreshes them all. */
 export const productSearchesKey = ['catalog', 'products'] as const;
 export const productSearchKey = (search: string, page: number) => [...productSearchesKey, search, page] as const;
+export const productInUseSearchKey = (search: string) => [...productSearchesKey, 'in-use', search] as const;
 export const productKey = (id: string) => ['catalog', 'product', id] as const;
 
 /**

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Yalfan.Api.IntegrationTests.Production;
 using Yalfan.Domain.Identity;
 using static Yalfan.Api.IntegrationTests.Auth.AuthTestHelpers;
 
@@ -41,6 +42,24 @@ public sealed class ProductSearchTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Equal(1, items[0].GetProperty("variantCount").GetInt32());
         Assert.Equal(JsonValueKind.Null, items[0].GetProperty("category").ValueKind);
         Assert.Equal(category, items[1].GetProperty("category").GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task The_models_in_use_are_found_alone_before_the_paging()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var word = CatalogApi.UniqueName("فعال").Replace(' ', '_');
+        var inUse = await client.CreateProductAsync(new { name = $"{word} یک" });
+        var retired = await client.CreateProductAsync(new { name = $"{word} دو" });
+        await client.DeactivateAsync($"/panel/catalog/products/{retired.Id}");
+
+        // The newest model is out of use; a page of one still holds the model in use (ADR 0034).
+        var active = await Search(client, $"search={Uri.EscapeDataString(word)}&isActive=true&pageSize=1");
+        var all = await Search(client, $"search={Uri.EscapeDataString(word)}");
+
+        Assert.Equal(1, active.GetProperty("totalCount").GetInt32());
+        Assert.Equal(inUse.Id, Assert.Single(active.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+        Assert.Equal(2, all.GetProperty("totalCount").GetInt32());
     }
 
     [Fact]

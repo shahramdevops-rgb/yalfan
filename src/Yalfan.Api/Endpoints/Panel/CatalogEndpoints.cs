@@ -154,9 +154,10 @@ public sealed class CatalogEndpoints : IEndpointModule
                 string? search,
                 int? page,
                 int? pageSize,
+                bool? isActive,
                 IQueryHandler<SearchProductsQuery, PagedList<ProductListItem>> handler,
                 CancellationToken cancellationToken) =>
-                (await handler.Handle(new SearchProductsQuery(search, page, pageSize), cancellationToken)).ToOk());
+                (await handler.Handle(new SearchProductsQuery(search, page, pageSize, isActive), cancellationToken)).ToOk());
 
         products.MapPost("/", async Task<Results<Ok<CreateProductResponse>, ProblemHttpResult>> (
                 CreateProductCommand command,

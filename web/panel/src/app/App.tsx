@@ -12,6 +12,9 @@ import { HistoryPage } from '../features/history/HistoryPage';
 import { NewPartyPage } from '../features/parties/NewPartyPage';
 import { PartyListPage } from '../features/parties/PartyListPage';
 import { PartyPage } from '../features/parties/PartyPage';
+import { NewOrderPage } from '../features/production/NewOrderPage';
+import { OrderPage } from '../features/production/OrderPage';
+import { OrdersPage } from '../features/production/OrdersPage';
 import { StagesPage } from '../features/production/StagesPage';
 import { UsersPage } from '../features/users/UsersPage';
 import { sessionStore } from '../shared/api/client';
@@ -32,6 +35,10 @@ const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { index: true, element: <DashboardPage /> },
+          // The production orders (ADR 0034), the day's work.
+          { path: 'orders', element: <OrdersPage /> },
+          { path: 'orders/new', element: <NewOrderPage /> },
+          { path: 'orders/:id', element: <OrderPage /> },
           { path: 'models', element: <ModelsPage /> },
           { path: 'models/new', element: <NewModelPage /> },
           { path: 'models/:id', element: <ModelPage /> },

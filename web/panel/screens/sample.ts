@@ -132,6 +132,66 @@ export const modelList: Schemas['ProductListItem'][] = [
   listedModel(126, 'کیف لپ‌تاپ باریک', laptopBags, 4),
 ];
 
+const orderModel = (listed: Schemas['ProductListItem']): Schemas['OrderModel'] => ({
+  id: listed.id,
+  number: listed.number,
+  name: listed.name,
+  isActive: listed.isActive,
+});
+
+const listedOrder = (
+  number: number,
+  listed: Schemas['ProductListItem'],
+  totalQuantity: number,
+  bagCount: number,
+  dueOn: string | null,
+  status: Schemas['ProductionOrderStatus'] = 'open',
+): Schemas['ProductionOrderListItem'] => ({
+  id: id(9000 + number),
+  number,
+  product: orderModel(listed),
+  totalQuantity,
+  bagCount,
+  dueOn,
+  status,
+});
+
+/**
+ * The production orders as the API lists them (ADR 0034): the open ones first, one of them past its
+ * due date (today is 2026-11-25) and one with none, then two closed ones, each newest first.
+ */
+export const orderList: Schemas['ProductionOrderListItem'][] = [
+  listedOrder(14, modelList[0]!, 250, 3, '2026-12-07'),
+  listedOrder(13, modelList[1]!, 120, 2, '2026-11-20'),
+  listedOrder(12, modelList[3]!, 60, 1, null),
+  listedOrder(11, modelList[0]!, 300, 4, '2026-11-10', 'closed'),
+  listedOrder(10, modelList[4]!, 40, 1, null, 'closed'),
+];
+
+const orderLine = (variant: Schemas['VariantDetails'], quantity: number): Schemas['ProductionOrderLineDetails'] => ({
+  variantId: variant.id,
+  sku: variant.sku,
+  fabric: variant.fabric,
+  colour: variant.colour,
+  size: variant.size,
+  isActive: variant.isActive,
+  quantity,
+});
+
+/** Order 14, open, of model 101: three of its bags, due in twelve days, saved once since it was opened. */
+export const order: Schemas['ProductionOrderDetails'] = {
+  id: orderList[0]!.id,
+  number: 14,
+  revision: 2,
+  status: 'open',
+  product: orderModel(modelList[0]!),
+  dueOn: '2026-12-07',
+  openedAt: '2026-11-22T07:00:00Z',
+  closedAt: null,
+  totalQuantity: 250,
+  lines: [orderLine(model.variants[0]!, 100), orderLine(model.variants[1]!, 80), orderLine(model.variants[4]!, 70)],
+};
+
 // The model's own parts (ADR 0033): outside first, each with its kind of work, one with no rate
 // yet and one switched off; then the three inside parts every model starts with.
 const part = (

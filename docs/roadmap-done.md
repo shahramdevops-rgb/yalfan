@@ -893,3 +893,52 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   removed line, and no revision; the list's order and the search in Persian digits; every staff
   role allowed, an anonymous call 401. No screen, so no browser walk. Not seen: by the owner.
   Review: `reviewer` not run, at the developer's word (1405/09/08), after the checks were green.
+
+- **2.1b Production orders: the panel's screens.** The orders' list, a new order and the order's
+  page, on the API of 2.1 (ADR 0034). *Done when:* the operator opens an order, changes it and
+  closes it in the panel, and a save from a stale page says so and loads the order again. Builds
+  the shared searchable picker (moved from 1.7c on 1405/09/06), as 2.0's chosen prototype shows
+  it, operable by keyboard and tested in the Playwright image (ADR 0030); 2.2 reuses it for the
+  contractor. Decided on 2.1's plan: the due date is typed as a number of days, with the day it
+  falls on written under the field.
+  Built in the same session as 2.1, at the developer's choice (1405/09/08), after he was reminded
+  that CLAUDE.md starts each task in a fresh session to keep the context small.
+  Decided by the developer on the plan, 1405/09/08 (all five proposals as written): after a pick
+  the focus goes to the first bag, not to «عوض کردن»; a row per bag under each fabric, not a grid;
+  a switch «سفارش باز است», not a button, closes and reopens; «دیرکرد» on an open order past its
+  due date; the days from 1 to 365. Chosen while building, with their reasons in ADR 0034 points
+  15–21: «سفارش‌ها» first in the sidebar; an untouched due date sent as saved; the data table's
+  `inactiveLabel` («بسته» for a closed order).
+  **Done 1405/09/08** (ADR 0034, "The screens"). Delivered:
+    - `SearchPicker` (`shared/ui`): a combobox with its listbox open under it, the arrows, Enter,
+      Escape, «عوض کردن»; the focus to the picked box, the page moving it on.
+    - `OrdersPage`, `NewOrderPage`, `OrderPage`, `OrderFields` (`OrderBags`, `DueDaysField`),
+      `orderForm.ts` with its Vitest tests, `ordersApi.ts`; routes, the sidebar item and its icon;
+      the texts and the nine error codes of 2.1 in `fa.ts`.
+    - `DataTable` and `PagedTable`: an optional `inactiveLabel`; every other list unchanged.
+    - From the review: `GET /panel/catalog/products?isActive=true` (filtered before the paging,
+      with an API test), used by the picker under its own cache key.
+    - The sample API's answers for the orders and a real filter on the models' search; three
+      screens at two widths; `screens/orders.spec.ts` with four behaviour tests.
+  How it was checked: `scripts/check.ps1`, all 8 green (610 .NET tests, 198 panel tests, 54
+  screenshots and behaviour tests). The new pictures were looked at (the list with a late and two
+  closed orders, the picker's list, the order's bags and due date, at 1280 and 390 px); every
+  desktop picture and the phone's open menu changed only by the new sidebar item. Behaviour tests:
+  a whole order from the keyboard alone (search, arrows, Enter, pieces typed in Latin and Persian
+  digits, days with the date under them, nothing sent before the Enter on the button, the body
+  sent); the picker's keys (nothing found, Escape, a click, «عوض کردن», an Enter before the list
+  has caught up picks nothing, a save with no model); a stale save (409, the note, the new numbers
+  shown); the close switch. A headless walk in the installed Chrome against the real API on a
+  throwaway database: the order saved exactly as typed (due date 1405/09/18, ten days on), changed
+  and saved (revision 2), a real stale save after another user's `PUT` (refused, the other's
+  numbers shown), closed and reopened, found by its model's number, no sideways scroll at 390 px
+  on the three pages; the only console errors were the login page's session probe (401) and the
+  stale save's own 409. The walk found two bag boxes with the same name («مشکی · کوچک» in two
+  fabrics); each box is now named with its fabric too. Not seen: on a real phone, by the owner.
+  Review (`reviewer` on sonnet, the developer's yes; panel only, no money or access): no blocker.
+  Taken: an Enter pressed while the models' search was still settling picked from the old list
+  (now it picks nothing; tested); the picker filtered switched-off models after the paging, so
+  one in use could hide behind them (now filtered by the API before the paging); `aria-expanded`
+  stayed true over an empty list. Answered and written in ADR 0034 point 20: closing drops numbers
+  typed and not saved, with no question, because closing ends changes and a question would be
+  pressed through unread. Kept: «۱۰۰٬۰۰۰» written in the message, as the API's constant is.

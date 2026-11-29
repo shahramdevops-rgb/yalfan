@@ -16,6 +16,7 @@ import {
   ListIcon,
   LogoutIcon,
   MenuIcon,
+  OrdersIcon,
   StagesIcon,
   WorkersIcon,
 } from '../shared/ui/icons';
@@ -23,6 +24,8 @@ import {
 // The sidebar grows one item per module as the phases land (docs/ROADMAP.md).
 const navigation: { to: string; label: MessageKey; icon: typeof HomeIcon; ownerOnly?: boolean }[] = [
   { to: '/', label: 'nav.dashboard', icon: HomeIcon },
+  // The production orders first: they are the day's work (2.1b).
+  { to: '/orders', label: 'nav.orders', icon: OrdersIcon },
   { to: '/models', label: 'nav.models', icon: BagIcon },
   { to: '/contractors', label: 'nav.contractors', icon: ContractorsIcon },
   { to: '/workers', label: 'nav.workers', icon: WorkersIcon },

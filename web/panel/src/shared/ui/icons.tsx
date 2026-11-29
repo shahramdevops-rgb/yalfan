@@ -81,6 +81,15 @@ export function StagesIcon({ className = 'size-5' }: { className?: string }) {
   );
 }
 
+/** The production orders: a clipboard with its lines, as on the prototype the owner chose from. */
+export function OrdersIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M8 4h8v3H8zM6 5.5H5a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6.5a1 1 0 0 0-1-1h-1M8 12h8M8 16h5" />
+    </svg>
+  );
+}
+
 /** The models: a bag. */
 export function BagIcon({ className = 'size-5' }: { className?: string }) {
   return (

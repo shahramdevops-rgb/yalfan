@@ -32,6 +32,8 @@ export interface DataTableProps<Row> {
   rowLink?: (row: Row) => string;
   /** An inactive row stays where it is, greyed and marked «غیرفعال» (ADR 0022). */
   inactive?: (row: Row) => boolean;
+  /** The mark of an inactive row, when «غیرفعال» is not the workshop's word: a closed order is «بسته». */
+  inactiveLabel?: string;
   /** What the rows are, for screen readers: the page's title. */
   label: string;
   /** The sentence in place of the rows when there are none. */
@@ -60,6 +62,7 @@ export function DataTable<Row>({
   rowKey,
   rowLink,
   inactive = never,
+  inactiveLabel = t('list.inactive'),
   label,
   emptyText,
   dimmed = false,
@@ -100,7 +103,13 @@ export function DataTable<Row>({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <TableRow key={rowKey(row)} row={row} columns={columns} link={rowLink?.(row)} inactive={inactive(row)} />
+            <TableRow
+              key={rowKey(row)}
+              row={row}
+              columns={columns}
+              link={rowLink?.(row)}
+              inactive={inactive(row) ? inactiveLabel : null}
+            />
           ))}
         </tbody>
       </table>
@@ -109,7 +118,12 @@ export function DataTable<Row>({
       <ul role="list" aria-label={label} aria-busy={dimmed} className={`divide-y divide-line-soft sm:hidden ${dim}`}>
         {rows.map((row) => (
           <li key={rowKey(row)}>
-            <RowCard row={row} columns={columns} link={rowLink?.(row)} inactive={inactive(row)} />
+            <RowCard
+              row={row}
+              columns={columns}
+              link={rowLink?.(row)}
+              inactive={inactive(row) ? inactiveLabel : null}
+            />
           </li>
         ))}
       </ul>
@@ -121,11 +135,12 @@ interface RowProps<Row> {
   row: Row;
   columns: readonly Column<Row>[];
   link: string | undefined;
-  inactive: boolean;
+  /** The mark of an inactive row, or null for a row in use. */
+  inactive: string | null;
 }
 
 /** How a cell reads in the table, by its place; an inactive row is greyed through. */
-function cellTone(place: Place, inactive: boolean): string {
+function cellTone(place: Place, inactive: string | null): string {
   switch (place) {
     case 'lead':
       return `text-lg font-bold ${inactive ? 'text-faint' : 'text-brand-strong'}`;
@@ -187,7 +202,7 @@ function TableRow<Row>({ row, columns, link, inactive }: RowProps<Row>) {
                   {column.cell(row)}
                 </Link>
               )}
-              {inactive && <StatusBadge>{t('list.inactive')}</StatusBadge>}
+              {inactive && <StatusBadge>{inactive}</StatusBadge>}
             </span>
           ) : (
             column.cell(row)
@@ -235,7 +250,7 @@ function RowCard<Row>({ row, columns, link, inactive }: RowProps<Row>) {
           {node}
         </span>
       ))}
-      {inactive && <StatusBadge>{t('list.inactive')}</StatusBadge>}
+      {inactive && <StatusBadge>{inactive}</StatusBadge>}
     </>
   );
 

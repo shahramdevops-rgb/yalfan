@@ -11,8 +11,10 @@ namespace Yalfan.Application.Catalog.SearchProducts;
 /// <summary>
 /// Models found by number or by part of the name, newest first, one page at a time: the workshop
 /// has many models (answered 1405/09/01), too many for one list. An empty search lists them all.
+/// <paramref name="IsActive"/> narrows to the models in use, or out of use, before the paging, as
+/// for contractors (ADR 0025): a new order's picker offers only models in use (ADR 0034).
 /// </summary>
-public sealed record SearchProductsQuery(string? Search, int? Page, int? PageSize);
+public sealed record SearchProductsQuery(string? Search, int? Page, int? PageSize, bool? IsActive = null);
 
 public sealed record ProductListItem(
     Guid Id,
@@ -43,6 +45,11 @@ internal sealed class SearchProductsHandler(IAppDbContext db)
         var pageSize = query.PageSize ?? Paging.DefaultPageSize;
 
         var products = db.Products.AsNoTracking();
+
+        if (query.IsActive is { } isActive)
+        {
+            products = products.Where(p => p.IsActive == isActive);
+        }
 
         var term = PersianText.Normalize(query.Search);
         if (term.Length > 0)

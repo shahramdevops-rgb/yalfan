@@ -19,6 +19,10 @@ const paged = <T>(items: T[], query: URLSearchParams) => {
   return { items: items.slice((page - 1) * pageSize, page * pageSize), totalCount: items.length, page, pageSize };
 };
 
+/** The models a search finds, as the API finds them: by part of the name, or by the number. */
+const matching = (models: typeof sample.modelList, search: string | null) =>
+  search ? models.filter((model) => model.name.includes(search) || String(model.number) === search) : models;
+
 /** «isActive=true» is how a list asks for the active people only (ADR 0025). */
 const activeOnly = <T extends { isActive: boolean }>(items: T[], query: URLSearchParams) =>
   query.get('isActive') === 'true' ? items.filter((item) => item.isActive) : items;
@@ -35,7 +39,11 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
     ['GET', /^\/panel\/catalog\/categories$/, () => ({ body: sample.categories })],
     ['GET', /^\/panel\/catalog\/fabrics$/, () => ({ body: sample.fabrics })],
     ['GET', /^\/panel\/catalog\/colours$/, () => ({ body: sample.colours })],
-    ['GET', /^\/panel\/catalog\/products$/, (_, query) => ({ body: paged(sample.modelList, query) })],
+    [
+      'GET',
+      /^\/panel\/catalog\/products$/,
+      (_, query) => ({ body: paged(activeOnly(matching(sample.modelList, query.get('search')), query), query) }),
+    ],
     [
       'GET',
       new RegExp(`^/panel/catalog/products/${uuid}$`),
@@ -46,6 +54,12 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       'GET',
       new RegExp(`^/panel/production/products/${uuid}/parts$`),
       ([, id]) => (id === sample.model.id ? { body: sample.modelParts } : notFound('production.product_not_found')),
+    ],
+    ['GET', /^\/panel\/production\/orders$/, (_, query) => ({ body: paged(sample.orderList, query) })],
+    [
+      'GET',
+      new RegExp(`^/panel/production/orders/${uuid}$`),
+      ([, id]) => (id === sample.order.id ? { body: sample.order } : notFound('production.order_not_found')),
     ],
     ['GET', /^\/panel\/production\/rates$/, () => ({ body: sample.rateCard })],
     ['GET', /^\/panel\/production\/rates\/history$/, () => ({ body: sample.rateHistory })],
@@ -86,6 +100,27 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
           : notFound('parties.contractor_not_found'),
     ],
     ['POST', /^\/panel\/production\/rates$/, () => ({ body: sample.rateHistory[0] })],
+    ['POST', /^\/panel\/production\/orders$/, () => ({ body: sample.order })],
+    [
+      'PUT',
+      new RegExp(`^/panel/production/orders/${uuid}$`),
+      () => ({ body: { ...sample.order, revision: sample.order.revision + 1 } }),
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/production/orders/${uuid}/(close|reopen)$`),
+      ([, , step]) => ({
+        body:
+          step === 'close'
+            ? {
+                ...sample.order,
+                status: 'closed',
+                closedAt: sample.now.toISOString(),
+                revision: sample.order.revision + 1,
+              }
+            : { ...sample.order, revision: sample.order.revision + 1 },
+      }),
+    ],
     [
       'DELETE',
       new RegExp(`^/panel/parties/contractors/${uuid}/iban$`),

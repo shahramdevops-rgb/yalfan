@@ -1,0 +1,329 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { useParams } from 'react-router';
+import { toProblem } from '../../shared/api/problem';
+import { refusalMessage } from '../../shared/api/refusal';
+import { dayInTehran, formatDate, formatDay, formatWeekdayDay } from '../../shared/format/dates';
+import { toPersianDigits } from '../../shared/format/digits';
+import { t } from '../../shared/i18n/fa';
+import { Button } from '../../shared/ui/Button';
+import { Card, CardHeader, FormCard } from '../../shared/ui/Card';
+import { DataTable, type Column } from '../../shared/ui/DataTable';
+import { FormActions, FormFields } from '../../shared/ui/Form';
+import { TextLink } from '../../shared/ui/Links';
+import { Notice } from '../../shared/ui/Notice';
+import { PageHeader } from '../../shared/ui/PageHeader';
+import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
+import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { Switch } from '../../shared/ui/Switch';
+import { toast } from '../../shared/ui/toasts';
+import { productKey, productsApi, type ProductDetails } from '../catalog/productsApi';
+import { DueDaysField, OrderBags } from './OrderFields';
+import {
+  bagGroups,
+  daysLeft,
+  dueFromDays,
+  isLate,
+  modelTitle,
+  orderLines,
+  piecesOf,
+  tooMany,
+  type Pieces,
+} from './orderForm';
+import { orderChanged, orderKey, orderSearchesKey, ordersApi, type OrderDetails } from './ordersApi';
+
+type Line = OrderDetails['lines'][number];
+
+const digits = (value: number) => toPersianDigits(String(value));
+
+const back = { to: '/orders', label: t('orders.back') };
+
+/** «جمع: ۲۵۰ عدد در ۲ کیف». */
+const totalText = (lines: readonly { quantity: number }[]) =>
+  t('order.total', { pieces: digits(lines.reduce((sum, line) => sum + line.quantity, 0)), bags: digits(lines.length) });
+
+/**
+ * One production order (ADR 0034): its number, model and state, with a switch that closes it and
+ * opens it again (decided 1405/09/08 with 2.1b's plan: undone by switching back, so no question
+ * first); while open, its bags and due date in one form; once closed, the same read only. Every
+ * save sends the revision the page was showing; one refused because someone else saved first says
+ * so and shows the order as it is now (Q.13).
+ */
+export function OrderPage() {
+  const { id = '' } = useParams();
+  const order = useQuery({ queryKey: orderKey(id), queryFn: () => ordersApi.get(id) });
+
+  if (order.isPending) {
+    return <ListSkeleton rows={6} />;
+  }
+
+  if (order.isError) {
+    const missing = toProblem(order.error).code === 'production.order_not_found';
+    return (
+      <div className="flex max-w-3xl flex-col gap-4">
+        <PageHeader back={back} />
+        {missing ? (
+          <p className="text-body">{t('order.notFound')}</p>
+        ) : (
+          <LoadError error={order.error} onRetry={() => void order.refetch()} />
+        )}
+      </div>
+    );
+  }
+
+  // Keyed by the order, so nothing typed for one order carries over to another.
+  return <OrderView key={order.data.id} order={order.data} reload={() => order.refetch()} />;
+}
+
+function OrderView({ order, reload }: { order: OrderDetails; reload: () => Promise<unknown> }) {
+  const queryClient = useQueryClient();
+  const today = dayInTehran();
+  const isOpen = order.status === 'open';
+  const product = useQuery({
+    queryKey: productKey(order.product.id),
+    queryFn: () => productsApi.get(order.product.id),
+    enabled: isOpen,
+  });
+
+  const [busy, setBusy] = useState(false);
+  const [switchError, setSwitchError] = useState<string | null>(null);
+  // Kept here, above the form, which is drawn anew from the order as it is now.
+  const [staleNote, setStaleNote] = useState(false);
+
+  function saved(next: OrderDetails) {
+    queryClient.setQueryData(orderKey(next.id), next);
+    void queryClient.invalidateQueries({ queryKey: orderSearchesKey });
+    setStaleNote(false);
+  }
+
+  async function stale() {
+    setStaleNote(true);
+    await reload();
+  }
+
+  async function setOpen(open: boolean) {
+    setBusy(true);
+    setSwitchError(null);
+    try {
+      saved(await ordersApi.setOpen(order.id, order.revision, open));
+    } catch (error) {
+      if (toProblem(error).code === orderChanged) {
+        await stale();
+      } else {
+        setSwitchError(refusalMessage(error));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const number = digits(order.number);
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <PageHeader back={back} />
+
+      <Card gap={4}>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-bold">{t('order.title', { number })}</h1>
+          {!isOpen && <StatusBadge>{t('orders.closed')}</StatusBadge>}
+          {isLate(order, today) && <StatusBadge tone="warning">{t('orders.late')}</StatusBadge>}
+        </div>
+        <div className="flex flex-col gap-1">
+          <p className="flex flex-wrap items-center gap-2 text-body">
+            {t('order.modelOf')}
+            <TextLink to={`/models/${order.product.id}`}>{modelTitle(order.product)}</TextLink>
+            {!order.product.isActive && <StatusBadge>{t('list.inactive')}</StatusBadge>}
+          </p>
+          <p className="text-sm text-muted">
+            {t('order.openedOn', { date: formatDate(order.openedAt) })}
+            {order.closedAt && `${t('list.separator')}${t('order.closedOn', { date: formatDate(order.closedAt) })}`}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Switch
+            checked={isOpen}
+            onChange={(open) => void setOpen(open)}
+            label={t('order.openLabel', { number })}
+            disabled={busy}
+          />
+          <span className="text-base text-ink-soft" aria-hidden>
+            {t('order.isOpen')}
+          </span>
+        </div>
+        {switchError && <Notice tone="danger">{switchError}</Notice>}
+        {staleNote && <Notice tone="warning">{t('order.changedNote')}</Notice>}
+        {!isOpen && <Notice tone="warning">{t('order.closedNote')}</Notice>}
+      </Card>
+
+      {!isOpen ? (
+        <ClosedContents order={order} />
+      ) : product.isPending ? (
+        <ListSkeleton rows={4} />
+      ) : product.isError ? (
+        <LoadError error={product.error} onRetry={() => void product.refetch()} />
+      ) : (
+        // Drawn anew from each revision, so what is typed always starts from the order as saved.
+        <OrderForm key={order.revision} order={order} product={product.data} onSaved={saved} onStale={stale} />
+      )}
+    </div>
+  );
+}
+
+interface Errors {
+  bags?: string;
+  days?: string;
+  form?: string;
+}
+
+function OrderForm({
+  order,
+  product,
+  onSaved,
+  onStale,
+}: {
+  order: OrderDetails;
+  product: ProductDetails;
+  onSaved: (order: OrderDetails) => void;
+  onStale: () => Promise<void>;
+}) {
+  const today = dayInTehran();
+  const onOrder = new Set(order.lines.map((line) => line.variantId));
+  const groups = bagGroups(product.variants, product.isActive, onOrder);
+  const bagIds = groups.flatMap((group) => group.bags.map((bag) => bag.id));
+
+  const [pieces, setPieces] = useState<Pieces>(() => piecesOf(order.lines));
+  const [days, setDays] = useState(() => daysLeft(order.dueOn, today));
+  // A due date not touched is sent as it was saved, not counted again from today: a page left open
+  // overnight would otherwise move it by a day.
+  const [daysTouched, setDaysTouched] = useState(false);
+  const [errors, setErrors] = useState<Errors>({});
+  const [saving, setSaving] = useState(false);
+
+  const lines = orderLines(pieces, bagIds);
+  const over = new Set(tooMany(pieces));
+  const due = dueFromDays(days, today);
+  const savedDue = order.dueOn ?? null;
+
+  function dueHint(): string {
+    if (daysTouched) {
+      return due.kind === 'day'
+        ? t('order.dueOn', { date: formatWeekdayDay(due.day) })
+        : due.kind === 'none'
+          ? t('order.dueOptional')
+          : t('order.dueRange');
+    }
+
+    if (!savedDue) {
+      return t('order.dueOptional');
+    }
+
+    return savedDue < today
+      ? t('order.duePassed', { date: formatDay(savedDue) })
+      : t('order.dueOn', { date: formatWeekdayDay(savedDue) });
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const found: Errors = {};
+    if (lines.length === 0) {
+      found.bags = t('order.bagsMissing');
+    }
+
+    if (daysTouched && due.kind === 'outOfRange') {
+      found.days = t('order.dueRange');
+    }
+
+    setErrors(found);
+    if (Object.keys(found).length > 0 || over.size > 0) {
+      return;
+    }
+
+    const dueOn = daysTouched ? (due.kind === 'day' ? due.day : null) : savedDue;
+    setSaving(true);
+    try {
+      onSaved(await ordersApi.change(order.id, order.revision, { lines, dueOn }));
+      toast(t('order.saved', { number: digits(order.number) }));
+      // A save that changed nothing keeps the revision, so this form stays and must be free again.
+      setSaving(false);
+    } catch (error) {
+      setSaving(false);
+      const { code, errors: fields } = toProblem(error);
+      if (code === orderChanged) {
+        await onStale();
+      } else if (code === 'production.due_date_past') {
+        setErrors({ days: refusalMessage(error) });
+      } else if (code.startsWith('production.order_') || fields?.some((each) => each.field.startsWith('lines'))) {
+        setErrors({ bags: refusalMessage(error, fields?.find((each) => each.field.startsWith('lines'))?.field) });
+      } else {
+        setErrors({ form: refusalMessage(error) });
+      }
+    }
+  }
+
+  return (
+    <FormCard onSubmit={submit} gap={8}>
+      <OrderBags
+        groups={groups}
+        modelIsActive={product.isActive}
+        pieces={pieces}
+        onChange={(next) => {
+          setPieces(next);
+          setErrors((before) => ({ ...before, bags: undefined }));
+        }}
+        tooMany={over}
+        error={errors.bags}
+      />
+      <FormFields>
+        <DueDaysField
+          days={days}
+          onChange={(next) => {
+            setDays(next);
+            setDaysTouched(true);
+          }}
+          hint={dueHint()}
+          error={errors.days}
+        />
+      </FormFields>
+      <FormActions>
+        <p className="text-sm text-body" aria-live="polite">
+          {lines.length === 0 ? t('order.noneYet') : totalText(lines)}
+        </p>
+        {errors.form && <Notice tone="danger">{errors.form}</Notice>}
+        <Button type="submit" busy={saving} className="self-start">
+          {t('order.save')}
+        </Button>
+      </FormActions>
+    </FormCard>
+  );
+}
+
+const bagName = (line: Line) =>
+  [line.colour.name, line.size?.name].filter((part): part is string => !!part).join(t('list.separator'));
+
+const lineColumns: Column<Line>[] = [
+  { header: t('order.columnBag'), place: 'title', cell: bagName },
+  { header: t('order.columnFabric'), place: 'detail', cell: (line) => line.fabric.name },
+  { header: t('order.columnPieces'), place: 'end', cell: (line) => digits(line.quantity) },
+];
+
+/** A closed order's bags and due date, read only: it is opened again to be changed. */
+function ClosedContents({ order }: { order: OrderDetails }) {
+  return (
+    <Card gap={4}>
+      <CardHeader title={t('order.contents')} />
+      <DataTable
+        rows={order.lines}
+        columns={lineColumns}
+        rowKey={(line) => line.variantId}
+        label={t('order.lines')}
+        emptyText={t('order.noneYet')}
+      />
+      <p className="text-sm text-body">
+        {totalText(order.lines)}
+        {t('list.separator')}
+        {order.dueOn ? t('orders.due', { date: formatDay(order.dueOn) }) : t('orders.noDue')}
+      </p>
+    </Card>
+  );
+}

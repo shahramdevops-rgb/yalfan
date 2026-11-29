@@ -588,6 +588,13 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "isActive",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

@@ -379,8 +379,9 @@ Decisions:
   refusal puts the focus on the wrong field, and a small form gives the focus back to the line
   that opened it (1.7d, ADR 0031). A list with columns is one shared data table: a table whose
   header stays in view on a wide screen, a card per row on a phone, the whole row opening its
-  page (1.7e, ADR 0032). Printing comes with the work order slip (2.9), the totals row with the
-  first screen that adds up a column.
+  page (1.7e, ADR 0032). One thing is picked from many with the shared searchable picker: type a
+  few letters, the arrows, Enter (2.1b, ADR 0034). Printing comes with the work order slip (2.9),
+  the totals row with the first screen that adds up a column.
 - `web/shared` is created with the second app (Phase 10), not before.
 
 ## 10. Three languages
