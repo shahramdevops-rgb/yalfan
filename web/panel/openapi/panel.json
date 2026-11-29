@@ -1127,6 +1127,36 @@
         }
       }
     },
+    "/panel/ledger/contractors/{contractorId}": {
+      "get": {
+        "tags": [
+          "Ledger"
+        ],
+        "parameters": [
+          {
+            "name": "contractorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractorAccount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/parties/contractors": {
       "get": {
         "tags": [
@@ -3124,6 +3154,26 @@
   },
   "components": {
     "schemas": {
+      "AccountContractor": {
+        "required": [
+          "id",
+          "fullName",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
       "AddPartRequest": {
         "required": [
           "name",
@@ -3362,6 +3412,29 @@
                 "$ref": "#/components/schemas/Role"
               }
             ]
+          }
+        }
+      },
+      "ContractorAccount": {
+        "required": [
+          "contractor",
+          "balance",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "contractor": {
+            "$ref": "#/components/schemas/AccountContractor"
+          },
+          "balance": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerEntryDetails"
+            }
           }
         }
       },
@@ -4059,6 +4132,63 @@
             }
           }
         }
+      },
+      "LedgerEntryDetails": {
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "recordedAt",
+          "reverses",
+          "reversedBy",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LedgerEntryKind"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reverses": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reversedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LedgerEntryKind": {
+        "enum": [
+          "work",
+          "advance",
+          "payment",
+          "deduction"
+        ]
       },
       "LoginCodeRequested": {
         "required": [
@@ -5624,6 +5754,9 @@
     },
     {
       "name": "History"
+    },
+    {
+      "name": "Ledger"
     },
     {
       "name": "Parties"

@@ -8,7 +8,8 @@ answered on 1405/09/06 and 1405/09/08. **2.0 done 1405/09/08**: the owner chose 
 0034). **2.1b done 1405/09/08** (the orders' screens and the shared searchable picker). **2.2
 done 1405/09/08** (issuing work orders' API, the rate copied onto them, ADR 0003). **2.3 done
 1405/09/08** (deliveries checked as they arrive, a wrong check reversed, ADR 0035). **2.3b done
-1405/09/08** (moving work and cancelling a work order, ADR 0036). **Next: 2.4.**
+1405/09/08** (moving work and cancelling a work order, ADR 0036). **2.4 done 1405/09/09** (the
+ledger core, ADR 0037). **Next: 2.5.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -506,18 +507,35 @@ reasons in `docs/design/flows.md`):
   role moves and cancels; a closed order refuses a move, not a cancellation; an order whose every
   work order is cancelled is not started. Left open: the owner has not seen it; the screens and
   the Persian messages of the new codes come with 2.9.
-- **2.4 Ledger core.** Append-only entries per party, calculated balance, reversal instead of
-  delete. ADR on money. *Done when:* a reversed entry leaves the balance as before and both
-  entries stay visible.
+- **2.4 Ledger core.** Done 1405/09/09 (ADR 0037): a contractor's account as append-only entries
+  (work, advance, payment, deduction) in Rial, signed by their kind and typed positive; a mistake
+  taken back by a reversal of the same kind with its reason, once (a unique index), a reversal
+  never; the balance always added up; read by every staff role at `GET
+  /panel/ledger/contractors/{id}`; nothing in the API writes an entry yet. Decided on the plan (all
+  four proposals): every staff role reads an account; the four kinds defined now; the unique index;
+  the route under `/panel/ledger`. Left open: who reverses an entry typed in the account and a
+  revision of the account against a stale payment page (2.6); the owner has not seen it.
 - **2.5 Pay lines.** Accepted quantity × snapshot rate posts to the contractor's ledger; rework
   and rejects handled by the decided rule. *Done when:* the sample from the brief (100 issued, 92
   accepted) gives the expected payable.
   From 2.3 (ADR 0035): one entry per delivery row, posted in the same save as the row: a check
   credits its good pieces × the work order's `rate`; a reversal takes the same amount back.
   From 2.3b (ADR 0036): a row of pieces taken back (a move or a cancellation) posts nothing.
+  From 2.4 (ADR 0037): a check posts `LedgerEntry.ForContractor(contractor, Work, rate × good,
+  now)` in the same save as its row (none for a check of no good piece); a reversal takes that entry
+  back through `LedgerRecords.ReverseAsync` with the correction's reason, so the entry needs to
+  name its delivery row (a column to add) to be found. Two corrections at the same moment may meet
+  the ledger's unique index before the work order's revision: answer that unique violation as
+  `production.work_order_changed` (ADR 0037 point 7), with a test of two corrections at once.
 - **2.6 Advances and payments.** Advance, payment, deduction; method (cash, transfer, cheque as
   plain text for now) and an optional bank reference, so that a payment created by a payout
   item in Phase 15 is the same record as one typed by hand. *Done when:* balance = earned − advances − payments in every test case.
+  From 2.4 (ADR 0037): the entries of kinds `Advance`, `Payment` and `Deduction` exist, signed
+  negative, typed positive (`ledger.amount_not_positive`); the payment's own record names its
+  entry. To decide in its plan: who takes back an entry typed in the account (the route, its policy,
+  `LedgerRecords.ReverseAsync`), and whether the page sends a revision of the account so a payment
+  typed twice from two open pages is refused (Q.13); whether a payment carries the day of the
+  transfer.
 - **2.7 Settlement.** Close a set of work orders for one contractor into a settlement with a
   number and a remaining balance. *Done when:* a settled work order cannot be changed, only reversed.
   From 2.3 (ADR 0035): a settled work order refuses a delivery's correction (the fix is then an

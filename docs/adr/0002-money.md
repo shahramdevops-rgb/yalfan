@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-11-15 (1405/08/24)
 - Written in: roadmap task 0.3. The ledger part (append-only entries, reversal, calculated
-  balances) is extended in task 2.4.
+  balances) is decided in task 2.4, in ADR 0037.
 - Amended: 2026-11-23 (1405/09/02), before task 1.5: every amount shown carries a helper line
   in Toman and in words (point 9). Storage, the API and typed amounts stay Rial.
 - Amended: 2026-11-25 (1405/09/04), in task 1.6.3: the helper line keeps only the words in
@@ -94,7 +94,8 @@ In Iran people speak in Toman and the banks, cheques and official papers are in 
   whole Rials.
 - **Splitting an amount into shares** without losing a Rial (overhead per model, task 9.1). Added
   when it is needed.
-- **The ledger rules** (no edit, no delete, reversal, calculated balances): task 2.4.
+- **The ledger rules** (no edit, no delete, reversal, calculated balances): decided in task 2.4,
+  ADR 0037.
 
 ## Consequences
 

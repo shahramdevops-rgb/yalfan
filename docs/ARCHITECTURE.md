@@ -128,7 +128,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
 | **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003). What comes back is a delivery checked as it arrives, three counts in one row; a wrong check is reversed by a row of its own, never edited (ADR 0035). Pieces still with a contractor are moved to another on a new work order, and a mistaken work order cancelled, by rows that take them back (ADR 0036) |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
-| **Ledger** | LedgerEntry, CashAccount, Payment, Cheque, Expense | All money. See 7.2 |
+| **Ledger** | LedgerEntry, CashAccount, Payment, Cheque, Expense | All money. See 7.2. A contractor's account is append-only entries signed by their kind, a mistake taken back by a reversal, the balance always added up (ADR 0037) |
 | **Attendance** | Device, Punch, Shift, AttendanceDay, Leave | Live board. See 8 |
 | **Payroll** | PayPeriod, Payslip, Advance | Reads Attendance and Production, writes to Ledger |
 | **Payouts** | PayeeBankAccount, PayoutAccount, PayoutBatch, PayoutItem | Pays workers and contractors through a bank or provider. See 7.5 |
@@ -232,9 +232,14 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
 ### 7.2 Money
 
 - One append-only **ledger**. Every money event is an entry against a party (contractor, worker,
-  customer, supplier) and, when cash moves, against a cash or bank account.
-- **Nothing is deleted or edited.** A mistake is fixed by a reversing entry. Balances and debts are
-  always calculated from entries, never stored as a number someone can type over.
+  customer, supplier) and, when cash moves, against a cash or bank account. Built for contractors
+  in task 2.4 (ADR 0037): the party by a real foreign key (each later party adds its own column,
+  exactly one set); the kinds work, advance, payment and deduction; the amount in Rial, signed by
+  the kind (work adds to what he is owed, the rest takes from it), always typed positive.
+- **Nothing is deleted or edited.** A mistake is fixed by a reversing entry: the same contractor
+  and kind, the amount negated, with its reason; taken back once (a unique index), a reversal
+  never. Balances and debts are always calculated from entries, never stored as a number someone
+  can type over. A trigger refuses an UPDATE, a DELETE and a TRUNCATE (ADR 0037).
 - **Cheques** are first-class: received or issued, due date, status (in hand, deposited, cleared,
   bounced, returned). Wholesale selling in Iran runs on them.
 - **Opening balances** are ordinary entries dated on the go-live day, so paper history ends and
@@ -643,7 +648,7 @@ server in the developer's.
 | # | Decision | Written in |
 |---|---|---|
 | 0001 | Modular monolith with Clean Architecture | 0.1 |
-| 0002 | Money: stored unit, currency code, no deletion, calculated balances; the Toman words shown under every amount | 0.3 (amended 1405/09/02 and 1405/09/04) / 2.4 |
+| 0002 | Money: stored unit, currency code; the Toman words shown under every amount | 0.3 (amended 1405/09/02 and 1405/09/04) |
 | 0003 | Rates and prices are copied onto the document; work orders issued: the model's rate or another, both copied, what was issued never changed | 2.2 (written) |
 | 0004 | Stock as a movement ledger; a contractor is a warehouse | 6.2 |
 | 0005 | Gregorian UTC storage, localized display | 0.3 |
@@ -678,3 +683,4 @@ server in the developer's.
 | 0034 | Production orders: a line per bag, numbers from 1, open and closed; a save from a stale page refused by the record's revision | 2.1 (written) |
 | 0035 | Deliveries checked as they arrive, three counts in one row; a wrong check reversed by a row of its own, never edited; append-only | 2.3 (written) |
 | 0036 | Moving work and cancelling a work order: pieces taken back as rows of the deliveries, never an edit; the untouched pieces first | 2.3b (written) |
+| 0037 | The ledger: append-only entries signed by their kind, a balance always added up, a mistake reversed once | 2.4 (written) |

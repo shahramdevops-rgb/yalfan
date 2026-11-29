@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Yalfan.Application.History;
-using Yalfan.Domain.Common;
 using Yalfan.Domain.Production;
 
 namespace Yalfan.Infrastructure.Persistence.Configurations;
@@ -26,14 +25,7 @@ internal sealed class PieceRateConfiguration : IEntityTypeConfiguration<PieceRat
 
         // The first money in the database (ADR 0002, point 8): a bigint of Rial and a 3-letter
         // currency code, as plain columns of the row.
-        builder.ComplexProperty(x => x.Amount, money =>
-        {
-            money.Property(m => m.Amount).HasColumnName("amount");
-            money.Property(m => m.Currency)
-                .HasConversion(currency => currency.Code, code => Currency.FromCode(code).Value)
-                .HasColumnName("currency")
-                .HasMaxLength(3);
-        });
+        builder.ComplexProperty(x => x.Amount, money => MoneyMapping.Map(money, "amount", "currency"));
 
         // A calendar day with no time: PostgreSQL date (ADR 0005).
         builder.Property(x => x.StartsOn);

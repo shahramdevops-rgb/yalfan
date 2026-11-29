@@ -409,6 +409,77 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Ledger.LedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ContractorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contractor_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<Guid?>("ReversesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reverses_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "Yalfan.Domain.Ledger.LedgerEntry.Amount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<long>("Amount")
+                                .HasColumnType("bigint")
+                                .HasColumnName("amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_ledger_entries");
+
+                    b.HasIndex("ReversesId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ledger_entries_reverses_id")
+                        .HasFilter("reverses_id IS NOT NULL");
+
+                    b.HasIndex("ContractorId", "RecordedAt")
+                        .HasDatabaseName("ix_ledger_entries_contractor_id_recorded_at");
+
+                    b.ToTable("ledger_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ledger_entries_currency", "currency = 'IRR'");
+
+                            t.HasCheckConstraint("ck_ledger_entries_kind", "kind IN ('Work', 'Advance', 'Payment', 'Deduction')");
+
+                            t.HasCheckConstraint("ck_ledger_entries_not_self", "reverses_id IS NULL OR reverses_id <> id");
+
+                            t.HasCheckConstraint("ck_ledger_entries_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_ledger_entries_reason_not_blank", "reason ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_ledger_entries_sign", "amount <> 0 AND ((kind = 'Work') = (amount > 0)) = (reverses_id IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Parties.Contractor", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1177,6 +1248,22 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("LoginNumbers");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Ledger.LedgerEntry", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Parties.Contractor", null)
+                        .WithMany()
+                        .HasForeignKey("ContractorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ledger_entries_contractors_contractor_id");
+
+                    b.HasOne("Yalfan.Domain.Ledger.LedgerEntry", null)
+                        .WithMany()
+                        .HasForeignKey("ReversesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_ledger_entries_ledger_entries_reverses_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Parties.Contractor", b =>

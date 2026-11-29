@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Yalfan.Application.History;
-using Yalfan.Domain.Common;
 using Yalfan.Domain.Parties;
 using Yalfan.Domain.Production;
 
@@ -40,8 +39,8 @@ internal sealed class WorkOrderConfiguration : IEntityTypeConfiguration<WorkOrde
         builder.HasIndex(workOrder => new { workOrder.ProductionOrderId, workOrder.PartId });
 
         // Two amounts of money (ADR 0002, point 8), each a bigint of Rial and its currency code.
-        builder.ComplexProperty(workOrder => workOrder.Rate, money => MapMoney(money, "rate"));
-        builder.ComplexProperty(workOrder => workOrder.ModelRate, money => MapMoney(money, "model_rate"));
+        builder.ComplexProperty(workOrder => workOrder.Rate, money => MoneyMapping.Map(money, "rate", "rate_currency"));
+        builder.ComplexProperty(workOrder => workOrder.ModelRate, money => MoneyMapping.Map(money, "model_rate", "model_rate_currency"));
 
         builder.Property(workOrder => workOrder.IssuedAt);
 
@@ -68,14 +67,5 @@ internal sealed class WorkOrderConfiguration : IEntityTypeConfiguration<WorkOrde
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(workOrder => workOrder.Deliveries).HasField("_deliveries").UsePropertyAccessMode(PropertyAccessMode.Field);
-    }
-
-    private static void MapMoney(ComplexPropertyBuilder<Money> money, string column)
-    {
-        money.Property(m => m.Amount).HasColumnName(column);
-        money.Property(m => m.Currency)
-            .HasConversion(currency => currency.Code, code => Currency.FromCode(code).Value)
-            .HasColumnName($"{column}_currency")
-            .HasMaxLength(3);
     }
 }

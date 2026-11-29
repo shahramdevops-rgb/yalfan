@@ -1149,3 +1149,61 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   The migration's `Down` with take-back rows would have failed on a check constraint with an
   unclear message: it now refuses first and says why. Not covered, as the review notes: it read the
   tests' names, not their bodies.
+- **2.4 Ledger core.** Append-only entries per party, calculated balance, reversal instead of
+  delete. ADR on money. *Done when:* a reversed entry leaves the balance as before and both
+  entries stay visible.
+  Decided by the developer on the plan, 1405/09/09 (all four proposals, «اره درسته»): every staff
+  role reads a contractor's account, because the operator records the payments; the kinds the
+  roadmap names (work, advance, payment, deduction) are defined now with their direction, the
+  opening balance with 3.4; a unique index lets an entry be taken back once even by two saves at
+  the same moment; the route is under `/panel/ledger`, where all money is. Chosen while planning,
+  each with its reason in ADR 0037: the party by a real foreign key (later parties add their own
+  column, exactly one set); one signed amount, its sign from the kind, always typed positive; Rial
+  only for a contractor; recorded at the moment of saving; a reversal of the same kind, so a
+  kind's sum is its net amount; no route writes an entry yet (2.5 the work, 2.6 the rest), and no
+  revision of the account until the first page that writes money (2.6); a new ADR rather than
+  growing ADR 0002.
+  **Done 1405/09/09** (ADR 0037). Delivered:
+    - Domain: the module `Ledger`: `LedgerEntry` (`ForContractor` signs by kind, `Reverse` with its
+      reason, never of a reversal nor recorded before its entry, `Balance` adds them up),
+      `LedgerEntryKind` with its `Sign`, `LedgerErrors` (six codes).
+    - Application: `GetContractorAccount` (the contractor, the balance, every entry in order with
+      `reverses` and `reversedBy`); `LedgerRecords.ReverseAsync` for the use cases of 2.5 and 2.6
+      (the entry of that contractor, not taken back already, the reversal added to the caller's
+      save).
+    - Infrastructure: the table `ledger_entries` (`RESTRICT` to `contractors` and to itself), check
+      constraints of kind, sign, currency, reason, a blank reason and a reversal of itself; the
+      partial unique index on `reverses_id`; the trigger `guard_ledger_entry` (no UPDATE, DELETE
+      or TRUNCATE; a reversal mirrors one entry of its contractor and kind, not before it); a
+      rollback that refuses while entries exist. Migration `LedgerEntries`. `MoneyMapping` shared
+      by the rate card, work orders and the ledger (same columns, the snapshot only grew).
+    - API: `GET /panel/ledger/contractors/{contractorId}` (every staff role);
+      `web/panel/openapi/panel.json` regenerated (additions only). No screen (2.10).
+  How it was checked: `scripts/check.ps1`, all 8 green (734 .NET tests, 198 panel tests, 54
+  screenshots and behaviour tests unchanged). New: 12 Domain tests (19 cases) and 12 API tests (19
+  cases). The "Done when": work of 1,200,000 Rial, a payment of 500,000 (balance 700,000), the
+  payment taken back: the balance is 1,200,000 again and all three entries read in order, the
+  payment naming its reversal and the reversal the payment with its reason; in the Domain the
+  balance after the reversal equals the balance before the payment. Also: each kind's sign; an
+  amount of zero or less refused; another currency and an unknown kind thrown; an advance beyond
+  the work as his debt; a switched-off contractor keeping his account; only his own entries; an
+  unknown contractor 404; every staff role 200, anonymous 401; no IBAN in the answer; an entry
+  taken back once, a reversal never, another contractor's entry not found, a blank reason refused,
+  nothing saved by a refusal; two reversals saved from two contexts that both asked first: the
+  second refused by the unique index, the balance right; the database refusing an UPDATE, a DELETE
+  and a TRUNCATE, six malformed reversals by the trigger (amount, contractor, kind, of a reversal,
+  unknown, before its entry), a second reversal by the index, a blank reason, a wrong sign, kind
+  or currency by their constraints, while the right reversal passes; the audit with the amount,
+  kind, the entry taken back and the reason. The first runs failed a time compared to the tick
+  (PostgreSQL keeps microseconds) and the contract test, which rewrote `panel.json` as it should.
+  No screen, so no browser walk. Not seen: by the owner.
+  Review (`reviewer` on sonnet, the developer's choice; opus was proposed because the task is
+  money): nothing important; two minor findings fixed, three notes answered. A blank reason could
+  reach the table by a hand-written insert: a check constraint refuses it now (with a test). A
+  reversal recorded before its entry would read before it: the trigger and the Domain refuse it
+  now (with tests). The 2.5 note now asks for a test of two corrections at once meeting the unique
+  index. Answered, no change: the table's owner can switch the trigger off, which ARCHITECTURE.md
+  12 already answers (in production the API's database user cannot change the schema, task 3.1);
+  a balance overflowing `long` would be a server error, out of reach of real Rial amounts. Not
+  covered, as the review notes: the first half of the API tests line by line, and the rollback's
+  refusal (no test; the code only).
