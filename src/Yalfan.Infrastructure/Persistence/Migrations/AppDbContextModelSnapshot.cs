@@ -26,6 +26,8 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
             modelBuilder.HasSequence<int>("product_numbers")
                 .StartsAt(101L);
 
+            modelBuilder.HasSequence<int>("production_order_numbers");
+
             modelBuilder.Entity("Yalfan.Domain.Audit.AuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -601,6 +603,95 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Production.ProductionOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<DateOnly?>("DueOn")
+                        .HasColumnType("date")
+                        .HasColumnName("due_on");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_production_orders");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_production_orders_number");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_production_orders_product_id");
+
+                    b.ToTable("production_orders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_production_orders_closed_at_when_closed", "(status = 'Closed') = (closed_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_production_orders_revision_positive", "revision > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Production.ProductionOrderLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ProductionOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("production_order_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_production_order_lines");
+
+                    b.HasIndex("VariantId")
+                        .HasDatabaseName("ix_production_order_lines_variant_id");
+
+                    b.HasIndex("ProductionOrderId", "VariantId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_production_order_lines_production_order_id_variant_id");
+
+                    b.ToTable("production_order_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_production_order_lines_quantity_positive", "quantity > 0");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Production.Stage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1010,11 +1101,43 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_product_parts_stages_stage_id");
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Production.ProductionOrder", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_production_orders_products_product_id");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Production.ProductionOrderLine", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Production.ProductionOrder", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_production_order_lines_production_orders_production_order_id");
+
+                    b.HasOne("Yalfan.Domain.Catalog.Variant", null)
+                        .WithMany()
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_production_order_lines_variant_variant_id");
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Catalog.Product", b =>
                 {
                     b.Navigation("Sizes");
 
                     b.Navigation("Variants");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Production.ProductionOrder", b =>
+                {
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }

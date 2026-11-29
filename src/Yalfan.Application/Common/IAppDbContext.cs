@@ -37,6 +37,9 @@ public interface IAppDbContext
     /// <summary>Each model's own parts, done outside or inside (ADR 0033).</summary>
     DbSet<ProductPart> ProductParts { get; }
 
+    /// <summary>Production orders; their lines are reached through the order (ADR 0034).</summary>
+    DbSet<ProductionOrder> ProductionOrders { get; }
+
     /// <summary>Outside contractors; the stages each one does are reached through him (ADR 0019).</summary>
     DbSet<Contractor> Contractors { get; }
 

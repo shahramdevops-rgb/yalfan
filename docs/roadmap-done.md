@@ -848,3 +848,48 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   endpoint comment still stated the stage rules for rates: ADR 0022 got a status note, ADR 0027 a
   line on the dropped rows, the comment fixed. Whether dropping the test rates was really agreed:
   the records now say how (proposed, left unanswered, named again in this plan and accepted).
+
+- **2.1 Production orders: the API (split from 2.1 on 1405/09/08).** As planned: model, colours
+  and quantities, due date, status. *Done when:* an order can be opened, changed while unstarted,
+  and closed. The screens and the shared searchable picker went to 2.1b, because together with
+  the API, the stale-page rule, the picker's Playwright tests and the screenshots the task was the
+  size of 1.6.5.
+  Decided by the developer on the plan, 1405/09/08:
+  - **The due date is optional, typed as a number of days** (as a work order's return), the system
+    counting from the workshop's today and writing the day under the field «موعد تحویل: …» so the
+    operator sees it (the field is 2.1b's; the API takes and stores the day).
+  - Left unanswered, so taken as written (marked "proposal" in the roadmap): any staff role closes
+    and reopens an order, with no «لغو»; the cut count is recorded in 2.8; after the first work
+    order only the due date may change (2.2). The split itself was stated in the plan, not asked.
+  Chosen while planning, each with its reason in ADR 0034: a line per bag (variant), not per
+  colour; numbers from 1 by their own sequence; the model never changes on an order; a new bag
+  must be in use, a bag on the order switched off later stays; "started" read from the work orders
+  (2.2), not stored; a revision of the order's own as the stale-page check (not `xmin`, which a
+  change of the lines alone would not move); no note or customer field (8.6 links sales orders).
+  **Done 1405/09/08** (ADR 0034). Delivered:
+    - Domain: `ProductionOrder` (`Open`, `Change`, `Close`, `Reopen`; every change names its
+      revision, a save that changes nothing leaves it), `ProductionOrderLine`, `OrderedBag`,
+      `ProductionOrderStatus`; nine new codes in `ProductionErrors` (`order_not_found`,
+      `order_changed` 409, `order_closed`, `order_bags_required`, `order_quantity_invalid`,
+      `order_bag_duplicate`, `due_date_past`, `variant_not_found`, `variant_inactive`).
+    - Application: open, change, close or reopen (one use case with a flag), get, search; the
+      shared rules of lines and revision; a save that maps EF's concurrency failure to
+      `production.order_changed`.
+    - Infrastructure: the tables `production_orders` and `production_order_lines` with their
+      checks (closed exactly when `closed_at` is set, revision and pieces above zero, a bag once
+      per order), `RESTRICT` keys to models and bags, the lines deleted as orphans; the sequence
+      `production_order_numbers`; `revision` as EF's concurrency token. Migration
+      `ProductionOrders`.
+    - API: `/panel/production/orders` (list, open, get, change, close, reopen) under the staff
+      policy; `web/panel/openapi/panel.json` regenerated (additions only).
+  How it was checked: `scripts/check.ps1`, all 8 green (609 .NET tests, 187 panel tests, 44
+  screenshots unchanged). New: 12 Domain tests (the rules of bags, due dates, revisions, closing)
+  and 13 API tests: the whole "Done when" (opened, read back, changed, closed, a change refused
+  while closed, reopened); numbers one after another; a stale save and a stale close refused with
+  409 and nothing changed; five saves at once from one revision, exactly one kept; two DbContexts
+  loading the same order, the second save refused by the database itself; another model's bag
+  404, a switched-off bag, colour or model 422; a bag switched off after being ordered kept, a new
+  one refused; each wrong field by name; the audit with the order, a line's changed number and a
+  removed line, and no revision; the list's order and the search in Persian digits; every staff
+  role allowed, an anonymous call 401. No screen, so no browser walk. Not seen: by the owner.
+  Review: `reviewer` not run, at the developer's word (1405/09/08), after the checks were green.

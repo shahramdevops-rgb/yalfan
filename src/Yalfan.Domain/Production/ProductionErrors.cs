@@ -64,4 +64,39 @@ public static class ProductionErrors
     /// copy, for example while another user added a part. The panel reloads the parts.
     /// </summary>
     public static readonly Error PartOrderOutdated = Error.Conflict("production.part_order_outdated");
+
+    public static readonly Error OrderNotFound = Error.NotFound("production.order_not_found");
+
+    /// <summary>
+    /// The order was changed by someone else after the page that sent this save was loaded (Q.13,
+    /// ADR 0034). Nothing is saved; the panel says so and opens the order again.
+    /// </summary>
+    public static readonly Error OrderChanged = Error.Conflict("production.order_changed");
+
+    /// <summary>A closed order is not changed; it is reopened first.</summary>
+    public static readonly Error OrderClosed = Error.Rule("production.order_closed");
+
+    /// <summary>An order asks for at least one bag.</summary>
+    public static readonly Error OrderBagsRequired = Error.Validation("production.order_bags_required");
+
+    /// <summary>A bag's number of pieces is a whole number from 1 to <c>ProductionOrder.MaxQuantity</c>.</summary>
+    public static readonly Error OrderQuantityInvalid = Error.Validation("production.order_quantity_invalid");
+
+    /// <summary>The same bag twice in one order; its numbers belong on one line.</summary>
+    public static readonly Error OrderBagDuplicate = Error.Validation("production.order_bag_duplicate");
+
+    /// <summary>
+    /// A new due date before the workshop's today. The panel types it as days from today, so one
+    /// in the past is a mistake, not a choice (ADR 0034).
+    /// </summary>
+    public static readonly Error DueDatePast = Error.Validation("production.due_date_past");
+
+    /// <summary>The bag is not one of the order's model's bags.</summary>
+    public static readonly Error VariantNotFound = Error.NotFound("production.variant_not_found");
+
+    /// <summary>
+    /// A bag newly put on an order is switched off, or its fabric or colour is (ADR 0022, ADR 0023):
+    /// it is not made any more. A bag already on the order stays when it is switched off later.
+    /// </summary>
+    public static readonly Error VariantInactive = Error.Rule("production.variant_inactive");
 }

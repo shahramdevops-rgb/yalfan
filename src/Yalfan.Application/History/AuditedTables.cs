@@ -21,6 +21,10 @@ public static class AuditedTables
 
     public const string ProductParts = "product_parts";
 
+    public const string ProductionOrders = "production_orders";
+
+    public const string ProductionOrderLines = "production_order_lines";
+
     public const string Contractors = "contractors";
 
     public const string ContractorStages = "contractor_stages";

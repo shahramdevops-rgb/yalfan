@@ -4,7 +4,8 @@ Status: **Phase 1 finished** on 1405/09/06; the check of 1.6 was done by the dev
 own machine on 1405/09/08. Planned on 1405/08/24 (2026-11-15). Phase 2's open questions were
 answered on 1405/09/06 and 1405/09/08. **2.0 done 1405/09/08**: the owner chose the three flows
 (`docs/design/flows.md`). **2.0b done 1405/09/08** (each model's parts, ADR 0033). **2.0c done
-1405/09/08** (rates per part, ADR 0033). **Next: 2.1.** Read `docs/ARCHITECTURE.md` first.
+1405/09/08** (rates per part, ADR 0033). **2.1 done 1405/09/08** (production orders' API, ADR
+0034). **Next: 2.1b.** Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
 - Each task (for example `2.3`) is sized for one working session, and each runs in a new one.
@@ -459,10 +460,25 @@ reasons in `docs/design/flows.md`):
   none; the rates per stage (test data) were dropped by the migration. Left open: not tried on a
   real phone; the owner has not seen the rates on the parts' rows. The developer's own database
   loses its test rates when his API next starts (Development applies the migration).
-- **2.1 Production orders.** Model, colours and quantities, due date, status. *Done when:* an order
-  can be opened, changed while unstarted, and closed. Builds the shared searchable picker
-  (moved from 1.7c on 1405/09/06), as 2.0's chosen prototype shows it, operable by keyboard and
-  tested in the Playwright image (ADR 0030); 2.2 reuses it for the contractor.
+- **2.1 Production orders: the API.** Done 1405/09/08 (ADR 0034): an order is one model, a line
+  per bag with its pieces, an optional due date, open or closed, numbered from 1; a save from a
+  stale page is refused by the order's revision (Q.13). Split before building into 2.1 and 2.1b.
+  Answered by the developer on the plan: the due date is optional and typed as days (in 2.1b).
+  Taken as proposed, not answered: any staff role closes and reopens, no «لغو»; the cut count
+  goes to 2.8; after the start only the due date changes (2.2). Left open: the owner has not
+  seen it; the order's change history for the owner is not built.
+- **2.1b Production orders: the panel's screens.** The orders' list, a new order and the order's
+  page, on the API of 2.1 (ADR 0034). *Done when:* the operator opens an order, changes it and
+  closes it in the panel, and a save from a stale page says so and loads the order again. Builds
+  the shared searchable picker (moved from 1.7c on 1405/09/06), as 2.0's chosen prototype shows
+  it, operable by keyboard and tested in the Playwright image (ADR 0030); 2.2 reuses it for the
+  contractor.
+  Decided by the developer on 1405/09/08 (2.1's plan): **the due date is typed as a number of
+  days**, as for a work order, and the system writes under the field «موعد تحویل: …», the day it
+  falls on counted from the workshop's today, so the operator sees the date; the API gets the day.
+  To ask in its plan: once picked, where the focus goes (proposal: to the next field, because the
+  prototype put it on «عوض کردن», where the next Enter would undo the pick, against ADR 0031); the
+  bags as rows per fabric, or a grid of colours × sizes for a model with sizes.
 - **2.2 Work orders: issue.** A part of a production order given to a contractor: quantity, date,
   expected return date, rate snapshot. ADR on snapshots. *Done when:* changing the rate card
   afterwards does not change an issued work order.
@@ -472,6 +488,10 @@ reasons in `docs/design/flows.md`):
   this work order only, chosen when the contractor is chosen, with the rates given before for
   that part shown; moving work asks the same. To ask in its plan: rework pieces taken back to
   move to someone else (`flows.md`, "Found while building").
+  From 2.1 (ADR 0034, proposal taken as written): the first work order starts the production
+  order, read from its work orders, not stored; a started order's bags no longer change, only its
+  due date, because a moved deadline changes no count; a closed order gets no work order. The work
+  order carries its own revision, as the production order does (ADR 0034 point 14).
 - **2.3 Work orders: delivery and QC.** One or many deliveries; accepted, rework, rejected
   quantities. *Done when:* totals can never exceed the issued quantity, proven by tests.
   Decided 1405/09/08: counted for the whole work order, checked the moment it arrives by the
@@ -499,6 +519,9 @@ reasons in `docs/design/flows.md`):
   Since 1405/09/08 it counts only what work orders record: the outside parts, in pieces, not in
   colours. Inside work (ironing, hardware, packing) and in-house sewing get no work order, so
   what "finished" means is asked in its plan.
+  From 2.1 (proposal taken as written): the cut count is recorded here, one number per production
+  order with no worker's name, so "300 ordered, 300 cut, 220 sewn" reads in one place; no work
+  order depends on it, since issuing is capped by the ordered pieces.
 - **2.9 Panel screens: work orders.** Issue, receive, QC in as few clicks as possible; printable
   work order slip. *Done when:* the operator issues and receives a work order in under a minute.
   Builds the panel's printing with the slip (moved from 1.7e on 1405/09/06, ADR 0032): the print

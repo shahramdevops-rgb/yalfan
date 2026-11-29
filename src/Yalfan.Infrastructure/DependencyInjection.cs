@@ -8,11 +8,13 @@ using Yalfan.Application.Catalog;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Security;
 using Yalfan.Application.Common.Sms;
+using Yalfan.Application.Production;
 using Yalfan.Infrastructure.Catalog;
 using Yalfan.Infrastructure.Identity;
 using Yalfan.Infrastructure.Persistence;
 using Yalfan.Infrastructure.Persistence.Encryption;
 using Yalfan.Infrastructure.Persistence.Interceptors;
+using Yalfan.Infrastructure.Production;
 using Yalfan.Infrastructure.Sms;
 using Yalfan.Infrastructure.Time;
 
@@ -52,6 +54,7 @@ public static class DependencyInjection
             .AddInterceptors(provider.GetRequiredService<AuditInterceptor>()));
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IProductNumbers, ProductNumberSequence>();
+        services.AddScoped<IProductionOrderNumbers, ProductionOrderNumberSequence>();
 
         // One audit interceptor per DbContext: it holds the entries of the save in progress.
         services.AddScoped<AuditInterceptor>();

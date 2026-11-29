@@ -3,30 +3,37 @@ using Yalfan.Api.Common.Endpoints;
 using Yalfan.Api.Common.Errors;
 using Yalfan.Api.Common.Security;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Application.Common.Paging;
 using Yalfan.Application.Production;
 using Yalfan.Application.Production.AddPart;
 using Yalfan.Application.Production.AddPieceRate;
 using Yalfan.Application.Production.ChangePartStage;
+using Yalfan.Application.Production.ChangeProductionOrder;
 using Yalfan.Application.Production.CreateStage;
 using Yalfan.Application.Production.GetPieceRateHistory;
+using Yalfan.Application.Production.GetProductionOrder;
 using Yalfan.Application.Production.GetRateCard;
 using Yalfan.Application.Production.ListParts;
 using Yalfan.Application.Production.ListStages;
+using Yalfan.Application.Production.OpenProductionOrder;
 using Yalfan.Application.Production.RenamePart;
 using Yalfan.Application.Production.RenameStage;
 using Yalfan.Application.Production.ReorderParts;
 using Yalfan.Application.Production.ReorderStages;
+using Yalfan.Application.Production.SearchProductionOrders;
 using Yalfan.Application.Production.SetPartActive;
+using Yalfan.Application.Production.SetProductionOrderClosed;
 using Yalfan.Application.Production.SetStageActive;
 using Yalfan.Domain.Production;
 
 namespace Yalfan.Api.Endpoints.Panel;
 
 /// <summary>
-/// The shared stage list (ADR 0018), each model's parts (ADR 0033) and the rate card (ADR 0021).
-/// Every staff role may use them, like the catalog lists, because the operator enters the master
-/// data with the rates (roadmap 1.6). There is no delete: work orders will point at stages and
-/// parts, which are deactivated instead (ADR 0022), and the rate card is append-only.
+/// The shared stage list (ADR 0018), each model's parts (ADR 0033), the rate card (ADR 0021) and
+/// the production orders (ADR 0034). Every staff role may use them, like the catalog lists,
+/// because the operator enters the master data with the rates (roadmap 1.6) and the orders from
+/// the paper. There is no delete: work orders will point at stages and parts, which are
+/// deactivated instead (ADR 0022), the rate card is append-only, and an order is closed.
 /// </summary>
 public sealed class ProductionEndpoints : IEndpointModule
 {
@@ -37,6 +44,7 @@ public sealed class ProductionEndpoints : IEndpointModule
         MapStages(production.MapGroup("/stages"));
         MapParts(production.MapGroup("/products/{productId:guid}/parts"));
         MapRates(production.MapGroup("/rates"));
+        MapOrders(production.MapGroup("/orders"));
     }
 
     private static void MapStages(RouteGroupBuilder stages)
@@ -162,7 +170,62 @@ public sealed class ProductionEndpoints : IEndpointModule
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(command, cancellationToken)).ToOk());
     }
+
+    /// <summary>
+    /// Production orders (ADR 0034). Every change sends the revision its page was showing and
+    /// answers the whole order, so the page shows it as saved, with its new revision. No delete:
+    /// an order opened by mistake is closed.
+    /// </summary>
+    private static void MapOrders(RouteGroupBuilder orders)
+    {
+        orders.MapGet("/", async Task<Results<Ok<PagedList<ProductionOrderListItem>>, ProblemHttpResult>> (
+                string? search,
+                int? page,
+                int? pageSize,
+                IQueryHandler<SearchProductionOrdersQuery, PagedList<ProductionOrderListItem>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SearchProductionOrdersQuery(search, page, pageSize), cancellationToken)).ToOk());
+
+        orders.MapPost("/", async Task<Results<Ok<ProductionOrderDetails>, ProblemHttpResult>> (
+                OpenProductionOrderCommand command,
+                ICommandHandler<OpenProductionOrderCommand, ProductionOrderDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(command, cancellationToken)).ToOk());
+
+        orders.MapGet("/{id:guid}", async Task<Results<Ok<ProductionOrderDetails>, ProblemHttpResult>> (
+                Guid id,
+                IQueryHandler<GetProductionOrderQuery, ProductionOrderDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new GetProductionOrderQuery(id), cancellationToken)).ToOk());
+
+        orders.MapPut("/{id:guid}", async Task<Results<Ok<ProductionOrderDetails>, ProblemHttpResult>> (
+                Guid id,
+                ChangeProductionOrderRequest request,
+                ICommandHandler<ChangeProductionOrderCommand, ProductionOrderDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new ChangeProductionOrderCommand(id, request.Revision, request.Lines, request.DueOn), cancellationToken)).ToOk());
+
+        orders.MapPost("/{id:guid}/close", async Task<Results<Ok<ProductionOrderDetails>, ProblemHttpResult>> (
+                Guid id,
+                RevisionRequest request,
+                ICommandHandler<SetProductionOrderClosedCommand, ProductionOrderDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetProductionOrderClosedCommand(id, request.Revision, Closed: true), cancellationToken)).ToOk());
+
+        orders.MapPost("/{id:guid}/reopen", async Task<Results<Ok<ProductionOrderDetails>, ProblemHttpResult>> (
+                Guid id,
+                RevisionRequest request,
+                ICommandHandler<SetProductionOrderClosedCommand, ProductionOrderDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetProductionOrderClosedCommand(id, request.Revision, Closed: false), cancellationToken)).ToOk());
+    }
 }
+
+/// <summary>An open order's bags, their numbers and its due date, with the revision its page was showing.</summary>
+public sealed record ChangeProductionOrderRequest(int? Revision, IReadOnlyList<OrderLineRequest>? Lines, DateOnly? DueOn);
+
+/// <summary>The revision of the record the page was showing, for a step that names nothing else (ADR 0034).</summary>
+public sealed record RevisionRequest(int? Revision);
 
 /// <summary>A new part of a model: its name, outside or inside, and the kind of work of an outside part.</summary>
 public sealed record AddPartRequest(string? Name, PartPlace? Place, Guid? StageId);

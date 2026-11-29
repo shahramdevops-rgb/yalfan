@@ -1,0 +1,148 @@
+using Microsoft.EntityFrameworkCore;
+using Yalfan.Application.Catalog;
+using Yalfan.Application.Common;
+using Yalfan.Domain.Common;
+using Yalfan.Domain.Production;
+
+namespace Yalfan.Application.Production;
+
+/// <summary>
+/// A production order as the panel shows it (ADR 0034). <see cref="Revision"/> goes back with
+/// every change, so a save from a stale page is refused.
+/// </summary>
+public sealed record ProductionOrderDetails(
+    Guid Id,
+    int Number,
+    int Revision,
+    ProductionOrderStatus Status,
+    OrderModel Product,
+    DateOnly? DueOn,
+    DateTimeOffset OpenedAt,
+    DateTimeOffset? ClosedAt,
+    int TotalQuantity,
+    IReadOnlyList<ProductionOrderLineDetails> Lines);
+
+/// <summary>The order's model, with its active flag, so the page can mark one deactivated since.</summary>
+public sealed record OrderModel(Guid Id, int Number, string Name, bool IsActive);
+
+/// <summary>
+/// One bag of the order and its number of pieces, in the order of the bags' SKUs. The bag, its
+/// fabric and its colour carry their active flags, as on the model's page (ADR 0022).
+/// </summary>
+public sealed record ProductionOrderLineDetails(
+    Guid VariantId,
+    string Sku,
+    CatalogListItem Fabric,
+    CatalogListItem Colour,
+    CatalogOptionSummary? Size,
+    bool IsActive,
+    int Quantity);
+
+/// <summary>Loads an order to change it, checks the bags put on it, and answers it as the panel shows it.</summary>
+internal static class ProductionOrderRecords
+{
+    /// <summary>The order with its lines, tracked, to be changed and saved.</summary>
+    public static Task<ProductionOrder?> LoadAsync(IAppDbContext db, Guid id, CancellationToken cancellationToken) =>
+        db.ProductionOrders
+            .Include(order => order.Lines)
+            .SingleOrDefaultAsync(order => order.Id == id, cancellationToken);
+
+    /// <summary>
+    /// The model's active flag, or null when there is no such model. Nothing new is made of a
+    /// deactivated model (ADR 0023).
+    /// </summary>
+    public static Task<bool?> ProductIsActiveAsync(IAppDbContext db, Guid productId, CancellationToken cancellationToken) =>
+        db.Products.AsNoTracking()
+            .Where(product => product.Id == productId)
+            .Select(product => (bool?)product.IsActive)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    /// <summary>
+    /// Bags newly put on an order of this model: each must be one of the model's bags, and usable,
+    /// which is it, its fabric and its colour all switched on (ADR 0023). A bag already on the
+    /// order is not given here, so one switched off since stays.
+    /// </summary>
+    public static async Task<Result> CheckNewBagsAsync(
+        IAppDbContext db,
+        Guid productId,
+        IReadOnlyCollection<Guid> variantIds,
+        CancellationToken cancellationToken)
+    {
+        if (variantIds.Count == 0)
+        {
+            return Result.Success();
+        }
+
+        var bags = await db.Products.AsNoTracking()
+            .Where(product => product.Id == productId)
+            .SelectMany(product => product.Variants)
+            .Where(variant => variantIds.Contains(variant.Id))
+            .Select(variant => new
+            {
+                variant.IsActive,
+                FabricIsActive = db.Fabrics.Single(fabric => fabric.Id == variant.FabricId).IsActive,
+                ColourIsActive = db.Colours.Single(colour => colour.Id == variant.ColourId).IsActive,
+            })
+            .ToListAsync(cancellationToken);
+
+        if (bags.Count != variantIds.Distinct().Count())
+        {
+            return ProductionErrors.VariantNotFound;
+        }
+
+        if (bags.Any(bag => !bag.IsActive || !bag.FabricIsActive || !bag.ColourIsActive))
+        {
+            return ProductionErrors.VariantInactive;
+        }
+
+        return Result.Success();
+    }
+
+    public static async Task<ProductionOrderDetails> DetailsAsync(IAppDbContext db, ProductionOrder order, CancellationToken cancellationToken)
+    {
+        var product = await db.Products.AsNoTracking()
+            .Include(p => p.Sizes)
+            .Include(p => p.Variants)
+            .SingleAsync(p => p.Id == order.ProductId, cancellationToken);
+
+        var variants = product.Variants.ToDictionary(variant => variant.Id);
+        var onOrder = order.Lines.Select(line => variants[line.VariantId]).ToList();
+
+        var fabricIds = onOrder.Select(variant => variant.FabricId).Distinct().ToList();
+        var fabrics = await db.Fabrics.AsNoTracking()
+            .Where(fabric => fabricIds.Contains(fabric.Id))
+            .ToDictionaryAsync(fabric => fabric.Id, fabric => new CatalogListItem(fabric.Id, fabric.PersianName, fabric.IsActive), cancellationToken);
+
+        var colourIds = onOrder.Select(variant => variant.ColourId).Distinct().ToList();
+        var colours = await db.Colours.AsNoTracking()
+            .Where(colour => colourIds.Contains(colour.Id))
+            .ToDictionaryAsync(colour => colour.Id, colour => new CatalogListItem(colour.Id, colour.PersianName, colour.IsActive), cancellationToken);
+
+        var sizes = product.Sizes.ToDictionary(size => size.Id, size => new CatalogOptionSummary(size.Id, size.PersianName));
+
+        var lines = order.Lines
+            .Select(line => (Line: line, Variant: variants[line.VariantId]))
+            .OrderBy(pair => pair.Variant.Number)
+            .Select(pair => new ProductionOrderLineDetails(
+                pair.Variant.Id,
+                pair.Variant.Sku,
+                fabrics[pair.Variant.FabricId],
+                colours[pair.Variant.ColourId],
+                pair.Variant.SizeId is { } sizeId ? sizes[sizeId] : null,
+                pair.Variant.IsActive,
+                pair.Line.Quantity))
+            .ToList();
+
+        return new ProductionOrderDetails(
+            order.Id,
+            order.Number,
+            order.Revision,
+            order.Status,
+            new OrderModel(product.Id, product.Number, product.PersianName, product.IsActive),
+            order.DueOn,
+            order.OpenedAt,
+            order.ClosedAt,
+            order.TotalQuantity,
+            lines);
+    }
+}

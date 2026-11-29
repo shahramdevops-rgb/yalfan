@@ -126,7 +126,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Identity** | User, OtpCode, RefreshToken | Everyone logs in with mobile + SMS code, no passwords (ADR 0012). Permissions come later |
 | **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductImage | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023) |
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
-| **Production** | Stage, ProductPart, ProductionOrder, WorkOrder, WorkOrderDelivery, QcResult, PieceRate | The heart of the system. See 7.1. Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none |
+| **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, QcResult, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
 | **Ledger** | LedgerEntry, CashAccount, Payment, Cheque, Expense | All money. See 7.2 |
 | **Attendance** | Device, Punch, Shift, AttendanceDay, Leave | Live board. See 8 |
@@ -142,7 +142,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 ### 7.1 Production and contractor work
 
 ```
-ProductionOrder (model, colours, quantity, due date)
+ProductionOrder (one model, a line per bag with its pieces, optional due date; open or closed)
    └── WorkOrder (one part of the model, one contractor; one count for all its colours)
           ├── issued:    quantity + materials handed over
           ├── delivered: quantity brought back (one or many deliveries)
@@ -150,6 +150,10 @@ ProductionOrder (model, colours, quantity, due date)
           └── pay line:  accepted quantity × rate snapshot  →  LedgerEntry
 ```
 
+- **Production orders** (ADR 0034, task 2.1): one model, never changed; a line per bag (variant)
+  with its number of pieces, a new bag only one in use (ADR 0023); an optional due date, typed in
+  the panel as days from today and stored as the day; open or closed, reopened by any staff role;
+  "started" is read from the work orders (2.2), not stored. Numbered from 1 by a sequence.
 - **Wage method stays open.** Pay is always *part × accepted quantity × rate*. A product whose
   whole bag is paid as one price is simply a product with one outside part. So per-bag, per-part
   and mixed pay all fit, and the real rates can be entered later.
@@ -420,6 +424,11 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   with their phases. Fine-grained permissions on top; `/panel/*` needs a staff role, and a
   contractor's token can reach only `/contractor/*` and only that contractor's rows.
 - **API enums** travel as camelCase names (`"operator"`), never numbers.
+- **A save from a stale page (Q.13, ADR 0034):** a record that holds counts or money carries its
+  own `revision`, raised by the Domain on every change and kept by EF as the concurrency token;
+  its page sends back the revision it showed, and a different one is refused with
+  `<module>.<record>_changed` (409). Its own number, not `xmin`, because a change of child rows
+  alone would not move the parent's `xmin`. The Phase 1 lists keep "the last save wins".
 - **Audit (decided in task 0.6, ADR 0013):** every create, change and reversal records user,
   time, trace id, old and new value. An EF interceptor writes the entry in the same save as the
   change; the table is append-only (a trigger refuses UPDATE, DELETE, TRUNCATE). Security
@@ -631,3 +640,4 @@ server in the developer's.
 | 0031 | The panel's keyboard and data entry: Enter goes forward, the focus on a refusal and after a small form, typed dates, a rate's warning | 1.7d (written) |
 | 0032 | The panel's data table: a table and a phone's cards from one list of columns; the totals row and printing wait for their first use | 1.7e (written) |
 | 0033 | Each model's own parts, done outside (with its kind of work) or inside, never moved between the two; the rates per outside part | 2.0b, 2.0c (written) |
+| 0034 | Production orders: a line per bag, numbers from 1, open and closed; a save from a stale page refused by the record's revision | 2.1 (written) |

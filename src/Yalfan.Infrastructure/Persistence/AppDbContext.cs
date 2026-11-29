@@ -6,6 +6,7 @@ using Yalfan.Domain.Identity;
 using Yalfan.Domain.Parties;
 using Yalfan.Domain.Production;
 using Yalfan.Infrastructure.Catalog;
+using Yalfan.Infrastructure.Production;
 using Yalfan.Infrastructure.Persistence.Encryption;
 
 namespace Yalfan.Infrastructure.Persistence;
@@ -32,6 +33,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
 
     public DbSet<ProductPart> ProductParts => Set<ProductPart>();
 
+    public DbSet<ProductionOrder> ProductionOrders => Set<ProductionOrder>();
+
     public DbSet<Contractor> Contractors => Set<Contractor>();
 
     public DbSet<Worker> Workers => Set<Worker>();
@@ -49,6 +52,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
         // Model numbers (ADR 0016). A sequence, not MAX + 1, so two saves at the same moment
         // never get the same number.
         modelBuilder.HasSequence<int>(ProductNumberSequence.Name).StartsAt(Product.FirstNumber);
+
+        // Production order numbers, for the same reason (ADR 0034).
+        modelBuilder.HasSequence<int>(ProductionOrderNumberSequence.Name).StartsAt(ProductionOrder.FirstNumber);
 
         // After the configurations, so it sees every IBAN property they named (ADR 0019).
         modelBuilder.EncryptIbans(ibanCipher);
