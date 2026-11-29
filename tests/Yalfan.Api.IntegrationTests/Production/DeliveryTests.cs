@@ -4,7 +4,6 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using Yalfan.Api.IntegrationTests.Catalog;
 using Yalfan.Api.IntegrationTests.Parties;
 using Yalfan.Domain.Audit;
 using Yalfan.Domain.Identity;
@@ -275,7 +274,9 @@ public sealed class DeliveryTests(ApiFactory factory) : IClassFixture<ApiFactory
     [InlineData("update work_order_deliveries set accepted = accepted + 1")]
     [InlineData("update work_order_deliveries set recorded_at = now()")]
     [InlineData("delete from work_order_deliveries")]
-    [InlineData("truncate work_order_deliveries")]
+    // Since pay lines name their rows (ADR 0038), a plain TRUNCATE is refused by the ledger's
+    // foreign key before any trigger; CASCADE gets past it, as for work orders, and meets the trigger.
+    [InlineData("truncate work_order_deliveries cascade")]
     public async Task The_database_refuses_to_change_or_delete_a_delivery(string sql)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
@@ -428,38 +429,6 @@ public sealed class DeliveryTests(ApiFactory factory) : IClassFixture<ApiFactory
     /// <see cref="CardRate"/>, from an open order of 250 of its one bag, to a new contractor
     /// unless one is given. Returns its id; its revision is 1.
     /// </summary>
-    private static async Task<Guid> IssueAsync(HttpClient client, int quantity, Guid? contractor = null)
-    {
-        var (product, _) = await client.CreateProductAsync(new
-        {
-            name = CatalogApi.UniqueName("کوله"),
-            variants = new[] { new { fabricId = await client.CreateFabricAsync(), colourId = await client.CreateColourAsync() } },
-        });
-        var details = await (await client.GetAsync($"/panel/catalog/products/{product}", Cancel)).Body();
-        var bag = details.GetProperty("variants")[0].GetProperty("id").GetGuid();
-        var body = await client.AddOutsidePartAsync(product, "تنه");
-        await client.AddRateAsync(product, body, CardRate, "2026-01-01");
-
-        var opened = await client.PostAsJsonAsync(
-            "/panel/production/orders",
-            new { productId = product, lines = new[] { new { variantId = bag, quantity = 250 } } },
-            Cancel);
-        Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
-
-        var issued = await client.PostAsJsonAsync(
-            WorkOrders,
-            new
-            {
-                productionOrderId = (await opened.Body()).GetProperty("id").GetGuid(),
-                partId = body,
-                contractorId = contractor ?? (await client.CreateContractorAsync()).Id(),
-                quantity,
-                dueOn = "2099-03-20",
-                rateKind = "model",
-                rate = CardRate,
-            },
-            Cancel);
-        Assert.Equal(HttpStatusCode.OK, issued.StatusCode);
-        return (await issued.Body()).GetProperty("id").GetGuid();
-    }
+    private static Task<Guid> IssueAsync(HttpClient client, int quantity, Guid? contractor = null) =>
+        client.IssueWorkOrderAsync(quantity, CardRate, contractor);
 }

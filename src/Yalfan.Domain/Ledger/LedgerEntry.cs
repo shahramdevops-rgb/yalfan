@@ -19,6 +19,13 @@ namespace Yalfan.Domain.Ledger;
 /// already is another row's fact, so the use case asks it before <see cref="Reverse"/>, and a
 /// unique index keeps it even for two saves at the same moment.
 /// </para>
+/// <para>
+/// A <see cref="LedgerEntryKind.Work"/> entry is a pay line (task 2.5, ADR 0038): it names the
+/// delivery row it pays (<see cref="WorkOrderDeliveryId"/>), one entry per row, and is never typed
+/// in the account. A check credits its good pieces × the work order's copied rate; the reversal of
+/// a wrong check takes that entry back, naming the reversal's own row. So every Rial earned leads
+/// to a checked delivery, and a work entry is taken back only by its delivery's correction.
+/// </para>
 /// </summary>
 public sealed class LedgerEntry : Entity
 {
@@ -29,7 +36,14 @@ public sealed class LedgerEntry : Entity
     {
     }
 
-    private LedgerEntry(Guid contractorId, LedgerEntryKind kind, Money amount, DateTimeOffset recordedAt, Guid? reversesId, string? reason)
+    private LedgerEntry(
+        Guid contractorId,
+        LedgerEntryKind kind,
+        Money amount,
+        DateTimeOffset recordedAt,
+        Guid? reversesId,
+        string? reason,
+        Guid? workOrderDeliveryId)
     {
         ContractorId = contractorId;
         Kind = kind;
@@ -37,6 +51,7 @@ public sealed class LedgerEntry : Entity
         RecordedAt = recordedAt;
         ReversesId = reversesId;
         Reason = reason;
+        WorkOrderDeliveryId = workOrderDeliveryId;
     }
 
     /// <summary>
@@ -59,6 +74,12 @@ public sealed class LedgerEntry : Entity
     /// <summary>Why the entry was taken back; exactly on a reversal.</summary>
     public string? Reason { get; private init; }
 
+    /// <summary>
+    /// The delivery row a work entry pays (ADR 0038): a check, or the reversal of a wrong check.
+    /// Set exactly on a <see cref="LedgerEntryKind.Work"/> entry; one entry per row.
+    /// </summary>
+    public Guid? WorkOrderDeliveryId { get; private init; }
+
     public bool IsReversal => ReversesId is not null;
 
     /// <summary>
@@ -74,47 +95,73 @@ public sealed class LedgerEntry : Entity
     }
 
     /// <summary>
-    /// An entry in a contractor's account. <paramref name="amount"/> is how much, more than zero;
-    /// the <paramref name="kind"/> gives its direction.
+    /// An entry typed in a contractor's account: an advance, a payment or a deduction (task 2.6).
+    /// <paramref name="amount"/> is how much, more than zero; the <paramref name="kind"/> gives its
+    /// direction. A work entry is never typed: it is posted for its delivery (<see cref="ForWork"/>).
     /// </summary>
     public static Result<LedgerEntry> ForContractor(Guid contractorId, LedgerEntryKind kind, Money amount, DateTimeOffset recordedAt)
     {
-        ArgumentNullException.ThrowIfNull(amount);
-
-        if (contractorId == Guid.Empty)
-        {
-            throw new ArgumentException("An entry names its contractor.", nameof(contractorId));
-        }
-
-        // A contractor is paid in Rial (ADR 0002); the use case builds the amount from Rial, so
-        // another currency is a bug, not a user mistake. One currency keeps his balance one sum.
-        if (amount.Currency != Currency.Irr)
-        {
-            throw new ArgumentException("A contractor's account is in Rial (ADR 0002).", nameof(amount));
-        }
+        EnsureContractorAmount(contractorId, amount);
 
         var sign = kind.Sign();
+        if (kind == LedgerEntryKind.Work)
+        {
+            throw new ArgumentException("A work entry names the delivery it pays (ForWork).", nameof(kind));
+        }
 
         if (!amount.IsPositive)
         {
             return LedgerErrors.AmountNotPositive;
         }
 
-        return new LedgerEntry(contractorId, kind, sign > 0 ? amount : amount.Negate(), recordedAt, reversesId: null, reason: null);
+        return new LedgerEntry(contractorId, kind, sign > 0 ? amount : amount.Negate(), recordedAt, reversesId: null, reason: null, workOrderDeliveryId: null);
+    }
+
+    /// <summary>
+    /// A pay line (task 2.5, ADR 0038): what the check <paramref name="workOrderDeliveryId"/> is
+    /// worth, its good pieces × the work order's copied rate, credited to the contractor at the
+    /// moment the check is saved, in the same save. The amount is worked out by the work order,
+    /// never typed, and a check of no good piece posts nothing, so an amount of zero or less is a bug.
+    /// </summary>
+    public static LedgerEntry ForWork(Guid contractorId, Guid workOrderDeliveryId, Money amount, DateTimeOffset recordedAt)
+    {
+        EnsureContractorAmount(contractorId, amount);
+
+        if (workOrderDeliveryId == Guid.Empty)
+        {
+            throw new ArgumentException("A work entry names the delivery it pays.", nameof(workOrderDeliveryId));
+        }
+
+        if (!amount.IsPositive)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "A check of no good piece posts nothing.");
+        }
+
+        return new LedgerEntry(contractorId, LedgerEntryKind.Work, amount, recordedAt, reversesId: null, reason: null, workOrderDeliveryId);
     }
 
     /// <summary>
     /// Takes this entry back with <paramref name="reason"/>: a new entry of the same contractor and
     /// kind with the amount negated, to be saved beside this one, which never changes. The use
-    /// case asks first that no reversal of it exists.
+    /// case asks first that no reversal of it exists. A work entry is taken back only by its
+    /// delivery's correction, and its reversal names the correction's reversal row
+    /// (<paramref name="workOrderDeliveryId"/>, ADR 0038); an entry of another kind names none.
     /// </summary>
-    public Result<LedgerEntry> Reverse(string? reason, DateTimeOffset recordedAt)
+    public Result<LedgerEntry> Reverse(string? reason, DateTimeOffset recordedAt, Guid? workOrderDeliveryId = null)
     {
         // The moment comes from the clock, which only moves forward; an earlier one is a bug, and
         // the account would read the reversal before its entry.
         if (recordedAt < RecordedAt)
         {
             throw new ArgumentOutOfRangeException(nameof(recordedAt), recordedAt, "A reversal is not recorded before the entry it takes back.");
+        }
+
+        // Taking a work entry back while its check stands, or naming a row on a typed entry, would
+        // leave the account and the deliveries disagreeing; either is a bug in the use case.
+        if ((Kind == LedgerEntryKind.Work) != (workOrderDeliveryId is not null) || workOrderDeliveryId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "A work entry is taken back by its delivery's reversal row, and only a work entry names one.", nameof(workOrderDeliveryId));
         }
 
         if (IsReversal)
@@ -133,6 +180,25 @@ public sealed class LedgerEntry : Entity
             return LedgerErrors.ReasonTooLong;
         }
 
-        return new LedgerEntry(ContractorId, Kind, Amount.Negate(), recordedAt, Id, trimmed);
+        return new LedgerEntry(ContractorId, Kind, Amount.Negate(), recordedAt, Id, trimmed, workOrderDeliveryId);
+    }
+
+    /// <summary>
+    /// Every entry names its contractor, in Rial (ADR 0002): the use case builds the amount from
+    /// Rial, so another currency is a bug, not a user mistake. One currency keeps his balance one sum.
+    /// </summary>
+    private static void EnsureContractorAmount(Guid contractorId, Money amount)
+    {
+        ArgumentNullException.ThrowIfNull(amount);
+
+        if (contractorId == Guid.Empty)
+        {
+            throw new ArgumentException("An entry names its contractor.", nameof(contractorId));
+        }
+
+        if (amount.Currency != Currency.Irr)
+        {
+            throw new ArgumentException("A contractor's account is in Rial (ADR 0002).", nameof(amount));
+        }
     }
 }

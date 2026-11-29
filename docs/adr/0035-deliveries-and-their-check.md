@@ -7,7 +7,9 @@
   by the record's revision), ADR 0013 (the audit), the developer's answers of 1405/09/06 and
   1405/09/08 (ROADMAP Phase 2; `docs/design/flows.md`, "Receiving")
 - Completed by: ADR 0036 (task 2.3b): pieces taken back are rows of this table, walked with the
-  checks in point 5, and the trigger of point 10 keeps their rules too
+  checks in point 5, and the trigger of point 10 keeps their rules too; ADR 0038 (task 2.5): each
+  check and each reversal posts its pay line to the account in its own save, and a failed save of
+  two corrections at once is answered by the revision, as point 12 meant
 
 ## Context
 

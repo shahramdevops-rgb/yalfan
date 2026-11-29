@@ -4141,7 +4141,8 @@
           "recordedAt",
           "reverses",
           "reversedBy",
-          "reason"
+          "reason",
+          "payLine"
         ],
         "type": "object",
         "properties": {
@@ -4178,6 +4179,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "payLine": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PayLine"
+              }
             ]
           }
         }
@@ -4629,6 +4640,38 @@
           "issuedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PayLine": {
+        "required": [
+          "workOrderId",
+          "workOrderNumber",
+          "deliveryNumber",
+          "pieces",
+          "rate"
+        ],
+        "type": "object",
+        "properties": {
+          "workOrderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workOrderNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deliveryNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pieces": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

@@ -90,12 +90,20 @@ internal static class WorkOrderRecords
             .SingleOrDefaultAsync(workOrder => workOrder.Id == id, cancellationToken);
 
     /// <summary>
-    /// Saves what came back or was taken back. Another save of the same work order since it was
-    /// loaded moved its revision in the database, so this one changes nothing and says so (ADR
-    /// 0035). A move also raises the order's revision (ADR 0036): when it is the order's row that
-    /// moved meanwhile, an issue or another move from the order, the answer says so instead.
+    /// Saves what came back or was taken back, with what it is worth in the account (task 2.5).
+    /// Another save of the same work order since it was loaded at <paramref name="loadedRevision"/>
+    /// moved its revision in the database, so this one changes nothing and says so (ADR 0035). A
+    /// move also raises the order's revision (ADR 0036): when it is the order's row that moved
+    /// meanwhile, an issue or another move from the order, the answer says so instead.
+    /// <para>
+    /// The loser of two corrections at the same moment may instead meet the ledger's unique index
+    /// first (ADR 0037 point 7): EF chooses the order of the commands, and both reverse the same
+    /// entry. That failure is answered as the work order's «changed meanwhile» when its revision
+    /// did move, which is the real cause (ADR 0038); any other failure is a bug and is thrown.
+    /// Asking the revision keeps the database provider's error codes out of this layer.
+    /// </para>
     /// </summary>
-    public static async Task<Result> SaveAsync(IAppDbContext db, CancellationToken cancellationToken)
+    public static async Task<Result> SaveAsync(IAppDbContext db, Guid workOrderId, int loadedRevision, CancellationToken cancellationToken)
     {
         try
         {
@@ -107,6 +115,20 @@ internal static class WorkOrderRecords
             return exception.Entries.Any(entry => entry.Entity is ProductionOrder)
                 ? ProductionErrors.OrderChanged
                 : ProductionErrors.WorkOrderChanged;
+        }
+        catch (DbUpdateException)
+        {
+            // The failed save was rolled back; the other one, which this save waited on, is committed.
+            var revision = await db.WorkOrders.AsNoTracking()
+                .Where(workOrder => workOrder.Id == workOrderId)
+                .Select(workOrder => workOrder.Revision)
+                .SingleAsync(cancellationToken);
+            if (revision != loadedRevision)
+            {
+                return ProductionErrors.WorkOrderChanged;
+            }
+
+            throw;
         }
     }
 

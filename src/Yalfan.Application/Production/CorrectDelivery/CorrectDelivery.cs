@@ -1,7 +1,9 @@
 using FluentValidation;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Application.Ledger;
 using Yalfan.Domain.Common;
+using Yalfan.Domain.Ledger;
 using Yalfan.Domain.Production;
 
 namespace Yalfan.Application.Production.CorrectDelivery;
@@ -56,7 +58,16 @@ internal sealed class CorrectDeliveryHandler(IAppDbContext db, IClock clock)
             return corrected.Error;
         }
 
-        var saved = await WorkOrderRecords.SaveAsync(db, cancellationToken);
+        // In the same save: the wrong check's pay taken back with the same reason, and the right
+        // counts' pay credited (task 2.5, ADR 0038). Another correction that took the pay back since
+        // the work order was loaded moved its revision too, so this page is stale.
+        var posted = await PayLines.PostCorrectionAsync(db, workOrder, corrected.Value, cancellationToken);
+        if (posted.IsFailure)
+        {
+            return posted.Error == LedgerErrors.EntryReversed ? ProductionErrors.WorkOrderChanged : posted.Error;
+        }
+
+        var saved = await WorkOrderRecords.SaveAsync(db, workOrder.Id, command.Revision!.Value, cancellationToken);
         if (saved.IsFailure)
         {
             return saved.Error;

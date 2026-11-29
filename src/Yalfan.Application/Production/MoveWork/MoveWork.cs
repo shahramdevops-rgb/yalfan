@@ -98,7 +98,7 @@ internal sealed class MoveWorkHandler(IAppDbContext db, IWorkOrderNumbers number
 
         // Both raised revisions are in the same save: a change of either since it was loaded makes
         // this one change nothing, and the answer says which.
-        var saved = await WorkOrderRecords.SaveAsync(db, cancellationToken);
+        var saved = await WorkOrderRecords.SaveAsync(db, from.Id, command.Revision!.Value, cancellationToken);
         if (saved.IsFailure)
         {
             return saved.Error;

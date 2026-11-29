@@ -46,7 +46,7 @@ internal sealed class CancelWorkOrderHandler(IAppDbContext db, IClock clock)
 
         // The raised revision is in the same save: a delivery or a move since the work order was
         // loaded makes this one change nothing, and it says so.
-        var saved = await WorkOrderRecords.SaveAsync(db, cancellationToken);
+        var saved = await WorkOrderRecords.SaveAsync(db, workOrder.Id, command.Revision!.Value, cancellationToken);
         if (saved.IsFailure)
         {
             return saved.Error;

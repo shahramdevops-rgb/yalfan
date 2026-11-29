@@ -438,6 +438,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reverses_id");
 
+                    b.Property<Guid?>("WorkOrderDeliveryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_order_delivery_id");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "Yalfan.Domain.Ledger.LedgerEntry.Amount#Money", b1 =>
                         {
                             b1.IsRequired();
@@ -461,6 +465,11 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_ledger_entries_reverses_id")
                         .HasFilter("reverses_id IS NOT NULL");
 
+                    b.HasIndex("WorkOrderDeliveryId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ledger_entries_work_order_delivery_id")
+                        .HasFilter("work_order_delivery_id IS NOT NULL");
+
                     b.HasIndex("ContractorId", "RecordedAt")
                         .HasDatabaseName("ix_ledger_entries_contractor_id_recorded_at");
 
@@ -477,6 +486,8 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_ledger_entries_reason_not_blank", "reason ~ '[^[:space:]]'");
 
                             t.HasCheckConstraint("ck_ledger_entries_sign", "amount <> 0 AND ((kind = 'Work') = (amount > 0)) = (reverses_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_ledger_entries_work_names_delivery", "(kind = 'Work') = (work_order_delivery_id IS NOT NULL)");
                         });
                 });
 
@@ -1264,6 +1275,12 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ReversesId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_ledger_entries_ledger_entries_reverses_id");
+
+                    b.HasOne("Yalfan.Domain.Production.WorkOrderDelivery", null)
+                        .WithMany()
+                        .HasForeignKey("WorkOrderDeliveryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_ledger_entries_work_order_delivery_work_order_delivery_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Parties.Contractor", b =>

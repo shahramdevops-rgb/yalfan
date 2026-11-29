@@ -1,6 +1,7 @@
 using FluentValidation;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Application.Ledger;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Production;
 
@@ -48,9 +49,13 @@ internal sealed class RecordDeliveryHandler(IAppDbContext db, IClock clock)
             return recorded.Error;
         }
 
+        // Its good pieces are credited to his account in the same save (task 2.5, ADR 0038), so the
+        // account never lacks a check's pay, nor holds pay for a check that was not saved.
+        PayLines.PostCheck(db, workOrder, recorded.Value);
+
         // The raised revision is in the same save: another delivery or correction since the work
         // order was loaded makes this one change nothing, and it says so.
-        var saved = await WorkOrderRecords.SaveAsync(db, cancellationToken);
+        var saved = await WorkOrderRecords.SaveAsync(db, workOrder.Id, command.Revision!.Value, cancellationToken);
         if (saved.IsFailure)
         {
             return saved.Error;

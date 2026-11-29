@@ -178,6 +178,25 @@ public sealed class WorkOrder : Entity
         }
     }
 
+    /// <summary>
+    /// What a row of this work order is worth in its contractor's account (task 2.5, ADR 0038):
+    /// its good pieces × the rate copied when the work order was issued, whatever the rate card
+    /// says now. A check credits it and its reversal takes the same amount back; rework and
+    /// rejected pieces are worth nothing (a rework piece is paid when it comes back good, in that
+    /// later check), and pieces taken back are unpaid (ADR 0036), so a take-back is worth zero.
+    /// </summary>
+    public Money PayFor(WorkOrderDelivery row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+
+        if (row.WorkOrderId != Id)
+        {
+            throw new ArgumentException("A row is paid at its own work order's rate.", nameof(row));
+        }
+
+        return Rate * row.Accepted;
+    }
+
     /// <summary>Whether a reversal takes this row back.</summary>
     public bool IsReversed(WorkOrderDelivery delivery)
     {
@@ -225,9 +244,10 @@ public sealed class WorkOrder : Entity
     /// entered as a new check in the same save, so the pieces he brought back never show as still
     /// with him. <see cref="DeliveryCounts.None"/> only takes the check back (it was typed on the
     /// wrong work order). Both rows stay visible. Only the manager and the owner correct (decided
-    /// on the plan of 2.3), which the API checks.
+    /// on the plan of 2.3), which the API checks. Answers the rows it added, so the use case posts
+    /// what each is worth to the account in the same save (task 2.5).
     /// </summary>
-    public Result CorrectDelivery(int revision, Guid deliveryId, string? reason, DeliveryCounts counts, DateTimeOffset recordedAt)
+    public Result<DeliveryCorrection> CorrectDelivery(int revision, Guid deliveryId, string? reason, DeliveryCounts counts, DateTimeOffset recordedAt)
     {
         ArgumentNullException.ThrowIfNull(counts);
         counts.EnsureInRange();
@@ -235,7 +255,7 @@ public sealed class WorkOrder : Entity
         var current = CheckChangeable(revision);
         if (current.IsFailure)
         {
-            return current;
+            return current.Error;
         }
 
         // Pieces taken back are no check: nothing of them was counted, so nothing is corrected.
@@ -268,14 +288,17 @@ public sealed class WorkOrder : Entity
             return ProductionErrors.DeliveryOverOutstanding;
         }
 
-        _deliveries.Add(WorkOrderDelivery.Reversal(wrong, NextDeliveryNumber(), trimmed, recordedAt));
+        var reversal = WorkOrderDelivery.Reversal(wrong, NextDeliveryNumber(), trimmed, recordedAt);
+        _deliveries.Add(reversal);
+        WorkOrderDelivery? check = null;
         if (!counts.IsEmpty)
         {
-            _deliveries.Add(WorkOrderDelivery.Check(Id, NextDeliveryNumber(), counts, recordedAt));
+            check = WorkOrderDelivery.Check(Id, NextDeliveryNumber(), counts, recordedAt);
+            _deliveries.Add(check);
         }
 
         Revision++;
-        return Result.Success();
+        return new DeliveryCorrection(reversal, check);
     }
 
     /// <summary>

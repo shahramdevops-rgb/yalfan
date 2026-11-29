@@ -35,6 +35,12 @@ public sealed record DeliveryCounts(int Accepted, int Rework, int Rejected)
 }
 
 /// <summary>
+/// The rows a correction added (ADR 0035 point 7): the reversal that takes the wrong check back,
+/// and the check of the right counts, or null when the correction only took the check back.
+/// </summary>
+public sealed record DeliveryCorrection(WorkOrderDelivery Reversal, WorkOrderDelivery? Check);
+
+/// <summary>
 /// One row of a work order's deliveries (ADR 0035, ADR 0036), of one <see cref="DeliveryKind"/>:
 /// pieces brought back and checked the moment they arrive, by the manager or the operator, as
 /// three counts; a reversal, which takes a wrongly typed check back with its reason; or pieces

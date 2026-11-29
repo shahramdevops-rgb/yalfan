@@ -8,6 +8,8 @@
   its point 11 on unique indexes), ADR 0013 (the audit), ARCHITECTURE.md 7.2, the developer's
   answers of 1405/09/06 (ROADMAP Phase 2: advances at the owner's discretion; an advance larger
   than the checked work leaves the rest as the contractor's debt)
+- Completed by: ADR 0038 (task 2.5): a work entry names the delivery row it pays, one per row, and
+  is never typed; point 7's race is answered as the work order's «changed meanwhile»
 
 ## Context
 

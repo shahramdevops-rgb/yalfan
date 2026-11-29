@@ -1207,3 +1207,88 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   a balance overflowing `long` would be a server error, out of reach of real Rial amounts. Not
   covered, as the review notes: the first half of the API tests line by line, and the rollback's
   refusal (no test; the code only).
+- **2.5 Pay lines.** Accepted quantity × snapshot rate posts to the contractor's ledger; rework
+  and rejects handled by the decided rule. *Done when:* the sample from the brief (100 issued, 92
+  accepted) gives the expected payable.
+  From 2.3 (ADR 0035): one entry per delivery row, posted in the same save as the row: a check
+  credits its good pieces × the work order's `rate`; a reversal takes the same amount back.
+  From 2.3b (ADR 0036): a row of pieces taken back (a move or a cancellation) posts nothing.
+  From 2.4 (ADR 0037): a check posts `LedgerEntry.ForContractor(contractor, Work, rate × good,
+  now)` in the same save as its row (none for a check of no good piece); a reversal takes that entry
+  back through `LedgerRecords.ReverseAsync` with the correction's reason, so the entry needs to
+  name its delivery row (a column to add) to be found. Two corrections at the same moment may meet
+  the ledger's unique index before the work order's revision: answer that unique violation as
+  `production.work_order_changed` (ADR 0037 point 7), with a test of two corrections at once.
+  Decided by the developer on the plan, 1405/09/09 (all three proposals, «شروع کن»): the migration
+  posts the pay lines of the checks saved before, so every check of good pieces has its entry and
+  the code needs no exception; work is never typed in the account, any other credit would be a
+  kind of its own; the account says what each work entry pays (work order, delivery, pieces, rate).
+  Said on the same plan, for later: a worker may buy from the workshop (bags, thread, needles,
+  hardware, scissors), charged to his account, once stock and sales exist: Q.14, Phase 8. Chosen
+  while planning, each with its reason in ADR 0038: the entry names its row by a real foreign key,
+  unique, set exactly on work; the reversal entry names the reversal row, so it is one entry per
+  row; the posting is the Ledger module's code called by Production's use cases (ARCHITECTURE.md
+  5); the amount is the work order's rule (`PayFor`); the trigger repeats the amount, contractor,
+  moment and reversal; the race answered by reading the revision again, not by the provider's
+  error code (layer rules); a new ADR rather than growing ADR 0037.
+  **Done 1405/09/09** (ADR 0038). Delivered:
+    - Domain: `WorkOrder.PayFor` (good pieces × the copied rate; a take-back is worth zero; a row of
+      another work order throws); `CorrectDelivery` answers the rows it added
+      (`DeliveryCorrection`); `LedgerEntry.WorkOrderDeliveryId`, `ForWork` (a pay line of nothing
+      or with no row throws), `ForContractor` refusing `Work`, and `Reverse` of a work entry naming
+      its reversal row (another kind naming one throws).
+    - Application: `PayLines` in the Ledger module (`PostCheck`, `PostCorrectionAsync`), called in
+      the same save by recording a delivery and correcting one; `LedgerRecords.ReverseAsync` with
+      the reversal row; `WorkOrderRecords.SaveAsync` answering a failed save as
+      `work_order_changed` when the work order's revision moved (every save of a work order);
+      a correction whose entry was taken back meanwhile answered the same way; the account's
+      entries with `payLine`.
+    - Infrastructure: the column `work_order_delivery_id` (`RESTRICT` to `work_order_deliveries`),
+      its partial unique index, the check constraint that only work names a row; the trigger
+      `guard_ledger_entry` replaced with the pay lines' rules; the backfill of the checks saved
+      before; a rollback that refuses while pay lines exist. Migration `PayLines`.
+    - API: `GET /panel/ledger/contractors/{id}` entries with `payLine`; no new route or code;
+      `web/panel/openapi/panel.json` regenerated (additions only). No screen (2.9, 2.10).
+    - Tests: the shared `WorkOrderApi` (issue at the card's or another rate, deliver, correct),
+      used by `DeliveryTests` and the ledger's tests.
+  How it was checked: `scripts/check.ps1`, all 8 green (759 .NET tests, 198 panel tests, 54
+  screenshots and behaviour tests unchanged). New: 7 Domain tests of the pay, 5 Domain tests of
+  work entries (the rest of `LedgerEntryTests` moved off typed work), 12 API tests and one case in
+  the constraints' theory. The "Done when": 100 issued at 120,000 Rial, 92 good, 5 rework, 3
+  rejected: the account holds one work entry of 11,040,000 naming work order, delivery 1, 92 pieces
+  and the rate, at the check's moment; the five come back fixed: 11,640,000; the three rejected are
+  never paid (in the Domain and through the API). Also: a check of no good piece posts nothing;
+  another rate is what he is paid, and a rate card raised afterwards changes nothing; a wrong check
+  of 80 corrected to 70 good and 10 rework: three entries, the reversal naming the entry and the
+  reason, balance 8,400,000, then the fixed ten paid; a check only taken back; a check of no good
+  piece corrected to good pieces, with nothing to take back; a move and a cancellation posting
+  nothing to either contractor; five deliveries at once paid once; five corrections at once: one
+  saved, four told the work order changed, never a server error, one reversal in the account; the
+  audit of a pay line with its row; the database refusing a pay line of the wrong amount, another
+  contractor, another moment, no such row, a take-back, a reversal on the check's own row, a
+  reversal of another check's pay and a reversal with another reason, a second pay line for one
+  row by the unique index, and a payment naming a row; the 2.4 tests now earning work through a
+  real delivery. The migration's test: a database stopped before 2.5, seeded by SQL with a work
+  order at another rate, a check, a corrected check, a check of no good piece and a move; after the
+  migration, four entries at each row's moment and rate with the reversal's link and reason,
+  nothing for the rest, and the rollback refused. Before that, a one-off check (not kept): pay lines
+  written by the API, deleted with the trigger off, the backfill run again: the same seven rows.
+  Found while building: PL/pgSQL ends an `IF` condition at its first `THEN`, so a `CASE` inside
+  it broke the migration (the amount is worked out before the `IF` now); a plain `TRUNCATE` of the
+  deliveries now meets the ledger's foreign key first (the test truncates with `CASCADE`); a
+  temporary log showed the losers of five corrections at once meeting the ledger's unique index
+  (five times in four runs) and once the deliveries' trigger, never the revision, so the fallback
+  is what answers them, and it also closes a server error two corrections at once could meet in
+  2.3. The first runs failed a time compared to the tick, a clock moved two days that expired the
+  login, and the contract test, which rewrote `panel.json` as it should. No screen, so no browser
+  walk. Not seen: by the owner.
+  Review (`reviewer` on sonnet, the developer's choice; opus was proposed because the task is
+  money): no blocker and nothing to fix; five notes. Fixed: the trigger now also refuses a
+  reversal pay line whose reason is not the correction's (with a test), so the reason in the
+  account always matches the delivery's. Answered, no change: the fallback answers any failed save
+  as «changed» when the revision moved, so a real bug met at the same moment as another save reads
+  as a stale page once; EF logs the failed command either way, and the reload meets the real error
+  (ADR 0038 point 9). Reversing a work entry through the typed route would throw: 2.6 must refuse
+  it with its own code first, written in ADR 0038 and the 2.6 entry. The backfill's reversals need
+  no `taken_back = 0`: a check constraint keeps a take-back from being a reversal. Plain `TRUNCATE`
+  no longer reaches the deliveries' trigger: the foreign key refuses it first, which is as safe.

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Yalfan.Api.IntegrationTests.Parties;
+using Yalfan.Api.IntegrationTests.Production;
 using Yalfan.Application.Ledger;
 using Yalfan.Domain.Audit;
 using Yalfan.Domain.Common;
@@ -17,9 +18,10 @@ namespace Yalfan.Api.IntegrationTests.Ledger;
 /// <summary>
 /// A contractor's account (ADR 0037): append-only entries, a mistake taken back by a reversal,
 /// and the balance added up from the entries. The roadmap's check for 2.4: a reversed entry leaves
-/// the balance as before, and both entries stay visible. Nothing in the API writes an entry yet
-/// (tasks 2.5 and 2.6), so the tests save them as those use cases will, through the Domain. Each
-/// test makes its own contractor, because the tests of a class share one database.
+/// the balance as before, and both entries stay visible. Work is earned through a checked delivery
+/// (task 2.5, ADR 0038; see <see cref="PayLineTests"/>); the entries typed in the account come with
+/// task 2.6, so the tests save those as its use cases will, through the Domain. Each test makes its
+/// own contractor, because the tests of a class share one database.
 /// </summary>
 public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -31,7 +33,7 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         using var client = await factory.CreateClientAsAsync(Role.Operator);
         var contractor = (await client.CreateContractorAsync()).Id();
 
-        var work = await PostAsync(contractor, LedgerEntryKind.Work, 1_200_000);
+        var work = await EarnAsync(client, contractor, 1_200_000);
         Assert.Equal(1_200_000, (await GetAsync(client, contractor)).GetProperty("balance").GetInt64());
 
         factory.Time.Advance(TimeSpan.FromMinutes(5));
@@ -90,7 +92,7 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         using var client = await factory.CreateClientAsAsync(Role.Manager);
         var contractor = (await client.CreateContractorAsync()).Id();
         await PostAsync(contractor, LedgerEntryKind.Advance, 3_000_000);
-        await PostAsync(contractor, LedgerEntryKind.Work, 1_000_000);
+        await EarnAsync(client, contractor, 1_000_000);
         await PostAsync(contractor, LedgerEntryKind.Deduction, 50_000);
 
         (await client.PostAsync($"{ContractorApi.Contractors}/{contractor}/deactivate", null, Cancel)).EnsureSuccessStatusCode();
@@ -107,8 +109,8 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         using var client = await factory.CreateClientAsAsync(Role.Operator);
         var mine = (await client.CreateContractorAsync()).Id();
         var other = (await client.CreateContractorAsync()).Id();
-        var myEntry = await PostAsync(mine, LedgerEntryKind.Work, 400_000);
-        await PostAsync(other, LedgerEntryKind.Work, 900_000);
+        var myEntry = await EarnAsync(client, mine, 400_000);
+        await EarnAsync(client, other, 900_000);
 
         var account = await GetAsync(client, mine);
 
@@ -156,8 +158,8 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(LedgerErrors.EntryReversed, await TryReverseAsync(contractor, reversal.Id, "دلیل"));
         Assert.Equal(LedgerErrors.EntryNotFound, await TryReverseAsync(other, payment, "دلیل"));
         Assert.Equal(LedgerErrors.EntryNotFound, await TryReverseAsync(contractor, Guid.CreateVersion7(), "دلیل"));
-        var work = await PostAsync(contractor, LedgerEntryKind.Work, 100_000);
-        Assert.Equal(LedgerErrors.ReasonRequired, await TryReverseAsync(contractor, work, " "));
+        var deduction = await PostAsync(contractor, LedgerEntryKind.Deduction, 100_000);
+        Assert.Equal(LedgerErrors.ReasonRequired, await TryReverseAsync(contractor, deduction, " "));
 
         // Nothing refused was saved.
         Assert.Equal(3, (await GetAsync(client, contractor)).GetProperty("entries").GetArrayLength());
@@ -198,12 +200,12 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
         var contractor = (await client.CreateContractorAsync()).Id();
-        await PostAsync(contractor, LedgerEntryKind.Work, 300_000);
+        await PostAsync(contractor, LedgerEntryKind.Payment, 300_000);
 
         var exception = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(sql));
 
         Assert.StartsWith("ledger_entries", exception.MessageText, StringComparison.Ordinal);
-        Assert.Equal(300_000, (await GetAsync(client, contractor)).GetProperty("balance").GetInt64());
+        Assert.Equal(-300_000, (await GetAsync(client, contractor)).GetProperty("balance").GetInt64());
     }
 
     [Fact]
@@ -260,6 +262,7 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("Work", 0, "IRR", "ck_ledger_entries_sign")]
     [InlineData("Opening", 100, "IRR", "ck_ledger_entries_kind")]
     [InlineData("Work", 100, "USD", "ck_ledger_entries_currency")]
+    [InlineData("Work", 100, "IRR", "ck_ledger_entries_work_names_delivery")]
     public async Task The_database_refuses_an_entry_whose_sign_kind_or_currency_is_wrong(string kind, long amount, string currency, string constraint)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
@@ -304,7 +307,21 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         }
     }
 
-    /// <summary>Saves an entry of <paramref name="rial"/> as the use cases of 2.5 and 2.6 will, at the fixture's clock.</summary>
+    /// <summary>
+    /// Earns the contractor <paramref name="rial"/> as the workshop does (task 2.5): one piece issued
+    /// at that rate and brought back good. Returns the work entry its check posted.
+    /// </summary>
+    private async Task<Guid> EarnAsync(HttpClient client, Guid contractor, long rial)
+    {
+        var workOrder = await client.IssueWorkOrderAsync(1, rial, contractor);
+        var check = (await client.RecordDeliveryAsync(workOrder, 1, 1)).DeliveryNumbered(1);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.LedgerEntries.AsNoTracking().Where(e => e.WorkOrderDeliveryId == check).Select(e => e.Id).SingleAsync(Cancel);
+    }
+
+    /// <summary>Saves an entry typed in the account (an advance, a payment, a deduction) as the use cases of 2.6 will, at the fixture's clock.</summary>
     private async Task<Guid> PostAsync(Guid contractor, LedgerEntryKind kind, long rial)
     {
         await using var scope = factory.Services.CreateAsyncScope();

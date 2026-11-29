@@ -9,7 +9,7 @@ answered on 1405/09/06 and 1405/09/08. **2.0 done 1405/09/08**: the owner chose 
 done 1405/09/08** (issuing work orders' API, the rate copied onto them, ADR 0003). **2.3 done
 1405/09/08** (deliveries checked as they arrive, a wrong check reversed, ADR 0035). **2.3b done
 1405/09/08** (moving work and cancelling a work order, ADR 0036). **2.4 done 1405/09/09** (the
-ledger core, ADR 0037). **Next: 2.5.**
+ledger core, ADR 0037). **2.5 done 1405/09/09** (pay lines, ADR 0038). **Next: 2.6.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -515,18 +515,14 @@ reasons in `docs/design/flows.md`):
   four proposals): every staff role reads an account; the four kinds defined now; the unique index;
   the route under `/panel/ledger`. Left open: who reverses an entry typed in the account and a
   revision of the account against a stale payment page (2.6); the owner has not seen it.
-- **2.5 Pay lines.** Accepted quantity × snapshot rate posts to the contractor's ledger; rework
-  and rejects handled by the decided rule. *Done when:* the sample from the brief (100 issued, 92
-  accepted) gives the expected payable.
-  From 2.3 (ADR 0035): one entry per delivery row, posted in the same save as the row: a check
-  credits its good pieces × the work order's `rate`; a reversal takes the same amount back.
-  From 2.3b (ADR 0036): a row of pieces taken back (a move or a cancellation) posts nothing.
-  From 2.4 (ADR 0037): a check posts `LedgerEntry.ForContractor(contractor, Work, rate × good,
-  now)` in the same save as its row (none for a check of no good piece); a reversal takes that entry
-  back through `LedgerRecords.ReverseAsync` with the correction's reason, so the entry needs to
-  name its delivery row (a column to add) to be found. Two corrections at the same moment may meet
-  the ledger's unique index before the work order's revision: answer that unique violation as
-  `production.work_order_changed` (ADR 0037 point 7), with a test of two corrections at once.
+- **2.5 Pay lines.** Done 1405/09/09 (ADR 0038): the API only; each check posts its good pieces ×
+  the work order's copied rate to the account in the same save, naming its row (one entry per
+  row); a correction takes the wrong check's pay back with its reason and posts the right counts;
+  rework is paid when it comes back good, rejected pieces and pieces taken back never; a trigger
+  refuses a pay line that is not its row's pieces × rate; the account says what each work entry
+  pays. Decided on the plan (all three proposals): the migration posts the checks saved before;
+  work is never typed; the account names the work order, delivery, pieces and rate. Left open: the
+  owner has not seen it; a worker's purchases charged to his account (Q.14, Phase 8).
 - **2.6 Advances and payments.** Advance, payment, deduction; method (cash, transfer, cheque as
   plain text for now) and an optional bank reference, so that a payment created by a payout
   item in Phase 15 is the same record as one typed by hand. *Done when:* balance = earned − advances − payments in every test case.
@@ -536,6 +532,10 @@ reasons in `docs/design/flows.md`):
   `LedgerRecords.ReverseAsync`), and whether the page sends a revision of the account so a payment
   typed twice from two open pages is refused (Q.13); whether a payment carries the day of the
   transfer.
+  From 2.5 (ADR 0038): a work entry is taken back only by its delivery's correction, so the route
+  that takes back an entry must refuse a work entry with a code of its own (the Domain throws on
+  it: `LedgerEntry.Reverse` of a work entry needs its reversal row). A test of an account with work
+  earns it through a real delivery (`WorkOrderApi`).
 - **2.7 Settlement.** Close a set of work orders for one contractor into a settlement with a
   number and a remaining balance. *Done when:* a settled work order cannot be changed, only reversed.
   From 2.3 (ADR 0035): a settled work order refuses a delivery's correction (the fix is then an
@@ -730,7 +730,14 @@ Goal: every Rial in or out sits in a named account.
 
 Goal: in-person and phone sales, which are most sales today, are recorded, so profit is real.
 
-Open questions: wholesale price tiers; credit limits; return policy.
+Open questions: wholesale price tiers; credit limits; return policy; Q.14.
+
+Said by the developer on 1405/09/09 (during task 2.5), for when stock (Phase 6) and sales exist: **a
+worker may buy from the workshop**, bags, and for his own work thread, needles, hardware (یراق) and
+tools such as scissors, and the price is charged to his account. Not built before, because a sale
+takes the goods out of stock at a price from a price list, which do not exist yet. In the ledger it
+will be an entry of a kind of its own that takes from what he is owed, never a deduction typed by
+hand and never a work entry (ADR 0038). Asked in its plan (Q.14).
 
 - **8.1 Customers and price lists.** Retail and wholesale customers, price lists with tiers,
   minimum quantities and currency. *Done when:* the right price is found for a customer and quantity.
@@ -981,3 +988,4 @@ are paid today and how (cash, card transfer); who besides the owner may approve.
 | Q.11 | Registered company or individual; which bank | 12.3 / 15.0 |
 | Q.12 | How often and how contractors are paid today. **Answered 1405/09/06:** advances at the owner's discretion; the settlement after the work is checked; never cash, always to the contractor's IBAN | Phase 2 |
 | Q.13 | Two users saving the same record from two open pages: is "the last save wins" accepted (three office users, every change audited), or does each edit carry the row's version so a save from a stale page is refused? Found by the review of 1.6.4 (ADR 0025). **Answered 1405/09/06:** a record holding counts or money refuses a save from a stale page; the Phase 1 lists keep "the last save wins" | Before Phase 2 |
+| Q.14 | A worker's purchases from the workshop charged to his account (said 1405/09/09): who buys (in-house workers, contractors or both), at which price (retail, wholesale, cost), whether it is a sales order whose customer is the worker, and whether in-house workers have an account by then (Phase 5) | Phase 8 |

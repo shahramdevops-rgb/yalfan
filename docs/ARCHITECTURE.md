@@ -128,7 +128,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
 | **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003). What comes back is a delivery checked as it arrives, three counts in one row; a wrong check is reversed by a row of its own, never edited (ADR 0035). Pieces still with a contractor are moved to another on a new work order, and a mistaken work order cancelled, by rows that take them back (ADR 0036) |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
-| **Ledger** | LedgerEntry, CashAccount, Payment, Cheque, Expense | All money. See 7.2. A contractor's account is append-only entries signed by their kind, a mistake taken back by a reversal, the balance always added up (ADR 0037) |
+| **Ledger** | LedgerEntry, CashAccount, Payment, Cheque, Expense | All money. See 7.2. A contractor's account is append-only entries signed by their kind, a mistake taken back by a reversal, the balance always added up (ADR 0037). A work entry is the pay line of one checked delivery row, never typed (ADR 0038) |
 | **Attendance** | Device, Punch, Shift, AttendanceDay, Leave | Live board. See 8 |
 | **Payroll** | PayPeriod, Payslip, Advance | Reads Attendance and Production, writes to Ledger |
 | **Payouts** | PayeeBankAccount, PayoutAccount, PayoutBatch, PayoutItem | Pays workers and contractors through a bank or provider. See 7.5 |
@@ -149,7 +149,7 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
           │              accepted / rework / rejected; a wrong check reversed (ADR 0035)
           ├── taken back: unfinished pieces moved to another contractor's new work order,
           │              or every one when a mistaken work order is cancelled (ADR 0036)
-          └── pay line:  accepted quantity × rate snapshot  →  LedgerEntry
+          └── pay line:  accepted quantity × rate snapshot  →  LedgerEntry (ADR 0038)
 ```
 
 - **Production orders** (ADR 0034, task 2.1): one model, never changed; a line per bag (variant)
@@ -215,6 +215,13 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   order is cancelled is not started. Any staff role moves and cancels, as any issues: neither moves
   money. The database refuses a take-back reversed, a move to the wrong work order and any row
   after a cancellation.
+- **Pay lines** (ADR 0038, task 2.5): each check posts its good pieces × the work order's copied
+  rate to the contractor's account in the same save, naming its row (one entry per row, a unique
+  index); a check of no good piece and pieces taken back post nothing. A correction takes the
+  wrong check's pay back with its reason, by an entry naming the reversal row, and posts the right
+  counts. So rework is paid once, when it comes back good, and a rejected piece never. A trigger
+  refuses a pay line that is not its row's good pieces × its work order's rate, for its contractor,
+  at its moment. The loser of two corrections at once is told the work order changed.
 - **The cut count** is recorded on the production order (2.8).
 - **Stages are data, one shared list** (ADR 0018, 1405/09/01): cutting (in the workshop only),
   sewing (contractors or in-house day-wage workers), packing; the operator can add more. The list
@@ -240,6 +247,9 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   and kind, the amount negated, with its reason; taken back once (a unique index), a reversal
   never. Balances and debts are always calculated from entries, never stored as a number someone
   can type over. A trigger refuses an UPDATE, a DELETE and a TRUNCATE (ADR 0037).
+- **Work is earned, never typed** (ADR 0038, task 2.5): a work entry is the pay line of one checked
+  delivery row, posted with it; it is taken back only by that delivery's correction. Other credits
+  and debits are entries of their own kinds (2.6; a worker's purchases from the workshop, Q.14).
 - **Cheques** are first-class: received or issued, due date, status (in hand, deposited, cleared,
   bounced, returned). Wholesale selling in Iran runs on them.
 - **Opening balances** are ordinary entries dated on the go-live day, so paper history ends and
@@ -684,3 +694,4 @@ server in the developer's.
 | 0035 | Deliveries checked as they arrive, three counts in one row; a wrong check reversed by a row of its own, never edited; append-only | 2.3 (written) |
 | 0036 | Moving work and cancelling a work order: pieces taken back as rows of the deliveries, never an edit; the untouched pieces first | 2.3b (written) |
 | 0037 | The ledger: append-only entries signed by their kind, a balance always added up, a mistake reversed once | 2.4 (written) |
+| 0038 | Pay lines: each check's good pieces × the copied rate posted with the check, one entry per row; a correction takes it back with its reason | 2.5 (written) |

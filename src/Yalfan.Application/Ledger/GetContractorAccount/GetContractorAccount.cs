@@ -28,6 +28,8 @@ internal sealed class GetContractorAccountHandler(IAppDbContext db) : IQueryHand
             .ThenBy(entry => entry.Id)
             .ToListAsync(cancellationToken);
 
-        return new ContractorAccount(contractor, LedgerEntry.Balance(entries).Amount, LedgerRecords.Details(entries));
+        var payLines = await LedgerRecords.PayLinesAsync(db, entries, cancellationToken);
+
+        return new ContractorAccount(contractor, LedgerEntry.Balance(entries).Amount, LedgerRecords.Details(entries, payLines));
     }
 }
