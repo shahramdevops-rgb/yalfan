@@ -1292,3 +1292,91 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   it with its own code first, written in ADR 0038 and the 2.6 entry. The backfill's reversals need
   no `taken_back = 0`: a check constraint keeps a take-back from being a reversal. Plain `TRUNCATE`
   no longer reaches the deliveries' trigger: the foreign key refuses it first, which is as safe.
+- **2.6 Advances and payments.** Advance, payment, deduction; method (cash, transfer, cheque as
+  plain text for now) and an optional bank reference, so that a payment created by a payout
+  item in Phase 15 is the same record as one typed by hand. *Done when:* balance = earned − advances − payments in every test case.
+  From 2.4 (ADR 0037): the entries of kinds `Advance`, `Payment` and `Deduction` exist, signed
+  negative, typed positive (`ledger.amount_not_positive`); the payment's own record names its
+  entry. To decide in its plan: who takes back an entry typed in the account (the route, its policy,
+  `LedgerRecords.ReverseAsync`), and whether the page sends a revision of the account so a payment
+  typed twice from two open pages is refused (Q.13); whether a payment carries the day of the
+  transfer.
+  From 2.5 (ADR 0038): a work entry is taken back only by its delivery's correction, so the route
+  that takes back an entry must refuse a work entry with a code of its own (the Domain throws on
+  it: `LedgerEntry.Reverse` of a work entry needs its reversal row). A test of an account with work
+  earns it through a real delivery (`WorkOrderApi`).
+  Decided by the developer on the plan, 1405/09/09 (all eight proposals, «درسته»): the owner or
+  the manager takes a typed entry back, a work entry refused with its own code; the account has a
+  revision, the number of its typed entries, a check not moving it; a payment carries the day of
+  the transfer, today by default, not ahead, at most 30 days back; no method box, every advance and
+  payment a transfer to the IBAN on file, the IBAN copied (a cheque, if ever, with Phase 7); no
+  IBAN refuses an advance and a payment, not a deduction; a deduction says what for, in the
+  entry's reason; every staff role records; the account gives `reworkOutstanding` and the masked
+  IBAN, and a payment beyond the balance is not refused. The review on sonnet (the developer's
+  choice; opus was proposed because the task is money). Chosen while planning, each with its reason
+  in ADR 0039: the entry names its transfer (a check constraint, as a work entry names its row),
+  not the other way round; the revision as a per-account number on the entries with a unique
+  index, not a stored row; the screens left to 2.10 as 2.2 to 2.5 left theirs, the summary dialog
+  promised by 1.7d with them.
+  **Done 1405/09/09** (ADR 0039). Delivered:
+    - Domain: `BankTransfer` (the IBAN, the optional reference trimmed and in Latin digits, ≤ 40,
+      the day today or within 30 days); `LedgerEntry.ForTransfer` (an advance or a payment naming
+      its transfer) and `ForDeduction` (with its reason) in place of `ForContractor`;
+      `TypedNumber` and `BankTransferId`; `ReverseTyped` (the next number) and `ReverseWork` (the
+      correction's row) in place of `Reverse`; six new codes in `LedgerErrors`.
+    - Application: `RecordTransfer`, `RecordDeduction`, `ReverseEntry` (each checks the contractor,
+      the revision, and answers the whole account); `LedgerRecords.AccountAsync` shared by the read
+      and the writes, with the revision, the masked IBAN, each transfer and `reworkOutstanding`;
+      `SaveTypedAsync` answering a failed save as `account_changed` when the revision moved;
+      `ReverseWorkAsync` for `PayLines`; `LedgerRules` (revision ≥ 0, amount on its field, reason).
+    - Infrastructure: the table `bank_transfers` (the IBAN encrypted by type, append-only by
+      `guard_bank_transfer`); on `ledger_entries` the columns `bank_transfer_id` (`RESTRICT`,
+      unique) and `typed_number` (unique per contractor), the check constraints for both, the reason
+      on a reversal or a deduction; `guard_ledger_entry` replaced to refuse a number that is not the
+      last + 1. Migration `BankTransfers`, refusing typed entries written before it and refusing to
+      roll back over typed entries or transfers.
+    - API: `POST …/contractors/{id}/transfers` and `…/deductions` (staff), `…/entries/{entryId}/reversal`
+      (owner-or-manager); the account with `revision`, `reworkOutstanding`, `contractor.maskedIban`
+      and each entry's `transfer`; `web/panel/openapi/panel.json` regenerated (additions only). No
+      screen (2.10).
+    - Tests: the shared `LedgerApi` (account, transfer, deduction, reversal, and
+      `AssertBalanceAddsUp`, the roadmap's check, called after every step); `LedgerTests` typing its
+      entries through the routes instead of the Domain.
+  How it was checked: `scripts/check.ps1`, all 8 green (790 .NET tests, 198 panel tests, 54
+  screenshots and behaviour tests unchanged). New: 5 Domain tests of the transfer
+  (`BankTransferTests`), 6 of the typed entries (the rest of `LedgerEntryTests` moved to
+  `ForTransfer`, `ForDeduction`, `ReverseTyped`, `ReverseWork`), 16 API tests in `PaymentTests`
+  (one a theory of four), and `LedgerTests` rewritten onto
+  the routes with every balance checked by `AssertBalanceAddsUp`. The "Done when": an advance of
+  2,000,000 before any work (−2,000,000), 92 good at 120,000 (9,040,000), a deduction of 100,000
+  (8,940,000), a payment of 8,000,000 (940,000), the same payment typed twice and taken back (940,000
+  again), a payment beyond the balance (−60,000): at each step balance = work − advances − payments
+  − deductions, each kind net of its reversals. Also: the transfer keeps the IBAN, the day and the
+  reference (Persian digits stored Latin) after his IBAN is changed, and the whole IBAN never in
+  the answer; no IBAN refuses an advance and a payment, not a deduction; a stale revision refused
+  for each of the three routes; a check arriving meanwhile does not make the page stale; five
+  payments at once from one revision: one saved, four told the account changed; four reversals of
+  one entry at once: one saved; two saves held open in two transactions, the second waiting on the
+  first, refused by the unique index on the number; the day ahead or 31 days back refused, 30 days
+  back taken; every field refused by name, an amount over 15 digits included; every staff role
+  records, the operator refused a reversal (403), the owner and the manager take back; a work entry
+  refused from the account; `reworkOutstanding` over two work orders (5), a payment still taken,
+  then 2 once fixed pieces come back; a deduction's reason and its reversal's; a switched-off
+  contractor still paid; the database refusing a number out of turn, a typed entry with no number,
+  a deduction with no reason, an advance or a payment with no transfer, an amount over 15 digits, a
+  second entry naming one transfer, and any change to a transfer; the audit of a transfer with the
+  IBAN redacted and of a typed entry with its number. The migration's test: a database stopped at
+  2.5 with a payment written by hand refuses the migration with its reason; a migrated database
+  with a transfer refuses to roll back. No screen, so no browser walk. Not seen: by the owner.
+  Found while building: a project rule bans `ExecuteSqlRawAsync` in tests (raw SQL skips the
+  audit), so the migration's test writes through Npgsql as 2.5's does; the `TRUNCATE … CASCADE` of
+  transfers meets the transfers' own trigger first.
+  Review (`reviewer` on sonnet, the developer's choice): one to fix, two notes. Fixed: a typed
+  amount had no ceiling, so an amount near the end of a `long` sent straight to the API would be
+  saved and then overflow the account's checked sum on every read, an account answering a server
+  error for ever and append-only; now at most 15 digits, the panel's field (ADR 0024), on the field
+  (`ledger.amount_too_large`), in the Domain and by a check constraint, with tests in all three
+  (ADR 0039 point 4). Fixed in the ADR: `ledger.bank_reference_too_long` is the Domain's guard, and
+  the API answers `validation.too_long` on the field first, as for a reason. Answered, no change: a
+  failed save is answered as «changed» when the revision moved, so a real bug met at the same moment
+  reads once as a stale page; the reload meets the bug (ADR 0039 point 13, as ADR 0038 point 9).

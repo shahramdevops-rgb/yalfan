@@ -16,8 +16,8 @@ namespace Yalfan.Domain.Ledger;
 /// reversal: an entry of its own, of the same contractor and kind, with the amount negated and its
 /// reason, so the two add up to nothing and both stay visible. An entry is taken back once, and a
 /// reversal is never taken back; the entry is made again instead. That an entry is not taken back
-/// already is another row's fact, so the use case asks it before <see cref="Reverse"/>, and a
-/// unique index keeps it even for two saves at the same moment.
+/// already is another row's fact, so the use case asks it before reversing, and a unique index
+/// keeps it even for two saves at the same moment.
 /// </para>
 /// <para>
 /// A <see cref="LedgerEntryKind.Work"/> entry is a pay line (task 2.5, ADR 0038): it names the
@@ -26,11 +26,25 @@ namespace Yalfan.Domain.Ledger;
 /// a wrong check takes that entry back, naming the reversal's own row. So every Rial earned leads
 /// to a checked delivery, and a work entry is taken back only by its delivery's correction.
 /// </para>
+/// <para>
+/// Every other entry is typed in the account (task 2.6, ADR 0039): an advance or a payment names
+/// the bank transfer it records (<see cref="BankTransferId"/>), a deduction says why
+/// (<see cref="Reason"/>), and each, with the reversals of such entries, takes the next number of
+/// the account's typed entries (<see cref="TypedNumber"/>). The last number is the account's
+/// revision: a page that saw another one is stale, and a unique index keeps two saves at the same
+/// moment from both taking the same number.
+/// </para>
 /// </summary>
 public sealed class LedgerEntry : Entity
 {
     /// <summary>A reason is a short sentence («مبلغ را اشتباه نوشتم»), not a note, as a correction's (ADR 0035).</summary>
     public const int ReasonMaxLength = 200;
+
+    /// <summary>
+    /// The largest amount typed in the account: 15 digits, the panel's Rial field (ADR 0024). The
+    /// database repeats it, so no typed entry can bring an account's sum near <c>long</c>'s end.
+    /// </summary>
+    public const long MaxTypedAmount = 999_999_999_999_999;
 
     private LedgerEntry()
     {
@@ -43,7 +57,9 @@ public sealed class LedgerEntry : Entity
         DateTimeOffset recordedAt,
         Guid? reversesId,
         string? reason,
-        Guid? workOrderDeliveryId)
+        Guid? workOrderDeliveryId,
+        int? typedNumber,
+        Guid? bankTransferId)
     {
         ContractorId = contractorId;
         Kind = kind;
@@ -52,6 +68,8 @@ public sealed class LedgerEntry : Entity
         ReversesId = reversesId;
         Reason = reason;
         WorkOrderDeliveryId = workOrderDeliveryId;
+        TypedNumber = typedNumber;
+        BankTransferId = bankTransferId;
     }
 
     /// <summary>
@@ -65,13 +83,16 @@ public sealed class LedgerEntry : Entity
     /// <summary>Signed: positive adds to what the workshop owes him, negative takes from it.</summary>
     public Money Amount { get; private init; } = null!;
 
-    /// <summary>When the entry was saved; no day is typed (a payment's transfer day is asked in task 2.6).</summary>
+    /// <summary>When the entry was saved; the day a transfer was sent is on the transfer (ADR 0039).</summary>
     public DateTimeOffset RecordedAt { get; private init; }
 
     /// <summary>The entry this one takes back, or null for an entry that is not a reversal.</summary>
     public Guid? ReversesId { get; private init; }
 
-    /// <summary>Why the entry was taken back; exactly on a reversal.</summary>
+    /// <summary>
+    /// Why: on a reversal, why the entry was taken back; on a deduction, what it is for («۲ تکه‌ی
+    /// خراب برگه‌ی ۱۹»). Set exactly on those two.
+    /// </summary>
     public string? Reason { get; private init; }
 
     /// <summary>
@@ -79,6 +100,17 @@ public sealed class LedgerEntry : Entity
     /// Set exactly on a <see cref="LedgerEntryKind.Work"/> entry; one entry per row.
     /// </summary>
     public Guid? WorkOrderDeliveryId { get; private init; }
+
+    /// <summary>
+    /// The entry's number among those typed in the account, 1, 2, 3… with no gap (ADR 0039): set
+    /// exactly on an entry that is not work, reversals of such entries included. The last one is
+    /// the account's revision; work is not numbered, because a check does not make a payment typed
+    /// on an open page wrong.
+    /// </summary>
+    public int? TypedNumber { get; private init; }
+
+    /// <summary>The transfer an advance or a payment records (ADR 0039); set exactly on those that are not reversals.</summary>
+    public Guid? BankTransferId { get; private init; }
 
     public bool IsReversal => ReversesId is not null;
 
@@ -95,26 +127,59 @@ public sealed class LedgerEntry : Entity
     }
 
     /// <summary>
-    /// An entry typed in a contractor's account: an advance, a payment or a deduction (task 2.6).
-    /// <paramref name="amount"/> is how much, more than zero; the <paramref name="kind"/> gives its
-    /// direction. A work entry is never typed: it is posted for its delivery (<see cref="ForWork"/>).
+    /// An advance or a payment (task 2.6): <paramref name="amount"/>, more than zero, sent to him by
+    /// <paramref name="transfer"/>, as the account's typed entry <paramref name="typedNumber"/>.
+    /// An advance larger than the work checked leaves the rest as his debt (1405/09/06), so nothing
+    /// here is measured against the balance.
     /// </summary>
-    public static Result<LedgerEntry> ForContractor(Guid contractorId, LedgerEntryKind kind, Money amount, DateTimeOffset recordedAt)
+    public static Result<LedgerEntry> ForTransfer(
+        Guid contractorId, LedgerEntryKind kind, Money amount, BankTransfer transfer, int typedNumber, DateTimeOffset recordedAt)
     {
         EnsureContractorAmount(contractorId, amount);
+        ArgumentNullException.ThrowIfNull(transfer);
+        EnsureTypedNumber(typedNumber);
 
-        var sign = kind.Sign();
-        if (kind == LedgerEntryKind.Work)
+        if (kind is not (LedgerEntryKind.Advance or LedgerEntryKind.Payment))
         {
-            throw new ArgumentException("A work entry names the delivery it pays (ForWork).", nameof(kind));
+            throw new ArgumentException("Only an advance or a payment is sent by a transfer.", nameof(kind));
         }
 
-        if (!amount.IsPositive)
+        var checkedAmount = CheckTypedAmount(amount);
+        if (checkedAmount.IsFailure)
         {
-            return LedgerErrors.AmountNotPositive;
+            return checkedAmount.Error;
         }
 
-        return new LedgerEntry(contractorId, kind, sign > 0 ? amount : amount.Negate(), recordedAt, reversesId: null, reason: null, workOrderDeliveryId: null);
+        return new LedgerEntry(
+            contractorId, kind, amount.Negate(), recordedAt, reversesId: null, reason: null, workOrderDeliveryId: null, typedNumber, transfer.Id);
+    }
+
+    /// <summary>
+    /// A deduction (task 2.6): <paramref name="amount"/>, more than zero, taken off what he is owed
+    /// for <paramref name="reason"/>, such as a piece that cannot be fixed (decided 1405/09/08), as
+    /// the account's typed entry <paramref name="typedNumber"/>. It moves no money, so it needs no
+    /// transfer and no IBAN.
+    /// </summary>
+    public static Result<LedgerEntry> ForDeduction(
+        Guid contractorId, Money amount, string? reason, int typedNumber, DateTimeOffset recordedAt)
+    {
+        EnsureContractorAmount(contractorId, amount);
+        EnsureTypedNumber(typedNumber);
+
+        var checkedAmount = CheckTypedAmount(amount);
+        if (checkedAmount.IsFailure)
+        {
+            return checkedAmount.Error;
+        }
+
+        var why = CheckReason(reason);
+        if (why.IsFailure)
+        {
+            return why.Error;
+        }
+
+        return new LedgerEntry(
+            contractorId, LedgerEntryKind.Deduction, amount.Negate(), recordedAt, reversesId: null, why.Value, workOrderDeliveryId: null, typedNumber, bankTransferId: null);
     }
 
     /// <summary>
@@ -137,17 +202,51 @@ public sealed class LedgerEntry : Entity
             throw new ArgumentOutOfRangeException(nameof(amount), amount, "A check of no good piece posts nothing.");
         }
 
-        return new LedgerEntry(contractorId, LedgerEntryKind.Work, amount, recordedAt, reversesId: null, reason: null, workOrderDeliveryId);
+        return new LedgerEntry(
+            contractorId, LedgerEntryKind.Work, amount, recordedAt, reversesId: null, reason: null, workOrderDeliveryId, typedNumber: null, bankTransferId: null);
     }
 
     /// <summary>
-    /// Takes this entry back with <paramref name="reason"/>: a new entry of the same contractor and
-    /// kind with the amount negated, to be saved beside this one, which never changes. The use
-    /// case asks first that no reversal of it exists. A work entry is taken back only by its
-    /// delivery's correction, and its reversal names the correction's reversal row
-    /// (<paramref name="workOrderDeliveryId"/>, ADR 0038); an entry of another kind names none.
+    /// Takes this typed entry back with <paramref name="reason"/>, from the account (task 2.6): a new
+    /// entry of the same contractor and kind with the amount negated, as the account's typed entry
+    /// <paramref name="typedNumber"/>, to be saved beside this one, which never changes. The use case
+    /// asks first that no reversal of it exists, and answers a work entry with a code of its own: a
+    /// work entry is taken back only by its delivery's correction (<see cref="ReverseWork"/>).
     /// </summary>
-    public Result<LedgerEntry> Reverse(string? reason, DateTimeOffset recordedAt, Guid? workOrderDeliveryId = null)
+    public Result<LedgerEntry> ReverseTyped(string? reason, int typedNumber, DateTimeOffset recordedAt)
+    {
+        if (Kind == LedgerEntryKind.Work)
+        {
+            throw new InvalidOperationException("A work entry is taken back by its delivery's correction (ReverseWork).");
+        }
+
+        EnsureTypedNumber(typedNumber);
+
+        return Reverse(reason, recordedAt, workOrderDeliveryId: null, typedNumber);
+    }
+
+    /// <summary>
+    /// Takes this work entry back with the correction's <paramref name="reason"/> (ADR 0038): its
+    /// reversal names the correction's reversal row <paramref name="reversalRowId"/>, so the account
+    /// and the deliveries never disagree. Only a work entry is taken back this way.
+    /// </summary>
+    public Result<LedgerEntry> ReverseWork(string? reason, Guid reversalRowId, DateTimeOffset recordedAt)
+    {
+        // Naming a row on a typed entry would tie it to a delivery it never paid; a bug in the use case.
+        if (Kind != LedgerEntryKind.Work)
+        {
+            throw new InvalidOperationException("Only a work entry is taken back by a delivery's correction.");
+        }
+
+        if (reversalRowId == Guid.Empty)
+        {
+            throw new ArgumentException("A work entry is taken back by its delivery's reversal row.", nameof(reversalRowId));
+        }
+
+        return Reverse(reason, recordedAt, reversalRowId, typedNumber: null);
+    }
+
+    private Result<LedgerEntry> Reverse(string? reason, DateTimeOffset recordedAt, Guid? workOrderDeliveryId, int? typedNumber)
     {
         // The moment comes from the clock, which only moves forward; an earlier one is a bug, and
         // the account would read the reversal before its entry.
@@ -156,19 +255,36 @@ public sealed class LedgerEntry : Entity
             throw new ArgumentOutOfRangeException(nameof(recordedAt), recordedAt, "A reversal is not recorded before the entry it takes back.");
         }
 
-        // Taking a work entry back while its check stands, or naming a row on a typed entry, would
-        // leave the account and the deliveries disagreeing; either is a bug in the use case.
-        if ((Kind == LedgerEntryKind.Work) != (workOrderDeliveryId is not null) || workOrderDeliveryId == Guid.Empty)
-        {
-            throw new ArgumentException(
-                "A work entry is taken back by its delivery's reversal row, and only a work entry names one.", nameof(workOrderDeliveryId));
-        }
-
         if (IsReversal)
         {
             return LedgerErrors.EntryReversed;
         }
 
+        var why = CheckReason(reason);
+        if (why.IsFailure)
+        {
+            return why.Error;
+        }
+
+        // The transfer stays the advance's or the payment's: the reversal records no money sent.
+        return new LedgerEntry(
+            ContractorId, Kind, Amount.Negate(), recordedAt, Id, why.Value, workOrderDeliveryId, typedNumber, bankTransferId: null);
+    }
+
+    /// <summary>A typed amount is more than zero (the kind gives its direction) and at most 15 digits.</summary>
+    private static Result CheckTypedAmount(Money amount)
+    {
+        if (!amount.IsPositive)
+        {
+            return LedgerErrors.AmountNotPositive;
+        }
+
+        return amount.Amount > MaxTypedAmount ? LedgerErrors.AmountTooLarge : Result.Success();
+    }
+
+    /// <summary>A reason is said, and short; surrounding spaces are not part of it.</summary>
+    private static Result<string> CheckReason(string? reason)
+    {
         var trimmed = reason?.Trim();
         if (string.IsNullOrEmpty(trimmed))
         {
@@ -180,7 +296,7 @@ public sealed class LedgerEntry : Entity
             return LedgerErrors.ReasonTooLong;
         }
 
-        return new LedgerEntry(ContractorId, Kind, Amount.Negate(), recordedAt, Id, trimmed, workOrderDeliveryId);
+        return trimmed;
     }
 
     /// <summary>
@@ -199,6 +315,15 @@ public sealed class LedgerEntry : Entity
         if (amount.Currency != Currency.Irr)
         {
             throw new ArgumentException("A contractor's account is in Rial (ADR 0002).", nameof(amount));
+        }
+    }
+
+    /// <summary>The use case gives the number after the last one the page saw; the first is 1.</summary>
+    private static void EnsureTypedNumber(int typedNumber)
+    {
+        if (typedNumber < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(typedNumber), typedNumber, "A typed entry's number starts at 1.");
         }
     }
 }

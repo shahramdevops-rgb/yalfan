@@ -53,6 +53,9 @@ public interface IAppDbContext
     /// <summary>Contractors' accounts: append-only entries, a mistake taken back by a reversal (ADR 0037).</summary>
     DbSet<LedgerEntry> LedgerEntries { get; }
 
+    /// <summary>The money sent to contractors' IBANs, each named by its advance or payment (ADR 0039).</summary>
+    DbSet<BankTransfer> BankTransfers { get; }
+
     /// <summary>
     /// The audit, to read only: not a DbSet, so a use case can neither add nor change an entry
     /// (ADR 0013); the interceptor alone writes it. Read without tracking.

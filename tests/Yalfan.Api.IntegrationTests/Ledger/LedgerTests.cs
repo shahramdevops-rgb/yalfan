@@ -5,11 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Yalfan.Api.IntegrationTests.Parties;
 using Yalfan.Api.IntegrationTests.Production;
-using Yalfan.Application.Ledger;
+using Yalfan.Application.Common;
 using Yalfan.Domain.Audit;
-using Yalfan.Domain.Common;
 using Yalfan.Domain.Identity;
-using Yalfan.Domain.Ledger;
 using Yalfan.Infrastructure.Persistence;
 using static Yalfan.Api.IntegrationTests.Auth.AuthTestHelpers;
 
@@ -19,34 +17,37 @@ namespace Yalfan.Api.IntegrationTests.Ledger;
 /// A contractor's account (ADR 0037): append-only entries, a mistake taken back by a reversal,
 /// and the balance added up from the entries. The roadmap's check for 2.4: a reversed entry leaves
 /// the balance as before, and both entries stay visible. Work is earned through a checked delivery
-/// (task 2.5, ADR 0038; see <see cref="PayLineTests"/>); the entries typed in the account come with
-/// task 2.6, so the tests save those as its use cases will, through the Domain. Each test makes its
-/// own contractor, because the tests of a class share one database.
+/// (task 2.5, ADR 0038; see <see cref="PayLineTests"/>); advances, payments and deductions are typed
+/// through the account's own routes (task 2.6, ADR 0039; see <see cref="PaymentTests"/>). Each test
+/// makes its own contractor, because the tests of a class share one database.
 /// </summary>
 public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private const string Accounts = "/panel/ledger/contractors";
+    private const string Accounts = LedgerApi.Accounts;
+
+    private DateOnly Today => factory.Services.GetRequiredService<IClock>().Today;
 
     [Fact]
     public async Task A_reversed_entry_leaves_the_balance_as_before_and_both_entries_stay_visible()
     {
-        using var client = await factory.CreateClientAsAsync(Role.Operator);
-        var contractor = (await client.CreateContractorAsync()).Id();
+        using var client = await factory.CreateClientAsAsync(Role.Manager);
+        var contractor = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
 
         var work = await EarnAsync(client, contractor, 1_200_000);
-        Assert.Equal(1_200_000, (await GetAsync(client, contractor)).GetProperty("balance").GetInt64());
+        Assert.Equal(1_200_000, (await client.GetAccountAsync(contractor)).AssertBalanceAddsUp());
 
         factory.Time.Advance(TimeSpan.FromMinutes(5));
-        var payment = await PostAsync(contractor, LedgerEntryKind.Payment, 500_000);
-        Assert.Equal(700_000, (await GetAsync(client, contractor)).GetProperty("balance").GetInt64());
+        var paid = await client.RecordTransferAsync(contractor, "payment", 500_000, Today);
+        var payment = paid.LastEntry();
+        Assert.Equal(700_000, paid.AssertBalanceAddsUp());
 
         factory.Time.Advance(TimeSpan.FromMinutes(5));
-        var reversal = await ReverseAsync(contractor, payment, " دو بار ثبت شد ");
+        var account = await client.ReverseEntryAsync(contractor, payment, " دو بار ثبت شد ");
+        var reversal = account.LastEntry();
 
-        var account = await GetAsync(client, contractor);
-        Assert.Equal(1_200_000, account.GetProperty("balance").GetInt64());
-        var entries = account.GetProperty("entries").EnumerateArray().ToList();
-        Assert.Equal([work, payment, reversal.Id], entries.Select(entry => entry.GetProperty("id").GetGuid()));
+        Assert.Equal(1_200_000, account.AssertBalanceAddsUp());
+        var entries = account.Entries();
+        Assert.Equal([work, payment, reversal], entries.Select(entry => entry.GetProperty("id").GetGuid()));
 
         Assert.Equal("work", entries[0].GetProperty("kind").GetString());
         Assert.Equal(1_200_000, entries[0].GetProperty("amount").GetInt64());
@@ -54,7 +55,7 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal("payment", entries[1].GetProperty("kind").GetString());
         Assert.Equal(-500_000, entries[1].GetProperty("amount").GetInt64());
-        Assert.Equal(reversal.Id, entries[1].GetProperty("reversedBy").GetGuid());
+        Assert.Equal(reversal, entries[1].GetProperty("reversedBy").GetGuid());
         Assert.Equal(JsonValueKind.Null, entries[1].GetProperty("reverses").ValueKind);
         Assert.Equal(JsonValueKind.Null, entries[1].GetProperty("reason").ValueKind);
 
@@ -74,33 +75,41 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var created = await client.CreateContractorAsync();
         var contractor = created.Id();
 
-        var account = await GetAsync(client, contractor);
+        var account = await client.GetAccountAsync(contractor);
 
         Assert.Equal(contractor, account.GetProperty("contractor").GetProperty("id").GetGuid());
         Assert.Equal(created.GetProperty("fullName").GetString(), account.GetProperty("contractor").GetProperty("fullName").GetString());
         Assert.True(account.GetProperty("contractor").GetProperty("isActive").GetBoolean());
         Assert.Equal(0, account.GetProperty("balance").GetInt64());
+        Assert.Equal(0, account.GetProperty("revision").GetInt32());
+        Assert.Equal(0, account.GetProperty("reworkOutstanding").GetInt32());
         Assert.Empty(account.GetProperty("entries").EnumerateArray());
 
-        // No IBAN or other profile detail travels with an account.
-        Assert.Equal(["id", "fullName", "isActive"], account.GetProperty("contractor").EnumerateObject().Select(p => p.Name));
+        // Only the masked IBAN travels with an account, for the payment form (ADR 0039); no other
+        // profile detail. This one has none.
+        Assert.Equal(["id", "fullName", "isActive", "maskedIban"], account.GetProperty("contractor").EnumerateObject().Select(p => p.Name));
+        Assert.Equal(JsonValueKind.Null, account.GetProperty("contractor").GetProperty("maskedIban").ValueKind);
     }
 
     [Fact]
     public async Task An_advance_beyond_the_work_is_his_debt_and_a_switched_off_contractor_keeps_his_account()
     {
         using var client = await factory.CreateClientAsAsync(Role.Manager);
-        var contractor = (await client.CreateContractorAsync()).Id();
-        await PostAsync(contractor, LedgerEntryKind.Advance, 3_000_000);
+        var contractor = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
+        await client.RecordTransferAsync(contractor, "advance", 3_000_000, Today);
         await EarnAsync(client, contractor, 1_000_000);
-        await PostAsync(contractor, LedgerEntryKind.Deduction, 50_000);
+        await client.RecordDeductionAsync(contractor, 50_000);
 
         (await client.PostAsync($"{ContractorApi.Contractors}/{contractor}/deactivate", null, Cancel)).EnsureSuccessStatusCode();
 
-        var account = await GetAsync(client, contractor);
+        var account = await client.GetAccountAsync(contractor);
         Assert.False(account.GetProperty("contractor").GetProperty("isActive").GetBoolean());
-        Assert.Equal(-2_050_000, account.GetProperty("balance").GetInt64());
+        Assert.Equal(-2_050_000, account.AssertBalanceAddsUp());
         Assert.Equal(3, account.GetProperty("entries").GetArrayLength());
+
+        // Switched off, he is still paid and charged: he is owed for work done (ADR 0039 point 3).
+        await client.RecordTransferAsync(contractor, "payment", 100_000, Today);
+        Assert.Equal(-2_200_000, (await client.RecordDeductionAsync(contractor, 50_000)).AssertBalanceAddsUp());
     }
 
     [Fact]
@@ -112,7 +121,7 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var myEntry = await EarnAsync(client, mine, 400_000);
         await EarnAsync(client, other, 900_000);
 
-        var account = await GetAsync(client, mine);
+        var account = await client.GetAccountAsync(mine);
 
         Assert.Equal(400_000, account.GetProperty("balance").GetInt64());
         Assert.Equal(myEntry, Assert.Single(account.GetProperty("entries").EnumerateArray()).GetProperty("id").GetGuid());
@@ -121,12 +130,20 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task An_unknown_contractor_has_no_account()
     {
-        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        using var client = await factory.CreateClientAsAsync(Role.Manager);
+        var unknown = Guid.CreateVersion7();
 
-        var response = await client.GetAsync($"{Accounts}/{Guid.CreateVersion7()}", Cancel);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("ledger.contractor_not_found", await response.ErrorCode());
+        foreach (var response in new[]
+        {
+            await client.GetAsync($"{Accounts}/{unknown}", Cancel),
+            await client.PostTransferAsync(unknown, 0, "payment", 100_000, Today),
+            await client.PostDeductionAsync(unknown, 0, 100_000, "دلیل"),
+            await client.PostReversalAsync(unknown, Guid.CreateVersion7(), 0, "دلیل"),
+        })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal("ledger.contractor_not_found", await response.ErrorCode());
+        }
     }
 
     [Fact]
@@ -148,46 +165,52 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task An_entry_is_taken_back_once_and_a_reversal_never()
     {
-        using var client = await factory.CreateClientAsAsync(Role.Operator);
-        var contractor = (await client.CreateContractorAsync()).Id();
-        var other = (await client.CreateContractorAsync()).Id();
-        var payment = await PostAsync(contractor, LedgerEntryKind.Payment, 500_000);
-        var reversal = await ReverseAsync(contractor, payment, "دلیل");
+        using var client = await factory.CreateClientAsAsync(Role.Manager);
+        var contractor = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
+        var other = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
+        var payment = (await client.RecordTransferAsync(contractor, "payment", 500_000, Today)).LastEntry();
+        var reversal = (await client.ReverseEntryAsync(contractor, payment)).LastEntry();
+        var revision = await client.RevisionAsync(contractor);
 
-        Assert.Equal(LedgerErrors.EntryReversed, await TryReverseAsync(contractor, payment, "دلیل"));
-        Assert.Equal(LedgerErrors.EntryReversed, await TryReverseAsync(contractor, reversal.Id, "دلیل"));
-        Assert.Equal(LedgerErrors.EntryNotFound, await TryReverseAsync(other, payment, "دلیل"));
-        Assert.Equal(LedgerErrors.EntryNotFound, await TryReverseAsync(contractor, Guid.CreateVersion7(), "دلیل"));
-        var deduction = await PostAsync(contractor, LedgerEntryKind.Deduction, 100_000);
-        Assert.Equal(LedgerErrors.ReasonRequired, await TryReverseAsync(contractor, deduction, " "));
+        async Task<string?> Refused(Guid ofContractor, Guid entry, HttpStatusCode status)
+        {
+            var response = await client.PostReversalAsync(ofContractor, entry, await client.RevisionAsync(ofContractor), "دلیل");
+            Assert.Equal(status, response.StatusCode);
+            return await response.ErrorCode();
+        }
+
+        Assert.Equal("ledger.entry_reversed", await Refused(contractor, payment, HttpStatusCode.Conflict));
+        Assert.Equal("ledger.entry_reversed", await Refused(contractor, reversal, HttpStatusCode.Conflict));
+        Assert.Equal("ledger.entry_not_found", await Refused(other, payment, HttpStatusCode.NotFound));
+        Assert.Equal("ledger.entry_not_found", await Refused(contractor, Guid.CreateVersion7(), HttpStatusCode.NotFound));
+        var deduction = (await client.RecordDeductionAsync(contractor, 100_000)).LastEntry();
+        Assert.Equal("validation.required", await (await client.PostReversalAsync(contractor, deduction, revision + 1, " ")).FieldCodeAsync("reason"));
 
         // Nothing refused was saved.
-        Assert.Equal(3, (await GetAsync(client, contractor)).GetProperty("entries").GetArrayLength());
+        var account = await client.GetAccountAsync(contractor);
+        Assert.Equal(3, account.GetProperty("entries").GetArrayLength());
+        Assert.Equal(-100_000, account.AssertBalanceAddsUp());
     }
 
     [Fact]
     public async Task Of_two_reversals_of_one_entry_at_the_same_moment_only_one_is_saved()
     {
-        using var client = await factory.CreateClientAsAsync(Role.Operator);
-        var contractor = (await client.CreateContractorAsync()).Id();
-        var payment = await PostAsync(contractor, LedgerEntryKind.Payment, 500_000);
+        using var client = await factory.CreateClientAsAsync(Role.Manager);
+        var contractor = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
+        var payment = (await client.RecordTransferAsync(contractor, "payment", 500_000, Today)).LastEntry();
 
-        // Both pages ask first and find no reversal; then both save.
-        await using var firstScope = factory.Services.CreateAsyncScope();
-        await using var secondScope = factory.Services.CreateAsyncScope();
-        var first = firstScope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var second = secondScope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.True((await LedgerRecords.ReverseAsync(first, contractor, payment, "دلیل", factory.Time.GetUtcNow(), Cancel)).IsSuccess);
-        Assert.True((await LedgerRecords.ReverseAsync(second, contractor, payment, "دلیل", factory.Time.GetUtcNow(), Cancel)).IsSuccess);
+        // Two pages of the same revision send it at once: one is saved, the other told the account changed.
+        var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => client.PostReversalAsync(contractor, payment, 1, "دلیل")));
 
-        await first.SaveChangesAsync(Cancel);
-        var refused = await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync(Cancel));
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.OK);
+        foreach (var refused in responses.Where(response => response.StatusCode != HttpStatusCode.OK))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+            Assert.Equal("ledger.account_changed", await refused.ErrorCode());
+        }
 
-        var violation = Assert.IsType<PostgresException>(refused.InnerException);
-        Assert.Equal(PostgresErrorCodes.UniqueViolation, violation.SqlState);
-        Assert.Equal("ix_ledger_entries_reverses_id", violation.ConstraintName);
-        var account = await GetAsync(client, contractor);
-        Assert.Equal(0, account.GetProperty("balance").GetInt64());
+        var account = await client.GetAccountAsync(contractor);
+        Assert.Equal(0, account.AssertBalanceAddsUp());
         Assert.Equal(2, account.GetProperty("entries").GetArrayLength());
     }
 
@@ -199,29 +222,32 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task The_database_refuses_to_change_or_delete_an_entry(string sql)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
-        var contractor = (await client.CreateContractorAsync()).Id();
-        await PostAsync(contractor, LedgerEntryKind.Payment, 300_000);
+        var contractor = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
+        await client.RecordTransferAsync(contractor, "payment", 300_000, Today);
 
         var exception = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(sql));
 
         Assert.StartsWith("ledger_entries", exception.MessageText, StringComparison.Ordinal);
-        Assert.Equal(-300_000, (await GetAsync(client, contractor)).GetProperty("balance").GetInt64());
+        Assert.Equal(-300_000, (await client.GetAccountAsync(contractor)).GetProperty("balance").GetInt64());
     }
 
     [Fact]
     public async Task The_database_refuses_a_reversal_that_does_not_mirror_one_entry_of_its_contractor()
     {
-        using var client = await factory.CreateClientAsAsync(Role.Operator);
-        var contractor = (await client.CreateContractorAsync()).Id();
-        var other = (await client.CreateContractorAsync()).Id();
-        var payment = await PostAsync(contractor, LedgerEntryKind.Payment, 500_000);
-        var reversed = await PostAsync(contractor, LedgerEntryKind.Deduction, 70_000);
-        var reversal = (await ReverseAsync(contractor, reversed, "دلیل")).Id;
+        using var client = await factory.CreateClientAsAsync(Role.Manager);
+        var contractor = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
+        var other = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
+        var payment = (await client.RecordTransferAsync(contractor, "payment", 500_000, Today)).LastEntry();
+        var reversed = (await client.RecordDeductionAsync(contractor, 70_000)).LastEntry();
+        var reversal = (await client.ReverseEntryAsync(contractor, reversed)).LastEntry();
 
+        // The account holds three typed entries, so the next number is 4; each insert below gives it,
+        // so only the rule each one breaks refuses it.
         var now = factory.Time.GetUtcNow();
         Task Reverse(Guid ofContractor, string kind, long amount, Guid takesBack, DateTimeOffset? at = null, string reason = "دلیل") => ExecuteAsync(
-            "insert into ledger_entries (id, contractor_id, kind, amount, currency, recorded_at, reverses_id, reason) "
-            + "values (gen_random_uuid(), @contractor, @kind, @amount, 'IRR', @at, @takesBack, @reason)",
+            "insert into ledger_entries (id, contractor_id, kind, amount, currency, recorded_at, reverses_id, reason, typed_number) "
+            + "values (gen_random_uuid(), @contractor, @kind, @amount, 'IRR', @at, @takesBack, @reason, "
+            + "(select coalesce(max(typed_number), 0) + 1 from ledger_entries where contractor_id = @contractor))",
             ("contractor", ofContractor),
             ("kind", kind),
             ("amount", amount),
@@ -250,10 +276,11 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // An entry taken back already: the unique index refuses the second reversal.
         var twice = await Assert.ThrowsAsync<PostgresException>(() => Reverse(contractor, "Deduction", 70_000, reversed));
         Assert.Equal(PostgresErrorCodes.UniqueViolation, twice.SqlState);
+        Assert.Equal("ix_ledger_entries_reverses_id", twice.ConstraintName);
 
         // The one right reversal passes.
         await Reverse(contractor, "Payment", 500_000, payment);
-        Assert.Equal(0, (await GetAsync(client, contractor)).GetProperty("balance").GetInt64());
+        Assert.Equal(0, (await client.GetAccountAsync(contractor)).AssertBalanceAddsUp());
     }
 
     [Theory]
@@ -283,20 +310,22 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Entries_are_audited_with_their_amount_and_reversal()
     {
-        using var client = await factory.CreateClientAsAsync(Role.Operator);
-        var contractor = (await client.CreateContractorAsync()).Id();
-        var payment = await PostAsync(contractor, LedgerEntryKind.Payment, 500_000);
-        var reversal = (await ReverseAsync(contractor, payment, "دلیل")).Id;
+        using var client = await factory.CreateClientAsAsync(Role.Manager);
+        var contractor = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
+        var payment = (await client.RecordTransferAsync(contractor, "payment", 500_000, Today)).LastEntry();
+        var reversal = (await client.ReverseEntryAsync(contractor, payment)).LastEntry();
 
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var paymentEntry = await db.AuditEntries.AsNoTracking().SingleAsync(e => e.EntityType == "ledger_entries" && e.EntityId == payment.ToString(), Cancel);
         Assert.Equal(AuditAction.Created, paymentEntry.Action);
+        Assert.NotNull(paymentEntry.UserId);
         using (var changes = JsonDocument.Parse(paymentEntry.Changes))
         {
             Assert.Equal(contractor, changes.RootElement.GetProperty("contractorId").GetProperty("new").GetGuid());
             Assert.Equal(-500_000, changes.RootElement.GetProperty("amount").GetProperty("new").GetInt64());
             Assert.Equal("Payment", changes.RootElement.GetProperty("kind").GetProperty("new").GetString());
+            Assert.Equal(1, changes.RootElement.GetProperty("typedNumber").GetProperty("new").GetInt32());
         }
 
         var reversalEntry = await db.AuditEntries.AsNoTracking().SingleAsync(e => e.EntityType == "ledger_entries" && e.EntityId == reversal.ToString(), Cancel);
@@ -319,47 +348,6 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         return await db.LedgerEntries.AsNoTracking().Where(e => e.WorkOrderDeliveryId == check).Select(e => e.Id).SingleAsync(Cancel);
-    }
-
-    /// <summary>Saves an entry typed in the account (an advance, a payment, a deduction) as the use cases of 2.6 will, at the fixture's clock.</summary>
-    private async Task<Guid> PostAsync(Guid contractor, LedgerEntryKind kind, long rial)
-    {
-        await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var entry = LedgerEntry.ForContractor(contractor, kind, Money.Rial(rial), factory.Time.GetUtcNow()).Value;
-        db.LedgerEntries.Add(entry);
-        await db.SaveChangesAsync(Cancel);
-        return entry.Id;
-    }
-
-    private async Task<Error?> TryReverseAsync(Guid contractor, Guid entry, string reason)
-    {
-        await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var reversal = await LedgerRecords.ReverseAsync(db, contractor, entry, reason, factory.Time.GetUtcNow(), Cancel);
-        if (reversal.IsFailure)
-        {
-            return reversal.Error;
-        }
-
-        await db.SaveChangesAsync(Cancel);
-        return null;
-    }
-
-    private async Task<LedgerEntry> ReverseAsync(Guid contractor, Guid entry, string reason)
-    {
-        await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var reversal = await LedgerRecords.ReverseAsync(db, contractor, entry, reason, factory.Time.GetUtcNow(), Cancel);
-        await db.SaveChangesAsync(Cancel);
-        return reversal.Value;
-    }
-
-    private static async Task<JsonElement> GetAsync(HttpClient client, Guid contractor)
-    {
-        var response = await client.GetAsync($"{Accounts}/{contractor}", Cancel);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return await response.Body();
     }
 
     private async Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters)

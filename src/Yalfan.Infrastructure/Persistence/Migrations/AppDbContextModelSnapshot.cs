@@ -409,11 +409,46 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Ledger.BankTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BankReference")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("bank_reference");
+
+                    b.Property<string>("Iban")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("iban")
+                        .HasAnnotation("Yalfan:Audit:Redacted", true);
+
+                    b.Property<DateOnly>("PaidOn")
+                        .HasColumnType("date")
+                        .HasColumnName("paid_on");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bank_transfers");
+
+                    b.ToTable("bank_transfers", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_transfers_reference_not_blank", "bank_reference ~ '[^[:space:]]'");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Ledger.LedgerEntry", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("BankTransferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_transfer_id");
 
                     b.Property<Guid>("ContractorId")
                         .HasColumnType("uuid")
@@ -438,6 +473,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reverses_id");
 
+                    b.Property<int?>("TypedNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("typed_number");
+
                     b.Property<Guid?>("WorkOrderDeliveryId")
                         .HasColumnType("uuid")
                         .HasColumnName("work_order_delivery_id");
@@ -460,6 +499,11 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_ledger_entries");
 
+                    b.HasIndex("BankTransferId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ledger_entries_bank_transfer_id")
+                        .HasFilter("bank_transfer_id IS NOT NULL");
+
                     b.HasIndex("ReversesId")
                         .IsUnique()
                         .HasDatabaseName("ix_ledger_entries_reverses_id")
@@ -473,6 +517,11 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.HasIndex("ContractorId", "RecordedAt")
                         .HasDatabaseName("ix_ledger_entries_contractor_id_recorded_at");
 
+                    b.HasIndex("ContractorId", "TypedNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ledger_entries_contractor_id_typed_number")
+                        .HasFilter("typed_number IS NOT NULL");
+
                     b.ToTable("ledger_entries", null, t =>
                         {
                             t.HasCheckConstraint("ck_ledger_entries_currency", "currency = 'IRR'");
@@ -481,11 +530,17 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_ledger_entries_not_self", "reverses_id IS NULL OR reverses_id <> id");
 
-                            t.HasCheckConstraint("ck_ledger_entries_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL)");
+                            t.HasCheckConstraint("ck_ledger_entries_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL OR kind = 'Deduction')");
 
                             t.HasCheckConstraint("ck_ledger_entries_reason_not_blank", "reason ~ '[^[:space:]]'");
 
                             t.HasCheckConstraint("ck_ledger_entries_sign", "amount <> 0 AND ((kind = 'Work') = (amount > 0)) = (reverses_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_ledger_entries_transfer", "(kind IN ('Advance', 'Payment') AND reverses_id IS NULL) = (bank_transfer_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_ledger_entries_typed_amount", "abs(amount) <= 999999999999999 OR kind = 'Work'");
+
+                            t.HasCheckConstraint("ck_ledger_entries_typed_number", "(kind = 'Work') = (typed_number IS NULL) AND typed_number > 0");
 
                             t.HasCheckConstraint("ck_ledger_entries_work_names_delivery", "(kind = 'Work') = (work_order_delivery_id IS NOT NULL)");
                         });
@@ -1263,6 +1318,12 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Yalfan.Domain.Ledger.LedgerEntry", b =>
                 {
+                    b.HasOne("Yalfan.Domain.Ledger.BankTransfer", null)
+                        .WithMany()
+                        .HasForeignKey("BankTransferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_ledger_entries_bank_transfers_bank_transfer_id");
+
                     b.HasOne("Yalfan.Domain.Parties.Contractor", null)
                         .WithMany()
                         .HasForeignKey("ContractorId")

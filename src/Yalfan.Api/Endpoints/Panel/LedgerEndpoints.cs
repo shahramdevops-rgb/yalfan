@@ -5,25 +5,74 @@ using Yalfan.Api.Common.Security;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Ledger;
 using Yalfan.Application.Ledger.GetContractorAccount;
+using Yalfan.Application.Ledger.RecordDeduction;
+using Yalfan.Application.Ledger.RecordTransfer;
+using Yalfan.Application.Ledger.ReverseEntry;
+using Yalfan.Domain.Ledger;
 
 namespace Yalfan.Api.Endpoints.Panel;
 
 /// <summary>
 /// Contractors' accounts (ADR 0037). Every staff role may read one, because the operator records
 /// the payments with the bank's reference (answered 1405/09/06) and cannot do it without seeing
-/// the account. Nothing here writes: work is credited by its checks (task 2.5), and advances,
-/// payments, deductions and their reversals come with task 2.6. No IBAN is in an account.
+/// the account. Work is credited by its checks (task 2.5); advances, payments and deductions are
+/// typed here (task 2.6, ADR 0039), each with the account's revision the page was showing, and
+/// each answers the whole account with its new revision. The IBAN is only ever masked here.
 /// </summary>
 public sealed class LedgerEndpoints : IEndpointModule
 {
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         var ledger = endpoints.MapGroup("/panel/ledger").WithTags("Ledger").RequireAuthorization(Policies.Staff);
+        var accounts = ledger.MapGroup("/contractors/{contractorId:guid}");
 
-        ledger.MapGet("/contractors/{contractorId:guid}", async Task<Results<Ok<ContractorAccount>, ProblemHttpResult>> (
+        accounts.MapGet("/", async Task<Results<Ok<ContractorAccount>, ProblemHttpResult>> (
                 Guid contractorId,
                 IQueryHandler<GetContractorAccountQuery, ContractorAccount> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new GetContractorAccountQuery(contractorId), cancellationToken)).ToOk());
+
+        // Every staff role: the operator records what the owner sent or the manager decided
+        // (decided on the plan of 2.6); the audit records who.
+        accounts.MapPost("/transfers", async Task<Results<Ok<ContractorAccount>, ProblemHttpResult>> (
+                Guid contractorId,
+                TransferRequest request,
+                ICommandHandler<RecordTransferCommand, ContractorAccount> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(
+                    new RecordTransferCommand(contractorId, request.Revision, request.Kind, request.Amount, request.PaidOn, request.BankReference),
+                    cancellationToken)).ToOk());
+
+        accounts.MapPost("/deductions", async Task<Results<Ok<ContractorAccount>, ProblemHttpResult>> (
+                Guid contractorId,
+                DeductionRequest request,
+                ICommandHandler<RecordDeductionCommand, ContractorAccount> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(
+                    new RecordDeductionCommand(contractorId, request.Revision, request.Amount, request.Reason), cancellationToken)).ToOk());
+
+        // Only the owner and the manager: taking back a payment raises what he is owed and could
+        // pay him twice, as a delivery's correction moves money (decided on the plan of 2.6).
+        accounts.MapPost("/entries/{entryId:guid}/reversal", async Task<Results<Ok<ContractorAccount>, ProblemHttpResult>> (
+                Guid contractorId,
+                Guid entryId,
+                ReversalRequest request,
+                ICommandHandler<ReverseEntryCommand, ContractorAccount> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(
+                    new ReverseEntryCommand(contractorId, entryId, request.Revision, request.Reason), cancellationToken)).ToOk())
+            .RequireAuthorization(Policies.OwnerOrManager);
     }
 }
+
+/// <summary>
+/// An advance or a payment sent to the contractor's IBAN: how much in Rial, the day it was sent,
+/// and the bank's tracking number when there is one, with the account's revision the page was showing.
+/// </summary>
+public sealed record TransferRequest(int? Revision, LedgerEntryKind? Kind, long? Amount, DateOnly? PaidOn, string? BankReference);
+
+/// <summary>An amount in Rial taken off what he is owed and what for, with the account's revision.</summary>
+public sealed record DeductionRequest(int? Revision, long? Amount, string? Reason);
+
+/// <summary>Why an entry typed in the account is taken back, with the account's revision.</summary>
+public sealed record ReversalRequest(int? Revision, string? Reason);

@@ -53,8 +53,8 @@ internal static class PayLines
                 .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new InvalidOperationException($"The check {reversal.ReversesId} has good pieces but no pay line.");
 
-            var reversed = await LedgerRecords.ReverseAsync(
-                db, workOrder.ContractorId, entryId, reversal.Reason, reversal.RecordedAt, reversal.Id, cancellationToken);
+            var reversed = await LedgerRecords.ReverseWorkAsync(
+                db, workOrder.ContractorId, entryId, reversal.Reason, reversal.Id, reversal.RecordedAt, cancellationToken);
             if (reversed.IsFailure)
             {
                 return reversed.Error;

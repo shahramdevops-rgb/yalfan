@@ -128,7 +128,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
 | **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003). What comes back is a delivery checked as it arrives, three counts in one row; a wrong check is reversed by a row of its own, never edited (ADR 0035). Pieces still with a contractor are moved to another on a new work order, and a mistaken work order cancelled, by rows that take them back (ADR 0036) |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
-| **Ledger** | LedgerEntry, CashAccount, Payment, Cheque, Expense | All money. See 7.2. A contractor's account is append-only entries signed by their kind, a mistake taken back by a reversal, the balance always added up (ADR 0037). A work entry is the pay line of one checked delivery row, never typed (ADR 0038) |
+| **Ledger** | LedgerEntry, BankTransfer, CashAccount, Cheque, Expense | All money. See 7.2. A contractor's account is append-only entries signed by their kind, a mistake taken back by a reversal, the balance always added up (ADR 0037). A work entry is the pay line of one checked delivery row, never typed (ADR 0038). An advance or a payment records its bank transfer; typed entries carry the account's revision (ADR 0039) |
 | **Attendance** | Device, Punch, Shift, AttendanceDay, Leave | Live board. See 8 |
 | **Payroll** | PayPeriod, Payslip, Advance | Reads Attendance and Production, writes to Ledger |
 | **Payouts** | PayeeBankAccount, PayoutAccount, PayoutBatch, PayoutItem | Pays workers and contractors through a bank or provider. See 7.5 |
@@ -250,6 +250,17 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
 - **Work is earned, never typed** (ADR 0038, task 2.5): a work entry is the pay line of one checked
   delivery row, posted with it; it is taken back only by that delivery's correction. Other credits
   and debits are entries of their own kinds (2.6; a worker's purchases from the workshop, Q.14).
+- **Advances, payments and deductions are typed in the account** (ADR 0039, task 2.6). Every
+  advance and payment is a **bank transfer** to the IBAN on file, never cash: the entry names its
+  `BankTransfer`, which copies the IBAN (encrypted, shown masked), the day it was sent and the
+  bank's optional tracking number; Phase 15's payout items create the same record. A deduction
+  says what it is for. Any staff role records them; only the owner and the manager take one back.
+  Each typed entry takes the next number of its account, and the last number is the **account's
+  revision**: a page that did not see it is refused (Q.13), and a unique index refuses the second
+  of two saves at the same moment. Work is not numbered, so a check never makes a payment page
+  stale. Nothing is measured against the balance: a payment beyond it is his debt, and pieces out
+  for rework only warn. A typed amount has at most 15 digits (the panel's field), repeated by a
+  check constraint, so no account's sum can overflow.
 - **Cheques** are first-class: received or issued, due date, status (in hand, deposited, cleared,
   bounced, returned). Wholesale selling in Iran runs on them.
 - **Opening balances** are ordinary entries dated on the go-live day, so paper history ends and
@@ -287,8 +298,8 @@ module is built so that this answer changes one adapter and nothing else.
 
 The module itself is built last (roadmap Phase 15), after the panel and the store are live and
 stable. What exists from the start is only what it will stand on: IBANs on contractor and worker
-profiles, payments recorded with a method and a bank reference, and settlements and payslips
-that end in approved, unpaid amounts. Until Phase 15 the owner pays by hand and the operator
+profiles, payments recorded as bank transfers with the IBAN copied, the day and the bank's
+reference (ADR 0039), and settlements and payslips that end in approved, unpaid amounts. Until Phase 15 the owner pays by hand and the operator
 records it; afterwards the same payment records are created by payout items instead.
 
 ```
@@ -695,3 +706,4 @@ server in the developer's.
 | 0036 | Moving work and cancelling a work order: pieces taken back as rows of the deliveries, never an edit; the untouched pieces first | 2.3b (written) |
 | 0037 | The ledger: append-only entries signed by their kind, a balance always added up, a mistake reversed once | 2.4 (written) |
 | 0038 | Pay lines: each check's good pieces × the copied rate posted with the check, one entry per row; a correction takes it back with its reason | 2.5 (written) |
+| 0039 | Advances, payments and deductions typed in the account: a bank transfer behind each payment, the IBAN copied; the account's revision from its typed entries | 2.6 (written) |

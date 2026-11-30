@@ -9,7 +9,11 @@
   answers of 1405/09/06 (ROADMAP Phase 2: advances at the owner's discretion; an advance larger
   than the checked work leaves the rest as the contractor's debt)
 - Completed by: ADR 0038 (task 2.5): a work entry names the delivery row it pays, one per row, and
-  is never typed; point 7's race is answered as the work order's «changed meanwhile»
+  is never typed; point 7's race is answered as the work order's «changed meanwhile»; ADR 0039 (task
+  2.6): advances, payments and deductions typed in the account, a bank transfer behind each
+  payment, the owner or the manager taking a typed entry back, the account's revision from its
+  typed entries, the masked IBAN in an account (which changes "No IBAN … is in an account"
+  below), and the day of a transfer on the transfer (point 4)
 
 ## Context
 

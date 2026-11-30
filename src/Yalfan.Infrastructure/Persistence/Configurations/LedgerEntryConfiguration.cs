@@ -17,6 +17,11 @@ namespace Yalfan.Infrastructure.Persistence.Configurations;
 /// order's rate, for its contractor, at its moment, or a reversal that does not take back the pay
 /// line of the check its row takes back.
 /// </para>
+/// <para>
+/// An entry typed in the account (ADR 0039) takes the next number of the account's typed entries,
+/// which the trigger checks and a unique index keeps for two saves at the same moment; an advance
+/// or a payment names the bank transfer it records, one entry per transfer.
+/// </para>
 /// </summary>
 internal sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<LedgerEntry>
 {
@@ -38,14 +43,29 @@ internal sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<Ledger
             // changes this with its phase.
             table.HasCheckConstraint("ck_ledger_entries_currency", "currency = 'IRR'");
 
-            // A reason exactly on a reversal, not blank, and a reversal never takes back itself.
-            table.HasCheckConstraint("ck_ledger_entries_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL)");
+            // A reason exactly on a reversal (why taken back) or a deduction (what for), not blank,
+            // and a reversal never takes back itself.
+            table.HasCheckConstraint(
+                "ck_ledger_entries_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL OR kind = 'Deduction')");
             table.HasCheckConstraint("ck_ledger_entries_reason_not_blank", "reason ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_ledger_entries_not_self", "reverses_id IS NULL OR reverses_id <> id");
 
             // A work entry pays a delivery row, and only a work entry names one: every Rial earned
             // leads to a checked delivery, and nothing is typed as work (ADR 0038).
             table.HasCheckConstraint("ck_ledger_entries_work_names_delivery", "(kind = 'Work') = (work_order_delivery_id IS NOT NULL)");
+
+            // Every entry that is not work is typed in the account and numbered 1, 2, 3… in it, its
+            // reversals included; work is not, so a check never moves the account's revision (ADR 0039).
+            table.HasCheckConstraint("ck_ledger_entries_typed_number", "(kind = 'Work') = (typed_number IS NULL) AND typed_number > 0");
+
+            // A typed amount has at most 15 digits (ADR 0024, ADR 0039), so no typed entry brings an
+            // account's sum near the end of a bigint; work is pieces × a copied rate, bounded by 2.9.
+            table.HasCheckConstraint("ck_ledger_entries_typed_amount", "abs(amount) <= 999999999999999 OR kind = 'Work'");
+
+            // Every advance and payment records the money sent to his IBAN; its reversal sends none.
+            table.HasCheckConstraint(
+                "ck_ledger_entries_transfer",
+                "(kind IN ('Advance', 'Payment') AND reverses_id IS NULL) = (bank_transfer_id IS NOT NULL)");
         });
         builder.HasKey(entry => entry.Id);
         builder.Property(entry => entry.Id).ValueGeneratedNever();
@@ -77,6 +97,16 @@ internal sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<Ledger
         // the row is this entry's principal, so EF writes the row first, as the trigger reads it.
         builder.HasOne<WorkOrderDelivery>().WithMany().HasForeignKey(entry => entry.WorkOrderDeliveryId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(entry => entry.WorkOrderDeliveryId).IsUnique().HasFilter("work_order_delivery_id IS NOT NULL");
+
+        // Unique per account: of two saves from pages that saw the same revision, one takes the
+        // number and the other is refused, even at the same moment (ADR 0039).
+        builder.HasIndex(entry => new { entry.ContractorId, entry.TypedNumber }).IsUnique().HasFilter("typed_number IS NOT NULL");
+
+        // Restrict: a transfer is never deleted, and never from under its entry. Unique: a
+        // transfer is one advance or one payment. The transfer is this entry's principal, so EF
+        // writes it first.
+        builder.HasOne<BankTransfer>().WithMany().HasForeignKey(entry => entry.BankTransferId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(entry => entry.BankTransferId).IsUnique().HasFilter("bank_transfer_id IS NOT NULL");
 
         builder.Ignore(entry => entry.IsReversal);
     }

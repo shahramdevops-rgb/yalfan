@@ -9,7 +9,8 @@ answered on 1405/09/06 and 1405/09/08. **2.0 done 1405/09/08**: the owner chose 
 done 1405/09/08** (issuing work orders' API, the rate copied onto them, ADR 0003). **2.3 done
 1405/09/08** (deliveries checked as they arrive, a wrong check reversed, ADR 0035). **2.3b done
 1405/09/08** (moving work and cancelling a work order, ADR 0036). **2.4 done 1405/09/09** (the
-ledger core, ADR 0037). **2.5 done 1405/09/09** (pay lines, ADR 0038). **Next: 2.6.**
+ledger core, ADR 0037). **2.5 done 1405/09/09** (pay lines, ADR 0038). **2.6 done 1405/09/09**
+(advances, payments and deductions, ADR 0039). **Next: 2.7.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -311,7 +312,8 @@ accepted as written):
   operator himself (ADR 0024), and a question before a step that can be taken back trains
   pressing through it (ADR 0030). Instead the form warns when the new rate is five times the one
   it is measured against or more, or a fifth or less, the size of a zero too many or of Toman
-  typed into a Rial field. The summary dialog comes with the first payment (2.6).
+  typed into a Rial field. The summary dialog comes with the first payment (2.6; its screen is
+  2.10, so the dialog is built there, decided on the plan of 2.6).
 - **A worker's start date still starts empty** (ADR 0025); the rule is written: a date starts on
   today, except one that is almost always in the past, where a forgotten today costs.
 - **Only the start date of a new rate is remembered**, while the model's page is open, for a
@@ -523,24 +525,23 @@ reasons in `docs/design/flows.md`):
   pays. Decided on the plan (all three proposals): the migration posts the checks saved before;
   work is never typed; the account names the work order, delivery, pieces and rate. Left open: the
   owner has not seen it; a worker's purchases charged to his account (Q.14, Phase 8).
-- **2.6 Advances and payments.** Advance, payment, deduction; method (cash, transfer, cheque as
-  plain text for now) and an optional bank reference, so that a payment created by a payout
-  item in Phase 15 is the same record as one typed by hand. *Done when:* balance = earned − advances − payments in every test case.
-  From 2.4 (ADR 0037): the entries of kinds `Advance`, `Payment` and `Deduction` exist, signed
-  negative, typed positive (`ledger.amount_not_positive`); the payment's own record names its
-  entry. To decide in its plan: who takes back an entry typed in the account (the route, its policy,
-  `LedgerRecords.ReverseAsync`), and whether the page sends a revision of the account so a payment
-  typed twice from two open pages is refused (Q.13); whether a payment carries the day of the
-  transfer.
-  From 2.5 (ADR 0038): a work entry is taken back only by its delivery's correction, so the route
-  that takes back an entry must refuse a work entry with a code of its own (the Domain throws on
-  it: `LedgerEntry.Reverse` of a work entry needs its reversal row). A test of an account with work
-  earns it through a real delivery (`WorkOrderApi`).
+- **2.6 Advances and payments.** Done 1405/09/09 (ADR 0039): the API only; an advance or a
+  payment is a bank transfer to the IBAN on file (the IBAN copied, the day sent, today or within
+  30 days, the bank's optional reference), refused with no IBAN; a deduction says what for; any
+  staff role records, the owner or the manager takes a typed entry back, a work entry refused;
+  every typed entry carries the account's revision (its typed entries' last number), a stale page
+  refused and two saves at once kept apart by a unique index; the account gives the masked IBAN
+  and the pieces out for rework. Decided on the plan (all eight proposals, «درسته»); the review
+  on sonnet (the developer's choice). Left open: the owner has not seen it; the screens, the
+  summary before a payment and the Persian messages of the six new codes come with 2.10.
 - **2.7 Settlement.** Close a set of work orders for one contractor into a settlement with a
   number and a remaining balance. *Done when:* a settled work order cannot be changed, only reversed.
   From 2.3 (ADR 0035): a settled work order refuses a delivery's correction (the fix is then an
   entry in the account with its reason), and a work order is settled only when nothing is
   outstanding, rework included.
+  From 2.6 (ADR 0039): the account's `reworkOutstanding` reads every work order of the contractor
+  with its rows; a settled one has none out, so settlements may narrow the read to the open ones.
+  If a settlement writes to the account, it takes the account's revision like any typed entry.
 - **2.8 Production progress.** Per production order: ordered, at each stage, accepted, finished.
   *Done when:* the "300 ordered, 220 sewn, 180 ready" view comes from one query.
   Since 1405/09/08 it counts only what work orders record: the outside parts, in pieces, not in
@@ -570,6 +571,15 @@ reasons in `docs/design/flows.md`):
   receipt. *Done when:* a contractor's full statement prints on one page. The data table's totals
   row is built by the first screen that adds up a column, this one or one of 2.9 (moved from
   1.7e on 1405/09/06, ADR 0032): a `<tfoot>` in `DataTable`.
+  From 2.6 (ADR 0039): the payment form as drawn in 2.0 (advance, payment or deduction as chips;
+  the masked IBAN; the bank's reference; the day, today by default; a deduction's «بابت چه؟»),
+  posting to `…/transfers` and `…/deductions` with the account's `revision`; the summary before
+  saving promised by 1.7d; the warnings: pieces out for rework (`reworkOutstanding`), a payment
+  beyond the balance, no IBAN (`contractor.maskedIban` null) with a link to his page; «برگشت
+  زدن» on a typed entry for the owner and the manager only, with its reason; a stale page
+  (`ledger.account_changed`) says so and loads the account again; each transfer's day, masked
+  IBAN and reference in the statement; the Persian messages of `account_changed`, `iban_not_set`,
+  `work_entry_not_reversible`, `paid_on_future`, `paid_on_too_old`, `amount_too_large`.
 - **2.11 Contractor reports.** Owed per contractor, work not returned and overdue, reject and
   rework rate. *Done when:* each report matches hand-calculated test data.
   Added 1405/09/08: overdue work orders are also shown to the manager in the panel, on their own,
@@ -906,8 +916,9 @@ Phase 12. Until then payments are made by hand and recorded in the panel (2.6).
 
 **Prepared from the start**, so this phase adds a module and changes nothing underneath:
 - 1.3 and 1.4 store each contractor's and worker's IBAN (optional, validated, encrypted).
-- 2.6 records every payment with a method and a reference, so a payment made by a payout item
-  later is the same kind of record as one typed by the operator.
+- 2.6 records every advance and payment as a bank transfer with the IBAN copied, the day and the
+  bank's reference (ADR 0039), so a payment made by a payout item later is the same kind of record
+  as one typed by the operator.
 - 2.7 settlements and 5.5 payslips end in "approved and unpaid" amounts, which is exactly what a
   payout batch is built from.
 - 12.3 chooses the store's payment gateway with payouts in mind (same provider if possible).

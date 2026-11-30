@@ -1157,6 +1157,135 @@
         }
       }
     },
+    "/panel/ledger/contractors/{contractorId}/transfers": {
+      "post": {
+        "tags": [
+          "Ledger"
+        ],
+        "parameters": [
+          {
+            "name": "contractorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractorAccount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/ledger/contractors/{contractorId}/deductions": {
+      "post": {
+        "tags": [
+          "Ledger"
+        ],
+        "parameters": [
+          {
+            "name": "contractorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeductionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractorAccount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/ledger/contractors/{contractorId}/entries/{entryId}/reversal": {
+      "post": {
+        "tags": [
+          "Ledger"
+        ],
+        "parameters": [
+          {
+            "name": "contractorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReversalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractorAccount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/parties/contractors": {
       "get": {
         "tags": [
@@ -3158,7 +3287,8 @@
         "required": [
           "id",
           "fullName",
-          "isActive"
+          "isActive",
+          "maskedIban"
         ],
         "type": "object",
         "properties": {
@@ -3171,6 +3301,12 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "maskedIban": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3419,6 +3555,8 @@
         "required": [
           "contractor",
           "balance",
+          "revision",
+          "reworkOutstanding",
           "entries"
         ],
         "type": "object",
@@ -3429,6 +3567,14 @@
           "balance": {
             "type": "integer",
             "format": "int64"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reworkOutstanding": {
+            "type": "integer",
+            "format": "int32"
           },
           "entries": {
             "type": "array",
@@ -3837,6 +3983,36 @@
           }
         }
       },
+      "DeductionRequest": {
+        "required": [
+          "revision",
+          "amount",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "DeliveryKind": {
         "enum": [
           "check",
@@ -4142,7 +4318,8 @@
           "reverses",
           "reversedBy",
           "reason",
-          "payLine"
+          "payLine",
+          "transfer"
         ],
         "type": "object",
         "properties": {
@@ -4188,6 +4365,16 @@
               },
               {
                 "$ref": "#/components/schemas/PayLine"
+              }
+            ]
+          },
+          "transfer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TransferDetails"
               }
             ]
           }
@@ -5122,6 +5309,28 @@
           }
         }
       },
+      "ReversalRequest": {
+        "required": [
+          "revision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RevisionRequest": {
         "required": [
           "revision"
@@ -5221,6 +5430,78 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "TransferDetails": {
+        "required": [
+          "paidOn",
+          "maskedIban",
+          "bankReference"
+        ],
+        "type": "object",
+        "properties": {
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "maskedIban": {
+            "type": "string"
+          },
+          "bankReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "TransferRequest": {
+        "required": [
+          "revision",
+          "kind",
+          "amount",
+          "paidOn",
+          "bankReference"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LedgerEntryKind"
+              }
+            ]
+          },
+          "amount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "paidOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "bankReference": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
