@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Yalfan.Application.Common;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Ledger;
+using Yalfan.Domain.Production;
 
 namespace Yalfan.Application.Ledger;
 
@@ -13,8 +14,9 @@ internal static class LedgerRecords
 {
     /// <summary>
     /// The contractor's account (ADR 0037, ADR 0039): every entry in the order saved, the balance
-    /// added up from them, the revision of the entries typed in it, and the pieces he still has
-    /// out for rework; null when there is no such contractor.
+    /// added up from them, the revision of the entries typed in it, the pieces he still has out
+    /// for rework, his work orders not settled yet and his settlements (ADR 0040); null when there
+    /// is no such contractor.
     /// </summary>
     public static async Task<ContractorAccount?> AccountAsync(IAppDbContext db, Guid contractorId, CancellationToken cancellationToken)
     {
@@ -36,13 +38,16 @@ internal static class LedgerRecords
 
         var payLines = await PayLinesAsync(db, entries, cancellationToken);
         var transfers = await TransfersAsync(db, entries, cancellationToken);
+        var unsettled = await UnsettledAsync(db, contractorId, cancellationToken);
 
         return new ContractorAccount(
             new AccountContractor(contractor.Id, contractor.FullName, contractor.IsActive, contractor.Iban?.Masked),
             LedgerEntry.Balance(entries).Amount,
             Revision(entries),
-            await ReworkOutstandingAsync(db, contractorId, cancellationToken),
-            Details(entries, payLines, transfers));
+            unsettled.Sum(workOrder => workOrder.ReworkOutstanding),
+            Details(entries, payLines, transfers),
+            UnsettledList(unsettled),
+            await SettlementsAsync(db, contractorId, entries, payLines, cancellationToken));
     }
 
     /// <summary>
@@ -204,18 +209,98 @@ internal static class LedgerRecords
     }
 
     /// <summary>
-    /// The pieces he still has out to be fixed, over his work orders (ADR 0035), for the warning
-    /// when he is paid (decided 1405/09/06): only a warning, never a refusal. Counted from the
-    /// rows, which the database cannot add up, so his work orders are read with their rows; until
-    /// settlements (2.7) narrow them to the open ones, that is every work order he has.
+    /// His work orders not settled yet (ADR 0040), with their rows, in the order of their numbers:
+    /// the pieces still out for rework are counted from them for the warning when he is paid
+    /// (decided 1405/09/06), and the list a settlement is ticked from. A settled work order has no
+    /// piece out, so it is not read (ADR 0039 point 17 left this narrowing to 2.7). The rows are
+    /// read because the walk of the rework cannot be written in SQL.
     /// </summary>
-    private static async Task<int> ReworkOutstandingAsync(IAppDbContext db, Guid contractorId, CancellationToken cancellationToken)
-    {
-        var workOrders = await db.WorkOrders.AsNoTracking()
+    private static Task<List<WorkOrder>> UnsettledAsync(IAppDbContext db, Guid contractorId, CancellationToken cancellationToken) =>
+        db.WorkOrders.AsNoTracking()
             .Include(workOrder => workOrder.Deliveries)
-            .Where(workOrder => workOrder.ContractorId == contractorId)
+            .Where(workOrder => workOrder.ContractorId == contractorId && workOrder.SettlementId == null)
+            .OrderBy(workOrder => workOrder.Number)
             .ToListAsync(cancellationToken);
 
-        return workOrders.Sum(workOrder => workOrder.ReworkOutstanding);
+    /// <summary>
+    /// The work orders to tick for a settlement: not cancelled, and holding something, pieces back
+    /// or still with him. One whose every piece was moved before any came back holds nothing.
+    /// </summary>
+    private static List<UnsettledWorkOrder> UnsettledList(List<WorkOrder> workOrders) =>
+        workOrders
+            .Where(workOrder => !workOrder.IsCancelled && (workOrder.Accepted + workOrder.Rejected > 0 || workOrder.Outstanding > 0))
+            .Select(workOrder => new UnsettledWorkOrder(
+                workOrder.Id,
+                workOrder.Number,
+                workOrder.Revision,
+                workOrder.Accepted,
+                workOrder.Rejected,
+                workOrder.Rate.Amount,
+                (workOrder.Rate * workOrder.Accepted).Amount,
+                workOrder.Outstanding,
+                workOrder.ReworkOutstanding,
+                workOrder.IsSettleable))
+            .ToList();
+
+    /// <summary>
+    /// His settlements (ADR 0040), each with its work orders, and its work and balance added up
+    /// from <paramref name="entries"/>, the whole account: the work is the pay lines of its work
+    /// orders, the balance every entry recorded up to its moment. Nothing of either is stored.
+    /// </summary>
+    private static async Task<List<SettlementDetails>> SettlementsAsync(
+        IAppDbContext db,
+        Guid contractorId,
+        IReadOnlyList<LedgerEntry> entries,
+        IReadOnlyDictionary<Guid, PayLine> payLines,
+        CancellationToken cancellationToken)
+    {
+        var settlements = await db.Settlements.AsNoTracking()
+            .Where(settlement => settlement.ContractorId == contractorId)
+            .OrderBy(settlement => settlement.Number)
+            .ToListAsync(cancellationToken);
+        if (settlements.Count == 0)
+        {
+            return [];
+        }
+
+        var settled = await db.WorkOrders.AsNoTracking()
+            .Where(workOrder => workOrder.ContractorId == contractorId && workOrder.SettlementId != null)
+            .OrderBy(workOrder => workOrder.Number)
+            .Select(workOrder => new { workOrder.Id, workOrder.Number, workOrder.SettlementId, Rate = workOrder.Rate.Amount })
+            .ToListAsync(cancellationToken);
+
+        // What each work order's pay lines add up to, net of corrections: a reversal takes its
+        // check's pieces and pay back.
+        var paid = entries
+            .Where(entry => entry.WorkOrderDeliveryId is not null)
+            .Select(entry => (Entry: entry, Line: payLines[entry.WorkOrderDeliveryId!.Value]))
+            .GroupBy(pair => pair.Line.WorkOrderId)
+            .ToDictionary(
+                group => group.Key,
+                group => (
+                    Pieces: group.Sum(pair => pair.Entry.IsReversal ? -pair.Line.Pieces : pair.Line.Pieces),
+                    Work: LedgerEntry.Balance(group.Select(pair => pair.Entry)).Amount));
+
+        return settlements
+            .Select(settlement =>
+            {
+                var workOrders = settled
+                    .Where(workOrder => workOrder.SettlementId == settlement.Id)
+                    .Select(workOrder =>
+                    {
+                        var (pieces, work) = paid.GetValueOrDefault(workOrder.Id);
+                        return new SettledWorkOrder(workOrder.Id, workOrder.Number, pieces, workOrder.Rate, work);
+                    })
+                    .ToList();
+
+                return new SettlementDetails(
+                    settlement.Id,
+                    settlement.Number,
+                    settlement.RecordedAt,
+                    workOrders.Sum(workOrder => workOrder.Work),
+                    LedgerEntry.Balance(entries.Where(entry => entry.RecordedAt <= settlement.RecordedAt)).Amount,
+                    workOrders);
+            })
+            .ToList();
     }
 }

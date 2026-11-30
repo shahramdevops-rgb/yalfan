@@ -10,7 +10,8 @@ done 1405/09/08** (issuing work orders' API, the rate copied onto them, ADR 0003
 1405/09/08** (deliveries checked as they arrive, a wrong check reversed, ADR 0035). **2.3b done
 1405/09/08** (moving work and cancelling a work order, ADR 0036). **2.4 done 1405/09/09** (the
 ledger core, ADR 0037). **2.5 done 1405/09/09** (pay lines, ADR 0038). **2.6 done 1405/09/09**
-(advances, payments and deductions, ADR 0039). **Next: 2.7.**
+(advances, payments and deductions, ADR 0039). **2.7 done 1405/09/09** (settlements, ADR 0040;
+2.7b split from it). **Next: 2.7b.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -534,14 +535,22 @@ reasons in `docs/design/flows.md`):
   and the pieces out for rework. Decided on the plan (all eight proposals, «درسته»); the review
   on sonnet (the developer's choice). Left open: the owner has not seen it; the screens, the
   summary before a payment and the Persian messages of the six new codes come with 2.10.
-- **2.7 Settlement.** Close a set of work orders for one contractor into a settlement with a
-  number and a remaining balance. *Done when:* a settled work order cannot be changed, only reversed.
-  From 2.3 (ADR 0035): a settled work order refuses a delivery's correction (the fix is then an
-  entry in the account with its reason), and a work order is settled only when nothing is
-  outstanding, rework included.
-  From 2.6 (ADR 0039): the account's `reworkOutstanding` reads every work order of the contractor
-  with its rows; a settled one has none out, so settlements may narrow the read to the open ones.
-  If a settlement writes to the account, it takes the account's revision like any typed entry.
+- **2.7 Settlement.** Done 1405/09/09 (ADR 0040): the API only; a contractor's work orders that
+  are not cancelled, have nothing out (rework included) and had a piece back, closed under one
+  number by any staff role; nothing written to the account, the work and the balance at its moment
+  added up from the entries; a settled work order takes no change (the Domain and triggers); the
+  page sends each work order's revision. Decided on the plan (all six proposals, «تاییده»); the
+  review on sonnet (the developer's choice). Left open: the owner has not seen it; the screens, the
+  receipt and the Persian messages of the four new codes come with 2.9 and 2.10; a `null` line in
+  a production order's request answers a server error (found here, to be fixed on its own).
+- **2.7b A credit for an underpaid work order.** Added 1405/09/09 on the plan of 2.7: when a
+  settled work order turns out to have paid too little (good pieces typed as rejected, or the
+  wrong rate copied), the fix is an entry of a kind of its own in the account, with its reason,
+  recorded by the owner or the manager only, because it adds to what he is owed; the same entry
+  fixes a wrong rate, which no correction can (the rate is never changed). Too much is fixed by a
+  deduction (2.6). *Done when:* an underpaid settled work order is made right in the account,
+  and the entry is taken back like any typed entry. Asked in its plan: the kind's name, whether
+  it also serves an unsettled work order with a wrong rate, and whether it names the work order.
 - **2.8 Production progress.** Per production order: ordered, at each stage, accepted, finished.
   *Done when:* the "300 ordered, 220 sewn, 180 ready" view comes from one query.
   Since 1405/09/08 it counts only what work orders record: the outside parts, in pieces, not in
@@ -567,6 +576,9 @@ reasons in `docs/design/flows.md`):
   From 2.3b (ADR 0036): «انتقال به دیگری» as one inset on the work order's page, as drawn (how
   many, to whom, the rate step read from the issuing route, the days), and the cancellation with
   its reason; a cancelled work order shown as such; the Persian messages of 2.3b's five codes.
+  From 2.7 (ADR 0040): a settled work order (`settlement` in its answer) shown closed, as
+  «تسویه‌ی ۳», without its receiving, correction, move and cancellation; the Persian message of
+  `production.work_order_settled`.
 - **2.10 Panel screens: contractor account.** Statement, balance, payments, settlement, printable
   receipt. *Done when:* a contractor's full statement prints on one page. The data table's totals
   row is built by the first screen that adds up a column, this one or one of 2.9 (moved from
@@ -580,10 +592,18 @@ reasons in `docs/design/flows.md`):
   (`ledger.account_changed`) says so and loads the account again; each transfer's day, masked
   IBAN and reference in the statement; the Persian messages of `account_changed`, `iban_not_set`,
   `work_entry_not_reversible`, `paid_on_future`, `paid_on_too_old`, `amount_too_large`.
+  From 2.7 (ADR 0040): the unsettled work orders ticked as drawn (`unsettledWorkOrders`: the
+  settleable ones ticked, the others with why not), the model's and the part's names added to that
+  read; the settlement posting each ticked work order's `revision` to `…/settlements`, a 409 loading
+  the account again; the settlements card with each one's work and balance; the receipt printed;
+  the payment form offered after a settlement whose balance is positive; the Persian messages of
+  `production.work_order_outstanding`, `production.nothing_came_back`, `ledger.work_order_duplicate`.
 - **2.11 Contractor reports.** Owed per contractor, work not returned and overdue, reject and
   rework rate. *Done when:* each report matches hand-calculated test data.
   Added 1405/09/08: overdue work orders are also shown to the manager in the panel, on their own,
   because a late work order must tell him (the SMS comes in 10.5).
+  From 2.7 (ADR 0040): a settled work order's counts are read as typed; a mistake fixed after its
+  settlement is an entry in the account, whose reason says what was wrong.
 
 ## Phase 3 — First release
 

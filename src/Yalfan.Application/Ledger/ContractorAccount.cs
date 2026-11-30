@@ -12,6 +12,11 @@ namespace Yalfan.Application.Ledger;
 /// see the last one is refused (Q.13, ADR 0039); it counts the typed entries, so a check arriving
 /// meanwhile does not move it. <see cref="ReworkOutstanding"/> is the pieces he still has out to be
 /// fixed: the page warns before he is paid, and lets the owner pay anyway (decided 1405/09/06).
+/// It counts only the work orders not settled, as a settled one has none out (ADR 0040).
+/// </para>
+/// <para>
+/// <see cref="UnsettledWorkOrders"/> are the work orders to tick for a settlement, and
+/// <see cref="Settlements"/> the ones made (task 2.7, ADR 0040).
 /// </para>
 /// </summary>
 public sealed record ContractorAccount(
@@ -19,7 +24,9 @@ public sealed record ContractorAccount(
     long Balance,
     int Revision,
     int ReworkOutstanding,
-    IReadOnlyList<LedgerEntryDetails> Entries);
+    IReadOnlyList<LedgerEntryDetails> Entries,
+    IReadOnlyList<UnsettledWorkOrder> UnsettledWorkOrders,
+    IReadOnlyList<SettlementDetails> Settlements);
 
 /// <summary>
 /// One entry of an account. <see cref="Amount"/> carries its sign (positive adds to what he is
@@ -61,3 +68,46 @@ public sealed record TransferDetails(DateOnly PaidOn, string MaskedIban, string?
 /// screen, so the payment form shows where the money goes; null refuses an advance or a payment.
 /// </summary>
 public sealed record AccountContractor(Guid Id, string FullName, bool IsActive, string? MaskedIban);
+
+/// <summary>
+/// A work order of his not settled yet, in the list a settlement is ticked from (ADR 0040), in the
+/// order of its number. Cancelled work orders and those whose every piece was moved before any
+/// came back hold nothing to settle and are not listed. <see cref="Work"/> is what its standing
+/// checks earned: <see cref="Accepted"/> × its copied <see cref="Rate"/>, in Rial.
+/// <see cref="IsSettleable"/> is false while pieces are still with him (<see cref="Outstanding"/>,
+/// of which <see cref="ReworkOutstanding"/> are out to be fixed). The page sends back
+/// <see cref="Revision"/> with each work order it ticks, so a work order changed meanwhile refuses
+/// the settlement instead of being settled unseen.
+/// </summary>
+public sealed record UnsettledWorkOrder(
+    Guid Id,
+    int Number,
+    int Revision,
+    int Accepted,
+    int Rejected,
+    long Rate,
+    long Work,
+    int Outstanding,
+    int ReworkOutstanding,
+    bool IsSettleable);
+
+/// <summary>
+/// A settlement as the account shows it (ADR 0040), in the order they were made. Neither amount is
+/// stored; both are added up from the entries: <see cref="Work"/> is the pay lines of its work
+/// orders, which can no longer change, and <see cref="Balance"/> the account's balance at its
+/// moment, every entry recorded up to <see cref="RecordedAt"/> (positive what the workshop owed
+/// him then, negative what he owed). Amounts are in Rial.
+/// </summary>
+public sealed record SettlementDetails(
+    Guid Id,
+    int Number,
+    DateTimeOffset RecordedAt,
+    long Work,
+    long Balance,
+    IReadOnlyList<SettledWorkOrder> WorkOrders);
+
+/// <summary>
+/// One work order of a settlement, as its receipt reads it: «برگه‌ی ۱۲، ۹۲ تکه × ۱۲۰٬۰۰۰ ریال».
+/// <see cref="Pieces"/> are its good pieces and <see cref="Work"/> their pay, from its pay lines.
+/// </summary>
+public sealed record SettledWorkOrder(Guid Id, int Number, int Pieces, long Rate, long Work);

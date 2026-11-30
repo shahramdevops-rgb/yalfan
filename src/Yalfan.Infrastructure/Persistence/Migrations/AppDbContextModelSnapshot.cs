@@ -28,6 +28,8 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence<int>("production_order_numbers");
 
+            modelBuilder.HasSequence<int>("settlement_numbers");
+
             modelBuilder.HasSequence<int>("work_order_numbers");
 
             modelBuilder.Entity("Yalfan.Domain.Audit.AuditEntry", b =>
@@ -546,6 +548,40 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Ledger.Settlement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ContractorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contractor_id");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_settlements");
+
+                    b.HasIndex("ContractorId")
+                        .HasDatabaseName("ix_settlements_contractor_id");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_settlements_number");
+
+                    b.ToTable("settlements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_settlements_number_positive", "number > 0");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Parties.Contractor", b =>
                 {
                     b.Property<Guid>("Id")
@@ -900,6 +936,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("revision");
 
+                    b.Property<Guid?>("SettlementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("settlement_id");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "ModelRate", "Yalfan.Domain.Production.WorkOrder.ModelRate#Money", b1 =>
                         {
                             b1.IsRequired();
@@ -942,6 +982,9 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PartId")
                         .HasDatabaseName("ix_work_orders_part_id");
+
+                    b.HasIndex("SettlementId")
+                        .HasDatabaseName("ix_work_orders_settlement_id");
 
                     b.HasIndex("ProductionOrderId", "PartId")
                         .HasDatabaseName("ix_work_orders_production_order_id_part_id");
@@ -1344,6 +1387,16 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_ledger_entries_work_order_delivery_work_order_delivery_id");
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Ledger.Settlement", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Parties.Contractor", null)
+                        .WithMany()
+                        .HasForeignKey("ContractorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_settlements_contractors_contractor_id");
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Parties.Contractor", b =>
                 {
                     b.OwnsMany("Yalfan.Domain.Parties.ContractorStage", "Stages", b1 =>
@@ -1489,6 +1542,12 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_work_orders_production_orders_production_order_id");
+
+                    b.HasOne("Yalfan.Domain.Ledger.Settlement", null)
+                        .WithMany()
+                        .HasForeignKey("SettlementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_work_orders_settlements_settlement_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Production.WorkOrderDelivery", b =>

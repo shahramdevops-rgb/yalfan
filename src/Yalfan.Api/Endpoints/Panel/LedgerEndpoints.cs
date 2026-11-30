@@ -8,6 +8,7 @@ using Yalfan.Application.Ledger.GetContractorAccount;
 using Yalfan.Application.Ledger.RecordDeduction;
 using Yalfan.Application.Ledger.RecordTransfer;
 using Yalfan.Application.Ledger.ReverseEntry;
+using Yalfan.Application.Ledger.SettleWork;
 using Yalfan.Domain.Ledger;
 
 namespace Yalfan.Api.Endpoints.Panel;
@@ -17,7 +18,8 @@ namespace Yalfan.Api.Endpoints.Panel;
 /// the payments with the bank's reference (answered 1405/09/06) and cannot do it without seeing
 /// the account. Work is credited by its checks (task 2.5); advances, payments and deductions are
 /// typed here (task 2.6, ADR 0039), each with the account's revision the page was showing, and
-/// each answers the whole account with its new revision. The IBAN is only ever masked here.
+/// each answers the whole account with its new revision. The IBAN is only ever masked here. A
+/// contractor's finished work orders are settled here too (task 2.7, ADR 0040).
 /// </summary>
 public sealed class LedgerEndpoints : IEndpointModule
 {
@@ -51,6 +53,15 @@ public sealed class LedgerEndpoints : IEndpointModule
                 (await handler.Handle(
                     new RecordDeductionCommand(contractorId, request.Revision, request.Amount, request.Reason), cancellationToken)).ToOk());
 
+        // Every staff role: a settlement moves no money and closes only work orders with nothing
+        // out (decided on the plan of 2.7, ADR 0040); the audit records who.
+        accounts.MapPost("/settlements", async Task<Results<Ok<ContractorAccount>, ProblemHttpResult>> (
+                Guid contractorId,
+                SettlementRequest request,
+                ICommandHandler<SettleWorkCommand, ContractorAccount> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SettleWorkCommand(contractorId, request.WorkOrders), cancellationToken)).ToOk());
+
         // Only the owner and the manager: taking back a payment raises what he is owed and could
         // pay him twice, as a delivery's correction moves money (decided on the plan of 2.6).
         accounts.MapPost("/entries/{entryId:guid}/reversal", async Task<Results<Ok<ContractorAccount>, ProblemHttpResult>> (
@@ -76,3 +87,6 @@ public sealed record DeductionRequest(int? Revision, long? Amount, string? Reaso
 
 /// <summary>Why an entry typed in the account is taken back, with the account's revision.</summary>
 public sealed record ReversalRequest(int? Revision, string? Reason);
+
+/// <summary>The work orders ticked for a settlement, each with the revision the page was showing (ADR 0040).</summary>
+public sealed record SettlementRequest(IReadOnlyList<SettledWorkOrderRequest>? WorkOrders);

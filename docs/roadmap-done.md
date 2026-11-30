@@ -1380,3 +1380,76 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   the API answers `validation.too_long` on the field first, as for a reason. Answered, no change: a
   failed save is answered as «changed» when the revision moved, so a real bug met at the same moment
   reads once as a stale page; the reload meets the bug (ADR 0039 point 13, as ADR 0038 point 9).
+- **2.7 Settlement.** Close a set of work orders for one contractor into a settlement with a
+  number and a remaining balance. *Done when:* a settled work order cannot be changed, only reversed.
+  From 2.3 (ADR 0035): a settled work order refuses a delivery's correction (the fix is then an
+  entry in the account with its reason), and a work order is settled only when nothing is
+  outstanding, rework included.
+  From 2.6 (ADR 0039): the account's `reworkOutstanding` reads every work order of the contractor
+  with its rows; a settled one has none out, so settlements may narrow the read to the open ones.
+  If a settlement writes to the account, it takes the account's revision like any typed entry.
+  Decided by the developer on the plan, 1405/09/09 (all six proposals, «تاییده»): a settlement
+  writes nothing to the account (each check posted its pay already, 2.5), and is a numbered
+  document of one contractor's work orders whose work and the balance at its moment are added up
+  from the entries, never stored; it settles his own work orders that are not cancelled, not
+  settled, with nothing out (rework included) and at least one piece back, any set of them; a
+  mistake found after a settlement is fixed in the account with its reason (a deduction, or the
+  credit of 2.7b), a settlement is never taken back; every staff role settles; the page sends
+  each ticked work order's revision, one moved refuses the whole settlement
+  (`ledger.account_changed`); the account gives the unsettled work orders and the settlements,
+  and `reworkOutstanding` reads only the unsettled ones. Split before building: the credit for an
+  underpaid settled work order went to 2.7b. The review on opus (proposed: money and locked work
+  orders).
+  **Done 1405/09/09** (ADR 0040). Delivered:
+    - Domain: `Settlement` (number, contractor, moment; never changed); on `WorkOrder` the
+      `SettlementId` set once, `CheckSettle` and `Settle` (not cancelled, not settled, nothing out
+      with rework, something back; raises the revision), `IsSettled`, `IsSettleable` (asking
+      `CheckSettle`), and every change refused once settled; three new codes in `ProductionErrors`,
+      `ledger.work_order_duplicate`.
+    - Application: `SettleWork` in the Ledger module (the contractor's own work orders only, each
+      checked before the number is taken, settled through `WorkOrder.Settle`, a moved revision or a
+      failed save answered `ledger.account_changed`); `ISettlementNumbers`; the account with
+      `unsettledWorkOrders` and `settlements`, their work and balance added up from the entries,
+      and `reworkOutstanding` over the unsettled work orders only; the work order's answer with its
+      `settlement`.
+    - Infrastructure: the table `settlements` (append-only by `guard_settlement`), the sequence
+      `settlement_numbers`, `work_orders.settlement_id` (`RESTRICT`); `reject_issued_work_order_change`
+      replaced to set it once, only into a settlement of the same contractor for a work order with
+      nothing out and something back; `guard_work_order_delivery` replaced to refuse any row of a
+      settled work order. Migration `Settlements`, refusing to roll back while a settlement exists.
+    - API: `POST /panel/ledger/contractors/{id}/settlements` (staff); `web/panel/openapi/panel.json`
+      regenerated (additions only). No screen (2.9, 2.10).
+    - Docs: ADR 0040; ARCHITECTURE.md 7.1, 7.2, 7.5, the modules and the ADR list; ADR 0035, 0038
+      and 0039 completed by 0040; the notes for 2.9, 2.10 and 2.11; 2.7b added.
+  How it was checked: `scripts/check.ps1`, all 8 green (816 .NET tests, 198 panel tests, 54
+  screenshots and behaviour tests unchanged). New: 9 Domain tests of settling a work order
+  (`WorkOrderSettleTests`), 2 of the settlement, and 15 API tests in `SettlementTests` (one a theory
+  of four), the class run four times with no failure. The "Done when": a settled work order refuses
+  a correction, a delivery, a move, a cancellation and a second settlement (422
+  `production.work_order_settled`), its revision and rows unchanged, and a deduction makes the
+  overpaid pieces right while the settlement still shows its own balance. Also: two work orders of
+  four settled together, read in the order of their numbers, the work 950,000 and the balance at
+  its moment 190,000 (the third's checked work too, less the advance), unchanged after a payment;
+  the third settled later by a switched-off contractor; a cancelled work order and one whose every
+  piece was moved not listed; pieces out, rework out, nothing back, cancelled, another contractor's
+  and an unknown work order each refusing the whole settlement; a stale revision after a
+  correction refused, a payment meanwhile not; the same request twice refused; five at once: one
+  saved; a correction and a settlement at once: one saved, the account and the work order agreeing
+  either way; every field refused by name, a `null` item included; every staff role settles; the
+  database refusing a work order with pieces out, another contractor's settlement, clearing or
+  changing a settlement, a row on a settled work order, and any change to a settlement; the audit
+  of the settlement and of the work order it closed, by the same user; the migration rolled back
+  and forward on an empty database, refused over a settlement. No screen, so no browser walk. Not
+  seen: by the owner.
+  Found while building: a `null` item in a request's list passed FluentValidation (it skips the
+  child rules of a null item) and met the handler as a server error; refused by name now
+  (`workOrders[1]`, `validation.required`). The same gap is in the production order's lines
+  (`ProductionOrderRules.EachBagOnce` reads each line), found here and not fixed, to be fixed on its
+  own. EF wrote the migration and the contract with CRLF; converted to LF as the repository keeps.
+  Review (`reviewer` on sonnet, the developer's choice; opus was proposed because the task is money
+  and locks work orders): no finding, three notes. Fixed: `IsSettleable` and `CheckSettle` said the
+  rule twice, so the page's tick could drift from what a settlement takes; `IsSettleable` now asks
+  `CheckSettle`. Answered, no change: an unsettled work order's work is its accepted × rate, the
+  work order's own rule (`PayFor`), which the ledger's trigger makes every pay line equal (ADR 0038
+  point 7), so it cannot differ from the settled view's sum of pay lines; the balance's cut-off at
+  the settlement's moment is ADR 0040 point 4, as written.

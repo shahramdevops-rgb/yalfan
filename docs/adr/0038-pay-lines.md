@@ -9,6 +9,8 @@
   module's data only through that module's own code), the developer's answers of 1405/09/06 (only
   pieces done right are paid; a rework piece is paid once, when it comes back right; a piece that
   cannot be fixed is not paid)
+- Completed by: ADR 0040 (task 2.7): a settled work order takes no row, so no pay line is posted
+  or taken back on it; a mistake found after its settlement is fixed in the account
 
 ## Context
 

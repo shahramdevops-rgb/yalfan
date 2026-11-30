@@ -196,4 +196,25 @@ public static class ProductionErrors
     /// of pieces he already holds, while a wrong rate is fixed by cancelling the work order (ADR 0036).
     /// </summary>
     public static readonly Error MoveSameContractor = Error.Rule("production.move_same_contractor");
+
+    /// <summary>
+    /// The work order is settled (ADR 0040): it takes no delivery, correction, move, cancellation
+    /// or second settlement. A mistake found after the settlement is fixed by an entry in the
+    /// account with its reason: a deduction when he got too much, the credit of task 2.7b when he
+    /// got too little.
+    /// </summary>
+    public static readonly Error WorkOrderSettled = Error.Rule("production.work_order_settled");
+
+    /// <summary>
+    /// Pieces of the work order are still with him, rework included, so it is not settled yet
+    /// (ADR 0040): a settled work order cannot change, and a fixed piece is paid on it when it
+    /// comes back good.
+    /// </summary>
+    public static readonly Error WorkOrderOutstanding = Error.Rule("production.work_order_outstanding");
+
+    /// <summary>
+    /// No piece of the work order came back: every one was moved to other work orders before any
+    /// check, so it holds nothing to settle, as a cancelled one (ADR 0040).
+    /// </summary>
+    public static readonly Error NothingCameBack = Error.Rule("production.nothing_came_back");
 }

@@ -37,7 +37,8 @@ public static class LedgerErrors
     /// <summary>
     /// Another entry was typed in the account since the page was loaded (Q.13, ADR 0039): a
     /// record holding money refuses a save from a stale page, so a payment typed from two open
-    /// pages is saved once. The page loads the account again.
+    /// pages is saved once. The page loads the account again. A settlement answers it too when a
+    /// work order it names changed since the page showed it (ADR 0040).
     /// </summary>
     public static readonly Error AccountChanged = Error.Conflict("ledger.account_changed");
 
@@ -61,4 +62,7 @@ public static class LedgerErrors
     public static readonly Error PaidOnTooOld = Error.Validation("ledger.paid_on_too_old");
 
     public static readonly Error BankReferenceTooLong = Error.Validation("ledger.bank_reference_too_long");
+
+    /// <summary>A settlement names each of its work orders once (ADR 0040); twice is a mistake in the page.</summary>
+    public static readonly Error WorkOrderDuplicate = Error.Validation("ledger.work_order_duplicate");
 }

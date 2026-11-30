@@ -21,6 +21,11 @@ namespace Yalfan.Domain.Production;
 /// of the same kind (ADR 0036). The pieces still with the contractor are counted from those rows,
 /// never stored, and never fewer than none: no more pieces come back than were given out.
 /// </para>
+/// <para>
+/// Once finished and checked it may be settled (task 2.7, ADR 0040): it names its settlement,
+/// set once and never again, and takes no change at all from then on, so a mistake found later is
+/// fixed by an entry in the account with its reason.
+/// </para>
 /// </summary>
 public sealed class WorkOrder : Entity
 {
@@ -100,12 +105,31 @@ public sealed class WorkOrder : Entity
 
     /// <summary>
     /// The work order's version, from 1, raised by every later change (a delivery, a correction,
-    /// a move, a cancellation),
+    /// a move, a cancellation, its settlement),
     /// so a save from a stale page is refused (Q.13, ADR 0034 point 14). It also keeps two saves
     /// at the same moment apart: both name the same revision, so only the first is saved, and the
-    /// other cannot bring back more pieces than are out (ADR 0035).
+    /// other cannot bring back more pieces than are out (ADR 0035), nor change a work order being
+    /// settled (ADR 0040).
     /// </summary>
     public int Revision { get; private set; }
+
+    /// <summary>
+    /// The settlement that closed it (task 2.7, ADR 0040), or null while it is open. Set once, by
+    /// <see cref="Settle"/>, and never changed or cleared afterwards (the database refuses both).
+    /// </summary>
+    public Guid? SettlementId { get; private set; }
+
+    /// <summary>Settled: it takes no delivery, correction, move or cancellation any more (ADR 0040).</summary>
+    public bool IsSettled => SettlementId is not null;
+
+    /// <summary>
+    /// Whether it may be settled now (decided on the plan of 2.7): not cancelled, not settled, no
+    /// piece still with him, rework included, and at least one piece back. A work order whose every
+    /// piece was moved before any came back holds nothing to settle, as a cancelled one. Asks
+    /// <see cref="CheckSettle"/> at its own revision, so the page's tick and the settlement keep one
+    /// rule (found by the review of 2.7).
+    /// </summary>
+    public bool IsSettleable => CheckSettle(Revision).IsSuccess;
 
     /// <summary>True when it was issued at another rate than the model's.</summary>
     public bool HasOtherRate => Rate != ModelRate;
@@ -209,7 +233,7 @@ public sealed class WorkOrder : Entity
     /// whole work order, at least one piece and no more than are still with him, recorded at
     /// <paramref name="recordedAt"/>, the moment it is saved. A closed order or a switched-off
     /// contractor does not refuse it: the pieces are sewn and he is owed for them (decided on the
-    /// plan of 2.3). A cancelled work order takes nothing more (ADR 0036).
+    /// plan of 2.3). A cancelled work order takes nothing more (ADR 0036), nor a settled one (ADR 0040).
     /// </summary>
     public Result<WorkOrderDelivery> RecordDelivery(int revision, DeliveryCounts counts, DateTimeOffset recordedAt)
     {
@@ -245,7 +269,8 @@ public sealed class WorkOrder : Entity
     /// with him. <see cref="DeliveryCounts.None"/> only takes the check back (it was typed on the
     /// wrong work order). Both rows stay visible. Only the manager and the owner correct (decided
     /// on the plan of 2.3), which the API checks. Answers the rows it added, so the use case posts
-    /// what each is worth to the account in the same save (task 2.5).
+    /// what each is worth to the account in the same save (task 2.5). A settled work order refuses
+    /// it: its fix is then an entry in the account with its reason (ADR 0040).
     /// </summary>
     public Result<DeliveryCorrection> CorrectDelivery(int revision, Guid deliveryId, string? reason, DeliveryCounts counts, DateTimeOffset recordedAt)
     {
@@ -374,7 +399,7 @@ public sealed class WorkOrder : Entity
     /// </summary>
     internal WorkOrderDelivery TakeBack(int quantity, Guid movedToWorkOrderId, DateTimeOffset movedAt)
     {
-        if (IsCancelled || quantity < 1 || quantity > Outstanding || movedToWorkOrderId == Guid.Empty || movedToWorkOrderId == Id)
+        if (IsCancelled || IsSettled || quantity < 1 || quantity > Outstanding || movedToWorkOrderId == Guid.Empty || movedToWorkOrderId == Id)
         {
             throw new InvalidOperationException("A take-back the checks would refuse: they were not asked first.");
         }
@@ -386,8 +411,55 @@ public sealed class WorkOrder : Entity
     }
 
     /// <summary>
-    /// A change is made from the page that showed this revision, or refused; and a cancelled work
-    /// order takes no change at all (ADR 0036).
+    /// Whether it may be settled from the page that showed <paramref name="revision"/> (ADR 0040):
+    /// not cancelled, not settled, no piece still with him, rework included, because a settled work
+    /// order cannot change and a fixed piece would still have to be paid on it; and at least one
+    /// piece back, or there is nothing to settle. Asked for every work order before a settlement
+    /// number is taken, so a refused settlement rarely uses one up.
+    /// </summary>
+    public Result CheckSettle(int revision)
+    {
+        var current = CheckChangeable(revision);
+        if (current.IsFailure)
+        {
+            return current;
+        }
+
+        if (Outstanding > 0)
+        {
+            return ProductionErrors.WorkOrderOutstanding;
+        }
+
+        return Accepted + Rejected == 0 ? ProductionErrors.NothingCameBack : Result.Success();
+    }
+
+    /// <summary>
+    /// Closes it into the settlement <paramref name="settlementId"/>, saved in the same save
+    /// (ADR 0040): it names the settlement and raises its revision, so a correction or a second
+    /// settlement loaded before this one is refused when it is saved. Nothing else changes, and
+    /// nothing is written to the account: its pay was posted check by check (task 2.5).
+    /// </summary>
+    public Result Settle(int revision, Guid settlementId)
+    {
+        if (settlementId == Guid.Empty)
+        {
+            throw new ArgumentException("A work order is settled into a settlement.", nameof(settlementId));
+        }
+
+        var settleable = CheckSettle(revision);
+        if (settleable.IsFailure)
+        {
+            return settleable;
+        }
+
+        SettlementId = settlementId;
+        Revision++;
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// A change is made from the page that showed this revision, or refused; a cancelled work
+    /// order takes no change at all (ADR 0036), and neither does a settled one (ADR 0040).
     /// </summary>
     private Result CheckChangeable(int revision)
     {
@@ -396,7 +468,12 @@ public sealed class WorkOrder : Entity
             return ProductionErrors.WorkOrderChanged;
         }
 
-        return IsCancelled ? ProductionErrors.WorkOrderCancelled : Result.Success();
+        if (IsCancelled)
+        {
+            return ProductionErrors.WorkOrderCancelled;
+        }
+
+        return IsSettled ? ProductionErrors.WorkOrderSettled : Result.Success();
     }
 
     private int NextDeliveryNumber() => _deliveries.Count + 1;

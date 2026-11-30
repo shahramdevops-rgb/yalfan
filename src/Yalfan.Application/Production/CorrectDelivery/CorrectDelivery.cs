@@ -37,8 +37,8 @@ public sealed class CorrectDeliveryValidator : AbstractValidator<CorrectDelivery
 /// <summary>
 /// Only the manager and the owner correct, because a correction moves money in or out of a
 /// contractor's account (decided on the plan of 2.3); the API's policy checks it, and the audit
-/// records who. Until settlements exist (task 2.7) every standing check may be corrected; a
-/// settled work order will refuse it then.
+/// records who. A settled work order refuses it (ADR 0040): its fix is then an entry in the
+/// account with its reason.
 /// </summary>
 internal sealed class CorrectDeliveryHandler(IAppDbContext db, IClock clock)
     : ICommandHandler<CorrectDeliveryCommand, WorkOrderDetails>

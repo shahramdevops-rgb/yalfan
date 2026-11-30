@@ -56,6 +56,9 @@ public interface IAppDbContext
     /// <summary>The money sent to contractors' IBANs, each named by its advance or payment (ADR 0039).</summary>
     DbSet<BankTransfer> BankTransfers { get; }
 
+    /// <summary>Settlements: a contractor's finished work orders closed under one number (ADR 0040).</summary>
+    DbSet<Settlement> Settlements { get; }
+
     /// <summary>
     /// The audit, to read only: not a DbSet, so a use case can neither add nor change an entry
     /// (ADR 0013); the interceptor alone writes it. Read without tracking.

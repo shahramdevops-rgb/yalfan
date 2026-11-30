@@ -59,6 +59,39 @@ internal static class LedgerApi
         return await response.Body();
     }
 
+    /// <summary>A settlement of the work orders given, each with the revision a page would send (ADR 0040).</summary>
+    public static Task<HttpResponseMessage> PostSettlementAsync(this HttpClient client, Guid contractor, params (Guid Id, int Revision)[] workOrders) =>
+        client.PostAsJsonAsync(
+            $"{Accounts}/{contractor}/settlements",
+            new { workOrders = workOrders.Select(workOrder => new { id = workOrder.Id, revision = workOrder.Revision }) },
+            Cancel);
+
+    /// <summary>
+    /// Settles the work orders given at the revisions the account shows now, as the page would
+    /// send them, and answers the account; fails the test if it is refused.
+    /// </summary>
+    public static async Task<JsonElement> SettleAsync(this HttpClient client, Guid contractor, params Guid[] workOrders)
+    {
+        var response = await client.PostSettlementAsync(contractor, await client.TickedAsync(contractor, workOrders));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Body();
+    }
+
+    /// <summary>The work orders given with their revisions as the account's list of unsettled ones shows them now.</summary>
+    public static async Task<(Guid Id, int Revision)[]> TickedAsync(this HttpClient client, Guid contractor, params Guid[] workOrders)
+    {
+        var unsettled = (await client.GetAccountAsync(contractor)).UnsettledWorkOrders();
+        return workOrders
+            .Select(id => (id, unsettled.Single(w => w.GetProperty("id").GetGuid() == id).GetProperty("revision").GetInt32()))
+            .ToArray();
+    }
+
+    public static List<JsonElement> UnsettledWorkOrders(this JsonElement account) =>
+        account.GetProperty("unsettledWorkOrders").EnumerateArray().ToList();
+
+    public static List<JsonElement> Settlements(this JsonElement account) =>
+        account.GetProperty("settlements").EnumerateArray().ToList();
+
     /// <summary>The id of the account's last entry, as an answer lists them in order.</summary>
     public static Guid LastEntry(this JsonElement account) =>
         account.GetProperty("entries").EnumerateArray().Last().GetProperty("id").GetGuid();

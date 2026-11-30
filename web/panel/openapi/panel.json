@@ -1237,6 +1237,46 @@
         }
       }
     },
+    "/panel/ledger/contractors/{contractorId}/settlements": {
+      "post": {
+        "tags": [
+          "Ledger"
+        ],
+        "parameters": [
+          {
+            "name": "contractorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettlementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractorAccount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/ledger/contractors/{contractorId}/entries/{entryId}/reversal": {
       "post": {
         "tags": [
@@ -3557,7 +3597,9 @@
           "balance",
           "revision",
           "reworkOutstanding",
-          "entries"
+          "entries",
+          "unsettledWorkOrders",
+          "settlements"
         ],
         "type": "object",
         "properties": {
@@ -3580,6 +3622,18 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LedgerEntryDetails"
+            }
+          },
+          "unsettledWorkOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnsettledWorkOrder"
+            }
+          },
+          "settlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettlementDetails"
             }
           }
         }
@@ -5373,6 +5427,117 @@
           }
         }
       },
+      "SettledWorkOrder": {
+        "required": [
+          "id",
+          "number",
+          "pieces",
+          "rate",
+          "work"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pieces": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "work": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SettledWorkOrderRequest": {
+        "required": [
+          "id",
+          "revision"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SettlementDetails": {
+        "required": [
+          "id",
+          "number",
+          "recordedAt",
+          "work",
+          "balance",
+          "workOrders"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "work": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balance": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettledWorkOrder"
+            }
+          }
+        }
+      },
+      "SettlementRequest": {
+        "required": [
+          "workOrders"
+        ],
+        "type": "object",
+        "properties": {
+          "workOrders": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SettledWorkOrderRequest"
+            }
+          }
+        }
+      },
       "StaffUserDetails": {
         "required": [
           "id",
@@ -5502,6 +5667,62 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "UnsettledWorkOrder": {
+        "required": [
+          "id",
+          "number",
+          "revision",
+          "accepted",
+          "rejected",
+          "rate",
+          "work",
+          "outstanding",
+          "reworkOutstanding",
+          "isSettleable"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "accepted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "work": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "outstanding": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reworkOutstanding": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isSettleable": {
+            "type": "boolean"
           }
         }
       },
@@ -5939,6 +6160,7 @@
           "reworkOutstanding",
           "takenBack",
           "isCancelled",
+          "settlement",
           "movedFrom",
           "deliveries"
         ],
@@ -6011,6 +6233,16 @@
           "isCancelled": {
             "type": "boolean"
           },
+          "settlement": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkOrderSettlement"
+              }
+            ]
+          },
           "movedFrom": {
             "oneOf": [
               {
@@ -6051,6 +6283,23 @@
         }
       },
       "WorkOrderProductionOrder": {
+        "required": [
+          "id",
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "WorkOrderSettlement": {
         "required": [
           "id",
           "number"

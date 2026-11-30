@@ -23,6 +23,10 @@ namespace Yalfan.Application.Production;
 /// names the one its pieces came from (<see cref="MovedFrom"/>); a move's row names the one they
 /// went to.
 /// </para>
+/// <para>
+/// A settled work order names its settlement (<see cref="Settlement"/>, ADR 0040) and takes no
+/// change any more; null while it is open.
+/// </para>
 /// </summary>
 public sealed record WorkOrderDetails(
     Guid Id,
@@ -43,6 +47,7 @@ public sealed record WorkOrderDetails(
     int ReworkOutstanding,
     int TakenBack,
     bool IsCancelled,
+    WorkOrderSettlement? Settlement,
     WorkOrderLink? MovedFrom,
     IReadOnlyList<WorkOrderDeliveryDetails> Deliveries);
 
@@ -70,6 +75,9 @@ public sealed record WorkOrderDeliveryDetails(
 
 /// <summary>Another work order a move links to: its number and its contractor, as the panel names it.</summary>
 public sealed record WorkOrderLink(Guid Id, int Number, WorkOrderContractor Contractor);
+
+/// <summary>The settlement that closed a work order (ADR 0040): its number, as «تسویه‌ی ۳».</summary>
+public sealed record WorkOrderSettlement(Guid Id, int Number);
 
 /// <summary>The production order a work order was issued from.</summary>
 public sealed record WorkOrderProductionOrder(Guid Id, int Number);
@@ -223,6 +231,14 @@ internal static class WorkOrderRecords
 
         var links = await LinksAsync(db, linked, cancellationToken);
 
+        // A settlement is never deleted, so a settled work order's is always found.
+        var settlement = workOrder.SettlementId is { } settlementId
+            ? await db.Settlements.AsNoTracking()
+                .Where(s => s.Id == settlementId)
+                .Select(s => new WorkOrderSettlement(s.Id, s.Number))
+                .SingleAsync(cancellationToken)
+            : null;
+
         var deliveries = rows
             .Select(row => new WorkOrderDeliveryDetails(
                 row.Id,
@@ -258,6 +274,7 @@ internal static class WorkOrderRecords
             workOrder.ReworkOutstanding,
             workOrder.TakenBack,
             workOrder.IsCancelled,
+            settlement,
             movedFromId is { } from ? links[from] : null,
             deliveries);
     }

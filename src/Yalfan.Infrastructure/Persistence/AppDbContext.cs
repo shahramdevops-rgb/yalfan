@@ -7,6 +7,7 @@ using Yalfan.Domain.Ledger;
 using Yalfan.Domain.Parties;
 using Yalfan.Domain.Production;
 using Yalfan.Infrastructure.Catalog;
+using Yalfan.Infrastructure.Ledger;
 using Yalfan.Infrastructure.Production;
 using Yalfan.Infrastructure.Persistence.Encryption;
 
@@ -46,6 +47,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
 
     public DbSet<BankTransfer> BankTransfers => Set<BankTransfer>();
 
+    public DbSet<Settlement> Settlements => Set<Settlement>();
+
     /// <summary>Written only by the audit interceptor; read by a history screen later (1.6).</summary>
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
@@ -65,6 +68,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
 
         // Work order numbers, for the same reason (ADR 0003).
         modelBuilder.HasSequence<int>(WorkOrderNumberSequence.Name).StartsAt(WorkOrder.FirstNumber);
+
+        // Settlement numbers, for the same reason (ADR 0040).
+        modelBuilder.HasSequence<int>(SettlementNumberSequence.Name).StartsAt(Settlement.FirstNumber);
 
         // After the configurations, so it sees every IBAN property they named (ADR 0019).
         modelBuilder.EncryptIbans(ibanCipher);

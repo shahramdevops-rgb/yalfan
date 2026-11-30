@@ -13,6 +13,8 @@
   payment warns while pieces are out for rework and lets the owner pay anyway; an advance beyond
   the work is his debt; Q.13: a record holding money refuses a save from a stale page) and of
   1405/09/08 (a piece that cannot be fixed is not paid, and the manager may deduct for it)
+- Completed by: ADR 0040 (task 2.7): `reworkOutstanding` reads only the work orders not settled
+  (point 17); a settlement takes no account revision, since it writes no entry
 
 ## Context
 

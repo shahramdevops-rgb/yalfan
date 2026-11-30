@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Yalfan.Application.History;
+using Yalfan.Domain.Ledger;
 using Yalfan.Domain.Parties;
 using Yalfan.Domain.Production;
 
@@ -10,6 +11,7 @@ namespace Yalfan.Infrastructure.Persistence.Configurations;
 /// Work orders (ADR 0003). What a work order was issued with never changes: the migration that
 /// creates the table adds a trigger that refuses an UPDATE of those columns, and any DELETE or
 /// TRUNCATE, so the copied rate cannot be overwritten even by a bug or a hand-written query.
+/// Since 2.7 it also lets the settlement be set once, never changed or cleared (ADR 0040).
 /// </summary>
 internal sealed class WorkOrderConfiguration : IEntityTypeConfiguration<WorkOrder>
 {
@@ -50,6 +52,11 @@ internal sealed class WorkOrderConfiguration : IEntityTypeConfiguration<WorkOrde
         // The work order's own version (ADR 0034 point 14), raised by its later changes (2.3).
         builder.Property(workOrder => workOrder.Revision).IsConcurrencyToken();
 
+        // The settlement that closed it (ADR 0040), set once: the trigger refuses to change or
+        // clear it, and sets it only for a work order of the settlement's contractor with nothing
+        // out. Restrict: a settlement is never deleted, least of all from under its work orders.
+        builder.HasOne<Settlement>().WithMany().HasForeignKey(workOrder => workOrder.SettlementId).OnDelete(DeleteBehavior.Restrict);
+
         builder.Ignore(workOrder => workOrder.HasOtherRate);
         builder.Ignore(workOrder => workOrder.Accepted);
         builder.Ignore(workOrder => workOrder.Rejected);
@@ -58,6 +65,8 @@ internal sealed class WorkOrderConfiguration : IEntityTypeConfiguration<WorkOrde
         builder.Ignore(workOrder => workOrder.TakenBack);
         builder.Ignore(workOrder => workOrder.Given);
         builder.Ignore(workOrder => workOrder.IsCancelled);
+        builder.Ignore(workOrder => workOrder.IsSettled);
+        builder.Ignore(workOrder => workOrder.IsSettleable);
 
         // What came back, as rows added to the work order and never changed (ADR 0035). Restrict:
         // a work order is never deleted, and its deliveries are what its contractor is paid for.
