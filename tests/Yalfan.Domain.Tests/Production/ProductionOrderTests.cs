@@ -188,4 +188,71 @@ public class ProductionOrderTests
         Assert.Equal(Now, order.ClosedAt);
         Assert.Equal(2, order.Revision);
     }
+
+    [Fact]
+    public void The_counts_typed_from_the_floor_start_untyped_and_are_typed_again_as_work_goes_on()
+    {
+        var order = OpenOrder();
+        Assert.Null(order.CutCount);
+        Assert.Null(order.ReadyCount);
+
+        Assert.True(order.RecordCounts(1, 250, null).IsSuccess);
+        Assert.Equal(250, order.CutCount);
+        Assert.Null(order.ReadyCount);
+        Assert.Equal(2, order.Revision);
+
+        // Not capped by the ordered pieces nor by each other: the floor's number is typed as seen.
+        Assert.True(order.RecordCounts(2, 260, 0).IsSuccess);
+        Assert.Equal(260, order.CutCount);
+        Assert.Equal(0, order.ReadyCount);
+        Assert.Equal(3, order.Revision);
+
+        // Emptied: back to not typed.
+        Assert.True(order.RecordCounts(3, null, null).IsSuccess);
+        Assert.Null(order.CutCount);
+        Assert.Null(order.ReadyCount);
+        Assert.Equal(4, order.Revision);
+
+        // The bags and the due date are not touched.
+        Assert.Equal(new Dictionary<Guid, int> { [Black] = 150, [Navy] = 100 }, Counts(order));
+    }
+
+    [Fact]
+    public void Counts_saved_unchanged_leave_the_revision_so_no_other_page_goes_stale()
+    {
+        var order = OpenOrder();
+        Assert.True(order.RecordCounts(1, 250, 100).IsSuccess);
+
+        Assert.True(order.RecordCounts(2, 250, 100).IsSuccess);
+        Assert.Equal(2, order.Revision);
+    }
+
+    [Fact]
+    public void Counts_from_a_stale_page_or_on_a_closed_order_are_refused_and_change_nothing()
+    {
+        var order = OpenOrder();
+        Assert.True(order.RecordCounts(1, 250, null).IsSuccess);
+
+        Assert.Equal(ProductionErrors.OrderChanged, order.RecordCounts(1, 100, 50).Error);
+        Assert.Equal(250, order.CutCount);
+        Assert.Null(order.ReadyCount);
+
+        Assert.True(order.Close(2, Now).IsSuccess);
+        Assert.Equal(ProductionErrors.OrderClosed, order.RecordCounts(3, 250, 250).Error);
+        Assert.Null(order.ReadyCount);
+        Assert.Equal(3, order.Revision);
+
+        Assert.True(order.Reopen(3).IsSuccess);
+        Assert.True(order.RecordCounts(4, 250, 250).IsSuccess);
+    }
+
+    [Fact]
+    public void A_count_out_of_range_is_a_bug_the_validator_stops_first()
+    {
+        var order = OpenOrder();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => order.RecordCounts(1, -1, null));
+        Assert.Throws<ArgumentOutOfRangeException>(() => order.RecordCounts(1, null, ProductionOrder.MaxCount + 1));
+        Assert.True(order.RecordCounts(1, ProductionOrder.MaxCount, 0).IsSuccess);
+    }
 }

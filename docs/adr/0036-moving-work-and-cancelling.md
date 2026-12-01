@@ -159,7 +159,7 @@ that apply.
   rework warning (2.6) reads `reworkOutstanding`, which a move may lower.
 - Settlement (2.7) settles a work order when nothing is outstanding; a cancelled one has nothing to
   settle, and one whose pieces were all moved holds only its checks.
-- Progress (2.8) counts what each work order holds (`given`), not its quantity, or moved pieces
+- Progress (2.8, ADR 0042) counts what each work order holds (`given`), not its quantity, or moved pieces
   would be counted twice.
 - Quality numbers (2.11) do not count pieces taken back as rework or rejected: moving work is not
   a fault of the work.

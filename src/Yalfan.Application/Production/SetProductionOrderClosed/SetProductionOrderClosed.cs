@@ -45,6 +45,6 @@ internal sealed class SetProductionOrderClosedHandler(IAppDbContext db, IClock c
             return saved.Error;
         }
 
-        return await ProductionOrderRecords.DetailsAsync(db, order, cancellationToken);
+        return await ProductionOrderRecords.DetailsAsync(db, order, clock.Today, cancellationToken);
     }
 }

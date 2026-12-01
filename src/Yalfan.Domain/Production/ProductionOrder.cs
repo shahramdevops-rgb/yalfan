@@ -34,6 +34,12 @@ public sealed class ProductionOrder : Entity
     /// <summary>More bags than any model has; stops a runaway request, not the workshop.</summary>
     public const int MaxLines = 500;
 
+    /// <summary>
+    /// More pieces than any order holds, for the counts typed on it (<see cref="CutCount"/>,
+    /// <see cref="ReadyCount"/>): stops a runaway request, never a number the floor really saw.
+    /// </summary>
+    public const int MaxCount = MaxQuantity * MaxLines;
+
     private readonly List<ProductionOrderLine> _lines = [];
 
     private ProductionOrder()
@@ -78,6 +84,23 @@ public sealed class ProductionOrder : Entity
 
     /// <summary>When it was last closed; empty while open.</summary>
     public DateTimeOffset? ClosedAt { get; private set; }
+
+    /// <summary>
+    /// How many of the order's pieces were cut in the workshop, typed by the staff, or null while
+    /// nobody has typed it (task 2.8, ADR 0042). One number with no worker's name, because the
+    /// owner wants to know how many were cut, and cutting is day-wage work whose pay does not
+    /// depend on it. Typed again as cutting goes on; nothing is counted from it, since issuing is
+    /// capped by the ordered pieces, and it is not capped by them either (a refusal would make the
+    /// operator type a false number).
+    /// </summary>
+    public int? CutCount { get; private set; }
+
+    /// <summary>
+    /// How many bags of the order are ready (ironed, fitted and packed in the workshop), typed by
+    /// the staff, or null while nobody has typed it (task 2.8, ADR 0042). Inside work gets no work
+    /// order, so the system cannot count it; finished bags entering stock (6.6) may take its place.
+    /// </summary>
+    public int? ReadyCount { get; private set; }
 
     public IReadOnlyCollection<ProductionOrderLine> Lines => _lines.AsReadOnly();
 
@@ -192,6 +215,49 @@ public sealed class ProductionOrder : Entity
             Revision++;
         }
 
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// The counts typed from the floor (task 2.8, ADR 0042): the pieces cut and the bags ready,
+    /// each a number from 0 or null for not typed yet, both sent together as the page shows them.
+    /// A started order takes them too, since no work order depends on them; a closed one does not,
+    /// as it takes no change, and is opened again to be corrected. The page sends the revision it
+    /// showed (Q.13): these are counts, and a number lost in silence costs most. A save that
+    /// changes nothing leaves the revision.
+    /// </summary>
+    public Result RecordCounts(int revision, int? cutCount, int? readyCount)
+    {
+        // The use case passes the counts its validator checked; one out of range is a bug.
+        if (cutCount is < 0 or > MaxCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(cutCount), cutCount, $"A count is from 0 to {MaxCount}.");
+        }
+
+        if (readyCount is < 0 or > MaxCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(readyCount), readyCount, $"A count is from 0 to {MaxCount}.");
+        }
+
+        var current = CheckRevision(revision);
+        if (current.IsFailure)
+        {
+            return current;
+        }
+
+        if (!IsOpen)
+        {
+            return ProductionErrors.OrderClosed;
+        }
+
+        if (cutCount == CutCount && readyCount == ReadyCount)
+        {
+            return Result.Success();
+        }
+
+        CutCount = cutCount;
+        ReadyCount = readyCount;
+        Revision++;
         return Result.Success();
     }
 

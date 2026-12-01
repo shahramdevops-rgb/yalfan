@@ -1511,3 +1511,65 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   contract test too; converted to LF as the repository keeps.
   Review (`reviewer` on sonnet): no finding. Fixed, a note: the reversal use case's comment named
   only an advance, a payment and a deduction; it names the credit now.
+- **2.8 Production progress.** Per production order: ordered, at each stage, accepted, finished.
+  *Done when:* the "300 ordered, 220 sewn, 180 ready" view comes from one query.
+  Since 1405/09/08 it counts only what work orders record: the outside parts, in pieces, not in
+  colours. Inside work (ironing, hardware, packing) and in-house sewing get no work order, so
+  what "finished" means is asked in its plan.
+  From 2.3b (ADR 0036): a work order's share of the order is what it holds (`given`: its quantity
+  less the pieces taken back), never its quantity, or pieces moved would be counted twice.
+  From 2.1 (proposal taken as written): the cut count is recorded here, one number per production
+  order with no worker's name, so "300 ordered, 300 cut, 220 sewn" reads in one place; no work
+  order depends on it, since issuing is capped by the ordered pieces.
+  Asked in its plan: what "ready" is, (a) a count typed on the order like the cut count, (b)
+  nothing until finished bags enter stock (6.6), or (c) no "ready", "sewn" being the last number;
+  and five proposals. Decided on the plan, 1405/09/11: the developer started the task without
+  answering («شروعه»), so, as in every round, option (a), the recommendation, and the five
+  proposals as written: "sewn" is the fewest good pieces over the outside parts switched on; each
+  outside part's given, left, out (rework, late), good and rejected; the two counts not capped,
+  null while not typed; their own route with the order's revision, a started order taking them and
+  a closed one not; the progress inside the order's answer. Split before building: the screen went
+  to 2.8b.
+  **Done 1405/09/11** (ADR 0042). Delivered:
+    - Domain: `ProductionOrder.CutCount` and `ReadyCount` (null or 0 to `MaxCount`, 50,000,000) and
+      `RecordCounts` (a stale revision and a closed order refused; a save of the same numbers keeps
+      the revision); `OrderProgress.Of` with `PartProgress`, added up from each work order's
+      `Given`, `Outstanding`, `ReworkOutstanding`, `Accepted` and `Rejected` and the order's
+      `PiecesLeft`, a cancelled work order left out, "late" by the workshop's today.
+    - Application: `progress` in `ProductionOrderDetails` (every answer of an order), the model's
+      parts and the order's work orders read once for "started" and the progress;
+      `RecordProductionOrderCounts` (the revision required, each count 0 to `MaxCount`). No new
+      error code.
+    - Infrastructure: `production_orders.cut_count` and `ready_count` (integer, null), each checked
+      `>= 0`. Migration `AddProductionOrderCounts`.
+    - API: `PUT /panel/production/orders/{id}/counts` (every staff role); `web/panel/openapi/panel.json`
+      regenerated (additions only); the screenshots' sample order given its progress. No screen
+      (2.8b).
+    - Docs: ADR 0042; ARCHITECTURE.md 7.1, the modules and the ADR list; ADR 0034 and 0036 pointed
+      to 0042; the note for 2.11.
+  How it was checked: `scripts/check.ps1`, all 8 green (861 .NET tests, 198 panel tests, 54
+  screenshots and behaviour tests unchanged). New: 10 Domain tests of the progress
+  (`OrderProgressTests`), 4 of the counts (`ProductionOrderTests`), and 9 API tests in
+  `ProductionProgressTests`. The "Done when": an order of 300 with two outside parts, 220 of the
+  body back good and of the handle 250 good, 10 back for rework and 5 rejected, cut 300 and ready
+  180 typed: one read answers 300 ordered, 300 cut, 220 sewn, 180 ready, the body 220 given, 80
+  left, the handle 300 given, 0 left, 45 out of which 10 rework, and the count route's answer is the
+  same progress. Also: a new order with nothing typed and nothing sewn; a check taken back not
+  counted; 30 pieces moved counted once (100 given, 200 left); a cancelled work order holding
+  nothing and keeping no switched-off part on the list; a part switched off since keeping its
+  numbers but no longer holding "sewn" back; a model with no outside part has no "sewn"; pieces
+  late only after their due day, three days on through the API; the counts typed again, above the
+  ordered pieces, emptied, the same numbers keeping the revision, the bags' save keeping them; a
+  started order taking them, a stale page and a closed order refused; five saves of the counts at
+  once from one revision: one kept, four refused; each wrong field named; an
+  unknown order not found; the audit of the cut count with its user and without the revision; every
+  staff role allowed, anonymous 401. No screen, so no browser walk. Not seen: by the owner.
+  Found while building: `CreditTests.Rolling_the_migration_back_refuses_while_a_credit_exists`
+  asserted no migration pending after the refused rollback, true only while `LedgerCredits` was the
+  last one: rolling back to `Settlements` first undoes the later `AddProductionOrderCounts`; it now
+  asserts that `LedgerCredits` stays applied, as the settlement's test does.
+  Review (`reviewer` on sonnet, the developer's yes): no finding, three notes. Fixed, a note: no
+  test raced two saves of the counts at once (the order's revision is EF's concurrency token, and
+  the bags' route had such a test); the counts route has its own now. Answered, no change: the
+  Domain's `ArgumentException` for parts or work orders of another order is a caller's bug, as in
+  `PiecesLeft`; counts above the ordered pieces are ADR 0042 point 5, as decided.

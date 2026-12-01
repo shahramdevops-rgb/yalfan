@@ -178,21 +178,6 @@ const orderLine = (variant: Schemas['VariantDetails'], quantity: number): Schema
   quantity,
 });
 
-/** Order 14, open, of model 101: three of its bags, due in twelve days, saved once since it was opened. */
-export const order: Schemas['ProductionOrderDetails'] = {
-  id: orderList[0]!.id,
-  number: 14,
-  revision: 2,
-  status: 'open',
-  isStarted: false,
-  product: orderModel(modelList[0]!),
-  dueOn: '2026-12-07',
-  openedAt: '2026-11-22T07:00:00Z',
-  closedAt: null,
-  totalQuantity: 250,
-  lines: [orderLine(model.variants[0]!, 100), orderLine(model.variants[1]!, 80), orderLine(model.variants[4]!, 70)],
-};
-
 // The model's own parts (ADR 0033): outside first, each with its kind of work, one with no rate
 // yet and one switched off; then the three inside parts every model starts with.
 const part = (
@@ -220,6 +205,41 @@ export const modelParts: Schemas['PartSummary'][] = [
   part(5, 'یراق‌آلات و نصب', null),
   part(6, 'بسته‌بندی', null),
 ];
+
+/** An outside part of an order with nothing given out yet: all its pieces left (ADR 0042). */
+const untouched = (outside: Schemas['PartSummary'], pieces: number): Schemas['PartProgressDetails'] => ({
+  part: outside,
+  given: 0,
+  left: pieces,
+  out: 0,
+  rework: 0,
+  late: 0,
+  accepted: 0,
+  rejected: 0,
+});
+
+/** Order 14, open, of model 101: three of its bags, due in twelve days, saved once since it was opened. */
+export const order: Schemas['ProductionOrderDetails'] = {
+  id: orderList[0]!.id,
+  number: 14,
+  revision: 2,
+  status: 'open',
+  isStarted: false,
+  product: orderModel(modelList[0]!),
+  dueOn: '2026-12-07',
+  openedAt: '2026-11-22T07:00:00Z',
+  closedAt: null,
+  totalQuantity: 250,
+  lines: [orderLine(model.variants[0]!, 100), orderLine(model.variants[1]!, 80), orderLine(model.variants[4]!, 70)],
+  // Not started: nothing typed, nothing given out; the switched-off back pocket has no work, so it is not listed.
+  progress: {
+    ordered: 250,
+    cut: null,
+    sewn: 0,
+    ready: null,
+    parts: [untouched(body, 250), untouched(handle, 250), untouched(frontPocket, 250)],
+  },
+};
 
 // The rates of the outside parts (ADR 0033): the body with a raise already entered for next
 // month, the handle with a corrected entry, the front pocket with none yet, and the switched-off

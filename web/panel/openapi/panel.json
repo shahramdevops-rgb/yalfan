@@ -2779,6 +2779,46 @@
         }
       }
     },
+    "/panel/production/orders/{id}/counts": {
+      "put": {
+        "tags": [
+          "Production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionOrderCountsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionOrderDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/production/orders/{id}/issuing": {
       "get": {
         "tags": [
@@ -4776,6 +4816,49 @@
           }
         }
       },
+      "OrderProgressDetails": {
+        "required": [
+          "ordered",
+          "cut",
+          "sewn",
+          "ready",
+          "parts"
+        ],
+        "type": "object",
+        "properties": {
+          "ordered": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cut": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "sewn": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "ready": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartProgressDetails"
+            }
+          }
+        }
+      },
       "PagedListOfContractorListItem": {
         "required": [
           "items",
@@ -4897,6 +4980,52 @@
           "outside",
           "inside"
         ]
+      },
+      "PartProgressDetails": {
+        "required": [
+          "part",
+          "given",
+          "left",
+          "out",
+          "rework",
+          "late",
+          "accepted",
+          "rejected"
+        ],
+        "type": "object",
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/PartSummary"
+          },
+          "given": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "left": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "out": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rework": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "late": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "accepted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "PartRate": {
         "required": [
@@ -5116,6 +5245,37 @@
           }
         }
       },
+      "ProductionOrderCountsRequest": {
+        "required": [
+          "revision",
+          "cut",
+          "ready"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "cut": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "ready": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ProductionOrderDetails": {
         "required": [
           "id",
@@ -5128,7 +5288,8 @@
           "openedAt",
           "closedAt",
           "totalQuantity",
-          "lines"
+          "lines",
+          "progress"
         ],
         "type": "object",
         "properties": {
@@ -5180,6 +5341,9 @@
             "items": {
               "$ref": "#/components/schemas/ProductionOrderLineDetails"
             }
+          },
+          "progress": {
+            "$ref": "#/components/schemas/OrderProgressDetails"
           }
         }
       },

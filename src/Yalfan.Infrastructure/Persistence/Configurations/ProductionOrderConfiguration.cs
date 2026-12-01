@@ -16,6 +16,10 @@ internal sealed class ProductionOrderConfiguration : IEntityTypeConfiguration<Pr
         {
             table.HasCheckConstraint("ck_production_orders_closed_at_when_closed", "(status = 'Closed') = (closed_at IS NOT NULL)");
             table.HasCheckConstraint("ck_production_orders_revision_positive", "revision > 0");
+
+            // The counts typed from the floor (ADR 0042): null while not typed, never below zero.
+            table.HasCheckConstraint("ck_production_orders_cut_count_not_negative", "cut_count >= 0");
+            table.HasCheckConstraint("ck_production_orders_ready_count_not_negative", "ready_count >= 0");
         });
         builder.HasKey(order => order.Id);
         builder.Property(order => order.Id).ValueGeneratedNever();

@@ -155,4 +155,5 @@ Built 1405/09/08 on the plan of 2.1b, whose five proposals the developer accepte
 - A refused open may use up an order number (a past due date is checked after the number is
   taken); harmless for a label, as for models.
 - Not yet: the change history of an order for the owner (the audit already records it, ADR 0027
-  reads it when a screen asks); the link from a sales order (8.6); the cut count (2.8).
+  reads it when a screen asks); the link from a sales order (8.6). The cut count was added by
+  task 2.8 (ADR 0042), with the ready count, by a route of its own and with the order's revision.

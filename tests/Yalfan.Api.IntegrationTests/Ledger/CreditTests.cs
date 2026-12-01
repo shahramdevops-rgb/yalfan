@@ -392,7 +392,10 @@ public sealed class CreditTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.StartsWith("LedgerCredits cannot be rolled back", refused.MessageText, StringComparison.Ordinal);
         Assert.Equal(1, await db.LedgerEntries.CountAsync(e => e.Kind == LedgerEntryKind.Credit, Cancel));
-        Assert.Empty(await db.Database.GetPendingMigrationsAsync(Cancel));
+
+        // The credits' migration stays; the later ones, rolled back before it refused, may not
+        // (AddProductionOrderCounts, task 2.8), so the check names it rather than "none pending".
+        Assert.Contains("20261201222027_LedgerCredits", await db.Database.GetAppliedMigrationsAsync(Cancel));
     }
 
     private static async Task<JsonElement> GetWorkOrderAsync(HttpClient client, Guid workOrder)

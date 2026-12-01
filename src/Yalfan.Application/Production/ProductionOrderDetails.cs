@@ -10,7 +10,8 @@ namespace Yalfan.Application.Production;
 /// A production order as the panel shows it (ADR 0034). <see cref="Revision"/> goes back with
 /// every change, so a save from a stale page is refused. <see cref="IsStarted"/> is true once any
 /// work order was issued from it, read from the work orders: its bags then no longer change, only
-/// its due date (ADR 0003).
+/// its due date (ADR 0003). <see cref="Progress"/> is how far it has come (task 2.8, ADR 0042),
+/// in the same answer, so the order's page reads it with the revision its counts are saved with.
 /// </summary>
 public sealed record ProductionOrderDetails(
     Guid Id,
@@ -23,7 +24,30 @@ public sealed record ProductionOrderDetails(
     DateTimeOffset OpenedAt,
     DateTimeOffset? ClosedAt,
     int TotalQuantity,
-    IReadOnlyList<ProductionOrderLineDetails> Lines);
+    IReadOnlyList<ProductionOrderLineDetails> Lines,
+    OrderProgressDetails Progress);
+
+/// <summary>
+/// How far the order has come (ADR 0042): its pieces, the pieces cut and the bags ready as typed
+/// (null while not typed), the bags whose every outside part came back good (null when the model
+/// has no outside part switched on), and each outside part's numbers.
+/// </summary>
+public sealed record OrderProgressDetails(int Ordered, int? Cut, int? Sewn, int? Ready, IReadOnlyList<PartProgressDetails> Parts);
+
+/// <summary>
+/// One outside part's numbers on the order (ADR 0042): the pieces its work orders hold, those still
+/// to give out, those with the contractors (and of them, back for rework and late), and those that
+/// came back good and rejected. <c>Given = Accepted + Rejected + Out</c>.
+/// </summary>
+public sealed record PartProgressDetails(
+    PartSummary Part,
+    int Given,
+    int Left,
+    int Out,
+    int Rework,
+    int Late,
+    int Accepted,
+    int Rejected);
 
 /// <summary>The order's model, with its active flag, so the page can mark one deactivated since.</summary>
 public sealed record OrderModel(Guid Id, int Number, string Name, bool IsActive);
@@ -58,15 +82,17 @@ internal static class ProductionOrderRecords
     /// 2.3b, ADR 0036). An order has a handful of work orders, so they are read whole and the
     /// Domain says which is cancelled.
     /// </summary>
-    public static async Task<bool> IsStartedAsync(IAppDbContext db, Guid orderId, CancellationToken cancellationToken)
-    {
-        var workOrders = await db.WorkOrders.AsNoTracking()
+    public static async Task<bool> IsStartedAsync(IAppDbContext db, Guid orderId, CancellationToken cancellationToken) =>
+        IsStarted(await WorkOrdersAsync(db, orderId, cancellationToken));
+
+    private static bool IsStarted(List<WorkOrder> workOrders) => workOrders.Exists(workOrder => !workOrder.IsCancelled);
+
+    /// <summary>Every work order of the order, with its rows, read only: an order has a handful.</summary>
+    private static Task<List<WorkOrder>> WorkOrdersAsync(IAppDbContext db, Guid orderId, CancellationToken cancellationToken) =>
+        db.WorkOrders.AsNoTracking()
             .Include(workOrder => workOrder.Deliveries)
             .Where(workOrder => workOrder.ProductionOrderId == orderId)
             .ToListAsync(cancellationToken);
-
-        return workOrders.Exists(workOrder => !workOrder.IsCancelled);
-    }
 
     /// <summary>
     /// The model's active flag, or null when there is no such model. Nothing new is made of a
@@ -119,7 +145,15 @@ internal static class ProductionOrderRecords
         return Result.Success();
     }
 
-    public static async Task<ProductionOrderDetails> DetailsAsync(IAppDbContext db, ProductionOrder order, CancellationToken cancellationToken)
+    /// <summary>
+    /// The order as the panel shows it, with its progress; <paramref name="today"/> is the
+    /// workshop's day, for the pieces on late work orders.
+    /// </summary>
+    public static async Task<ProductionOrderDetails> DetailsAsync(
+        IAppDbContext db,
+        ProductionOrder order,
+        DateOnly today,
+        CancellationToken cancellationToken)
     {
         var product = await db.Products.AsNoTracking()
             .Include(p => p.Sizes)
@@ -154,17 +188,60 @@ internal static class ProductionOrderRecords
                 pair.Line.Quantity))
             .ToList();
 
+        // "Started" and the progress read the same work orders, so they cannot disagree.
+        var workOrders = await WorkOrdersAsync(db, order.Id, cancellationToken);
+
         return new ProductionOrderDetails(
             order.Id,
             order.Number,
             order.Revision,
             order.Status,
-            await IsStartedAsync(db, order.Id, cancellationToken),
+            IsStarted(workOrders),
             new OrderModel(product.Id, product.Number, product.PersianName, product.IsActive),
             order.DueOn,
             order.OpenedAt,
             order.ClosedAt,
             order.TotalQuantity,
-            lines);
+            lines,
+            await ProgressAsync(db, order, workOrders, today, cancellationToken));
+    }
+
+    /// <summary>
+    /// The order's progress (ADR 0042), added up by the Domain from the model's parts and the
+    /// order's work orders, each outside part with its kind of work as the model's page shows it.
+    /// </summary>
+    private static async Task<OrderProgressDetails> ProgressAsync(
+        IAppDbContext db,
+        ProductionOrder order,
+        List<WorkOrder> workOrders,
+        DateOnly today,
+        CancellationToken cancellationToken)
+    {
+        var modelParts = await db.ProductParts.AsNoTracking()
+            .Where(part => part.ProductId == order.ProductId)
+            .ToListAsync(cancellationToken);
+
+        var progress = OrderProgress.Of(order, modelParts, workOrders, today);
+
+        var stageIds = progress.Parts.Select(each => each.Part.StageId).OfType<Guid>().Distinct().ToList();
+        var stages = await db.Stages.AsNoTracking()
+            .Where(stage => stageIds.Contains(stage.Id))
+            .Select(stage => new StageSummary(stage.Id, stage.Name, stage.IsActive))
+            .ToDictionaryAsync(stage => stage.Id, cancellationToken);
+
+        // Every part listed is outside, so it names its stage; stages are never deleted.
+        var parts = progress.Parts
+            .Select(each => new PartProgressDetails(
+                new PartSummary(each.Part.Id, each.Part.Name, each.Part.Place, stages[each.Part.StageId!.Value], each.Part.IsActive),
+                each.Given,
+                each.Left,
+                each.Out,
+                each.Rework,
+                each.Late,
+                each.Accepted,
+                each.Rejected))
+            .ToList();
+
+        return new OrderProgressDetails(progress.Ordered, progress.Cut, progress.Sewn, progress.Ready, parts);
     }
 }

@@ -11,7 +11,8 @@ done 1405/09/08** (issuing work orders' API, the rate copied onto them, ADR 0003
 1405/09/08** (moving work and cancelling a work order, ADR 0036). **2.4 done 1405/09/09** (the
 ledger core, ADR 0037). **2.5 done 1405/09/09** (pay lines, ADR 0038). **2.6 done 1405/09/09**
 (advances, payments and deductions, ADR 0039). **2.7 done 1405/09/09** (settlements, ADR 0040;
-2.7b split from it). **2.7b done 1405/09/11** (credits, ADR 0041). **Next: 2.8.**
+2.7b split from it). **2.7b done 1405/09/11** (credits, ADR 0041). **2.8 done 1405/09/11** (production
+progress, the API, ADR 0042; 2.8b split from it). **Next: 2.8b.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -550,16 +551,25 @@ reasons in `docs/design/flows.md`):
   one naming another contractor's work order. Decided on the plan (all three proposals, «درسته
   شروع کن»). Left open: the owner has not seen it; the screens and the label «جبران» come with 2.9
   and 2.10; whether a deduction names a work order too (2.10).
-- **2.8 Production progress.** Per production order: ordered, at each stage, accepted, finished.
-  *Done when:* the "300 ordered, 220 sewn, 180 ready" view comes from one query.
-  Since 1405/09/08 it counts only what work orders record: the outside parts, in pieces, not in
-  colours. Inside work (ironing, hardware, packing) and in-house sewing get no work order, so
-  what "finished" means is asked in its plan.
-  From 2.3b (ADR 0036): a work order's share of the order is what it holds (`given`: its quantity
-  less the pieces taken back), never its quantity, or pieces moved would be counted twice.
-  From 2.1 (proposal taken as written): the cut count is recorded here, one number per production
-  order with no worker's name, so "300 ordered, 300 cut, 220 sewn" reads in one place; no work
-  order depends on it, since issuing is capped by the ordered pieces.
+- **2.8 Production progress.** Done 1405/09/11 (ADR 0042): the API only; the order's answer carries
+  its progress: the order's pieces, the pieces cut and the bags ready typed on it, "sewn" (the
+  fewest good pieces over the outside parts switched on) and each outside part's pieces given,
+  left, out (rework, late), good and rejected, added up from its work orders; the two counts by
+  their own route with the order's revision, not capped, refused on a closed order. Decided on the
+  plan: started without an answer («شروعه»), so the ready count typed on the order (option a, the
+  recommendation) and the five proposals as written; split before building, the screen to 2.8b.
+  Left open: the owner has not seen it; whether the order list shows progress; what 6.6 makes of
+  the typed ready count.
+- **2.8b Panel screen: production progress.** Split from 2.8 on 1405/09/11 (ADR 0042). On the
+  order's page, a progress card: "300 ordered, 300 cut, 220 sewn, 180 ready", each outside part's
+  numbers (given, left, with the contractors and of them back for rework and late, good,
+  rejected), and the cut and ready counts typed and saved by `PUT …/orders/{id}/counts` with the
+  order's revision, a 409 saying so and loading the order again; a closed order shows them read
+  only; inside work said not counted. Saving the counts raises the revision the bags' form was
+  drawn from, so bag numbers typed and not saved must not be dropped in silence (decided in its
+  plan). The Persian labels; `screens/api.ts` answers the new route; the screenshots updated.
+  *Done when:* the operator types the cut count and the ready count and sees the order's progress
+  on its page, read as "300 ordered, 300 cut, 220 sewn, 180 ready".
 - **2.9 Panel screens: work orders.** Issue, receive, QC in as few clicks as possible; printable
   work order slip. *Done when:* the operator issues and receives a work order in under a minute.
   Builds the panel's printing with the slip (moved from 1.7e on 1405/09/06, ADR 0032): the print
@@ -611,6 +621,8 @@ reasons in `docs/design/flows.md`):
   settlement is an entry in the account, whose reason says what was wrong.
   From 2.7b (ADR 0041): a credit names its work order, so what a work order paid can add its
   credits; owed per contractor is the balance, credits included.
+  From 2.8 (ADR 0042): a work order is late when pieces are still with him after its due day, by
+  the workshop's today; the order's progress already counts them per part (`late`).
 
 ## Phase 3 — First release
 

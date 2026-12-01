@@ -61,6 +61,6 @@ internal sealed class OpenProductionOrderHandler(IAppDbContext db, IProductionOr
         db.ProductionOrders.Add(opened.Value);
         await db.SaveChangesAsync(cancellationToken);
 
-        return await ProductionOrderRecords.DetailsAsync(db, opened.Value, cancellationToken);
+        return await ProductionOrderRecords.DetailsAsync(db, opened.Value, clock.Today, cancellationToken);
     }
 }

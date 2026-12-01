@@ -8,7 +8,7 @@ namespace Yalfan.Application.Production.GetProductionOrder;
 
 public sealed record GetProductionOrderQuery(Guid Id);
 
-internal sealed class GetProductionOrderHandler(IAppDbContext db) : IQueryHandler<GetProductionOrderQuery, ProductionOrderDetails>
+internal sealed class GetProductionOrderHandler(IAppDbContext db, IClock clock) : IQueryHandler<GetProductionOrderQuery, ProductionOrderDetails>
 {
     public async Task<Result<ProductionOrderDetails>> Handle(GetProductionOrderQuery query, CancellationToken cancellationToken)
     {
@@ -20,6 +20,6 @@ internal sealed class GetProductionOrderHandler(IAppDbContext db) : IQueryHandle
             return ProductionErrors.OrderNotFound;
         }
 
-        return await ProductionOrderRecords.DetailsAsync(db, order, cancellationToken);
+        return await ProductionOrderRecords.DetailsAsync(db, order, clock.Today, cancellationToken);
     }
 }

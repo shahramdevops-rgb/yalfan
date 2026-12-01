@@ -23,6 +23,7 @@ using Yalfan.Application.Production.ListStages;
 using Yalfan.Application.Production.MoveWork;
 using Yalfan.Application.Production.OpenProductionOrder;
 using Yalfan.Application.Production.RecordDelivery;
+using Yalfan.Application.Production.RecordProductionOrderCounts;
 using Yalfan.Application.Production.RenamePart;
 using Yalfan.Application.Production.RenameStage;
 using Yalfan.Application.Production.ReorderParts;
@@ -228,6 +229,16 @@ public sealed class ProductionEndpoints : IEndpointModule
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new SetProductionOrderClosedCommand(id, request.Revision, Closed: false), cancellationToken)).ToOk());
 
+        // The counts typed from the floor, the pieces cut and the bags ready (ADR 0042), apart from
+        // the bags' change: that one sends the whole list of bags, and a page saving its bags would
+        // otherwise clear the counts it does not show.
+        orders.MapPut("/{id:guid}/counts", async Task<Results<Ok<ProductionOrderDetails>, ProblemHttpResult>> (
+                Guid id,
+                ProductionOrderCountsRequest request,
+                ICommandHandler<RecordProductionOrderCountsCommand, ProductionOrderDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new RecordProductionOrderCountsCommand(id, request.Revision, request.Cut, request.Ready), cancellationToken)).ToOk());
+
         // What issuing one part of the order to a contractor shows: the pieces left, the model's
         // rate today and the rates given before (ADR 0003).
         orders.MapGet("/{id:guid}/issuing", async Task<Results<Ok<IssuingDetails>, ProblemHttpResult>> (
@@ -304,6 +315,12 @@ public sealed class ProductionEndpoints : IEndpointModule
 
 /// <summary>An open order's bags, their numbers and its due date, with the revision its page was showing.</summary>
 public sealed record ChangeProductionOrderRequest(int? Revision, IReadOnlyList<OrderLineRequest>? Lines, DateOnly? DueOn);
+
+/// <summary>
+/// The pieces cut and the bags ready, as the page shows them (null for not typed yet; a count left
+/// out is cleared), with the order's revision the page was showing (ADR 0042).
+/// </summary>
+public sealed record ProductionOrderCountsRequest(int? Revision, int? Cut, int? Ready);
 
 /// <summary>The revision of the record the page was showing, for a step that names nothing else (ADR 0034).</summary>
 public sealed record RevisionRequest(int? Revision);

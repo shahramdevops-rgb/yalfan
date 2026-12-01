@@ -798,6 +798,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("closed_at");
 
+                    b.Property<int?>("CutCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("cut_count");
+
                     b.Property<DateOnly?>("DueOn")
                         .HasColumnType("date")
                         .HasColumnName("due_on");
@@ -813,6 +817,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid")
                         .HasColumnName("product_id");
+
+                    b.Property<int?>("ReadyCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("ready_count");
 
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
@@ -838,6 +846,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.ToTable("production_orders", null, t =>
                         {
                             t.HasCheckConstraint("ck_production_orders_closed_at_when_closed", "(status = 'Closed') = (closed_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_production_orders_cut_count_not_negative", "cut_count >= 0");
+
+                            t.HasCheckConstraint("ck_production_orders_ready_count_not_negative", "ready_count >= 0");
 
                             t.HasCheckConstraint("ck_production_orders_revision_positive", "revision > 0");
                         });
