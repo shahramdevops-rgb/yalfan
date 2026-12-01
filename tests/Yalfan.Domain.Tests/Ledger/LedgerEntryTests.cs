@@ -74,6 +74,80 @@ public class LedgerEntryTests
     }
 
     [Fact]
+    public void A_credit_adds_to_what_he_is_owed_for_the_work_order_it_names_and_says_what_for()
+    {
+        var workOrder = Guid.CreateVersion7();
+
+        var entry = LedgerEntry.ForCredit(Contractor, workOrder, Money.Rial(1_800_000), " نرخ ۱۲۰٬۰۰۰ بود نه ۱۰۰٬۰۰۰ ", 4, Now).Value;
+
+        Assert.Equal(Contractor, entry.ContractorId);
+        Assert.Equal(LedgerEntryKind.Credit, entry.Kind);
+        Assert.Equal(Money.Rial(1_800_000), entry.Amount);
+        Assert.Equal("نرخ ۱۲۰٬۰۰۰ بود نه ۱۰۰٬۰۰۰", entry.Reason);
+        Assert.Equal(workOrder, entry.WorkOrderId);
+        Assert.Equal(4, entry.TypedNumber);
+        Assert.Equal(Now, entry.RecordedAt);
+        Assert.Null(entry.BankTransferId);
+        Assert.Null(entry.WorkOrderDeliveryId);
+        Assert.Null(entry.ReversesId);
+
+        // Typed, never work: no other entry names a work order.
+        Assert.Null(Entry(LedgerEntryKind.Deduction, 100).WorkOrderId);
+        Assert.Null(Entry(LedgerEntryKind.Payment, 100).WorkOrderId);
+        Assert.Null(Work(100).WorkOrderId);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    public void A_credit_says_why(string? reason)
+    {
+        Assert.Equal(LedgerErrors.ReasonRequired, LedgerEntry.ForCredit(Contractor, Guid.CreateVersion7(), Money.Rial(100), reason, 1, Now).Error);
+        Assert.Equal(
+            LedgerErrors.ReasonTooLong,
+            LedgerEntry.ForCredit(Contractor, Guid.CreateVersion7(), Money.Rial(100), new string('ا', LedgerEntry.ReasonMaxLength + 1), 1, Now).Error);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void A_credits_amount_is_typed_positive_and_has_at_most_fifteen_digits(long rial)
+    {
+        Assert.Equal(LedgerErrors.AmountNotPositive, LedgerEntry.ForCredit(Contractor, Guid.CreateVersion7(), Money.Rial(rial), "دلیل", 1, Now).Error);
+        Assert.Equal(
+            LedgerErrors.AmountTooLarge,
+            LedgerEntry.ForCredit(Contractor, Guid.CreateVersion7(), Money.Rial(LedgerEntry.MaxTypedAmount + 1), "دلیل", 1, Now).Error);
+        Assert.True(LedgerEntry.ForCredit(Contractor, Guid.CreateVersion7(), Money.Rial(LedgerEntry.MaxTypedAmount), "دلیل", 1, Now).IsSuccess);
+    }
+
+    [Fact]
+    public void A_credit_names_its_work_order_and_takes_a_number_from_one()
+    {
+        Assert.Throws<ArgumentException>(() => LedgerEntry.ForCredit(Contractor, Guid.Empty, Money.Rial(100), "دلیل", 1, Now));
+        Assert.Throws<ArgumentOutOfRangeException>(() => LedgerEntry.ForCredit(Contractor, Guid.CreateVersion7(), Money.Rial(100), "دلیل", 0, Now));
+        Assert.Throws<ArgumentException>(() => LedgerEntry.ForCredit(Guid.Empty, Guid.CreateVersion7(), Money.Rial(100), "دلیل", 1, Now));
+        Assert.Throws<ArgumentException>(() =>
+            LedgerEntry.ForCredit(Contractor, Guid.CreateVersion7(), new Money(100, Currency.Usd), "دلیل", 1, Now));
+    }
+
+    [Fact]
+    public void A_credit_is_taken_back_like_any_typed_entry_and_its_reversal_names_no_work_order()
+    {
+        var credit = LedgerEntry.ForCredit(Contractor, Guid.CreateVersion7(), Money.Rial(1_800_000), "نرخ اشتباه", 1, Now).Value;
+
+        var reversal = credit.ReverseTyped("مبلغ را اشتباه نوشتم", 2, Now.AddMinutes(1)).Value;
+
+        Assert.Equal(LedgerEntryKind.Credit, reversal.Kind);
+        Assert.Equal(Money.Rial(-1_800_000), reversal.Amount);
+        Assert.Equal(credit.Id, reversal.ReversesId);
+        Assert.Equal("مبلغ را اشتباه نوشتم", reversal.Reason);
+        Assert.Equal(2, reversal.TypedNumber);
+        Assert.Null(reversal.WorkOrderId);
+        Assert.Equal(Money.Rial(0), LedgerEntry.Balance([credit, reversal]));
+        Assert.Equal(LedgerErrors.EntryReversed, reversal.ReverseTyped("دلیل", 3, Now.AddMinutes(2)).Error);
+    }
+
+    [Fact]
     public void Only_an_advance_or_a_payment_is_sent_by_a_transfer_and_a_typed_entry_is_numbered_from_one()
     {
         Assert.Throws<ArgumentException>(() =>

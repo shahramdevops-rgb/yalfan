@@ -10,7 +10,9 @@
   pieces done right are paid; a rework piece is paid once, when it comes back right; a piece that
   cannot be fixed is not paid)
 - Completed by: ADR 0040 (task 2.7): a settled work order takes no row, so no pay line is posted
-  or taken back on it; a mistake found after its settlement is fixed in the account
+  or taken back on it; a mistake found after its settlement is fixed in the account; ADR 0041
+  (task 2.7b): the credit of point 2 for a work order that paid too little, typed and naming it;
+  work itself is still never typed
 
 ## Context
 

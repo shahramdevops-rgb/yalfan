@@ -434,6 +434,23 @@ public sealed class WorkOrder : Entity
     }
 
     /// <summary>
+    /// Whether a credit in his account may name it (task 2.7b, ADR 0041): when it paid him too
+    /// little, good pieces typed as rejected or the wrong rate copied, settled or not. Not a
+    /// cancelled one, which paid nothing and never will; and not one with no piece back yet, which
+    /// has paid nothing to be short of (while no check stands, its wrong rate is fixed by cancelling
+    /// it and issuing it again, ADR 0036). Nothing on the work order changes, so no revision is asked.
+    /// </summary>
+    public Result CheckCredit()
+    {
+        if (IsCancelled)
+        {
+            return ProductionErrors.WorkOrderCancelled;
+        }
+
+        return Accepted + Rejected == 0 ? ProductionErrors.NothingCameBack : Result.Success();
+    }
+
+    /// <summary>
     /// Closes it into the settlement <paramref name="settlementId"/>, saved in the same save
     /// (ADR 0040): it names the settlement and raises its revision, so a correction or a second
     /// settlement loaded before this one is refused when it is saved. Nothing else changes, and

@@ -11,7 +11,7 @@ done 1405/09/08** (issuing work orders' API, the rate copied onto them, ADR 0003
 1405/09/08** (moving work and cancelling a work order, ADR 0036). **2.4 done 1405/09/09** (the
 ledger core, ADR 0037). **2.5 done 1405/09/09** (pay lines, ADR 0038). **2.6 done 1405/09/09**
 (advances, payments and deductions, ADR 0039). **2.7 done 1405/09/09** (settlements, ADR 0040;
-2.7b split from it). **Next: 2.7b.**
+2.7b split from it). **2.7b done 1405/09/11** (credits, ADR 0041). **Next: 2.8.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -543,14 +543,13 @@ reasons in `docs/design/flows.md`):
   review on sonnet (the developer's choice). Left open: the owner has not seen it; the screens, the
   receipt and the Persian messages of the four new codes come with 2.9 and 2.10; a `null` line in
   a production order's request answers a server error (found here, to be fixed on its own).
-- **2.7b A credit for an underpaid work order.** Added 1405/09/09 on the plan of 2.7: when a
-  settled work order turns out to have paid too little (good pieces typed as rejected, or the
-  wrong rate copied), the fix is an entry of a kind of its own in the account, with its reason,
-  recorded by the owner or the manager only, because it adds to what he is owed; the same entry
-  fixes a wrong rate, which no correction can (the rate is never changed). Too much is fixed by a
-  deduction (2.6). *Done when:* an underpaid settled work order is made right in the account,
-  and the entry is taken back like any typed entry. Asked in its plan: the kind's name, whether
-  it also serves an unsettled work order with a wrong rate, and whether it names the work order.
+- **2.7b A credit for an underpaid work order.** Done 1405/09/11 (ADR 0041): the API only; «جبران»
+  (`Credit`), a typed entry adding to what he is owed with its reason, naming his work order (not
+  cancelled, with a piece back, settled or not), recorded and taken back by the owner or the
+  manager only; nothing on the work order or a settlement before it changes; the trigger refuses
+  one naming another contractor's work order. Decided on the plan (all three proposals, «درسته
+  شروع کن»). Left open: the owner has not seen it; the screens and the label «جبران» come with 2.9
+  and 2.10; whether a deduction names a work order too (2.10).
 - **2.8 Production progress.** Per production order: ordered, at each stage, accepted, finished.
   *Done when:* the "300 ordered, 220 sewn, 180 ready" view comes from one query.
   Since 1405/09/08 it counts only what work orders record: the outside parts, in pieces, not in
@@ -579,6 +578,9 @@ reasons in `docs/design/flows.md`):
   From 2.7 (ADR 0040): a settled work order (`settlement` in its answer) shown closed, as
   «تسویه‌ی ۳», without its receiving, correction, move and cancellation; the Persian message of
   `production.work_order_settled`.
+  From 2.7b (ADR 0041): on a work order's page, «جبران» for the owner and the manager, on a settled
+  work order, and on an open one for its rate only (its counts are corrected instead), posting to
+  `…/credits` in the contractor's account with its revision.
 - **2.10 Panel screens: contractor account.** Statement, balance, payments, settlement, printable
   receipt. *Done when:* a contractor's full statement prints on one page. The data table's totals
   row is built by the first screen that adds up a column, this one or one of 2.9 (moved from
@@ -598,12 +600,17 @@ reasons in `docs/design/flows.md`):
   the account again; the settlements card with each one's work and balance; the receipt printed;
   the payment form offered after a settlement whose balance is positive; the Persian messages of
   `production.work_order_outstanding`, `production.nothing_came_back`, `ledger.work_order_duplicate`.
+  From 2.7b (ADR 0041): a credit in the statement as «جبران برگه‌ی ۱۲» with its reason
+  (`workOrder`, `reason`), its reversal by the owner and the manager; the label of the kind
+  `credit` (no new code); asked here: whether a deduction names a work order too.
 - **2.11 Contractor reports.** Owed per contractor, work not returned and overdue, reject and
   rework rate. *Done when:* each report matches hand-calculated test data.
   Added 1405/09/08: overdue work orders are also shown to the manager in the panel, on their own,
   because a late work order must tell him (the SMS comes in 10.5).
   From 2.7 (ADR 0040): a settled work order's counts are read as typed; a mistake fixed after its
   settlement is an entry in the account, whose reason says what was wrong.
+  From 2.7b (ADR 0041): a credit names its work order, so what a work order paid can add its
+  credits; owed per contractor is the balance, credits included.
 
 ## Phase 3 — First release
 

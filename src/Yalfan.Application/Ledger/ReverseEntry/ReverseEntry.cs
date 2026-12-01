@@ -8,9 +8,10 @@ using Yalfan.Domain.Ledger;
 namespace Yalfan.Application.Ledger.ReverseEntry;
 
 /// <summary>
-/// An entry typed in a contractor's account taken back (task 2.6, ADR 0039): an advance, a payment
-/// or a deduction, with why, and the account's revision the page was showing. The entry stays; its
-/// reversal, the amount negated, sits beside it, so the balance is as before and both are visible.
+/// An entry typed in a contractor's account taken back (task 2.6, ADR 0039): an advance, a payment,
+/// a deduction or a credit (task 2.7b, ADR 0041), with why, and the account's revision the page was
+/// showing. The entry stays; its reversal, the amount negated, sits beside it, so the balance is as
+/// before and both are visible.
 /// </summary>
 public sealed record ReverseEntryCommand(Guid ContractorId, Guid EntryId, int? Revision, string? Reason);
 

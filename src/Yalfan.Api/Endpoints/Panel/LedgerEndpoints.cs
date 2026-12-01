@@ -5,6 +5,7 @@ using Yalfan.Api.Common.Security;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Ledger;
 using Yalfan.Application.Ledger.GetContractorAccount;
+using Yalfan.Application.Ledger.RecordCredit;
 using Yalfan.Application.Ledger.RecordDeduction;
 using Yalfan.Application.Ledger.RecordTransfer;
 using Yalfan.Application.Ledger.ReverseEntry;
@@ -19,7 +20,8 @@ namespace Yalfan.Api.Endpoints.Panel;
 /// the account. Work is credited by its checks (task 2.5); advances, payments and deductions are
 /// typed here (task 2.6, ADR 0039), each with the account's revision the page was showing, and
 /// each answers the whole account with its new revision. The IBAN is only ever masked here. A
-/// contractor's finished work orders are settled here too (task 2.7, ADR 0040).
+/// contractor's finished work orders are settled here too (task 2.7, ADR 0040), and a work order
+/// that paid him too little is made right by a credit (task 2.7b, ADR 0041).
 /// </summary>
 public sealed class LedgerEndpoints : IEndpointModule
 {
@@ -53,6 +55,18 @@ public sealed class LedgerEndpoints : IEndpointModule
                 (await handler.Handle(
                     new RecordDeductionCommand(contractorId, request.Revision, request.Amount, request.Reason), cancellationToken)).ToOk());
 
+        // Only the owner and the manager: a credit adds to what he is owed, as taking a payment back
+        // does (the roadmap, task 2.7b; ADR 0041).
+        accounts.MapPost("/credits", async Task<Results<Ok<ContractorAccount>, ProblemHttpResult>> (
+                Guid contractorId,
+                CreditRequest request,
+                ICommandHandler<RecordCreditCommand, ContractorAccount> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(
+                    new RecordCreditCommand(contractorId, request.Revision, request.WorkOrderId, request.Amount, request.Reason),
+                    cancellationToken)).ToOk())
+            .RequireAuthorization(Policies.OwnerOrManager);
+
         // Every staff role: a settlement moves no money and closes only work orders with nothing
         // out (decided on the plan of 2.7, ADR 0040); the audit records who.
         accounts.MapPost("/settlements", async Task<Results<Ok<ContractorAccount>, ProblemHttpResult>> (
@@ -84,6 +98,12 @@ public sealed record TransferRequest(int? Revision, LedgerEntryKind? Kind, long?
 
 /// <summary>An amount in Rial taken off what he is owed and what for, with the account's revision.</summary>
 public sealed record DeductionRequest(int? Revision, long? Amount, string? Reason);
+
+/// <summary>
+/// An amount in Rial added to what he is owed for his work order that paid him too little, and
+/// what for, with the account's revision (ADR 0041).
+/// </summary>
+public sealed record CreditRequest(int? Revision, Guid? WorkOrderId, long? Amount, string? Reason);
 
 /// <summary>Why an entry typed in the account is taken back, with the account's revision.</summary>
 public sealed record ReversalRequest(int? Revision, string? Reason);

@@ -3,9 +3,9 @@ namespace Yalfan.Domain.Ledger;
 /// <summary>
 /// What an entry in a contractor's account is (ADR 0037). The kind gives the entry's direction,
 /// so an amount is always typed as a positive number and its sign is never typed by hand: work
-/// he did is owed to him; an advance, a payment and a deduction take from what he is owed. The
-/// roadmap names these four (2.5 the work, 2.6 the other three; balance = earned − advances −
-/// payments); an opening balance comes with task 3.4.
+/// he did and a credit are owed to him; an advance, a payment and a deduction take from what he is
+/// owed. The roadmap names the first four (2.5 the work, 2.6 the other three; balance = earned −
+/// advances − payments); the credit comes with task 2.7b (ADR 0041); an opening balance with 3.4.
 /// </summary>
 public enum LedgerEntryKind
 {
@@ -20,6 +20,13 @@ public enum LedgerEntryKind
 
     /// <summary>An amount taken off what he is owed, with its reason, such as for a piece that cannot be fixed (task 2.6).</summary>
     Deduction,
+
+    /// <summary>
+    /// «جبران»: an amount added to what he is owed for a work order that paid him too little, with
+    /// its reason, such as good pieces typed as rejected or the wrong rate copied (task 2.7b, ADR 0041).
+    /// The mirror of a deduction, which fixes too much.
+    /// </summary>
+    Credit,
 }
 
 public static class LedgerEntryKinds
@@ -30,7 +37,7 @@ public static class LedgerEntryKinds
     /// </summary>
     public static int Sign(this LedgerEntryKind kind) => kind switch
     {
-        LedgerEntryKind.Work => 1,
+        LedgerEntryKind.Work or LedgerEntryKind.Credit => 1,
         LedgerEntryKind.Advance or LedgerEntryKind.Payment or LedgerEntryKind.Deduction => -1,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a ledger entry kind."),
     };

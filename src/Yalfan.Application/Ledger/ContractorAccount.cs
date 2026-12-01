@@ -33,8 +33,9 @@ public sealed record ContractorAccount(
 /// owed). An entry taken back names the reversal (<see cref="ReversedBy"/>); a reversal names the
 /// entry it takes back (<see cref="Reverses"/>) and why (<see cref="Reason"/>). Both stay, so a
 /// mistake and its fix are visible. A work entry says what it pays (<see cref="PayLine"/>), an
-/// advance or a payment where the money went (<see cref="Transfer"/>), and a deduction what it is
-/// for (<see cref="Reason"/>).
+/// advance or a payment where the money went (<see cref="Transfer"/>), a deduction what it is for
+/// (<see cref="Reason"/>), and a credit what it is for and the work order it makes right
+/// (<see cref="WorkOrder"/>, task 2.7b).
 /// </summary>
 public sealed record LedgerEntryDetails(
     Guid Id,
@@ -45,7 +46,8 @@ public sealed record LedgerEntryDetails(
     Guid? ReversedBy,
     string? Reason,
     PayLine? PayLine,
-    TransferDetails? Transfer);
+    TransferDetails? Transfer,
+    EntryWorkOrder? WorkOrder);
 
 /// <summary>
 /// What a work entry pays (task 2.5, ADR 0038): the delivery row of a work order, its good
@@ -54,6 +56,12 @@ public sealed record LedgerEntryDetails(
 /// Pieces × rate is the entry's amount, negated on a reversal, whose row repeats its check's counts.
 /// </summary>
 public sealed record PayLine(Guid WorkOrderId, int WorkOrderNumber, int DeliveryNumber, int Pieces, long Rate);
+
+/// <summary>
+/// The work order a credit makes right (task 2.7b, ADR 0041), so the entry reads «جبران برگه‌ی ۱۲»
+/// and the contractor finds it on his slip. Its reversal names none: the entry it takes back does.
+/// </summary>
+public sealed record EntryWorkOrder(Guid Id, int Number);
 
 /// <summary>
 /// Where an advance or a payment went (task 2.6, ADR 0039): the day it was sent, the IBAN it was

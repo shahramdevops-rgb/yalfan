@@ -28,6 +28,10 @@ internal static class LedgerApi
     public static Task<HttpResponseMessage> PostDeductionAsync(this HttpClient client, Guid contractor, int revision, long amount, string reason) =>
         client.PostAsJsonAsync($"{Accounts}/{contractor}/deductions", new { revision, amount, reason }, Cancel);
 
+    public static Task<HttpResponseMessage> PostCreditAsync(
+        this HttpClient client, Guid contractor, int revision, Guid workOrderId, long amount, string reason) =>
+        client.PostAsJsonAsync($"{Accounts}/{contractor}/credits", new { revision, workOrderId, amount, reason }, Cancel);
+
     public static Task<HttpResponseMessage> PostReversalAsync(this HttpClient client, Guid contractor, Guid entry, int revision, string reason) =>
         client.PostAsJsonAsync($"{Accounts}/{contractor}/entries/{entry}/reversal", new { revision, reason }, Cancel);
 
@@ -47,6 +51,18 @@ internal static class LedgerApi
     public static async Task<JsonElement> RecordDeductionAsync(this HttpClient client, Guid contractor, long amount, string reason = "تکه‌ی خراب")
     {
         var response = await client.PostDeductionAsync(contractor, await client.RevisionAsync(contractor), amount, reason);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Body();
+    }
+
+    /// <summary>
+    /// Records a credit for <paramref name="workOrder"/> at the account's present revision and answers
+    /// the account (ADR 0041); fails the test if it is refused. Only the owner and the manager may.
+    /// </summary>
+    public static async Task<JsonElement> RecordCreditAsync(
+        this HttpClient client, Guid contractor, Guid workOrder, long amount, string reason = "نرخ اشتباه کپی شد")
+    {
+        var response = await client.PostCreditAsync(contractor, await client.RevisionAsync(contractor), workOrder, amount, reason);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await response.Body();
     }
@@ -103,21 +119,23 @@ internal static class LedgerApi
 
     /// <summary>
     /// The roadmap's check for 2.6: the balance is the work earned less the advances, the payments
-    /// and the deductions, each kind added up net of its reversals, whatever the account holds.
-    /// Answers the balance.
+    /// and the deductions, each kind added up net of its reversals, whatever the account holds; and
+    /// the credits of 2.7b added (ADR 0041). Answers the balance.
     /// </summary>
     public static long AssertBalanceAddsUp(this JsonElement account)
     {
         var entries = account.Entries();
         long Net(string kind) => entries.Where(e => e.GetProperty("kind").GetString() == kind).Sum(e => e.GetProperty("amount").GetInt64());
 
-        // Work is signed positive and the rest negative, so each of these is what it says, positive.
+        // Work and credits are signed positive and the rest negative, so each of these is what it
+        // says, positive.
         var earned = Net("work");
+        var credits = Net("credit");
         var advances = -Net("advance");
         var payments = -Net("payment");
         var deductions = -Net("deduction");
 
-        Assert.Equal(earned - advances - payments - deductions, account.Balance());
+        Assert.Equal(earned + credits - advances - payments - deductions, account.Balance());
         return account.Balance();
     }
 

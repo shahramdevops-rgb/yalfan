@@ -34,6 +34,12 @@ namespace Yalfan.Domain.Ledger;
 /// revision: a page that saw another one is stale, and a unique index keeps two saves at the same
 /// moment from both taking the same number.
 /// </para>
+/// <para>
+/// A <see cref="LedgerEntryKind.Credit"/> (task 2.7b, ADR 0041) is typed too: it adds to what he is
+/// owed for the work order it names (<see cref="WorkOrderId"/>), which paid him too little, and
+/// says why. Work is still never typed: the credit fixes a work order's pay, such as a wrong rate,
+/// which no correction can, since the rate copied onto it never changes.
+/// </para>
 /// </summary>
 public sealed class LedgerEntry : Entity
 {
@@ -59,7 +65,8 @@ public sealed class LedgerEntry : Entity
         string? reason,
         Guid? workOrderDeliveryId,
         int? typedNumber,
-        Guid? bankTransferId)
+        Guid? bankTransferId,
+        Guid? workOrderId)
     {
         ContractorId = contractorId;
         Kind = kind;
@@ -70,6 +77,7 @@ public sealed class LedgerEntry : Entity
         WorkOrderDeliveryId = workOrderDeliveryId;
         TypedNumber = typedNumber;
         BankTransferId = bankTransferId;
+        WorkOrderId = workOrderId;
     }
 
     /// <summary>
@@ -90,8 +98,8 @@ public sealed class LedgerEntry : Entity
     public Guid? ReversesId { get; private init; }
 
     /// <summary>
-    /// Why: on a reversal, why the entry was taken back; on a deduction, what it is for («۲ تکه‌ی
-    /// خراب برگه‌ی ۱۹»). Set exactly on those two.
+    /// Why: on a reversal, why the entry was taken back; on a deduction or a credit, what it is for
+    /// («۲ تکه‌ی خراب برگه‌ی ۱۹», «نرخ ۱۲۰٬۰۰۰ بود نه ۱۰۰٬۰۰۰»). Set exactly on those three.
     /// </summary>
     public string? Reason { get; private init; }
 
@@ -111,6 +119,13 @@ public sealed class LedgerEntry : Entity
 
     /// <summary>The transfer an advance or a payment records (ADR 0039); set exactly on those that are not reversals.</summary>
     public Guid? BankTransferId { get; private init; }
+
+    /// <summary>
+    /// The work order a credit makes right (ADR 0041), his own; set exactly on a credit that is not
+    /// a reversal. Its reversal names none, as a payment's names no transfer: the entry it takes
+    /// back does.
+    /// </summary>
+    public Guid? WorkOrderId { get; private init; }
 
     public bool IsReversal => ReversesId is not null;
 
@@ -151,7 +166,7 @@ public sealed class LedgerEntry : Entity
         }
 
         return new LedgerEntry(
-            contractorId, kind, amount.Negate(), recordedAt, reversesId: null, reason: null, workOrderDeliveryId: null, typedNumber, transfer.Id);
+            contractorId, kind, amount.Negate(), recordedAt, reversesId: null, reason: null, workOrderDeliveryId: null, typedNumber, transfer.Id, workOrderId: null);
     }
 
     /// <summary>
@@ -179,7 +194,41 @@ public sealed class LedgerEntry : Entity
         }
 
         return new LedgerEntry(
-            contractorId, LedgerEntryKind.Deduction, amount.Negate(), recordedAt, reversesId: null, why.Value, workOrderDeliveryId: null, typedNumber, bankTransferId: null);
+            contractorId, LedgerEntryKind.Deduction, amount.Negate(), recordedAt, reversesId: null, why.Value, workOrderDeliveryId: null, typedNumber, bankTransferId: null, workOrderId: null);
+    }
+
+    /// <summary>
+    /// A credit (task 2.7b, ADR 0041): <paramref name="amount"/>, more than zero, added to what he is
+    /// owed for his work order <paramref name="workOrderId"/>, which paid him too little, for
+    /// <paramref name="reason"/>, as the account's typed entry <paramref name="typedNumber"/>. The
+    /// use case asks first that the work order is his, not cancelled, and had a piece back. It
+    /// moves no money: what he is owed is paid by a payment, as ever.
+    /// </summary>
+    public static Result<LedgerEntry> ForCredit(
+        Guid contractorId, Guid workOrderId, Money amount, string? reason, int typedNumber, DateTimeOffset recordedAt)
+    {
+        EnsureContractorAmount(contractorId, amount);
+        EnsureTypedNumber(typedNumber);
+
+        if (workOrderId == Guid.Empty)
+        {
+            throw new ArgumentException("A credit names the work order it makes right.", nameof(workOrderId));
+        }
+
+        var checkedAmount = CheckTypedAmount(amount);
+        if (checkedAmount.IsFailure)
+        {
+            return checkedAmount.Error;
+        }
+
+        var why = CheckReason(reason);
+        if (why.IsFailure)
+        {
+            return why.Error;
+        }
+
+        return new LedgerEntry(
+            contractorId, LedgerEntryKind.Credit, amount, recordedAt, reversesId: null, why.Value, workOrderDeliveryId: null, typedNumber, bankTransferId: null, workOrderId);
     }
 
     /// <summary>
@@ -203,15 +252,16 @@ public sealed class LedgerEntry : Entity
         }
 
         return new LedgerEntry(
-            contractorId, LedgerEntryKind.Work, amount, recordedAt, reversesId: null, reason: null, workOrderDeliveryId, typedNumber: null, bankTransferId: null);
+            contractorId, LedgerEntryKind.Work, amount, recordedAt, reversesId: null, reason: null, workOrderDeliveryId, typedNumber: null, bankTransferId: null, workOrderId: null);
     }
 
     /// <summary>
-    /// Takes this typed entry back with <paramref name="reason"/>, from the account (task 2.6): a new
-    /// entry of the same contractor and kind with the amount negated, as the account's typed entry
-    /// <paramref name="typedNumber"/>, to be saved beside this one, which never changes. The use case
-    /// asks first that no reversal of it exists, and answers a work entry with a code of its own: a
-    /// work entry is taken back only by its delivery's correction (<see cref="ReverseWork"/>).
+    /// Takes this typed entry back with <paramref name="reason"/>, from the account (task 2.6; a
+    /// credit too, task 2.7b): a new entry of the same contractor and kind with the amount negated,
+    /// as the account's typed entry <paramref name="typedNumber"/>, to be saved beside this one,
+    /// which never changes. The use case asks first that no reversal of it exists, and answers a
+    /// work entry with a code of its own: a work entry is taken back only by its delivery's
+    /// correction (<see cref="ReverseWork"/>).
     /// </summary>
     public Result<LedgerEntry> ReverseTyped(string? reason, int typedNumber, DateTimeOffset recordedAt)
     {
@@ -266,9 +316,10 @@ public sealed class LedgerEntry : Entity
             return why.Error;
         }
 
-        // The transfer stays the advance's or the payment's: the reversal records no money sent.
+        // The transfer stays the advance's or the payment's: the reversal records no money sent;
+        // and the work order stays the credit's, as the entry taken back names it.
         return new LedgerEntry(
-            ContractorId, Kind, Amount.Negate(), recordedAt, Id, why.Value, workOrderDeliveryId, typedNumber, bankTransferId: null);
+            ContractorId, Kind, Amount.Negate(), recordedAt, Id, why.Value, workOrderDeliveryId, typedNumber, bankTransferId: null, workOrderId: null);
     }
 
     /// <summary>A typed amount is more than zero (the kind gives its direction) and at most 15 digits.</summary>

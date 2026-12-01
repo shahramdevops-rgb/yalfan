@@ -128,7 +128,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
 | **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003). What comes back is a delivery checked as it arrives, three counts in one row; a wrong check is reversed by a row of its own, never edited (ADR 0035). Pieces still with a contractor are moved to another on a new work order, and a mistaken work order cancelled, by rows that take them back (ADR 0036) |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
-| **Ledger** | LedgerEntry, BankTransfer, Settlement, CashAccount, Cheque, Expense | All money. See 7.2. A contractor's account is append-only entries signed by their kind, a mistake taken back by a reversal, the balance always added up (ADR 0037). A work entry is the pay line of one checked delivery row, never typed (ADR 0038). An advance or a payment records its bank transfer; typed entries carry the account's revision (ADR 0039). A settlement closes a contractor's finished work orders under one number and writes no entry (ADR 0040) |
+| **Ledger** | LedgerEntry, BankTransfer, Settlement, CashAccount, Cheque, Expense | All money. See 7.2. A contractor's account is append-only entries signed by their kind, a mistake taken back by a reversal, the balance always added up (ADR 0037). A work entry is the pay line of one checked delivery row, never typed (ADR 0038). An advance or a payment records its bank transfer; typed entries carry the account's revision (ADR 0039). A settlement closes a contractor's finished work orders under one number and writes no entry (ADR 0040). A work order that paid too little is made right by a credit naming it, by the owner or the manager (ADR 0041) |
 | **Attendance** | Device, Punch, Shift, AttendanceDay, Leave | Live board. See 8 |
 | **Payroll** | PayPeriod, Payslip, Advance | Reads Attendance and Production, writes to Ledger |
 | **Payouts** | PayeeBankAccount, PayoutAccount, PayoutBatch, PayoutItem | Pays workers and contractors through a bank or provider. See 7.5 |
@@ -151,7 +151,8 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
           │              or every one when a mistaken work order is cancelled (ADR 0036)
           ├── pay line:  accepted quantity × rate snapshot  →  LedgerEntry (ADR 0038)
           └── settled:   closed into a numbered settlement once nothing is out; no change
-                         after it, a mistake fixed in the account (ADR 0040)
+                         after it, a mistake fixed in the account (ADR 0040): a deduction,
+                         or a credit naming the work order (ADR 0041)
 ```
 
 - **Production orders** (ADR 0034, task 2.1): one model, never changed; a line per bag (variant)
@@ -228,9 +229,9 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   cancelled, have no piece still with him (rework included) and had at least one piece back, is
   closed under one number by any staff role; each names its settlement, set once, and takes no
   delivery, correction, move or cancellation afterwards (the Domain and the database). A mistake
-  found later is fixed in the account with its reason (a deduction, or the credit of 2.7b); a
-  settlement is never taken back. The page sends each ticked work order's revision, so one
-  corrected meanwhile refuses the settlement.
+  found later is fixed in the account with its reason (a deduction, or a credit naming the work
+  order, ADR 0041); a settlement is never taken back. The page sends each ticked work order's
+  revision, so one corrected meanwhile refuses the settlement.
 - **The cut count** is recorded on the production order (2.8).
 - **Stages are data, one shared list** (ADR 0018, 1405/09/01): cutting (in the workshop only),
   sewing (contractors or in-house day-wage workers), packing; the operator can add more. The list
@@ -258,7 +259,7 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   can type over. A trigger refuses an UPDATE, a DELETE and a TRUNCATE (ADR 0037).
 - **Work is earned, never typed** (ADR 0038, task 2.5): a work entry is the pay line of one checked
   delivery row, posted with it; it is taken back only by that delivery's correction. Other credits
-  and debits are entries of their own kinds (2.6; a worker's purchases from the workshop, Q.14).
+  and debits are entries of their own kinds (2.6, 2.7b; a worker's purchases from the workshop, Q.14).
 - **Advances, payments and deductions are typed in the account** (ADR 0039, task 2.6). Every
   advance and payment is a **bank transfer** to the IBAN on file, never cash: the entry names its
   `BankTransfer`, which copies the IBAN (encrypted, shown masked), the day it was sent and the
@@ -274,6 +275,12 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   is a document whose work (its work orders' pay lines) and balance (every entry recorded up to its
   moment) are added up from the entries, never stored. It moves no money and takes no account
   revision; what is owed is still the balance, paid by an entry of 2.6.
+- **A credit makes right a work order that paid too little** (ADR 0041, task 2.7b): «جبران», a
+  typed entry of its own that adds to what he is owed, with its reason, naming his work order (not
+  cancelled, with a piece back, settled or not), for good pieces typed as rejected after the
+  settlement or a wrong rate, which nothing else can fix. Only the owner and the manager record it
+  and take it back; it changes nothing on the work order nor on a settlement made before it. The
+  trigger refuses one naming another contractor's work order. Too much is fixed by a deduction.
 - **Cheques** are first-class: received or issued, due date, status (in hand, deposited, cleared,
   bounced, returned). Wholesale selling in Iran runs on them.
 - **Opening balances** are ordinary entries dated on the go-live day, so paper history ends and
@@ -723,3 +730,4 @@ server in the developer's.
 | 0038 | Pay lines: each check's good pieces × the copied rate posted with the check, one entry per row; a correction takes it back with its reason | 2.5 (written) |
 | 0039 | Advances, payments and deductions typed in the account: a bank transfer behind each payment, the IBAN copied; the account's revision from its typed entries | 2.6 (written) |
 | 0040 | Settlements: a contractor's finished work orders closed under one number, nothing written to the account, its work and balance added up; no change after it | 2.7 (written) |
+| 0041 | Credits: an underpaid work order made right in the account by an entry of its own naming it, by the owner or the manager; the work order and its settlement unchanged | 2.7b (written) |

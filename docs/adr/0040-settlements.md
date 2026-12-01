@@ -10,6 +10,8 @@
   numbered, its point 17 on narrowing `reworkOutstanding`), `docs/design/flows.md` (the owner's
   choice of the account, variant b; "Found while building"), the developer's answers of 1405/09/06
   (the settlement comes after the work is brought back and checked, Q.12)
+- Completed by: ADR 0041 (task 2.7b): the credit for a work order that paid too little (points 3
+  and 9), naming the work order and leaving the settlement's work and balance as they were
 
 ## Context
 
@@ -178,7 +180,7 @@ New codes: `production.work_order_settled`, `production.work_order_outstanding`,
   names; the settlements card; the receipt printed; the payment form offered after a settlement
   whose balance is positive (as drawn); the Persian messages of the four new codes. On the work
   order's page (2.9), a settled work order without its correction, move and cancellation.
-- **The credit for an underpaid work order** (task 2.7b).
+- **The credit for an underpaid work order** (task 2.7b): decided in ADR 0041.
 - **Phase 15**: a settlement holds no amount of its own to pay; what is owed is the account's
   balance, which a payout batch (15.2) reads.
 - **A notice to the contractor** when he is settled (SMS, Phase 10).

@@ -1453,3 +1453,61 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   work order's own rule (`PayFor`), which the ledger's trigger makes every pay line equal (ADR 0038
   point 7), so it cannot differ from the settled view's sum of pay lines; the balance's cut-off at
   the settlement's moment is ADR 0040 point 4, as written.
+- **2.7b A credit for an underpaid work order.** Added 1405/09/09 on the plan of 2.7: when a
+  settled work order turns out to have paid too little (good pieces typed as rejected, or the
+  wrong rate copied), the fix is an entry of a kind of its own in the account, with its reason,
+  recorded by the owner or the manager only, because it adds to what he is owed; the same entry
+  fixes a wrong rate, which no correction can (the rate is never changed). Too much is fixed by a
+  deduction (2.6). *Done when:* an underpaid settled work order is made right in the account,
+  and the entry is taken back like any typed entry. Asked in its plan: the kind's name, whether
+  it also serves an unsettled work order with a wrong rate, and whether it names the work order.
+  Decided by the developer on the plan, 1405/09/11 (all three proposals, «درسته شروع کن»): the
+  kind is `Credit` in the code and «جبران» in the panel, the mirror of «کسر»; it serves a work
+  order not settled too, when its rate is wrong, because nothing else can fix that while it is
+  open (its counts stay the correction's); it always names the work order, so the statement reads
+  «جبران برگه‌ی ۱۲», the reports know whose money it is, and the database holds that the work
+  order is the contractor's own. Taken as proposed: a work order not cancelled, with a piece back.
+  The review on sonnet (the developer's choice; opus was proposed because the task adds money and
+  limits who may).
+  **Done 1405/09/11** (ADR 0041). Delivered:
+    - Domain: `LedgerEntryKind.Credit` (sign +1); `LedgerEntry.ForCredit` (positive, at most 15
+      digits, a reason, a typed number, the work order) and `WorkOrderId`, which a reversal does not
+      repeat; `WorkOrder.CheckCredit` (not cancelled, a piece back, good or rejected).
+    - Application: `RecordCredit` in the Ledger module (his own work order only, else not found;
+      the account's revision; saved through `SaveTypedAsync`, so two saves at once answer
+      `ledger.account_changed`); each entry of the account names a credit's work order
+      (`workOrder: { id, number }`). No new error code.
+    - Infrastructure: `ledger_entries.work_order_id` (`RESTRICT`, indexed where set); the check
+      constraints of the kind, the sign and the reason widened to the credit, and
+      `ck_ledger_entries_credit_names_work_order`; `guard_ledger_entry` replaced to refuse a credit
+      whose work order is another contractor's, cancelled, or with no piece back, counted from the
+      rows that stand. Migration `LedgerCredits`, refusing to roll back while a credit exists.
+    - API: `POST /panel/ledger/contractors/{id}/credits` (owner-or-manager); taken back by the
+      reversal route of 2.6; `web/panel/openapi/panel.json` regenerated (additions only). No screen
+      (2.9, 2.10).
+    - Docs: ADR 0041; ARCHITECTURE.md 7.1, 7.2, the modules and the ADR list; ADR 0037 to 0040
+      completed by 0041; the notes for 2.9, 2.10 and 2.11.
+  How it was checked: `scripts/check.ps1`, all 8 green (838 .NET tests, 198 panel tests, 54
+  screenshots and behaviour tests unchanged). New: 5 Domain tests of the credit (two theories of two), 4 of
+  `CheckCredit` (`WorkOrderCreditTests`), and 11 API tests in `CreditTests`. The "Done when": a work
+  order issued at 100,000 where the card says 120,000, 90 good and 10 rejected, settled at
+  9,000,000; a credit of 1,800,000 makes the balance 10,800,000, the settlement still shows 9,000,000
+  of work and of balance, and the work order its revision and rows; the credit taken back by its
+  reason leaves 9,000,000 and both entries, a second reversal refused, the credit made again. Also:
+  good pieces typed as rejected on a settled work order paid by a credit; an open work order with a
+  wrong rate credited, its revision, rate and counts unchanged, its next check taken; nothing back,
+  rework only, every piece moved, cancelled, another contractor's, an unknown and a zero work order,
+  and an unknown contractor refused with nothing recorded; a stale page refused, a check meanwhile
+  not; five at once: one saved; every field refused by name; the operator refused both the credit
+  and its reversal (403), anonymous 401, the owner and the manager allowed; the database refusing a
+  credit for another contractor's, a cancelled or an untouched work order, with no work order, a
+  deduction naming one, a negative credit, one with no reason, no number or over 15 digits; the
+  audit of a credit with its work order and its user; the migration refused to roll back over a
+  credit, and rolled back and forward on an empty database (the test of 2.7). No screen, so no
+  browser walk. Not seen: by the owner.
+  Found while building: an id of zeros passes `NotEmpty` on a `Guid?` (it only catches null), as
+  on every route, and is answered as a work order not found, so the test says that instead of a
+  field error. EF wrote the migration's designer and the snapshot with CRLF, and the panel's
+  contract test too; converted to LF as the repository keeps.
+  Review (`reviewer` on sonnet): no finding. Fixed, a note: the reversal use case's comment named
+  only an advance, a payment and a deduction; it names the credit now.

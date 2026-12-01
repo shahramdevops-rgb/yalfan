@@ -483,6 +483,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("work_order_delivery_id");
 
+                    b.Property<Guid?>("WorkOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_order_id");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "Yalfan.Domain.Ledger.LedgerEntry.Amount#Money", b1 =>
                         {
                             b1.IsRequired();
@@ -516,6 +520,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_ledger_entries_work_order_delivery_id")
                         .HasFilter("work_order_delivery_id IS NOT NULL");
 
+                    b.HasIndex("WorkOrderId")
+                        .HasDatabaseName("ix_ledger_entries_work_order_id")
+                        .HasFilter("work_order_id IS NOT NULL");
+
                     b.HasIndex("ContractorId", "RecordedAt")
                         .HasDatabaseName("ix_ledger_entries_contractor_id_recorded_at");
 
@@ -526,17 +534,19 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
                     b.ToTable("ledger_entries", null, t =>
                         {
+                            t.HasCheckConstraint("ck_ledger_entries_credit_names_work_order", "(kind = 'Credit' AND reverses_id IS NULL) = (work_order_id IS NOT NULL)");
+
                             t.HasCheckConstraint("ck_ledger_entries_currency", "currency = 'IRR'");
 
-                            t.HasCheckConstraint("ck_ledger_entries_kind", "kind IN ('Work', 'Advance', 'Payment', 'Deduction')");
+                            t.HasCheckConstraint("ck_ledger_entries_kind", "kind IN ('Work', 'Advance', 'Payment', 'Deduction', 'Credit')");
 
                             t.HasCheckConstraint("ck_ledger_entries_not_self", "reverses_id IS NULL OR reverses_id <> id");
 
-                            t.HasCheckConstraint("ck_ledger_entries_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL OR kind = 'Deduction')");
+                            t.HasCheckConstraint("ck_ledger_entries_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL OR kind IN ('Deduction', 'Credit'))");
 
                             t.HasCheckConstraint("ck_ledger_entries_reason_not_blank", "reason ~ '[^[:space:]]'");
 
-                            t.HasCheckConstraint("ck_ledger_entries_sign", "amount <> 0 AND ((kind = 'Work') = (amount > 0)) = (reverses_id IS NULL)");
+                            t.HasCheckConstraint("ck_ledger_entries_sign", "amount <> 0 AND ((kind IN ('Work', 'Credit')) = (amount > 0)) = (reverses_id IS NULL)");
 
                             t.HasCheckConstraint("ck_ledger_entries_transfer", "(kind IN ('Advance', 'Payment') AND reverses_id IS NULL) = (bank_transfer_id IS NOT NULL)");
 
@@ -1385,6 +1395,12 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasForeignKey("WorkOrderDeliveryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_ledger_entries_work_order_delivery_work_order_delivery_id");
+
+                    b.HasOne("Yalfan.Domain.Production.WorkOrder", null)
+                        .WithMany()
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_ledger_entries_work_orders_work_order_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Ledger.Settlement", b =>

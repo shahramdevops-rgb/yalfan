@@ -22,6 +22,10 @@ namespace Yalfan.Infrastructure.Persistence.Configurations;
 /// which the trigger checks and a unique index keeps for two saves at the same moment; an advance
 /// or a payment names the bank transfer it records, one entry per transfer.
 /// </para>
+/// <para>
+/// A credit (ADR 0041) names the work order it makes right, which the trigger checks is of its
+/// contractor, not cancelled, and had a piece back.
+/// </para>
 /// </summary>
 internal sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<LedgerEntry>
 {
@@ -32,21 +36,21 @@ internal sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<Ledger
         // The Domain's rules on one row, repeated where a bug or a hand-written query cannot pass them.
         builder.ToTable(Table, table =>
         {
-            table.HasCheckConstraint("ck_ledger_entries_kind", "kind IN ('Work', 'Advance', 'Payment', 'Deduction')");
+            table.HasCheckConstraint("ck_ledger_entries_kind", "kind IN ('Work', 'Advance', 'Payment', 'Deduction', 'Credit')");
 
-            // The kind gives the sign: work adds to what he is owed, the rest takes from it; a
-            // reversal carries the opposite sign. No entry of nothing.
+            // The kind gives the sign: work and a credit add to what he is owed, the rest takes
+            // from it; a reversal carries the opposite sign. No entry of nothing.
             table.HasCheckConstraint(
-                "ck_ledger_entries_sign", "amount <> 0 AND ((kind = 'Work') = (amount > 0)) = (reverses_id IS NULL)");
+                "ck_ledger_entries_sign", "amount <> 0 AND ((kind IN ('Work', 'Credit')) = (amount > 0)) = (reverses_id IS NULL)");
 
             // A contractor's account is in Rial (ADR 0002); another party with another currency
             // changes this with its phase.
             table.HasCheckConstraint("ck_ledger_entries_currency", "currency = 'IRR'");
 
-            // A reason exactly on a reversal (why taken back) or a deduction (what for), not blank,
-            // and a reversal never takes back itself.
+            // A reason exactly on a reversal (why taken back), a deduction or a credit (what for),
+            // not blank, and a reversal never takes back itself.
             table.HasCheckConstraint(
-                "ck_ledger_entries_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL OR kind = 'Deduction')");
+                "ck_ledger_entries_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL OR kind IN ('Deduction', 'Credit'))");
             table.HasCheckConstraint("ck_ledger_entries_reason_not_blank", "reason ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_ledger_entries_not_self", "reverses_id IS NULL OR reverses_id <> id");
 
@@ -66,6 +70,11 @@ internal sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<Ledger
             table.HasCheckConstraint(
                 "ck_ledger_entries_transfer",
                 "(kind IN ('Advance', 'Payment') AND reverses_id IS NULL) = (bank_transfer_id IS NOT NULL)");
+
+            // Every credit names the work order it makes right; its reversal names none, and no
+            // other entry names one (ADR 0041).
+            table.HasCheckConstraint(
+                "ck_ledger_entries_credit_names_work_order", "(kind = 'Credit' AND reverses_id IS NULL) = (work_order_id IS NOT NULL)");
         });
         builder.HasKey(entry => entry.Id);
         builder.Property(entry => entry.Id).ValueGeneratedNever();
@@ -107,6 +116,12 @@ internal sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<Ledger
         // writes it first.
         builder.HasOne<BankTransfer>().WithMany().HasForeignKey(entry => entry.BankTransferId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(entry => entry.BankTransferId).IsUnique().HasFilter("bank_transfer_id IS NOT NULL");
+
+        // Restrict: a work order is never deleted, and never from under a credit that makes it
+        // right. Not unique: a credit taken back is made again, and one work order may have two
+        // mistakes. Filtered, as only credits name one.
+        builder.HasOne<WorkOrder>().WithMany().HasForeignKey(entry => entry.WorkOrderId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(entry => entry.WorkOrderId).HasFilter("work_order_id IS NOT NULL");
 
         builder.Ignore(entry => entry.IsReversal);
     }

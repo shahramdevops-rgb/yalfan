@@ -38,6 +38,7 @@ internal static class LedgerRecords
 
         var payLines = await PayLinesAsync(db, entries, cancellationToken);
         var transfers = await TransfersAsync(db, entries, cancellationToken);
+        var credited = await CreditedAsync(db, entries, cancellationToken);
         var unsettled = await UnsettledAsync(db, contractorId, cancellationToken);
 
         return new ContractorAccount(
@@ -45,7 +46,7 @@ internal static class LedgerRecords
             LedgerEntry.Balance(entries).Amount,
             Revision(entries),
             unsettled.Sum(workOrder => workOrder.ReworkOutstanding),
-            Details(entries, payLines, transfers),
+            Details(entries, payLines, transfers, credited),
             UnsettledList(unsettled),
             await SettlementsAsync(db, contractorId, entries, payLines, cancellationToken));
     }
@@ -161,12 +162,14 @@ internal static class LedgerRecords
 
     /// <summary>
     /// The entries, in the order given, each naming the reversal that took it back or the entry it
-    /// takes back, a work entry what it pays, and an advance or a payment its transfer.
+    /// takes back, a work entry what it pays, an advance or a payment its transfer, and a credit
+    /// its work order.
     /// </summary>
     private static List<LedgerEntryDetails> Details(
         IReadOnlyList<LedgerEntry> entries,
         IReadOnlyDictionary<Guid, PayLine> payLines,
-        IReadOnlyDictionary<Guid, TransferDetails> transfers)
+        IReadOnlyDictionary<Guid, TransferDetails> transfers,
+        IReadOnlyDictionary<Guid, EntryWorkOrder> credited)
     {
         var reversedBy = entries
             .Where(entry => entry.ReversesId is not null)
@@ -182,8 +185,32 @@ internal static class LedgerRecords
                 reversedBy.TryGetValue(entry.Id, out var reversal) ? reversal : null,
                 entry.Reason,
                 entry.WorkOrderDeliveryId is { } row ? payLines[row] : null,
-                entry.BankTransferId is { } transfer ? transfers[transfer] : null))
+                entry.BankTransferId is { } transfer ? transfers[transfer] : null,
+                entry.WorkOrderId is { } workOrder ? credited[workOrder] : null))
             .ToList();
+    }
+
+    /// <summary>
+    /// The work order each credit makes right (ADR 0041), by its number. Production's rows, read
+    /// through the shared database (ARCHITECTURE.md 5); a work order is never deleted, so each is found.
+    /// </summary>
+    private static async Task<IReadOnlyDictionary<Guid, EntryWorkOrder>> CreditedAsync(
+        IAppDbContext db, IReadOnlyList<LedgerEntry> entries, CancellationToken cancellationToken)
+    {
+        var ids = entries
+            .Where(entry => entry.WorkOrderId is not null)
+            .Select(entry => entry.WorkOrderId!.Value)
+            .Distinct()
+            .ToList();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, EntryWorkOrder>();
+        }
+
+        return await db.WorkOrders.AsNoTracking()
+            .Where(workOrder => ids.Contains(workOrder.Id))
+            .Select(workOrder => new EntryWorkOrder(workOrder.Id, workOrder.Number))
+            .ToDictionaryAsync(workOrder => workOrder.Id, cancellationToken);
     }
 
     /// <summary>The transfer each advance and payment records (ADR 0039), its IBAN masked as on every screen.</summary>

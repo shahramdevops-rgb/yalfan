@@ -1237,6 +1237,46 @@
         }
       }
     },
+    "/panel/ledger/contractors/{contractorId}/credits": {
+      "post": {
+        "tags": [
+          "Ledger"
+        ],
+        "parameters": [
+          {
+            "name": "contractorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractorAccount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/ledger/contractors/{contractorId}/settlements": {
       "post": {
         "tags": [
@@ -4037,6 +4077,44 @@
           }
         }
       },
+      "CreditRequest": {
+        "required": [
+          "revision",
+          "workOrderId",
+          "amount",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "workOrderId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "DeductionRequest": {
         "required": [
           "revision",
@@ -4110,6 +4188,23 @@
               "null",
               "integer"
             ],
+            "format": "int32"
+          }
+        }
+      },
+      "EntryWorkOrder": {
+        "required": [
+          "id",
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
             "format": "int32"
           }
         }
@@ -4373,7 +4468,8 @@
           "reversedBy",
           "reason",
           "payLine",
-          "transfer"
+          "transfer",
+          "workOrder"
         ],
         "type": "object",
         "properties": {
@@ -4431,6 +4527,16 @@
                 "$ref": "#/components/schemas/TransferDetails"
               }
             ]
+          },
+          "workOrder": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EntryWorkOrder"
+              }
+            ]
           }
         }
       },
@@ -4439,7 +4545,8 @@
           "work",
           "advance",
           "payment",
-          "deduction"
+          "deduction",
+          "credit"
         ]
       },
       "LoginCodeRequested": {

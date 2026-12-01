@@ -13,7 +13,8 @@
   2.6): advances, payments and deductions typed in the account, a bank transfer behind each
   payment, the owner or the manager taking a typed entry back, the account's revision from its
   typed entries, the masked IBAN in an account (which changes "No IBAN … is in an account"
-  below), and the day of a transfer on the transfer (point 4)
+  below), and the day of a transfer on the transfer (point 4); ADR 0041 (task 2.7b): a fifth kind,
+  the credit, positive, typed in the account and naming the work order it makes right (point 2)
 
 ## Context
 
