@@ -206,38 +206,61 @@ export const modelParts: Schemas['PartSummary'][] = [
   part(6, 'بسته‌بندی', null),
 ];
 
-/** An outside part of an order with nothing given out yet: all its pieces left (ADR 0042). */
-const untouched = (outside: Schemas['PartSummary'], pieces: number): Schemas['PartProgressDetails'] => ({
+/** An outside part's numbers on an order (ADR 0042): always given = accepted + rejected + out. */
+const partProgress = (
+  outside: Schemas['PartSummary'],
+  {
+    given,
+    left,
+    out = 0,
+    rework = 0,
+    late = 0,
+    rejected = 0,
+  }: Partial<Schemas['PartProgressDetails']> & {
+    given: number;
+    left: number;
+  },
+): Schemas['PartProgressDetails'] => ({
   part: outside,
-  given: 0,
-  left: pieces,
-  out: 0,
-  rework: 0,
-  late: 0,
-  accepted: 0,
-  rejected: 0,
+  given,
+  left,
+  out,
+  rework,
+  late,
+  accepted: given - out - rejected,
+  rejected,
 });
 
-/** Order 14, open, of model 101: three of its bags, due in twelve days, saved once since it was opened. */
+/**
+ * Order 14, open, of model 101: three of its bags, due in twelve days, saved once since it was
+ * opened, and under way: cut, part of it given out and back.
+ */
 export const order: Schemas['ProductionOrderDetails'] = {
   id: orderList[0]!.id,
   number: 14,
   revision: 2,
   status: 'open',
-  isStarted: false,
+  isStarted: true,
   product: orderModel(modelList[0]!),
   dueOn: '2026-12-07',
   openedAt: '2026-11-22T07:00:00Z',
   closedAt: null,
   totalQuantity: 250,
   lines: [orderLine(model.variants[0]!, 100), orderLine(model.variants[1]!, 80), orderLine(model.variants[4]!, 70)],
-  // Not started: nothing typed, nothing given out; the switched-off back pocket has no work, so it is not listed.
+  // "Sewn" is the fewest good pieces over the outside parts switched on: the front pocket's 120. The
+  // body has pieces back for rework, the handle's are late, the front pocket is not all given out,
+  // and the back pocket, switched off since, keeps its numbers but no longer holds "sewn" back.
   progress: {
     ordered: 250,
-    cut: null,
-    sewn: 0,
-    ready: null,
-    parts: [untouched(body, 250), untouched(handle, 250), untouched(frontPocket, 250)],
+    cut: 250,
+    sewn: 120,
+    ready: 100,
+    parts: [
+      partProgress(body, { given: 250, left: 0, out: 40, rework: 10, rejected: 10 }),
+      partProgress(handle, { given: 250, left: 0, out: 25, late: 25 }),
+      partProgress(frontPocket, { given: 150, left: 100, out: 30, rework: 5 }),
+      partProgress(backPocket, { given: 60, left: 190, rejected: 2 }),
+    ],
   },
 };
 

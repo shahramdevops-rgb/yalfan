@@ -20,6 +20,11 @@ export interface Column<Row> {
   header: string;
   /** Nothing (null, undefined, '') leaves the cell empty and the detail out of the card's line. */
   cell: (row: Row) => ReactNode;
+  /**
+   * How the cell reads on a phone's card, when it differs from the table's: a count, bare under
+   * its heading in the table, needs its word on the card, which has no heading («۲۲۰ داده‌شده»).
+   */
+  cardCell?: (row: Row) => ReactNode;
   /** Exactly one column is the `title`; any other number stops the page (the crash page shows). */
   place: Place;
 }
@@ -40,6 +45,11 @@ export interface DataTableProps<Row> {
   emptyText: string;
   /** Rows kept from the last page while the next one loads. */
   dimmed?: boolean;
+  /**
+   * The card's line of details wraps on a phone instead of being cut at the card's edge: for rows
+   * whose every detail is needed (a part's counts), not for a list where the name is the point.
+   */
+  wrapDetails?: boolean;
 }
 
 const never = () => false;
@@ -66,6 +76,7 @@ export function DataTable<Row>({
   label,
   emptyText,
   dimmed = false,
+  wrapDetails = false,
 }: DataTableProps<Row>) {
   // A list with no name, or two, would leave its rows with no link, or two: no way in by the
   // keyboard, or two stops per row. A mistake of the page's code, so it stops the page: the crash
@@ -123,6 +134,7 @@ export function DataTable<Row>({
               columns={columns}
               link={rowLink?.(row)}
               inactive={inactive(row) ? inactiveLabel : null}
+              wrapDetails={wrapDetails}
             />
           </li>
         ))}
@@ -214,8 +226,9 @@ function TableRow<Row>({ row, columns, link, inactive }: RowProps<Row>) {
 }
 
 /** A row on a phone: the lead, the name with its details under it, the end, and the inactive mark. */
-function RowCard<Row>({ row, columns, link, inactive }: RowProps<Row>) {
-  const of = (place: Place) => columns.filter((column) => column.place === place).map((column) => column.cell(row));
+function RowCard<Row>({ row, columns, link, inactive, wrapDetails }: RowProps<Row> & { wrapDetails: boolean }) {
+  const of = (place: Place) =>
+    columns.filter((column) => column.place === place).map((column) => (column.cardCell ?? column.cell)(row));
   const details = of('detail').filter((node) => !empty(node));
 
   const body = (
@@ -235,7 +248,7 @@ function RowCard<Row>({ row, columns, link, inactive }: RowProps<Row>) {
           </span>
         ))}
         {details.length > 0 && (
-          <span className="truncate text-sm text-muted">
+          <span className={`text-sm text-muted ${wrapDetails ? '' : 'truncate'}`}>
             {details.map((node, index) => (
               <Fragment key={index}>
                 {index > 0 && t('list.separator')}

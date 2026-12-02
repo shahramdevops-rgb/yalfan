@@ -1,12 +1,16 @@
 import type { Page } from '@playwright/test';
+import type { components } from '../src/shared/api/schema';
 import * as sample from './sample';
+
+type Schemas = components['schemas'];
 
 interface Answer {
   status?: number;
   body?: unknown;
 }
 
-type Handler = (match: RegExpExecArray, query: URLSearchParams) => Answer;
+/** `body` is what a write sent, read as JSON; null for a read. */
+type Handler = (match: RegExpExecArray, query: URLSearchParams, body: unknown) => Answer;
 
 /** What the API answers to a record it does not have: a ProblemDetails with its code (ADR 0011). */
 const notFound = (code: string): Answer => ({ status: 404, body: { code } });
@@ -104,7 +108,28 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
     [
       'PUT',
       new RegExp(`^/panel/production/orders/${uuid}$`),
-      () => ({ body: { ...sample.order, revision: sample.order.revision + 1 } }),
+      // On the revision after the one sent, as the API raises it.
+      (_, __, body) => ({
+        body: {
+          ...sample.order,
+          revision: ((body as Schemas['ChangeProductionOrderRequest']).revision ?? sample.order.revision) + 1,
+        },
+      }),
+    ],
+    [
+      'PUT',
+      new RegExp(`^/panel/production/orders/${uuid}/counts$`),
+      // The counts as sent, on the revision after the one sent, as the API raises it (ADR 0042).
+      (_, __, body) => {
+        const { revision, cut, ready } = body as Schemas['ProductionOrderCountsRequest'];
+        return {
+          body: {
+            ...sample.order,
+            revision: (revision ?? sample.order.revision) + 1,
+            progress: { ...sample.order.progress, cut, ready },
+          },
+        };
+      },
     ],
     [
       'POST',
@@ -175,7 +200,7 @@ export async function answerApi(page: Page, { signedIn }: { signedIn: boolean })
     for (const [method, path, handler] of table) {
       const match = method === request.method() ? path.exec(url.pathname) : null;
       if (match) {
-        const answer = handler(match, url.searchParams);
+        const answer = handler(match, url.searchParams, request.postData() ? request.postDataJSON() : null);
         await route.fulfill({ status: answer.status ?? 200, json: answer.body });
         return;
       }

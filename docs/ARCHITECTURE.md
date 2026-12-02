@@ -239,7 +239,11 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   pieces over the model's outside parts that are switched on; and each outside part's pieces given
   (what its work orders hold), left, out (with rework and late), good and rejected, added up from
   the Domain's own counts of each work order, the ones the pay and the settlement read. Inside
-  work is counted only by the ready count, in-house sewing not at all.
+  work is counted only by the ready count, in-house sewing not at all. On the order's page (task
+  2.8b) the two counts are typed by tapping them; the page's saves (counts, bags, the switch) go
+  one after another, each from the revision its change was made from moved on by the page's own
+  saves only, so a count saved never drops bag numbers typed and a change by someone else is still
+  refused (ADR 0042 points 12 and 13).
 - **Stages are data, one shared list** (ADR 0018, 1405/09/01): cutting (in the workshop only),
   sewing (contractors or in-house day-wage workers), packing; the operator can add more. The list
   has **one order, the order of the work**, which the operator changes by dragging a stage, and
@@ -738,4 +742,4 @@ server in the developer's.
 | 0039 | Advances, payments and deductions typed in the account: a bank transfer behind each payment, the IBAN copied; the account's revision from its typed entries | 2.6 (written) |
 | 0040 | Settlements: a contractor's finished work orders closed under one number, nothing written to the account, its work and balance added up; no change after it | 2.7 (written) |
 | 0041 | Credits: an underpaid work order made right in the account by an entry of its own naming it, by the owner or the manager; the work order and its settlement unchanged | 2.7b (written) |
-| 0042 | Production progress: read with the order from its work orders, "sewn" the fewest good pieces over the outside parts; the cut and ready counts typed on the order by a route of their own | 2.8 (written) |
+| 0042 | Production progress: read with the order from its work orders, "sewn" the fewest good pieces over the outside parts; the cut and ready counts typed on the order by a route of their own; the progress card and the page's saves in one line | 2.8, 2.8b (written) |

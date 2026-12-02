@@ -100,12 +100,47 @@ production_orders  + cut_count (integer, null, >= 0), ready_count (integer, null
 No new error code: a count out of range is a field error (`validation.out_of_range`), the rest
 are the order's codes.
 
+### The screen (task 2.8b, 1405/09/11)
+
+The plan of 2.8b made five proposals; the developer took them all as written («درسته شروع کن»).
+
+10. **A progress card on the order's page, under its head and above the bags**: once work is out,
+    the page is opened mostly to see how far it is, and the owner looks at it on his phone. Four
+    numbers, «سفارش ۳۰۰ · بریده ۳۰۰ · دوخته ۲۲۰ · آماده ۱۸۰» (two by two on a phone), a count not
+    typed shown as «—» and offered as «بنویسید», because `null` is not 0. Under them the outside
+    parts in a `DataTable`: given, left, with the contractors (and of them «برای تعمیر», and
+    «دیرکرد» as a badge, never by colour alone), good and rejected; a switched-off part greyed and
+    marked. A sentence says what "sewn" is and that inside work is not counted. A closed order shows
+    the same card read only.
+11. **The cut and ready counts are typed by tapping them**, as a name is: a tap or Enter opens a box,
+    Enter or leaving it saves, Escape puts the number back, an emptied box clears the count; the focus
+    comes back to the number after Enter or Escape. No button and no form, because the developer
+    wants no button where a direct action does the job (1405/09/03). Each save sends both counts, the
+    other as the order has it, since one left out is cleared (point 8); a number above 50,000,000 is
+    refused beside the box before it is sent.
+12. **Bag numbers typed and not saved are never dropped by a count saved on the page.** The bags'
+    form is drawn anew whenever the order comes with another revision, so what is typed starts from
+    the order as saved; a revision the page's own counts raised is the one exception, because the
+    counts change nothing of the bags. The form's key is read from the order itself (the revision,
+    or the one the counts took it from), not set after a save: the query tells the page of a new
+    answer a moment later, and a form drawn anew before then was drawn from the order as it was (the
+    first build did that, and the stale-page test caught it).
+13. **Every save of the page goes in one line, from the revision its change was made from moved on
+    by the page's own saves** (`revisionToSend`): the counts, the bags and the switch each raise the
+    revision, so a count left by pressing «ذخیرهٔ تغییرات» would otherwise make the bags' save, sent at
+    the same moment from the same revision, look like someone else's change. A revision raised by
+    anyone else is never followed, so that save is still refused as from a stale page (Q.13) and no
+    one's change is written over. Considered: sending the latest revision the page holds, which
+    after a stale page loaded the order again could write a change over someone else's; and a
+    warning before saving the counts while bags are typed, a step with nothing to decide.
+14. **On a phone each count carries its word** («۲۲۰ داده‌شده · ۸۰ مانده»): `DataTable` takes a
+    column's `cardCell`, and `wrapDetails` lets the card's line wrap instead of being cut, because a
+    bare number on a card has no heading to explain it. Zeros are left out of the card's line. No
+    totals row: a body and a handle are not the same piece, so their pieces do not add up.
+
 ## Consequences
 
-- 2.8b builds the screen: a progress card on the order's page with "300 ordered, 300 cut, 220
-  sewn, 180 ready", each outside part's numbers, and the two counts typed, saved by their own route
-  with the order's revision. Saving them raises the revision the bags' form was drawn from, so the
-  page must not drop bag numbers typed and not saved; 2.8b decides how.
+- 2.8b built the screen (points 10 to 14).
 - The order list shows no progress yet; adding "sewn" to it means adding up each listed order's
   work orders, asked when a screen needs it.
 - 6.6 (finished goods) may replace the typed ready count by the bags entering stock; that task

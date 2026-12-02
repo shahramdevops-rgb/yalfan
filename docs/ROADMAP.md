@@ -12,7 +12,8 @@ done 1405/09/08** (issuing work orders' API, the rate copied onto them, ADR 0003
 ledger core, ADR 0037). **2.5 done 1405/09/09** (pay lines, ADR 0038). **2.6 done 1405/09/09**
 (advances, payments and deductions, ADR 0039). **2.7 done 1405/09/09** (settlements, ADR 0040;
 2.7b split from it). **2.7b done 1405/09/11** (credits, ADR 0041). **2.8 done 1405/09/11** (production
-progress, the API, ADR 0042; 2.8b split from it). **Next: 2.8b.**
+progress, the API, ADR 0042; 2.8b split from it). **2.8b done 1405/09/11** (the progress card on the
+order's page, ADR 0042 points 10 to 14). **Next: 2.9.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -560,16 +561,16 @@ reasons in `docs/design/flows.md`):
   recommendation) and the five proposals as written; split before building, the screen to 2.8b.
   Left open: the owner has not seen it; whether the order list shows progress; what 6.6 makes of
   the typed ready count.
-- **2.8b Panel screen: production progress.** Split from 2.8 on 1405/09/11 (ADR 0042). On the
-  order's page, a progress card: "300 ordered, 300 cut, 220 sewn, 180 ready", each outside part's
-  numbers (given, left, with the contractors and of them back for rework and late, good,
-  rejected), and the cut and ready counts typed and saved by `PUT …/orders/{id}/counts` with the
-  order's revision, a 409 saying so and loading the order again; a closed order shows them read
-  only; inside work said not counted. Saving the counts raises the revision the bags' form was
-  drawn from, so bag numbers typed and not saved must not be dropped in silence (decided in its
-  plan). The Persian labels; `screens/api.ts` answers the new route; the screenshots updated.
-  *Done when:* the operator types the cut count and the ready count and sees the order's progress
-  on its page, read as "300 ordered, 300 cut, 220 sewn, 180 ready".
+- **2.8b Panel screen: production progress.** Done 1405/09/11 (ADR 0042 points 10 to 14): on the
+  order's page, under its head, «۳۰۰ سفارش · ۳۰۰ بریده · ۲۲۰ دوخته · ۱۸۰ آماده» and each outside
+  part's numbers in a `DataTable` (each count with its word on a phone); the cut and ready counts
+  typed by tapping them, read only on a closed order; the page's saves (counts, bags, the switch)
+  in one line, each from its own revision moved on by the page's own saves, so a count saved keeps
+  the bag numbers and due days typed and a change by someone else is still refused. Decided on the
+  plan (all five proposals, «درسته شروع کن»). Left open: the owner has not seen it nor tried it on
+  a real phone; a started order's bags are still offered and refused by the server
+  (`production.order_started`) until 2.9 shows them read only; whether the order list shows
+  progress.
 - **2.9 Panel screens: work orders.** Issue, receive, QC in as few clicks as possible; printable
   work order slip. *Done when:* the operator issues and receives a work order in under a minute.
   Builds the panel's printing with the slip (moved from 1.7e on 1405/09/06, ADR 0032): the print
@@ -591,6 +592,10 @@ reasons in `docs/design/flows.md`):
   From 2.7b (ADR 0041): on a work order's page, «جبران» for the owner and the manager, on a settled
   work order, and on an open one for its rate only (its counts are corrected instead), posting to
   `…/credits` in the contractor's account with its revision.
+  From 2.8b (ADR 0042 points 12 and 13): the order's page sends every save through its one line
+  (`useOrderWrites` in `OrderPage.tsx`), and its bags' form is keyed by `formRevision`; a started
+  order's bags shown read only keep the due date in that form and line. A page with several saves
+  of one record (a work order's receiving, correction and move) has the same need.
 - **2.10 Panel screens: contractor account.** Statement, balance, payments, settlement, printable
   receipt. *Done when:* a contractor's full statement prints on one page. The data table's totals
   row is built by the first screen that adds up a column, this one or one of 2.9 (moved from

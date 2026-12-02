@@ -1573,3 +1573,61 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   the bags' route had such a test); the counts route has its own now. Answered, no change: the
   Domain's `ArgumentException` for parts or work orders of another order is a caller's bug, as in
   `PiecesLeft`; counts above the ordered pieces are ADR 0042 point 5, as decided.
+- **2.8b Panel screen: production progress.** Split from 2.8 on 1405/09/11 (ADR 0042). On the
+  order's page, a progress card: "300 ordered, 300 cut, 220 sewn, 180 ready", each outside part's
+  numbers (given, left, with the contractors and of them back for rework and late, good,
+  rejected), and the cut and ready counts typed and saved by `PUT …/orders/{id}/counts` with the
+  order's revision, a 409 saying so and loading the order again; a closed order shows them read
+  only; inside work said not counted. Saving the counts raises the revision the bags' form was
+  drawn from, so bag numbers typed and not saved must not be dropped in silence (decided in its
+  plan). The Persian labels; `screens/api.ts` answers the new route; the screenshots updated.
+  *Done when:* the operator types the cut count and the ready count and sees the order's progress
+  on its page, read as "300 ordered, 300 cut, 220 sewn, 180 ready".
+  Decided on the plan, 1405/09/11 (all five proposals, «درسته شروع کن»): the card under the order's
+  head; the counts typed by tapping them; the bags' form not drawn anew by the page's own counts;
+  `cardCell` on `DataTable` for the phone; no totals row.
+  **Done 1405/09/11** (ADR 0042 points 10 to 14). Delivered:
+    - `OrderProgress.tsx`: the card, four numbers in a `<dl>` (two by two on a phone), «—» and
+      «بنویسید» for a count not typed; `CountBox` (a tap or Enter opens it, Enter or leaving saves,
+      Escape puts back, empty clears, above 50,000,000 refused beside it, the focus back on the
+      number); the parts' `DataTable`, «برای تعمیر» in the out column and «دیرکرد» as a badge, a
+      switched-off part greyed.
+    - `progress.ts`: reading a typed count, both counts sent together (`countsWith`), the bags'
+      form key (`formRevision`, `keepForm`) and the revision a save is sent from (`revisionToSend`,
+      `recordRaised`); `OrderWrite`.
+    - `OrderPage.tsx`: `useOrderWrites`, one line for the switch, the counts and the bags, each
+      sent from its own revision moved on by the page's own saves, the answer stored before the
+      next; the bags' form keyed by `formRevision`.
+    - `DataTable`: a column's optional `cardCell`, and `wrapDetails`; every other table unchanged
+      (their pictures identical). `ordersApi.recordCounts`; 29 Persian labels under `progress.*`.
+    - Screens: the sample order started, with real progress (rework, late, a switched-off part
+      with work); the sample API given the bodies sent, answering the counts route and the bags'
+      save on the revision after the one sent; `order-desktop` and `order-phone` taken again.
+    - Docs: ADR 0042 "The screen" (points 10 to 14); UI.md (`cardCell`, `wrapDetails`);
+      ARCHITECTURE.md 7.1 and the ADR list; 2.9 told of the page's one line of saves.
+  How it was checked: `scripts/check.ps1`, all 8 green (861 .NET tests, 214 panel tests, 57
+  screenshots and behaviour tests). New: 16 Vitest tests (`progress.test.ts`) and three behaviour
+  tests: `order-counts` (the keyboard, Enter, Escape, emptying, too large, the second count sent
+  from the revision the first answered with the first's count), `order-counts-keep` (a bag number
+  typed survives a count saved; a count left by pressing the bags' save goes first and the bags
+  go from the revision it answered, no stale note), `order-counts-stale` (a 409 says so and shows
+  the other's count); `order-close` now also finds no count to type. In Chrome (headless, a
+  throwaway database, seeded through the API: a model with two outside parts, two work orders
+  with deliveries), 13 checks passed: the card read 300 ordered, 220 sewn; the cut typed from the
+  keyboard; the due days typed on a started order kept across a count saved, then the ready count
+  and the due date saved in one press with no stale note (counts sent from revisions 3 and 4, the
+  form from 5, all accepted); a count typed by someone else meanwhile refused the page's save
+  (409), said so and showed 305; a number too large refused; a closed order read only; on an order
+  not started, a bag number kept across a count saved and saved with it. The page read
+  «۳۰۰ سفارش، ۳۰۰ بریده، ۲۲۰ دوخته، ۱۸۰ آماده». Not seen: by the owner, nor on a real phone.
+  Found while building: the first build counted how often the bags' form was drawn and raised the
+  count after a save; the query tells the page of a new answer a moment later (`setTimeout`), so
+  the form was drawn from the order as it was, and `order-stale` failed. The key is now read from
+  the order itself. The walk also found that a started order's bags are still offered by the form
+  and refused by the server (`production.order_started`), as 2.9 plans to show them read only.
+  Review (`reviewer` on sonnet, the developer's yes): no finding; it tried a lost update through
+  `revisionToSend`, a queued count built from a stale cache, the form drawn from old data and a
+  count saved twice (Enter then leaving, or the box removed). Answered, no change, two notes by
+  design: a count typed is dropped after a stale page, which the page's note says (Q.13, as the
+  bags); a save on leaving the box that is refused keeps the box open with its message and no
+  focus, as `InlineName` does.

@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 import { toProblem } from '../../shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
+import { inTurn } from '../../shared/api/serialWrites';
 import { dayInTehran, formatDate, formatDay, formatWeekdayDay } from '../../shared/format/dates';
 import { toPersianDigits } from '../../shared/format/digits';
 import { t } from '../../shared/i18n/fa';
@@ -31,6 +32,16 @@ import {
   type Pieces,
 } from './orderForm';
 import { orderChanged, orderKey, orderSearchesKey, ordersApi, type OrderDetails } from './ordersApi';
+import { OrderProgress } from './OrderProgress';
+import {
+  formRevision,
+  keepForm,
+  recordRaised,
+  revisionToSend,
+  type FormRevisions,
+  type OrderWrite,
+  type RaisedRevisions,
+} from './progress';
 
 type Line = OrderDetails['lines'][number];
 
@@ -89,12 +100,16 @@ function OrderView({ order, reload }: { order: OrderDetails; reload: () => Promi
   const [switchError, setSwitchError] = useState<string | null>(null);
   // Kept here, above the form, which is drawn anew from the order as it is now.
   const [staleNote, setStaleNote] = useState(false);
+  // The revisions the page's own counts raised, across which the bags' form stays as typed.
+  const [countsRaised, setCountsRaised] = useState<FormRevisions>(() => new Map());
 
   function saved(next: OrderDetails) {
     queryClient.setQueryData(orderKey(next.id), next);
     void queryClient.invalidateQueries({ queryKey: orderSearchesKey });
     setStaleNote(false);
   }
+
+  const write = useOrderWrites(order.id, saved);
 
   async function stale() {
     setStaleNote(true);
@@ -105,7 +120,7 @@ function OrderView({ order, reload }: { order: OrderDetails; reload: () => Promi
     setBusy(true);
     setSwitchError(null);
     try {
-      saved(await ordersApi.setOpen(order.id, order.revision, open));
+      await write(order.revision, (revision) => ordersApi.setOpen(order.id, revision, open));
     } catch (error) {
       if (toProblem(error).code === orderChanged) {
         await stale();
@@ -156,6 +171,13 @@ function OrderView({ order, reload }: { order: OrderDetails; reload: () => Promi
         {!isOpen && <Notice tone="warning">{t('order.closedNote')}</Notice>}
       </Card>
 
+      <OrderProgress
+        order={order}
+        write={write}
+        onStale={stale}
+        onCountsSaved={(from, to) => setCountsRaised((kept) => keepForm(kept, from, to))}
+      />
+
       {!isOpen ? (
         <ClosedContents order={order} />
       ) : product.isPending ? (
@@ -163,11 +185,42 @@ function OrderView({ order, reload }: { order: OrderDetails; reload: () => Promi
       ) : product.isError ? (
         <LoadError error={product.error} onRetry={() => void product.refetch()} />
       ) : (
-        // Drawn anew from each revision, so what is typed always starts from the order as saved.
-        <OrderForm key={order.revision} order={order} product={product.data} onSaved={saved} onStale={stale} />
+        // Drawn anew from each revision, so what is typed always starts from the order as saved,
+        // except the revisions the page's own counts raised, which change nothing of the bags.
+        <OrderForm
+          key={formRevision(countsRaised, order.revision)}
+          order={order}
+          product={product.data}
+          write={write}
+          onStale={stale}
+        />
       )}
     </div>
   );
+}
+
+/**
+ * The saves of one order's page, one after another, each sent from the revision its change was
+ * made from, moved on by the page's own saves since and by nothing else (`revisionToSend`): the
+ * counts, the bags and the switch each raise the order's revision, and none of them must look to
+ * the next as someone else's change. Each answer is stored by `saved` before the next save starts.
+ */
+function useOrderWrites(id: string, saved: (next: OrderDetails) => void): OrderWrite {
+  const queryClient = useQueryClient();
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const raised = useRef<RaisedRevisions>(new Map());
+
+  // The queue and the revisions are reached only when a change is sent, never while the page draws.
+  return (from, send) =>
+    inTurn(queue, async () => {
+      const revision = revisionToSend(raised.current, from);
+      // The page draws only once the order is loaded, so a save never comes before it.
+      const current = queryClient.getQueryData<OrderDetails>(orderKey(id)) as OrderDetails;
+      const next = await send(revision, current);
+      recordRaised(raised.current, revision, next.revision);
+      saved(next);
+      return next;
+    });
 }
 
 interface Errors {
@@ -179,15 +232,18 @@ interface Errors {
 function OrderForm({
   order,
   product,
-  onSaved,
+  write,
   onStale,
 }: {
   order: OrderDetails;
   product: ProductDetails;
-  onSaved: (order: OrderDetails) => void;
+  write: OrderWrite;
   onStale: () => Promise<void>;
 }) {
   const today = dayInTehran();
+  // The revision the bags were drawn from: what is typed is a change from it, also once the page's
+  // own counts have raised the order's revision since (`useOrderWrites`).
+  const [drawnFrom] = useState(order.revision);
   const onOrder = new Set(order.lines.map((line) => line.variantId));
   const groups = bagGroups(product.variants, product.isActive, onOrder);
   const bagIds = groups.flatMap((group) => group.bags.map((bag) => bag.id));
@@ -242,7 +298,7 @@ function OrderForm({
     const dueOn = daysTouched ? (due.kind === 'day' ? due.day : null) : savedDue;
     setSaving(true);
     try {
-      onSaved(await ordersApi.change(order.id, order.revision, { lines, dueOn }));
+      await write(drawnFrom, (revision) => ordersApi.change(order.id, revision, { lines, dueOn }));
       toast(t('order.saved', { number: digits(order.number) }));
       // A save that changed nothing keeps the revision, so this form stays and must be free again.
       setSaving(false);

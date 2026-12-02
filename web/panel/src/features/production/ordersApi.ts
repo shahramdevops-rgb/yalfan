@@ -6,6 +6,12 @@ export type OrderDetails = components['schemas']['ProductionOrderDetails'];
 export type OrderListItem = components['schemas']['ProductionOrderListItem'];
 export type OrderLine = components['schemas']['OrderLineRequest'];
 
+/** The two counts typed from the floor (ADR 0042): the pieces cut and the bags ready; null while not typed. */
+export interface OrderCounts {
+  cut: number | null;
+  ready: number | null;
+}
+
 /** What an order's form sends: its bags with their pieces, and the due day or none. */
 export interface OrderContent {
   lines: { variantId: string; quantity: number }[];
@@ -33,6 +39,9 @@ export const ordersApi = {
         ? api.POST('/panel/production/orders/{id}/reopen', { ...at(id), body: { revision } })
         : api.POST('/panel/production/orders/{id}/close', { ...at(id), body: { revision } }),
     ),
+  /** Both counts go together: one left out is cleared (ADR 0042 point 8). */
+  recordCounts: (id: string, revision: number, counts: OrderCounts) =>
+    unwrap(api.PUT('/panel/production/orders/{id}/counts', { ...at(id), body: { revision, ...counts } })),
 };
 
 /** Every search page lives under this key, so one change refreshes them all. */
