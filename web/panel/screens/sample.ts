@@ -502,3 +502,153 @@ export const contractorHistory: Schemas['HistoryPage'] = {
   ],
   before: null,
 };
+
+/**
+ * Order 15, open, of model 101, not yet started: no work order issued from it, so its bags are still
+ * typed on its page (ADR 0003 point 11). Not on the orders list: the tests open it by its address.
+ */
+export const unstartedOrder: Schemas['ProductionOrderDetails'] = {
+  ...order,
+  id: id(9015),
+  number: 15,
+  isStarted: false,
+  progress: {
+    ordered: 250,
+    cut: 250,
+    sewn: 0,
+    ready: null,
+    parts: [body, handle, frontPocket].map((outside) => partProgress(outside, { given: 0, left: 250 })),
+  },
+};
+
+/** The detailed orders the sample API answers, by id. */
+export const orders: Schemas['ProductionOrderDetails'][] = [order, unstartedOrder];
+
+// Issuing work (task 2.9), to contractor 2, «علی رضایی», who sews and fits. The orders and parts
+// agree with the list and with order 14: its body and handle are all given out, its front pocket
+// has no rate yet (the rate card above), and his two work orders hold its body's rework and its
+// handle's late pieces.
+const orderOf = (listed: Schemas['ProductionOrderListItem']): Schemas['JobOrder'] => ({
+  id: listed.id,
+  number: listed.number,
+  dueOn: listed.dueOn,
+});
+const bodyOf104 = part(21, 'تنه', sewing);
+const bodyOf102 = part(22, 'تنه', sewing);
+const strapOf102 = part(23, 'بند', sewing);
+
+export const jobs: Schemas['ContractorJobs'] = {
+  contractor: { id: contractorDetails.id, fullName: contractorDetails.fullName, isActive: true },
+  jobs: [
+    {
+      order: orderOf(orderList[2]!),
+      product: orderModel(modelList[3]!),
+      part: bodyOf104,
+      piecesLeft: 60,
+      hasRate: true,
+    },
+    {
+      order: orderOf(orderList[1]!),
+      product: orderModel(modelList[1]!),
+      part: bodyOf102,
+      piecesLeft: 120,
+      hasRate: true,
+    },
+    {
+      order: orderOf(orderList[1]!),
+      product: orderModel(modelList[1]!),
+      part: strapOf102,
+      piecesLeft: 120,
+      hasRate: false,
+    },
+    {
+      order: orderOf(orderList[0]!),
+      product: orderModel(modelList[0]!),
+      part: frontPocket,
+      piecesLeft: 100,
+      hasRate: false,
+    },
+  ],
+};
+
+const openWorkOrder = (
+  number: number,
+  outside: Schemas['PartSummary'],
+  quantity: number,
+  outstanding: number,
+  dueOn: string,
+  { reworkOutstanding = 0, isLate = false } = {},
+): Schemas['OpenWorkOrder'] => ({
+  id: id(3000 + number),
+  number,
+  productionOrder: { id: order.id, number: order.number },
+  product: order.product,
+  part: outside,
+  quantity,
+  outstanding,
+  reworkOutstanding,
+  dueOn,
+  isLate,
+});
+
+/** His work still out, the one due first at the top: the late handle, then the body with rework. */
+export const openWorkOrders: Schemas['OpenWorkOrders'] = {
+  contractor: jobs.contractor,
+  workOrders: [
+    openWorkOrder(28, handle, 120, 25, '2026-11-20', { isLate: true }),
+    openWorkOrder(31, body, 100, 40, '2026-11-30', { reworkOutstanding: 10 }),
+  ],
+};
+
+const workOrderContractor = (listed: ContractorItem): Schemas['WorkOrderContractor'] => ({
+  id: listed.id,
+  fullName: listed.fullName,
+  isActive: listed.isActive,
+});
+
+/** What the rate step shows for the body of order 12: the model's rate, his last rate, another's. */
+export const issuing: Schemas['IssuingDetails'] = {
+  piecesLeft: 60,
+  modelRate: { amount: 420_000, startsOn: '2026-11-15' },
+  lastToContractor: {
+    contractor: workOrderContractor(contractorList[1]!),
+    workOrderId: id(3022),
+    workOrderNumber: 22,
+    rate: 450_000,
+    issuedAt: '2026-11-10T08:00:00Z',
+  },
+  lastToOthers: [
+    {
+      contractor: workOrderContractor(contractorList[0]!),
+      workOrderId: id(3025),
+      workOrderNumber: 25,
+      rate: 420_000,
+      issuedAt: '2026-11-18T09:30:00Z',
+    },
+  ],
+};
+
+/** The work order the issuing tests issue: 60 pieces of order 12's body, due in seven days. */
+export const issuedWorkOrder: Schemas['WorkOrderDetails'] = {
+  id: id(3032),
+  number: 32,
+  revision: 1,
+  productionOrder: { id: orderList[2]!.id, number: orderList[2]!.number },
+  product: orderModel(modelList[3]!),
+  part: bodyOf104,
+  contractor: workOrderContractor(contractorList[1]!),
+  quantity: 60,
+  rate: 420_000,
+  modelRate: 420_000,
+  issuedAt: now.toISOString(),
+  dueOn: '2026-12-02',
+  accepted: 0,
+  rejected: 0,
+  outstanding: 60,
+  reworkOutstanding: 0,
+  takenBack: 0,
+  isCancelled: false,
+  settlement: null,
+  movedFrom: null,
+  deliveries: [],
+};

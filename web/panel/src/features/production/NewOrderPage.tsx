@@ -14,15 +14,13 @@ import { Notice } from '../../shared/ui/Notice';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { SearchPicker, type PickerItem } from '../../shared/ui/SearchPicker';
+import { useSettled } from '../../shared/ui/useSettled';
 import { productInUseSearchKey, productKey, productsApi } from '../catalog/productsApi';
 import { DueDaysField, OrderBags } from './OrderFields';
 import { bagGroups, dueFromDays, modelTitle, orderLines, tooMany, type Pieces } from './orderForm';
 import { orderKey, orderSearchesKey, ordersApi } from './ordersApi';
 
 const digits = (value: number) => toPersianDigits(String(value));
-
-/** How long typing must pause before the models are searched, as for a list's search box. */
-const typingPause = 300;
 
 const noBagsOnOrder: ReadonlySet<string> = new Set();
 
@@ -31,16 +29,6 @@ interface Errors {
   bags?: string;
   days?: string;
   form?: string;
-}
-
-/** The text once typing has paused, so a slow line is not sent every letter. */
-function useSettled(text: string): string {
-  const [settled, setSettled] = useState(text);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(text), typingPause);
-    return () => clearTimeout(timer);
-  }, [text]);
-  return settled;
 }
 
 /**

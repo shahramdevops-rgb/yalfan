@@ -131,12 +131,86 @@ A work order is answered with its number, revision, order, model, part, contract
 `production.order_started`; and the module's `order_not_found`, `order_closed`, `order_changed`,
 `part_not_found`, `part_inside`, `part_inactive`, `rate_not_positive`, `due_date_past`.
 
+### The screens (task 2.9, 1405/09/11)
+
+Task 2.9 was split before building into 2.9 (issuing), 2.9b (the work order's page and
+receiving), 2.9c (moving, cancelling and credits) and 2.9d (printing the slip), because it held
+seven pieces of work and the messages of more than twenty codes. The plan of 2.9 was accepted
+with its eight proposals as written («میتونی ادامه بدی»), with the answer to O.4: the office
+printer takes A4 and A5, no receipt roll.
+
+13. **The five steps the owner chose in 2.0** (`docs/design/flows.md`): «به چه کسی؟», «چه کاری؟»,
+    «چند تا و چند روز؟», «با چه نرخی؟», «بررسی و صدور», at `/work-orders/new`, with «صدور کار» in the
+    sidebar under the orders, because giving work out is the day's other half and should be one
+    tap from anywhere.
+14. **The choices so far are in the address** (`?contractor=…&order=…&part=…&step=rate|check`), so
+    the browser's back button goes back one step and a reload keeps them. What is typed (the count,
+    the days, the rate) lives in the page only: a reload of a later step lands on the count, so
+    nothing is ever issued from an address alone. After an issue the typed count and rate are
+    dropped, so the back button cannot issue the same work order twice by accident; the days are
+    kept and offered again on the next one while the page is open (ADR 0031, "a choice is
+    remembered only where it repeats"). Considered: steps in the page's state only, where the
+    back button leaves the page and loses every step.
+15. **Step 1 is the shared `SearchPicker`** over the active contractors, searched on the server,
+    each with his kinds of work under his name, because there are about forty and a few letters
+    find one, as a model on a new order. The prototype's list of buttons was drawn for a phone with
+    three sample contractors.
+16. **Step 2 lists his jobs** from a new read, oldest order first and each order's parts in the
+    model's order, because the oldest order is most often the most pressing and its due date is
+    optional. A part with no rate today is listed greyed, «نرخ ندارد», opens nothing and links to
+    its model's page, as drawn, so the operator learns why it cannot be given instead of not seeing
+    it. Under the jobs, his work still out, late and rework said in words, and the rework he owes
+    above them (as drawn). The focus goes to the first job, so Enter picks it.
+17. **Step 3: the count is typed and starts empty**, with «همه‌ی … تکه» beside it, because the
+    operator types from the paper on the numpad and a count filled in for him would be issued by an
+    Enter pressed from habit. The days are required (1 to 365), the day they fall on said under
+    them.
+18. **Step 4: neither rate is chosen at the start** (as drawn), because the decision of 1405/09/08
+    is that the manager is asked. The model's rate today and the rates given before (point 12) are
+    shown above the question; another rate warns when it is five times the model's or a fifth of
+    it, as a rate typed on the model's page does (ADR 0031).
+19. **Step 5 puts the focus on the summary, not the button**, so a second Enter pressed on the step
+    before does not issue unread; the button says what it does («صدور برگه: ۶۰ تکه به علی»). It
+    shows what the work order pays if every piece comes back good, multiplied as whole numbers so a
+    large amount is never rounded.
+20. **A refusal takes the operator back to the step whose choice no longer holds**, with that
+    step's reads loaded again: a rate changed to the rate, with no rate chosen; too many pieces, or a
+    day already past, to the count; a closed order, a part switched off or without a rate, a kind of
+    work no longer ticked or a contractor switched off to the jobs; an unknown contractor to the
+    first step. Two issues from one order at the same instant (`order_changed`, which the page did
+    not cause) stay on the last step, with the pieces left read again.
+21. **After the issue, a page that says so**: the work order's number, what went to whom and by
+    when, «کار دیگر برای …» (his jobs, where the focus goes) and «نفر دیگر». It does not say that
+    the manager is told of a late one, because the late list comes with 2.11; printing joins it in
+    2.9d.
+22. **A started order's bags are read only on its page** (point 11), as a closed order's, and only
+    its due date is typed, sent with the bags as they are through the page's one line of saves
+    (ADR 0042 points 12 and 13).
+
+The two reads, for every staff role, with no amount, IBAN or account in either:
+
+```
+GET /panel/production/contractors/{id}/jobs
+       → { contractor { id, fullName, isActive },
+           jobs [ { order { id, number, dueOn }, product, part, piecesLeft, hasRate } ] }
+GET /panel/production/contractors/{id}/open-work-orders
+       → { contractor, workOrders [ { id, number, productionOrder, product, part, quantity,
+                                      outstanding, reworkOutstanding, dueOn, isLate } ] }
+```
+
+A job is what issuing would accept: an open order, an outside part switched on, a kind of work he
+has ticked, pieces left, as the Domain counts them. A deactivated model or kind of work does not
+hide one (question 4). An open work order is one not cancelled and not settled with pieces still
+with him, rework included, the one due first at the top; late is `WorkOrder.IsLateOn`, the one
+rule the order's progress also reads (ADR 0042). An unknown contractor answers
+`production.contractor_not_found` (404). 2.9b picks the work brought back from the second read.
+
 ## Consequences
 
-- The screens of issuing (2.9) build on these three routes; the list of a contractor's jobs and
-  of work orders comes with them, shaped by their screens. Until 2.9 no panel page issues work, so
-  no order is started from the panel; the order's page shows a started order's bags read only
-  from 2.9 on (the panel already has the message of `production.order_started`).
+- The screens of issuing (2.9) build on these three routes and the two reads above. The order's
+  page shows a started order's bags read only from 2.9 on.
+- The work order's page, receiving, moving, cancelling, credits and the slip follow in 2.9b, 2.9c
+  and 2.9d.
 - Pay lines (2.5) multiply the accepted pieces by the work order's `rate`, never by the card.
 - Moving work and cancelling a mistaken work order (2.3b) record pieces taken back on their own
   rows; the pieces left (point 9) then add them back.

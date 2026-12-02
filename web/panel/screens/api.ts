@@ -17,6 +17,12 @@ const notFound = (code: string): Answer => ({ status: 404, body: { code } });
 
 const pageSize = 20;
 
+/** A detailed order by its id, or the API's answer that there is none. */
+const withOrder = (id: string | undefined, answer: (order: Schemas['ProductionOrderDetails']) => Answer): Answer => {
+  const found = sample.orders.find((each) => each.id === id);
+  return found ? answer(found) : notFound('production.order_not_found');
+};
+
 /** One page of a list as the API pages it: twenty rows, the page asked for by `?page=`. */
 const paged = <T>(items: T[], query: URLSearchParams) => {
   const page = Math.max(1, Number(query.get('page')) || 1);
@@ -60,17 +66,43 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       ([, id]) => (id === sample.model.id ? { body: sample.modelParts } : notFound('production.product_not_found')),
     ],
     ['GET', /^\/panel\/production\/orders$/, (_, query) => ({ body: paged(sample.orderList, query) })],
+    ['GET', new RegExp(`^/panel/production/orders/${uuid}$`), ([, id]) => withOrder(id, (order) => ({ body: order }))],
+    // Issuing work (task 2.9): what contractor 2 can be given, what is still with him, the rate step.
     [
       'GET',
-      new RegExp(`^/panel/production/orders/${uuid}$`),
-      ([, id]) => (id === sample.order.id ? { body: sample.order } : notFound('production.order_not_found')),
+      new RegExp(`^/panel/production/contractors/${uuid}/jobs$`),
+      ([, id]) =>
+        id === sample.contractorDetails.id ? { body: sample.jobs } : notFound('production.contractor_not_found'),
+    ],
+    [
+      'GET',
+      new RegExp(`^/panel/production/contractors/${uuid}/open-work-orders$`),
+      ([, id]) =>
+        id === sample.contractorDetails.id
+          ? { body: sample.openWorkOrders }
+          : notFound('production.contractor_not_found'),
+    ],
+    ['GET', new RegExp(`^/panel/production/orders/${uuid}/issuing$`), () => ({ body: sample.issuing })],
+    [
+      'GET',
+      new RegExp(`^/panel/production/work-orders/${uuid}$`),
+      ([, id]) =>
+        id === sample.issuedWorkOrder.id
+          ? { body: sample.issuedWorkOrder }
+          : notFound('production.work_order_not_found'),
     ],
     ['GET', /^\/panel\/production\/rates$/, () => ({ body: sample.rateCard })],
     ['GET', /^\/panel\/production\/rates\/history$/, () => ({ body: sample.rateHistory })],
     [
       'GET',
       /^\/panel\/parties\/contractors$/,
-      (_, query) => ({ body: paged(activeOnly(sample.contractorList, query), query) }),
+      // Found by part of the name, as the API finds them (a contractor given work, 2.9).
+      (_, query) => ({
+        body: paged(
+          activeOnly(sample.contractorList, query).filter((each) => each.fullName.includes(query.get('search') ?? '')),
+          query,
+        ),
+      }),
     ],
     [
       'GET',
@@ -104,47 +136,42 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
           : notFound('parties.contractor_not_found'),
     ],
     ['POST', /^\/panel\/production\/rates$/, () => ({ body: sample.rateHistory[0] })],
-    ['POST', /^\/panel\/production\/orders$/, () => ({ body: sample.order })],
+    // A new order is not started: no work order is issued from it yet.
+    ['POST', /^\/panel\/production\/orders$/, () => ({ body: sample.unstartedOrder })],
+    ['POST', /^\/panel\/production\/work-orders$/, () => ({ body: sample.issuedWorkOrder })],
     [
       'PUT',
       new RegExp(`^/panel/production/orders/${uuid}$`),
       // On the revision after the one sent, as the API raises it.
-      (_, __, body) => ({
-        body: {
-          ...sample.order,
-          revision: ((body as Schemas['ChangeProductionOrderRequest']).revision ?? sample.order.revision) + 1,
-        },
-      }),
+      ([, id], __, body) =>
+        withOrder(id, (order) => ({
+          body: {
+            ...order,
+            revision: ((body as Schemas['ChangeProductionOrderRequest']).revision ?? order.revision) + 1,
+          },
+        })),
     ],
     [
       'PUT',
       new RegExp(`^/panel/production/orders/${uuid}/counts$`),
       // The counts as sent, on the revision after the one sent, as the API raises it (ADR 0042).
-      (_, __, body) => {
+      ([, id], __, body) => {
         const { revision, cut, ready } = body as Schemas['ProductionOrderCountsRequest'];
-        return {
-          body: {
-            ...sample.order,
-            revision: (revision ?? sample.order.revision) + 1,
-            progress: { ...sample.order.progress, cut, ready },
-          },
-        };
+        return withOrder(id, (order) => ({
+          body: { ...order, revision: (revision ?? order.revision) + 1, progress: { ...order.progress, cut, ready } },
+        }));
       },
     ],
     [
       'POST',
       new RegExp(`^/panel/production/orders/${uuid}/(close|reopen)$`),
-      ([, , step]) => ({
-        body:
-          step === 'close'
-            ? {
-                ...sample.order,
-                status: 'closed',
-                closedAt: sample.now.toISOString(),
-                revision: sample.order.revision + 1,
-              }
-            : { ...sample.order, revision: sample.order.revision + 1 },
-      }),
+      ([, id, step]) =>
+        withOrder(id, (order) => ({
+          body:
+            step === 'close'
+              ? { ...order, status: 'closed', closedAt: sample.now.toISOString(), revision: order.revision + 1 }
+              : { ...order, revision: order.revision + 1 },
+        })),
     ],
     [
       'DELETE',

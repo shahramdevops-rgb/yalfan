@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { addressOf, jobTitle } from '../src/features/production/issueSteps';
 import { modelTitle } from '../src/features/production/orderForm';
 import { t } from '../src/shared/i18n/fa';
 import { answerApi } from './api';
@@ -25,6 +26,24 @@ const screens: Screen[] = [
   // A model to pick: the picker's first search has answered.
   { name: 'order-new', path: '/orders/new', shows: modelTitle(sample.modelList[0]!) },
   { name: 'order', path: `/orders/${sample.order.id}`, shows: t('order.title', { number: '۱۴' }) },
+  // Not yet started: its bags are still typed (ADR 0003 point 11).
+  { name: 'order-open', path: `/orders/${sample.unstartedOrder.id}`, shows: t('order.title', { number: '۱۵' }) },
+  // Issuing work (2.9): a contractor to pick, his jobs and his work out, the count of the first job.
+  { name: 'issue', path: '/work-orders/new', shows: sample.contractorList[0]!.fullName },
+  {
+    name: 'issue-jobs',
+    path: addressOf('job', { contractor: sample.contractorDetails.id }),
+    shows: jobTitle(sample.jobs.jobs[0]!.part, sample.jobs.jobs[0]!.product),
+  },
+  {
+    name: 'issue-count',
+    path: addressOf('count', {
+      contractor: sample.contractorDetails.id,
+      order: sample.jobs.jobs[0]!.order.id,
+      part: sample.jobs.jobs[0]!.part.id,
+    }),
+    shows: t('issue.countHint', { left: '۶۰' }),
+  },
   { name: 'models', path: '/models', shows: sample.modelList[2]!.name },
   { name: 'model', path: `/models/${sample.model.id}`, shows: sample.model.name },
   // A fabric to tick: the lists of fabrics and colours have loaded.

@@ -13,7 +13,8 @@ ledger core, ADR 0037). **2.5 done 1405/09/09** (pay lines, ADR 0038). **2.6 don
 (advances, payments and deductions, ADR 0039). **2.7 done 1405/09/09** (settlements, ADR 0040;
 2.7b split from it). **2.7b done 1405/09/11** (credits, ADR 0041). **2.8 done 1405/09/11** (production
 progress, the API, ADR 0042; 2.8b split from it). **2.8b done 1405/09/11** (the progress card on the
-order's page, ADR 0042 points 10 to 14). **Next: 2.9.**
+order's page, ADR 0042 points 10 to 14). **2.9 done 1405/09/11** (issuing work, ADR 0003 points 13 to
+22; 2.9b, 2.9c and 2.9d split from it). **Next: 2.9b.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -58,7 +59,7 @@ developer runs and maintains it. Phases wait for these.
 | O.1 | Register `yalfan.ir` (IRNIC handle in the owner's name) and `yalfan.com`. Both are free today and anyone can take them | Now |
 | O.2 | Write down the real production stages and which contractors do which stage. **Stages answered 1405/09/01** (cutting, sewing, packing; ADR 0018). Which contractor does which stage is ticked per contractor by the operator (1.3, ADR 0019); the owner gives the list when the contractors are entered | Phase 1 |
 | O.3 | Decide how contractors are paid (per bag, per stage, mixed) and list today's rates. **How, answered 1405/09/02:** by the piece (کنترات), per model and stage (ADR 0021). Today's rates are still to be listed; the operator enters them in the 1.6 screens | Phase 2 |
-| O.4 | Buy a simple laptop or PC for the office operator; hire or name the operator. **1405/09/04:** until then the developer does the operator's work himself, including the check of 1.6. **Added 1405/09/06 (ADR 0032):** and a printer for the office: which one, and which paper, A4, A5 or an 80 mm receipt roll; needed before 2.9, whose work order slip is laid out for that paper | Phase 3 (the printer before 2.9) |
+| O.4 | Buy a simple laptop or PC for the office operator; hire or name the operator. **1405/09/04:** until then the developer does the operator's work himself, including the check of 1.6. **Added 1405/09/06 (ADR 0032):** and a printer for the office: which one, and which paper, A4, A5 or an 80 mm receipt roll; needed before 2.9, whose work order slip is laid out for that paper. **Answered 1405/09/11:** the printer takes A4 and A5, no 80 mm roll; which of the two the slip uses is decided in 2.9d | Phase 3 |
 | O.5 | Collect from the paper books: each contractor's balance, work still out with contractors | Phase 3 |
 | O.6 | Buy a server (ParsPack or another provider) in the developer's name: Iranian VPS, 2 cores, 4 GB, ~80 GB SSD, upgradable to 4 cores and 8 GB for Phase 11. Criteria in docs/ARCHITECTURE.md 13.1; confirmed in task 3.1 | Phase 3 |
 | O.7 | Buy the attendance device **only after** task 4.0 names the model | Phase 4 |
@@ -573,29 +574,33 @@ reasons in `docs/design/flows.md`):
   progress.
 - **2.9 Panel screens: work orders.** Issue, receive, QC in as few clicks as possible; printable
   work order slip. *Done when:* the operator issues and receives a work order in under a minute.
-  Builds the panel's printing with the slip (moved from 1.7e on 1405/09/06, ADR 0032): the print
-  stylesheet and the slip's layout for the paper the owner chooses in O.4.
-  From 2.2 (ADR 0003): the API of issuing is built (issue, read, and the step «با چه نرخی؟» with
-  the pieces left and the rates given before); the reads shaped by these screens come with them
-  (a contractor's jobs: the open orders' outside parts of his kinds of work with pieces left; his
-  work orders); the order's page shows a started order's bags read only (`isStarted`), as a
-  closed one's; the Persian messages of 2.2's new codes (only `order_started` is in `fa.ts`).
-  From 2.3 (ADR 0035): receiving (three counters, every count said) and correcting (the manager and
-  the owner only, with a reason) build on the two delivery routes; the Persian messages of 2.3's
-  seven codes; a stale revision says so and loads the work order again.
-  From 2.3b (ADR 0036): «انتقال به دیگری» as one inset on the work order's page, as drawn (how
-  many, to whom, the rate step read from the issuing route, the days), and the cancellation with
-  its reason; a cancelled work order shown as such; the Persian messages of 2.3b's five codes.
-  From 2.7 (ADR 0040): a settled work order (`settlement` in its answer) shown closed, as
-  «تسویه‌ی ۳», without its receiving, correction, move and cancellation; the Persian message of
-  `production.work_order_settled`.
-  From 2.7b (ADR 0041): on a work order's page, «جبران» for the owner and the manager, on a settled
-  work order, and on an open one for its rate only (its counts are corrected instead), posting to
-  `…/credits` in the contractor's account with its revision.
-  From 2.8b (ADR 0042 points 12 and 13): the order's page sends every save through its one line
-  (`useOrderWrites` in `OrderPage.tsx`), and its bags' form is keyed by `formRevision`; a started
-  order's bags shown read only keep the due date in that form and line. A page with several saves
-  of one record (a work order's receiving, correction and move) has the same need.
+  Split on 1405/09/11, before building, into four tasks (accepted by the developer with the plan),
+  because the task held seven pieces of work and the Persian messages of more than twenty codes:
+  - **2.9 Issuing work.** Done 1405/09/11 (ADR 0003 points 13 to 22): the five steps at
+    `/work-orders/new` («صدور کار» in the sidebar), the choices in the address, the jobs and the
+    open work orders read by `…/contractors/{id}/jobs` and `…/open-work-orders`; a refusal goes back
+    to its step with its reads loaded again; a started order's bags read only, its due date still
+    saved. Decided on the plan (all eight proposals); the review not run (the developer's no). Left
+    open: the owner has not seen it nor tried it on a real phone; the progress card says «پیمانکار»
+    where the panel says «کنتراتی» (the developer's choice).
+  - **2.9b The work order's page and receiving.** From 2.3 (ADR 0035): the work order's page, read
+    only (its counts, its rows with the reversals, moves and cancellation shown, a settled or
+    cancelled one marked); receiving as drawn (who brought work, which work order, three counters,
+    every count said) on the delivery route; correcting (the manager and the owner only, with a
+    reason); a stale revision says so and loads the work order again; the Persian messages of 2.3's
+    seven codes. A page with several saves of one record has the need of ADR 0042 points 12 and 13
+    (`useOrderWrites`, `formRevision`). The roadmap's check (issue and receive in under a minute)
+    is made here, the first time both exist.
+  - **2.9c Moving, cancelling and credits on the work order's page.** From 2.3b (ADR 0036):
+    «انتقال به دیگری» as one inset, as drawn (how many, to whom, the rate step of 2.9, the days),
+    and the cancellation with its reason; the Persian messages of 2.3b's five codes. From 2.7 (ADR
+    0040): a settled work order shown closed, as «تسویه‌ی ۳», without its receiving, correction, move
+    and cancellation; the message of `production.work_order_settled`. From 2.7b (ADR 0041):
+    «جبران» for the owner and the manager, on a settled work order, and on an open one for its rate
+    only (its counts are corrected instead), posting to `…/credits` with the account's revision.
+  - **2.9d Printing the slip.** The panel's printing (moved from 1.7e on 1405/09/06, ADR 0032): the
+    print stylesheet and the slip's layout, A4 or A5 (O.4, answered 1405/09/11: no receipt roll),
+    printed from the page that says a work order was issued and from the work order's page.
 - **2.10 Panel screens: contractor account.** Statement, balance, payments, settlement, printable
   receipt. *Done when:* a contractor's full statement prints on one page. The data table's totals
   row is built by the first screen that adds up a column, this one or one of 2.9 (moved from

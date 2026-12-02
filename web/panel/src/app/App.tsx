@@ -12,6 +12,7 @@ import { HistoryPage } from '../features/history/HistoryPage';
 import { NewPartyPage } from '../features/parties/NewPartyPage';
 import { PartyListPage } from '../features/parties/PartyListPage';
 import { PartyPage } from '../features/parties/PartyPage';
+import { IssuePage } from '../features/production/IssuePage';
 import { NewOrderPage } from '../features/production/NewOrderPage';
 import { OrderPage } from '../features/production/OrderPage';
 import { OrdersPage } from '../features/production/OrdersPage';
@@ -39,6 +40,7 @@ const router = createBrowserRouter([
           { path: 'orders', element: <OrdersPage /> },
           { path: 'orders/new', element: <NewOrderPage /> },
           { path: 'orders/:id', element: <OrderPage /> },
+          { path: 'work-orders/new', element: <IssuePage /> },
           { path: 'models', element: <ModelsPage /> },
           { path: 'models/new', element: <NewModelPage /> },
           { path: 'models/:id', element: <ModelPage /> },

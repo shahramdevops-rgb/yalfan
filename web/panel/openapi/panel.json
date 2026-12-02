@@ -3093,6 +3093,66 @@
         }
       }
     },
+    "/panel/production/contractors/{id}/jobs": {
+      "get": {
+        "tags": [
+          "Production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractorJobs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/production/contractors/{id}/open-work-orders": {
+      "get": {
+        "tags": [
+          "Production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenWorkOrders"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/users": {
       "get": {
         "tags": [
@@ -3776,6 +3836,52 @@
         "properties": {
           "iban": {
             "type": "string"
+          }
+        }
+      },
+      "ContractorJob": {
+        "required": [
+          "order",
+          "product",
+          "part",
+          "piecesLeft",
+          "hasRate"
+        ],
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/JobOrder"
+          },
+          "product": {
+            "$ref": "#/components/schemas/OrderModel"
+          },
+          "part": {
+            "$ref": "#/components/schemas/PartSummary"
+          },
+          "piecesLeft": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasRate": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ContractorJobs": {
+        "required": [
+          "contractor",
+          "jobs"
+        ],
+        "type": "object",
+        "properties": {
+          "contractor": {
+            "$ref": "#/components/schemas/WorkOrderContractor"
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractorJob"
+            }
           }
         }
       },
@@ -4498,6 +4604,31 @@
           }
         }
       },
+      "JobOrder": {
+        "required": [
+          "id",
+          "number",
+          "dueOn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dueOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "LedgerEntryDetails": {
         "required": [
           "id",
@@ -4765,6 +4896,77 @@
               "string"
             ],
             "format": "date"
+          }
+        }
+      },
+      "OpenWorkOrder": {
+        "required": [
+          "id",
+          "number",
+          "productionOrder",
+          "product",
+          "part",
+          "quantity",
+          "outstanding",
+          "reworkOutstanding",
+          "dueOn",
+          "isLate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productionOrder": {
+            "$ref": "#/components/schemas/WorkOrderProductionOrder"
+          },
+          "product": {
+            "$ref": "#/components/schemas/OrderModel"
+          },
+          "part": {
+            "$ref": "#/components/schemas/PartSummary"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outstanding": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reworkOutstanding": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "isLate": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OpenWorkOrders": {
+        "required": [
+          "contractor",
+          "workOrders"
+        ],
+        "type": "object",
+        "properties": {
+          "contractor": {
+            "$ref": "#/components/schemas/WorkOrderContractor"
+          },
+          "workOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenWorkOrder"
+            }
           }
         }
       },

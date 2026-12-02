@@ -12,7 +12,9 @@ using Yalfan.Application.Production.ChangePartStage;
 using Yalfan.Application.Production.ChangeProductionOrder;
 using Yalfan.Application.Production.CorrectDelivery;
 using Yalfan.Application.Production.CreateStage;
+using Yalfan.Application.Production.GetContractorJobs;
 using Yalfan.Application.Production.GetIssuing;
+using Yalfan.Application.Production.GetOpenWorkOrders;
 using Yalfan.Application.Production.GetPieceRateHistory;
 using Yalfan.Application.Production.GetProductionOrder;
 using Yalfan.Application.Production.GetRateCard;
@@ -55,6 +57,7 @@ public sealed class ProductionEndpoints : IEndpointModule
         MapRates(production.MapGroup("/rates"));
         MapOrders(production.MapGroup("/orders"));
         MapWorkOrders(production.MapGroup("/work-orders"));
+        MapContractors(production.MapGroup("/contractors/{id:guid}"));
     }
 
     private static void MapStages(RouteGroupBuilder stages)
@@ -310,6 +313,26 @@ public sealed class ProductionEndpoints : IEndpointModule
                 IQueryHandler<GetWorkOrderQuery, WorkOrderDetails> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new GetWorkOrderQuery(id), cancellationToken)).ToOk());
+    }
+
+    /// <summary>
+    /// A contractor as Production sees him (task 2.9): the work he can be given and the work still
+    /// with him, as the screens of issuing and receiving read them. His record and his account
+    /// stay under Parties and the Ledger; nothing here names an IBAN or an amount.
+    /// </summary>
+    private static void MapContractors(RouteGroupBuilder contractor)
+    {
+        contractor.MapGet("/jobs", async Task<Results<Ok<ContractorJobs>, ProblemHttpResult>> (
+                Guid id,
+                IQueryHandler<GetContractorJobsQuery, ContractorJobs> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new GetContractorJobsQuery(id), cancellationToken)).ToOk());
+
+        contractor.MapGet("/open-work-orders", async Task<Results<Ok<OpenWorkOrders>, ProblemHttpResult>> (
+                Guid id,
+                IQueryHandler<GetOpenWorkOrdersQuery, OpenWorkOrders> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new GetOpenWorkOrdersQuery(id), cancellationToken)).ToOk());
     }
 }
 

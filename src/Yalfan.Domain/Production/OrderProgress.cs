@@ -104,7 +104,7 @@ public sealed record OrderProgress(
             order.PiecesLeft(part, workOrders),
             workOrders.Sum(workOrder => workOrder.Outstanding),
             workOrders.Sum(workOrder => workOrder.ReworkOutstanding),
-            workOrders.Where(workOrder => workOrder.DueOn < today).Sum(workOrder => workOrder.Outstanding),
+            workOrders.Where(workOrder => workOrder.IsLateOn(today)).Sum(workOrder => workOrder.Outstanding),
             workOrders.Sum(workOrder => workOrder.Accepted),
             workOrders.Sum(workOrder => workOrder.Rejected));
     }

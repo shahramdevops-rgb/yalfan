@@ -7,9 +7,11 @@ import * as sample from './sample';
 
 // Behaviour tests of the production orders (task 2.1b, ADR 0034): a new order from the keyboard
 // alone through the shared searchable picker, the picker's own keys, a save from a stale page, and
-// the switch that closes an order; and the progress card's counts (task 2.8b, ADR 0042): typed by
-// tapping them, never dropping the bag numbers typed below. One width is enough; the names are one
-// word each, which is how scripts/check.ps1 names a failed one.
+// the switch that closes an order; the progress card's counts (task 2.8b, ADR 0042): typed by
+// tapping them, never dropping the bag numbers typed below; and a started order's bags read only,
+// its due date still saved (task 2.9, ADR 0003 point 11). The bags are typed on order 15, not yet
+// started. One width is enough; the names are one word each, which is how scripts/check.ps1 names a
+// failed one.
 
 test.skip(({ isMobile }) => isMobile, 'behaviour without a picture: one width is enough');
 
@@ -30,6 +32,8 @@ const countButton = (page: Page, name: 'cut' | 'ready', shows: string) =>
   page.getByRole('button', { name: `${t(name === 'cut' ? 'progress.cut' : 'progress.ready')} ${shows}`, exact: true });
 
 const countsRoute = `/panel/production/orders/${sample.order.id}/counts`;
+const unstarted = sample.unstartedOrder;
+const unstartedTitle = t('order.title', { number: '۱۵' });
 
 /** The bodies of the requests sent to one route, in the order they were sent. */
 function recordBodies(page: Page, method: string, path: string): unknown[] {
@@ -90,7 +94,7 @@ test('order-keyboard', async ({ page }) => {
     expect(sent).toEqual([]);
     await page.keyboard.press('Enter');
 
-    await expect(page).toHaveURL(`/orders/${sample.order.id}`);
+    await expect(page).toHaveURL(`/orders/${unstarted.id}`);
     expect(sent).toEqual([
       {
         productId: sample.model.id,
@@ -150,17 +154,17 @@ test('order-picker', async ({ page }) => {
 });
 
 test('order-stale', async ({ page }) => {
-  await onPage(page, `/orders/${sample.order.id}`, t('order.title', { number: '۱۴' }), async () => {
+  await onPage(page, `/orders/${unstarted.id}`, unstartedTitle, async () => {
     // Someone else saved first: the save is refused, and the order as it is now has another
     // revision and another number of the first bag. Routed after the sample API, so this wins.
-    await page.route(`**/panel/production/orders/${sample.order.id}`, async (route) => {
+    await page.route(`**/panel/production/orders/${unstarted.id}`, async (route) => {
       if (route.request().method() === 'PUT') {
         await route.fulfill({ status: 409, json: { code: 'production.order_changed' } });
         return;
       }
 
-      const lines = sample.order.lines.map((line, index) => (index === 0 ? { ...line, quantity: 90 } : line));
-      await route.fulfill({ json: { ...sample.order, revision: 3, lines, totalQuantity: 240 } });
+      const lines = unstarted.lines.map((line, index) => (index === 0 ? { ...line, quantity: 90 } : line));
+      await route.fulfill({ json: { ...unstarted, revision: 3, lines, totalQuantity: 240 } });
     });
 
     const first = bagBox(page, 0);
@@ -236,10 +240,10 @@ test('order-counts', async ({ page }) => {
 });
 
 test('order-counts-keep', async ({ page }) => {
-  const counts = recordBodies(page, 'PUT', countsRoute);
-  const bagSaves = recordBodies(page, 'PUT', `/panel/production/orders/${sample.order.id}`);
+  const counts = recordBodies(page, 'PUT', `/panel/production/orders/${unstarted.id}/counts`);
+  const bagSaves = recordBodies(page, 'PUT', `/panel/production/orders/${unstarted.id}`);
 
-  await onPage(page, `/orders/${sample.order.id}`, t('order.title', { number: '۱۴' }), async () => {
+  await onPage(page, `/orders/${unstarted.id}`, unstartedTitle, async () => {
     // A bag number typed and not saved, then a count saved: the bag number stays.
     const first = bagBox(page, 0);
     await first.fill('120');
@@ -251,14 +255,14 @@ test('order-counts-keep', async ({ page }) => {
 
     // A count typed, then the bags saved straight away: leaving the box saves the count first, and
     // the bags go from the revision it answered, not refused as a stale page.
-    await countButton(page, 'ready', '۱۰۰').click();
+    await countButton(page, 'ready', t('progress.notTyped')).click();
     await page.getByRole('textbox', { name: t('progress.readyField') }).fill('110');
     await page.getByRole('button', { name: t('order.save') }).click();
-    await expect(page.getByText(t('order.saved', { number: '۱۴' }))).toBeVisible();
+    await expect(page.getByText(t('order.saved', { number: '۱۵' }))).toBeVisible();
     await expect(page.getByText(t('order.changedNote'))).toHaveCount(0);
 
     expect(counts).toEqual([
-      { revision: 2, cut: 260, ready: 100 },
+      { revision: 2, cut: 260, ready: null },
       { revision: 3, cut: 260, ready: 110 },
     ]);
     expect(bagSaves).toHaveLength(1);
@@ -284,5 +288,31 @@ test('order-counts-stale', async ({ page }) => {
 
     await expect(page.getByText(t('order.changedNote'))).toBeVisible();
     await expect(countButton(page, 'cut', '۲۴۰')).toBeVisible();
+  });
+});
+
+test('order-started', async ({ page }) => {
+  const saves = recordBodies(page, 'PUT', `/panel/production/orders/${sample.order.id}`);
+
+  await onPage(page, `/orders/${sample.order.id}`, t('order.title', { number: '۱۴' }), async () => {
+    // Work was issued from it: its bags are a table, not boxes, and say why (ADR 0003 point 11).
+    await expect(page.getByText(t('order.startedNote'))).toBeVisible();
+    await expect(page.getByRole('table', { name: t('order.lines') })).toBeVisible();
+    await expect(bagBox(page, 0)).toHaveCount(0);
+
+    // Only the due date is typed; the bags go back as they are, from the order's revision.
+    const days = page.getByLabel(t('order.dueDays'));
+    await days.fill('20');
+    await expect(page.getByText(t('order.dueOn', { date: formatWeekdayDay('2026-12-15') }))).toBeVisible();
+    await page.getByRole('button', { name: t('order.saveDue') }).click();
+    await expect(page.getByText(t('order.saved', { number: '۱۴' }))).toBeVisible();
+
+    expect(saves).toEqual([
+      {
+        revision: sample.order.revision,
+        lines: sample.order.lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
+        dueOn: '2026-12-15',
+      },
+    ]);
   });
 });

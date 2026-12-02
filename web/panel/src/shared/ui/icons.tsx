@@ -90,6 +90,15 @@ export function OrdersIcon({ className = 'size-5' }: { className?: string }) {
   );
 }
 
+/** Giving work out: a slip with an arrow leaving it, the work going to a contractor. */
+export function IssueIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6M8.5 9H12M8.5 13h3M8.5 16.5h6M14 10l6-6M15.5 4H20v4.5" />
+    </svg>
+  );
+}
+
 /** The models: a bag. */
 export function BagIcon({ className = 'size-5' }: { className?: string }) {
   return (

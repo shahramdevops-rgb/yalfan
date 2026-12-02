@@ -12,6 +12,7 @@ import {
   CloseIcon,
   ContractorsIcon,
   HomeIcon,
+  IssueIcon,
   KeyIcon,
   ListIcon,
   LogoutIcon,
@@ -26,6 +27,8 @@ const navigation: { to: string; label: MessageKey; icon: typeof HomeIcon; ownerO
   { to: '/', label: 'nav.dashboard', icon: HomeIcon },
   // The production orders first: they are the day's work (2.1b).
   { to: '/orders', label: 'nav.orders', icon: OrdersIcon },
+  // Giving work out is the day's other half, one tap from anywhere (decided on the plan of 2.9).
+  { to: '/work-orders/new', label: 'nav.issue', icon: IssueIcon },
   { to: '/models', label: 'nav.models', icon: BagIcon },
   { to: '/contractors', label: 'nav.contractors', icon: ContractorsIcon },
   { to: '/workers', label: 'nav.workers', icon: WorkersIcon },

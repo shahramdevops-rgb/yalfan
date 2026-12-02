@@ -3,7 +3,7 @@
 How screens of the staff panel (`web/panel`) are built, so every session builds them the same way.
 Begun in task 1.7b (ADR 0029); 1.7c added the overlays (ADR 0030), 1.7d the keyboard and data
 entry (ADR 0031), 1.7e the data table (ADR 0032). Printing comes with its first use, the work
-order slip (2.9). Read this before building or changing a screen.
+order slip (2.9d). Read this before building or changing a screen.
 
 Where things are:
 - Colours: `web/panel/src/index.css`, the only place a colour value is written.
@@ -112,9 +112,9 @@ this (only the colours are checked by a test); the review does.
 | `Switch` | On and off, instead of two buttons |
 | `InlineName` | A text edited where it stands: a tap, Enter or leaving saves, Escape puts it back |
 | `NameList`, `SortableList`, `AddNameForm` | The simple lists: a name, a switch, a handle to drag; adding names one after another. `renderDetail` puts one more line under a name (an outside part's kind of work, ADR 0033) |
-| `DataTable` | A list with several things to say about each row (a model's number, name, category and bags): a table from `sm` up, whose header stays at the top of the window, and a card per row on a phone. Each column says its `place` on the card (`lead`, `title`, `detail`, `end`), which also sets how it reads in the table. The whole row opens its page, but only the name is a link; an inactive row is greyed and marked (ADR 0032). A column's `cardCell` says how it reads on the card when its bare value needs its word there, and `wrapDetails` lets the card's line wrap when every detail is needed (an order's parts, ADR 0042 point 14) |
+| `DataTable` | A list with several things to say about each row (a model's number, name, category and bags): a table from `sm` up, whose header stays at the top of the window, and a card per row on a phone. Each column says its `place` on the card (`lead`, `title`, `detail`, `end`), which also sets how it reads in the table. The whole row opens its page, but only the name is a link; an inactive row is greyed and marked (ADR 0032). A column's `cardCell` says how it reads on the card when its bare value needs its word there, and `wrapDetails` lets the card's line wrap when every detail is needed (an order's parts, ADR 0042 point 14). A row whose `rowLink` is undefined opens nothing (a job with no rate, 2.9) |
 | `PagedTable` | A searched, paged list in a `DataTable`, with its loading, error and empty states and the `Pager` under it: the models, the contractors, the workers, the orders. `inactiveLabel` names an inactive row where «غیرفعال» is not the word (a closed order is «بسته») |
-| `SearchPicker` | One thing picked from many by typing a few letters: a model on a new order, a contractor on a work order (2.2). Its list stands open under the box; the arrows move, Enter picks, Escape empties the box; once picked it shows in a box with «عوض کردن». The caller gives the items (searched on the server, or filtered in the page) and moves the focus on to its next field after a pick, never to «عوض کردن» (ADR 0034 point 17) |
+| `SearchPicker` | One thing picked from many by typing a few letters: a model on a new order, a contractor given work (2.9). Its list stands open under the box; the arrows move, Enter picks, Escape empties the box; once picked it shows in a box with «عوض کردن». The caller gives the items (searched on the server, or filtered in the page) and moves the focus on to its next field after a pick, never to «عوض کردن» (ADR 0034 point 17) |
 | `SearchField`, `Pager` | A long list's search box and its pages |
 | `ListSkeleton`, `LoadError` | A list still loading; a list that did not load, with «تلاش دوباره» |
 | `ConfirmDialog` | The question before a step its person cannot take back from the panel: removing an IBAN, switching off one's own login number. Says what happens and to which record; its button says what it does; «انصراف» has the focus (ADR 0030) |
@@ -136,8 +136,8 @@ this (only the colours are checked by a test); the review does.
 - A list with columns is a `DataTable`, never a table or a list of links written in the page; a
   list edited where it stands (a model's bags: a switch and a refusal per row) stays a list. No
   sorting by a heading: each list has the workshop's order and a search box. The totals row comes
-  with the first screen that adds up a column (2.9 or 2.10), printing with the work order slip
-  (2.9; ADR 0032).
+  with the first screen that adds up a column (2.9b or 2.10), printing with the work order slip
+  (2.9d; ADR 0032).
 
 ## The keyboard and data entry
 
@@ -154,6 +154,10 @@ in the page:
 - **A field that adds one thing at a time** (`AddNameForm`, a model's sizes, `InlineName`) adds on
   Enter; such a field inside a form calls `preventDefault` on that Enter, and lets an empty
   field's Enter move on.
+- **A page in steps** (issuing work, 2.9; ADR 0003 points 13 to 22) keeps its choices in the
+  address, so the back button goes back one step, and puts the focus on what each step picks next.
+  Its last step puts the focus on the summary, not the button, so a second Enter does not send it
+  unread.
 - **The first field takes the focus** on a page whose purpose is entry (a new model) and in a
   small form opened by a tap; never on a page where the form is one part among others (the new
   user under the users, a name added under a list), where it would scroll past the page's point.
@@ -162,7 +166,7 @@ in the page:
 - **A date starts on today**, except one that is almost always in the past, where a forgotten
   today costs (a worker's start date starts empty, ADR 0025).
 - **A choice is remembered only where it repeats**, and only while the page is open: the start
-  date of the last new rate on a model's page. Nothing is written to the browser's storage for
+  date of the last new rate on a model's page, the days of the last work order issued (2.9). Nothing is written to the browser's storage for
   it.
 - **When to ask first** (`ConfirmDialog`): only for a step that takes away what its person cannot
   bring back from the panel himself. A switch is undone by switching back and asks nothing; a
@@ -185,7 +189,7 @@ in the page:
   `screens/*.spec.ts` with Playwright, in the same image and against the same sample API
   (`screens/overlays.spec.ts`, ADR 0030; `screens/keyboard.spec.ts`, ADR 0031;
   `screens/table.spec.ts`, ADR 0032; `screens/orders.spec.ts`, the picker and the orders, ADR
-  0034); `npm run screens` runs them with the pictures. A list's rows
+  0034; `screens/issue.spec.ts`, issuing work, ADR 0003); `npm run screens` runs them with the pictures. A list's rows
   are in the page twice (the table and the cards): find one by its role, or filter its text on
   the visible copy. A new entry form gets a keyboard test: its fields reached by Enter,
   nothing sent before the Enter on its button. Logic without a page stays in Vitest.

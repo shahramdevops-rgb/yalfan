@@ -93,7 +93,8 @@ function OrderView({ order, reload }: { order: OrderDetails; reload: () => Promi
   const product = useQuery({
     queryKey: productKey(order.product.id),
     queryFn: () => productsApi.get(order.product.id),
-    enabled: isOpen,
+    // A started order's bags are shown read only, so its model's bags are not needed.
+    enabled: isOpen && !order.isStarted,
   });
 
   const [busy, setBusy] = useState(false);
@@ -180,6 +181,9 @@ function OrderView({ order, reload }: { order: OrderDetails; reload: () => Promi
 
       {!isOpen ? (
         <ClosedContents order={order} />
+      ) : order.isStarted ? (
+        // Keyed as the bags' form is, so a due date typed stays across the page's own counts.
+        <StartedContents key={formRevision(countsRaised, order.revision)} order={order} write={write} onStale={stale} />
       ) : product.isPending ? (
         <ListSkeleton rows={4} />
       ) : product.isError ? (
@@ -229,40 +233,20 @@ interface Errors {
   form?: string;
 }
 
-function OrderForm({
-  order,
-  product,
-  write,
-  onStale,
-}: {
-  order: OrderDetails;
-  product: ProductDetails;
-  write: OrderWrite;
-  onStale: () => Promise<void>;
-}) {
+/**
+ * The days box of an order's form: the days left to its due date, a hint saying the day they fall
+ * on, and the due date to send. A due date not touched is sent as it was saved, not counted again
+ * from today: a page left open overnight would otherwise move it by a day.
+ */
+function useDueDays(order: OrderDetails) {
   const today = dayInTehran();
-  // The revision the bags were drawn from: what is typed is a change from it, also once the page's
-  // own counts have raised the order's revision since (`useOrderWrites`).
-  const [drawnFrom] = useState(order.revision);
-  const onOrder = new Set(order.lines.map((line) => line.variantId));
-  const groups = bagGroups(product.variants, product.isActive, onOrder);
-  const bagIds = groups.flatMap((group) => group.bags.map((bag) => bag.id));
-
-  const [pieces, setPieces] = useState<Pieces>(() => piecesOf(order.lines));
   const [days, setDays] = useState(() => daysLeft(order.dueOn, today));
-  // A due date not touched is sent as it was saved, not counted again from today: a page left open
-  // overnight would otherwise move it by a day.
-  const [daysTouched, setDaysTouched] = useState(false);
-  const [errors, setErrors] = useState<Errors>({});
-  const [saving, setSaving] = useState(false);
-
-  const lines = orderLines(pieces, bagIds);
-  const over = new Set(tooMany(pieces));
+  const [touched, setTouched] = useState(false);
   const due = dueFromDays(days, today);
   const savedDue = order.dueOn ?? null;
 
-  function dueHint(): string {
-    if (daysTouched) {
+  function hint(): string {
+    if (touched) {
       return due.kind === 'day'
         ? t('order.dueOn', { date: formatWeekdayDay(due.day) })
         : due.kind === 'none'
@@ -279,6 +263,44 @@ function OrderForm({
       : t('order.dueOn', { date: formatWeekdayDay(savedDue) });
   }
 
+  return {
+    days,
+    change: (next: string) => {
+      setDays(next);
+      setTouched(true);
+    },
+    hint,
+    outOfRange: touched && due.kind === 'outOfRange',
+    dueOn: touched ? (due.kind === 'day' ? due.day : null) : savedDue,
+  };
+}
+
+function OrderForm({
+  order,
+  product,
+  write,
+  onStale,
+}: {
+  order: OrderDetails;
+  product: ProductDetails;
+  write: OrderWrite;
+  onStale: () => Promise<void>;
+}) {
+  // The revision the bags were drawn from: what is typed is a change from it, also once the page's
+  // own counts have raised the order's revision since (`useOrderWrites`).
+  const [drawnFrom] = useState(order.revision);
+  const onOrder = new Set(order.lines.map((line) => line.variantId));
+  const groups = bagGroups(product.variants, product.isActive, onOrder);
+  const bagIds = groups.flatMap((group) => group.bags.map((bag) => bag.id));
+
+  const [pieces, setPieces] = useState<Pieces>(() => piecesOf(order.lines));
+  const due = useDueDays(order);
+  const [errors, setErrors] = useState<Errors>({});
+  const [saving, setSaving] = useState(false);
+
+  const lines = orderLines(pieces, bagIds);
+  const over = new Set(tooMany(pieces));
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const found: Errors = {};
@@ -286,7 +308,7 @@ function OrderForm({
       found.bags = t('order.bagsMissing');
     }
 
-    if (daysTouched && due.kind === 'outOfRange') {
+    if (due.outOfRange) {
       found.days = t('order.dueRange');
     }
 
@@ -295,7 +317,7 @@ function OrderForm({
       return;
     }
 
-    const dueOn = daysTouched ? (due.kind === 'day' ? due.day : null) : savedDue;
+    const dueOn = due.dueOn;
     setSaving(true);
     try {
       await write(drawnFrom, (revision) => ordersApi.change(order.id, revision, { lines, dueOn }));
@@ -331,15 +353,7 @@ function OrderForm({
         error={errors.bags}
       />
       <FormFields>
-        <DueDaysField
-          days={days}
-          onChange={(next) => {
-            setDays(next);
-            setDaysTouched(true);
-          }}
-          hint={dueHint()}
-          error={errors.days}
-        />
+        <DueDaysField days={due.days} onChange={due.change} hint={due.hint()} error={errors.days} />
       </FormFields>
       <FormActions>
         <p className="text-sm text-body" aria-live="polite">
@@ -362,6 +376,76 @@ const lineColumns: Column<Line>[] = [
   { header: t('order.columnFabric'), place: 'detail', cell: (line) => line.fabric.name },
   { header: t('order.columnPieces'), place: 'end', cell: (line) => digits(line.quantity) },
 ];
+
+/**
+ * A started order (ADR 0003 point 11): work was issued from it, so its bags are shown read only,
+ * as a closed order's, and only its due date is typed, in a form saved through the page's one line
+ * of saves (ADR 0042 points 12 and 13). The bags are sent back as they are, which the API takes.
+ */
+function StartedContents({
+  order,
+  write,
+  onStale,
+}: {
+  order: OrderDetails;
+  write: OrderWrite;
+  onStale: () => Promise<void>;
+}) {
+  const [drawnFrom] = useState(order.revision);
+  const due = useDueDays(order);
+  const [errors, setErrors] = useState<Errors>({});
+  const [saving, setSaving] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (due.outOfRange) {
+      setErrors({ days: t('order.dueRange') });
+      return;
+    }
+
+    setErrors({});
+    const lines = order.lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity }));
+    setSaving(true);
+    try {
+      await write(drawnFrom, (revision) => ordersApi.change(order.id, revision, { lines, dueOn: due.dueOn }));
+      toast(t('order.saved', { number: digits(order.number) }));
+      setSaving(false);
+    } catch (error) {
+      setSaving(false);
+      const { code } = toProblem(error);
+      if (code === orderChanged) {
+        await onStale();
+      } else if (code === 'production.due_date_past') {
+        setErrors({ days: refusalMessage(error) });
+      } else {
+        setErrors({ form: refusalMessage(error) });
+      }
+    }
+  }
+
+  return (
+    <FormCard onSubmit={submit} gap={6}>
+      <CardHeader title={t('order.contents')} hint={t('order.startedNote')} />
+      <DataTable
+        rows={order.lines}
+        columns={lineColumns}
+        rowKey={(line) => line.variantId}
+        label={t('order.lines')}
+        emptyText={t('order.noneYet')}
+      />
+      <p className="text-sm text-body">{totalText(order.lines)}</p>
+      <FormFields>
+        <DueDaysField days={due.days} onChange={due.change} hint={due.hint()} error={errors.days} />
+      </FormFields>
+      <FormActions>
+        {errors.form && <Notice tone="danger">{errors.form}</Notice>}
+        <Button type="submit" busy={saving} className="self-start">
+          {t('order.saveDue')}
+        </Button>
+      </FormActions>
+    </FormCard>
+  );
+}
 
 /** A closed order's bags and due date, read only: it is opened again to be changed. */
 function ClosedContents({ order }: { order: OrderDetails }) {

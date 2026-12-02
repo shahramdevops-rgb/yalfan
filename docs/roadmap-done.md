@@ -1631,3 +1631,71 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   design: a count typed is dropped after a stale page, which the page's note says (Q.13, as the
   bags); a save on leaving the box that is refused keeps the box open with its message and no
   focus, as `InlineName` does.
+- **2.9 Issuing work.** Split on 1405/09/11, before building, from "2.9 Panel screens: work
+  orders" into 2.9 (issuing), 2.9b (the work order's page and receiving), 2.9c (moving,
+  cancelling and credits) and 2.9d (printing the slip), because it held seven pieces of work and
+  the Persian messages of more than twenty codes. The five steps as drawn in 2.0 («به چه کسی؟»,
+  «چه کاری؟», «چند تا و چند روز؟», «با چه نرخی؟», «بررسی و صدور»), «صدور کار» in the sidebar; the two
+  reads shaped by them; a started order's bags read only on its page; the Persian messages of
+  2.2's codes. *Done when:* the operator goes from the first step to the issue with the keyboard
+  alone, and a refusal takes him back to its step with its Persian message.
+  Decided on the plan, 1405/09/11 (all eight proposals, «میتونی ادامه بدی»): the split; «صدور کار»
+  in the sidebar; the shared `SearchPicker` in step 1; the jobs oldest order first, a part with
+  no rate greyed with a link to its model; the count typed, starting empty, with «همه‌ی … تکه», the
+  days typed last offered again; no rate chosen at the start; the choices in the address; after
+  the issue a page that says so, with «کار دیگر برای …» and «نفر دیگر». O.4 answered the same day:
+  the printer takes A4 and A5, no receipt roll (which one the slip uses: 2.9d).
+  **Done 1405/09/11** (ADR 0003 points 13 to 22, "The screens"). Delivered:
+    - API: `GET /panel/production/contractors/{id}/jobs` (the open orders' outside parts, switched
+      on, of his kinds of work with pieces left, oldest order first, each with `hasRate`) and
+      `GET …/contractors/{id}/open-work-orders` (not cancelled, not settled, pieces still with
+      him, the one due first at the top, `isLate` by the workshop's today); neither names an
+      amount, IBAN or account; an unknown contractor is `production.contractor_not_found` (404).
+      `WorkOrder.IsLateOn(today)`, the one rule of lateness, now also read by the order's
+      progress (ADR 0042).
+    - Panel: `IssuePage.tsx` (the steps, the address, what is typed, the refusals, the page after
+      the issue), `IssueJobs.tsx` (step 2, the rework notice, the open work card for 2.9b),
+      `IssueTerms.tsx` (steps 3 to 5), `issueSteps.ts` (the step the address and the typing
+      allow, each step's address, the terms, the refusal's step, the pay as whole numbers),
+      `workOrdersApi.ts`; «صدور کار» and its icon in the sidebar at `/work-orders/new`.
+    - `OrderPage.tsx`: a started order's bags in a `DataTable` with «از این سفارش کار داده شده
+      است…» and only its due date typed («ذخیرهٔ موعد»), sent with the bags as they are through the
+      page's one line of saves, keyed as the bags' form is; the due days' logic shared
+      (`useDueDays`).
+    - Shared: `DataTable`'s `rowLink` may be undefined for a row that opens nothing;
+      `useSettled` and `focusVisible` moved to `shared/ui`; the Persian messages of the eight new
+      codes of 2.2 and 81 labels under `issue.*`.
+    - Screens: an order not yet started (15) beside the started one (14), the sample API looking
+      orders up by id and finding contractors by name, and answering the two reads, the rate
+      step, the issue and the work order; every desktop picture taken again for the sidebar's new
+      item; new pictures `order-open`, `issue`, `issue-jobs`, `issue-count`, `issue-rate`,
+      `issue-check`, `issue-done` at both widths.
+    - Docs: ADR 0003 "The screens" (points 13 to 22, the two reads); UI.md (a page in steps, the
+      days remembered, `rowLink`, printing in 2.9d); CLAUDE.md names `screens/issue.spec.ts`; the
+      roadmap's split.
+  How it was checked: `scripts/check.ps1`, all 8 green (865 .NET tests, 226 panel tests, 71
+  screenshots and behaviour tests). New: 4 integration tests (`ContractorWorkTests`: the jobs
+  and what they leave out, a cancelled work order's pieces counted as left, his open work orders
+  ordered and late after three days, 404 and 401), 12 Vitest tests (`issueSteps.test.ts`), and
+  behaviour tests: `issue-keyboard` (the five steps from the keyboard alone, too many pieces said
+  on the count, no rate chosen said on the question, an Enter on the summary sends nothing, the
+  body sent, the days offered again), `issue-refused` (a rate changed meanwhile, with the new
+  rate already shown when the message is; a mistyped other rate warned; too many pieces back to
+  the count), `issue-reload` (an address of the last step lands on the count), `order-started`
+  (the bags read only, the due date saved with the bags as they are); `order-stale` and
+  `order-counts-keep` moved to the order not yet started. In Chrome (headless, a throwaway
+  database, seeded through the API, logged in as a new operator), 18 checks passed: the picker
+  focused, the real jobs (a body with a rate, a handle without), 100 left, the model's rate and
+  «never given before», 40 issued at the model's rate due in five days and in his open work, 60
+  left after, the days offered again; a rate corrected through the API while the page was on the
+  last step refused the issue (409), said so, showed the new rate and chose nothing; the started
+  order's due date saved with its bags; no error in the page. Not seen: by the owner, nor on a
+  real phone.
+  Found while building: the walk on the real API showed the rate step drawn with the old rate
+  for a moment after `production.rate_changed`, under a message telling the operator to look at
+  the new one (the screen tests' sample API answered too fast to show it). The page now reads
+  again before it goes back to the step; `issue-refused` answers the read slowly to keep it so.
+  The progress card calls the contractors «پیمانکار» (2.8b) where the rest of the panel says
+  «کنتراتی»; left as it is, for the developer to choose.
+  Review: not run; the developer said no (asked with `opus`, since the page chooses the rate each
+  accepted piece is paid at).

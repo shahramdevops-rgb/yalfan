@@ -33,8 +33,11 @@ export interface DataTableProps<Row> {
   rows: readonly Row[];
   columns: readonly Column<Row>[];
   rowKey: (row: Row) => string;
-  /** The row's own page: the whole row opens it. */
-  rowLink?: (row: Row) => string;
+  /**
+   * The row's own page: the whole row opens it. Undefined for a row that opens nothing, such as a
+   * job that cannot be given out until its part has a rate (2.9).
+   */
+  rowLink?: (row: Row) => string | undefined;
   /** An inactive row stays where it is, greyed and marked «غیرفعال» (ADR 0022). */
   inactive?: (row: Row) => boolean;
   /** The mark of an inactive row, when «غیرفعال» is not the workshop's word: a closed order is «بسته». */

@@ -164,6 +164,13 @@ public sealed class WorkOrder : Entity
     public int Outstanding => Quantity - Accepted - Rejected - TakenBack;
 
     /// <summary>
+    /// Late on <paramref name="today"/>, the workshop's day: pieces are still with him after the
+    /// day they were due back (ADR 0042). The one rule for the order's progress and for a
+    /// contractor's work orders (task 2.9), so the two never disagree.
+    /// </summary>
+    public bool IsLateOn(DateOnly today) => Outstanding > 0 && DueOn < today;
+
+    /// <summary>
     /// Cancelled («باطل», ADR 0036): every piece still with him was taken back because it was a
     /// mistake. Read from the rows, never stored; it takes nothing more, and stays visible.
     /// </summary>
