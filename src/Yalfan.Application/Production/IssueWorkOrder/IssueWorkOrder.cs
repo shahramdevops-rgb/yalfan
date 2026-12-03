@@ -106,6 +106,6 @@ internal sealed class IssueWorkOrderHandler(IAppDbContext db, IWorkOrderNumbers 
             return saved.Error;
         }
 
-        return await WorkOrderRecords.DetailsAsync(db, workOrder.Value, cancellationToken);
+        return await WorkOrderRecords.DetailsAsync(db, workOrder.Value, clock.Today, cancellationToken);
     }
 }

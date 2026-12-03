@@ -6,7 +6,7 @@ import {
   dueOnOf,
   issuedAddress,
   noTerms,
-  payIfAllGood,
+  payOf,
   readAddress,
   refusalStep,
   shownStep,
@@ -93,8 +93,8 @@ describe('the terms typed', () => {
   });
 
   it('adds up what a work order pays without rounding a large amount', () => {
-    expect(payIfAllGood(240, 500_000)).toBe('120000000');
-    expect(payIfAllGood(100_000, 999_999_999_999)).toBe('99999999999900000');
+    expect(payOf(240, 500_000)).toBe('120000000');
+    expect(payOf(100_000, 999_999_999_999)).toBe('99999999999900000');
   });
 });
 

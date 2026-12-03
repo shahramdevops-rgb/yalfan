@@ -16,7 +16,9 @@ import { IssuePage } from '../features/production/IssuePage';
 import { NewOrderPage } from '../features/production/NewOrderPage';
 import { OrderPage } from '../features/production/OrderPage';
 import { OrdersPage } from '../features/production/OrdersPage';
+import { ReceivePage } from '../features/production/ReceivePage';
 import { StagesPage } from '../features/production/StagesPage';
+import { WorkOrderPage } from '../features/production/WorkOrderPage';
 import { UsersPage } from '../features/users/UsersPage';
 import { sessionStore } from '../shared/api/client';
 import { Toaster } from '../shared/ui/Toaster';
@@ -40,7 +42,10 @@ const router = createBrowserRouter([
           { path: 'orders', element: <OrdersPage /> },
           { path: 'orders/new', element: <NewOrderPage /> },
           { path: 'orders/:id', element: <OrderPage /> },
+          // Giving work out, taking it back (2.9, 2.9b), and one work order's own page.
           { path: 'work-orders/new', element: <IssuePage /> },
+          { path: 'work-orders/receive', element: <ReceivePage /> },
+          { path: 'work-orders/:id', element: <WorkOrderPage /> },
           { path: 'models', element: <ModelsPage /> },
           { path: 'models/new', element: <NewModelPage /> },
           { path: 'models/:id', element: <ModelPage /> },

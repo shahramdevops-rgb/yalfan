@@ -4,6 +4,13 @@ import * as sample from './sample';
 
 type Schemas = components['schemas'];
 
+/** The three counts a delivery or a correction sends (ADR 0035). */
+interface DeliveryCounts {
+  accepted: number;
+  rework: number;
+  rejected: number;
+}
+
 interface Answer {
   status?: number;
   body?: unknown;
@@ -39,6 +46,26 @@ const activeOnly = <T extends { isActive: boolean }>(items: T[], query: URLSearc
 
 function routes(signedIn: boolean): [method: string, path: RegExp, handler: Handler][] {
   const uuid = '([0-9a-f-]{36})';
+
+  // The work orders as this page's own saves left them: the page that says what was recorded reads
+  // its work order again, so the delivery must still be on it. Everything else keeps nothing.
+  const workOrders = new Map([sample.issuedWorkOrder, sample.workOrder].map((each) => [each.id, each]));
+  const getWorkOrder = (id: string | undefined): Answer => {
+    const found = workOrders.get(id ?? '');
+    return found ? { body: found } : notFound('production.work_order_not_found');
+  };
+  const changeWorkOrder = (
+    id: string | undefined,
+    change: (workOrder: Schemas['WorkOrderDetails']) => Schemas['WorkOrderDetails'],
+  ): Answer => {
+    const found = workOrders.get(id ?? '');
+    if (found) {
+      workOrders.set(found.id, change(found));
+    }
+
+    return getWorkOrder(id);
+  };
+
   return [
     [
       'POST',
@@ -83,14 +110,9 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
           : notFound('production.contractor_not_found'),
     ],
     ['GET', new RegExp(`^/panel/production/orders/${uuid}/issuing$`), () => ({ body: sample.issuing })],
-    [
-      'GET',
-      new RegExp(`^/panel/production/work-orders/${uuid}$`),
-      ([, id]) =>
-        id === sample.issuedWorkOrder.id
-          ? { body: sample.issuedWorkOrder }
-          : notFound('production.work_order_not_found'),
-    ],
+    // Receiving work (task 2.9b): who has work, and the work orders with a page.
+    ['GET', /^\/panel\/production\/open-work$/, () => ({ body: sample.openWork })],
+    ['GET', new RegExp(`^/panel/production/work-orders/${uuid}$`), ([, id]) => getWorkOrder(id)],
     ['GET', /^\/panel\/production\/rates$/, () => ({ body: sample.rateCard })],
     ['GET', /^\/panel\/production\/rates\/history$/, () => ({ body: sample.rateHistory })],
     [
@@ -139,6 +161,24 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
     // A new order is not started: no work order is issued from it yet.
     ['POST', /^\/panel\/production\/orders$/, () => ({ body: sample.unstartedOrder })],
     ['POST', /^\/panel\/production\/work-orders$/, () => ({ body: sample.issuedWorkOrder })],
+    [
+      'POST',
+      new RegExp(`^/panel/production/work-orders/${uuid}/deliveries$`),
+      ([, id], __, body) => {
+        const { accepted, rework, rejected } = body as DeliveryCounts;
+        return changeWorkOrder(id, (workOrder) => sample.delivered(workOrder, { accepted, rework, rejected }));
+      },
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/production/work-orders/${uuid}/deliveries/${uuid}/correction$`),
+      ([, id, delivery], __, body) => {
+        const { reason, accepted, rework, rejected } = body as DeliveryCounts & { reason: string };
+        return changeWorkOrder(id, (workOrder) =>
+          sample.corrected(workOrder, delivery ?? '', reason, { accepted, rework, rejected }),
+        );
+      },
+    ],
     [
       'PUT',
       new RegExp(`^/panel/production/orders/${uuid}$`),

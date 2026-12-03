@@ -1699,3 +1699,60 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   «کنتراتی»; left as it is, for the developer to choose.
   Review: not run; the developer said no (asked with `opus`, since the page chooses the rate each
   accepted piece is paid at).
+- **2.9b The work order's page and receiving.** From 2.3 (ADR 0035): the work order's page, read
+  only (its counts, its rows with the reversals, moves and cancellation shown, a settled or
+  cancelled one marked); receiving as drawn (who brought work, which work order, three counters,
+  every count said) on the delivery route; correcting (the manager and the owner only, with a
+  reason); a stale revision says so and loads the work order again; the Persian messages of 2.3's
+  seven codes. The roadmap's check (issue and receive in under a minute) is made here, the first time
+  both exist.
+  Decided on the plan, 1405/09/12 (all nine proposals, «انجام بده»): «تحویل و بررسی» under «صدور کار»
+  with the counters on a page of their own; switched-off contractors listed and the slip's number
+  found in the same box; a work order all back and not settled kept in reach, greyed; three empty
+  counts, each typed, with no stepper and no «همه سالم»; the amount and what stays said before the
+  save, no question; a page that says what was recorded; the correction filled in with the counts as
+  typed, an unchanged one refused, its effect on the account said; the totals row left to 2.10;
+  «پیمانکار» on the progress card becomes «کنتراتی». Not split: the correction uses the same three
+  counts, and a reversal's row cannot be checked without it.
+  **Done 1405/09/12** (ADR 0035 points 13 to 22, "The screens"). Delivered:
+    - API: `GET /panel/production/open-work` (who has work, switched-off ones too, in Persian order,
+      each with his work orders' numbers, pieces out and late); `finished` beside the open work
+      orders (all back, not settled, the newest first); `isLate` on every answer of a work order
+      (`WorkOrder.IsLateOn`, one rule). No migration, no new code, no amount in either read.
+    - Panel: `ReceivePage.tsx` (the three steps, the stale notice with the last delivery, the page
+      after the save), `CheckCounts.tsx` (the three counts, shared with the correction),
+      `WorkOrderPage.tsx`, `WorkOrderRows.tsx` (the rows and the correction), `receiveSteps.ts` (the
+      addresses, what a name or number finds, the counts, what stays, what a correction changes and
+      starts from), `useOthersChanges.ts`, `OpenWorkTable.tsx` and `SummaryRow.tsx` (taken out of the
+      issuing files), `StepBar.tsx`; `shared/api/reading.ts`; «تحویل و بررسی» and its icon; the open
+      work under a contractor's jobs opens each work order's page; the seven messages of 2.3 and
+      about 95 labels; `payIfAllGood` renamed `payOf`.
+    - Screens: `openWork`, `workOrder` (31, with a reversal and a move), writes answered by a work
+      order kept for the page; `onPage` takes a `before`; new pictures `receive`, `receive-which`,
+      `receive-count`, `receive-filled`, `receive-done`, `work-order`, `work-order-correction` at both
+      widths; every desktop picture taken again for the sidebar's new item, the two orders' for the
+      word «کنتراتی».
+    - Docs: ADR 0035 "The screens"; ADR 0003, UI.md, ARCHITECTURE.md, CLAUDE.md.
+  How it was checked: `scripts/check.ps1`, all 8 green (867 .NET tests, 241 panel tests, 94 screenshots
+  and behaviour tests). New: 2 integration tests (`ContractorWorkTests`: finished work
+  orders with a settled, a cancelled and a rework one left out; who has work, the alphabetical order, a
+  switched-off and a cancelled one, late here and on the work order's page, 401), 15 Vitest tests
+  (`receiveSteps.test.ts`), and 11 behaviour tests in `receive.spec.ts`: `receive-keyboard` (the three steps
+  from the keyboard alone, an empty count refused by name, too many said, nothing sent before the
+  Enter on the button, the body sent, the back button), `receive-number`, `receive-stale`,
+  `receive-finished`, `work-order-correct` (as a manager), `work-order-take-back`,
+  `work-order-rework-back`, `work-order-stale`, `work-order-operator`, `work-order-settled`,
+  `work-order-cancelled`. In Chrome (headless, a throwaway database, seeded through the API), 24
+  checks passed: issued and received from the keyboard alone at 250 ms a key and 1.5 s a step in 16.7
+  seconds and 26 keys; the account credited 22,500,000 Rial for 50 of 60, not twice when someone else's
+  delivery made the page stale, and moved by exactly the correction; the operator with no «اصلاح»; a
+  settled, a cancelled, a moved and a moved-to work order; a switched-off contractor received; a save
+  whose answer was lost on the line not recorded twice, and shown. Not seen: by the owner, nor on a
+  real phone; a person's own time.
+  Found while building: the walk showed the correction opening on «بیشتر از…» when the check's rework
+  had come back since (point 22), and step 1 drawn for a moment from an earlier page's list (now
+  `isReading`). The stale message first said that nothing was recorded, which is false when the save's
+  answer was lost; it now shows the last delivery (point 19).
+  Review: not run; the developer said no (asked with `opus`, since the correction moves money and is
+  limited by role). He was handed a running local copy with sample data before the commit and closed
+  the task without additions («بازبینی نیاز نیست، تمومه»).

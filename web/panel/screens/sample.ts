@@ -571,6 +571,12 @@ export const jobs: Schemas['ContractorJobs'] = {
   ],
 };
 
+const workOrderContractor = (listed: ContractorItem): Schemas['WorkOrderContractor'] => ({
+  id: listed.id,
+  fullName: listed.fullName,
+  isActive: listed.isActive,
+});
+
 const openWorkOrder = (
   number: number,
   outside: Schemas['PartSummary'],
@@ -598,13 +604,37 @@ export const openWorkOrders: Schemas['OpenWorkOrders'] = {
     openWorkOrder(28, handle, 120, 25, '2026-11-20', { isLate: true }),
     openWorkOrder(31, body, 100, 40, '2026-11-30', { reworkOutstanding: 10 }),
   ],
+  finished: [openWorkOrder(24, body, 60, 0, '2026-11-18')],
 };
 
-const workOrderContractor = (listed: ContractorItem): Schemas['WorkOrderContractor'] => ({
-  id: listed.id,
-  fullName: listed.fullName,
-  isActive: listed.isActive,
+/** Who has work (2.9b): contractor 2 with the three above, one all back, one switched off with work. */
+const openWorkNumber = (number: number, outstanding: number, isLate = false): Schemas['OpenWorkNumber'] => ({
+  id: id(3000 + number),
+  number,
+  outstanding,
+  isLate,
 });
+
+export const openWork: Schemas['ContractorOpenWork'][] = [
+  {
+    contractor: workOrderContractor(contractorList[0]!),
+    outstanding: 0,
+    reworkOutstanding: 0,
+    workOrders: [openWorkNumber(25, 0)],
+  },
+  {
+    contractor: workOrderContractor(contractorList[1]!),
+    outstanding: 65,
+    reworkOutstanding: 10,
+    workOrders: [openWorkNumber(24, 0), openWorkNumber(28, 25, true), openWorkNumber(31, 40)],
+  },
+  {
+    contractor: workOrderContractor(contractorList[4]!),
+    outstanding: 30,
+    reworkOutstanding: 0,
+    workOrders: [openWorkNumber(30, 30)],
+  },
+];
 
 /** What the rate step shows for the body of order 12: the model's rate, his last rate, another's. */
 export const issuing: Schemas['IssuingDetails'] = {
@@ -642,6 +672,7 @@ export const issuedWorkOrder: Schemas['WorkOrderDetails'] = {
   modelRate: 420_000,
   issuedAt: now.toISOString(),
   dueOn: '2026-12-02',
+  isLate: false,
   accepted: 0,
   rejected: 0,
   outstanding: 60,
@@ -652,3 +683,108 @@ export const issuedWorkOrder: Schemas['WorkOrderDetails'] = {
   movedFrom: null,
   deliveries: [],
 };
+
+type WorkOrderRow = Schemas['WorkOrderDeliveryDetails'];
+const workOrderRow = (number: number, kind: WorkOrderRow['kind'], row: Partial<WorkOrderRow>): WorkOrderRow => ({
+  id: id(3100 + number),
+  number,
+  kind,
+  accepted: 0,
+  rework: 0,
+  rejected: 0,
+  takenBack: 0,
+  recordedAt: `2026-11-2${String(number)}T08:30:00Z`,
+  reverses: null,
+  reversedBy: null,
+  movedTo: null,
+  reason: null,
+  ...row,
+});
+
+/**
+ * Work order 31 (2.9b), as the open work lists it: 100 bodies at another rate than the model's, a
+ * check typed wrong and corrected, ten pieces moved to someone else, 40 still with him, 10 of them
+ * back for rework.
+ */
+export const workOrder: Schemas['WorkOrderDetails'] = {
+  ...issuedWorkOrder,
+  id: id(3031),
+  number: 31,
+  revision: 4,
+  productionOrder: { id: order.id, number: order.number },
+  product: order.product,
+  part: body,
+  quantity: 100,
+  rate: 450_000,
+  modelRate: 420_000,
+  issuedAt: '2026-11-18T08:00:00Z',
+  dueOn: '2026-11-30',
+  accepted: 45,
+  rejected: 5,
+  outstanding: 40,
+  reworkOutstanding: 10,
+  takenBack: 10,
+  deliveries: [
+    workOrderRow(1, 'check', { accepted: 50, rework: 10, reversedBy: 2 }),
+    workOrderRow(2, 'reversal', {
+      accepted: 50,
+      rework: 10,
+      reverses: 1,
+      reason: 'پنج تا خراب را سالم زده بودیم.',
+    }),
+    workOrderRow(3, 'check', { accepted: 45, rework: 10, rejected: 5, recordedAt: '2026-11-22T08:30:00Z' }),
+    workOrderRow(4, 'move', {
+      takenBack: 10,
+      movedTo: { id: id(3032), number: 32, contractor: workOrderContractor(contractorList[0]!) },
+    }),
+  ],
+};
+
+/** A delivery recorded on it, as the API answers it: one more row, its counts, the next revision. */
+export function delivered(
+  from: Schemas['WorkOrderDetails'],
+  counts: { accepted: number; rework: number; rejected: number },
+): Schemas['WorkOrderDetails'] {
+  const brought = counts.accepted + counts.rework + counts.rejected;
+  return {
+    ...from,
+    revision: from.revision + 1,
+    accepted: from.accepted + counts.accepted,
+    rejected: from.rejected + counts.rejected,
+    outstanding: from.outstanding - counts.accepted - counts.rejected,
+    reworkOutstanding: from.reworkOutstanding - Math.min(from.reworkOutstanding, brought) + counts.rework,
+    deliveries: [
+      ...from.deliveries,
+      workOrderRow(from.deliveries.length + 1, 'check', { ...counts, recordedAt: now.toISOString() }),
+    ],
+  };
+}
+
+/** A check of it corrected, as the API answers it: its reversal, and the right counts when there are any. */
+export function corrected(
+  from: Schemas['WorkOrderDetails'],
+  deliveryId: string,
+  reason: string,
+  counts: { accepted: number; rework: number; rejected: number },
+): Schemas['WorkOrderDetails'] {
+  const wrong = from.deliveries.find((row) => row.id === deliveryId)!;
+  const at = from.deliveries.length + 1;
+  const reversal = workOrderRow(at, 'reversal', {
+    accepted: wrong.accepted,
+    rework: wrong.rework,
+    rejected: wrong.rejected,
+    reverses: wrong.number,
+    reason,
+    recordedAt: now.toISOString(),
+  });
+  const takenBack: Schemas['WorkOrderDetails'] = {
+    ...from,
+    accepted: from.accepted - wrong.accepted,
+    rejected: from.rejected - wrong.rejected,
+    outstanding: from.outstanding + wrong.accepted + wrong.rejected,
+    reworkOutstanding: 0,
+    deliveries: [...from.deliveries.map((row) => (row.id === deliveryId ? { ...row, reversedBy: at } : row)), reversal],
+  };
+  const none = counts.accepted + counts.rework + counts.rejected === 0;
+  return none ? { ...takenBack, revision: from.revision + 1 } : delivered(takenBack, counts);
+}

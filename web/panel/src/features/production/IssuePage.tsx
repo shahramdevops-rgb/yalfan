@@ -33,12 +33,14 @@ import {
   type Terms,
 } from './issueSteps';
 import { CheckStep, CountStep, RateStep } from './IssueTerms';
+import { StepBar } from './StepBar';
 import { orderKey, orderSearchesKey } from './ordersApi';
 import {
   contractorWorkKey,
   issuingKey,
   issuingsKey,
   jobsKey,
+  openWorkKey,
   openWorkOrdersKey,
   workOrderKey,
   workOrdersApi,
@@ -144,6 +146,7 @@ export function IssuePage() {
       });
       queryClient.setQueryData(workOrderKey(issued.id), issued);
       void queryClient.invalidateQueries({ queryKey: contractorWorkKey(contractor) });
+      void queryClient.invalidateQueries({ queryKey: openWorkKey });
       void queryClient.invalidateQueries({ queryKey: issuingsKey });
       void queryClient.invalidateQueries({ queryKey: orderKey(order) });
       void queryClient.invalidateQueries({ queryKey: orderSearchesKey });
@@ -192,7 +195,7 @@ export function IssuePage() {
         })}
         back={before ? { to: addressOf(before, choices), label: t('issue.back') } : undefined}
       />
-      <StepBar index={stepIndex} />
+      <StepBar index={stepIndex} count={steps.length} />
 
       {step === 'who' ? (
         <WhoStep
@@ -254,17 +257,6 @@ export function IssuePage() {
           refusal={said('check')}
         />
       )}
-    </div>
-  );
-}
-
-/** How far along the five steps the page is, drawn as five bars; the sentence above says it in words. */
-function StepBar({ index }: { index: number }) {
-  return (
-    <div className="-mt-3 flex gap-1.5" aria-hidden>
-      {steps.map((each, at) => (
-        <span key={each} className={`h-1.5 flex-1 rounded-full ${at <= index ? 'bg-brand' : 'bg-fill'}`} />
-      ))}
     </div>
   );
 }

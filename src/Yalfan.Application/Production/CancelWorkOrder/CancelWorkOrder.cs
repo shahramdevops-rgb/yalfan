@@ -52,6 +52,6 @@ internal sealed class CancelWorkOrderHandler(IAppDbContext db, IClock clock)
             return saved.Error;
         }
 
-        return await WorkOrderRecords.DetailsAsync(db, workOrder, cancellationToken);
+        return await WorkOrderRecords.DetailsAsync(db, workOrder, clock.Today, cancellationToken);
     }
 }

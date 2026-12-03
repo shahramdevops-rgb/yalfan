@@ -158,11 +158,14 @@ export function refusalStep(code: string): Step {
   return refusedOn[code] ?? 'check';
 }
 
+/** The longest count of pieces typed: an order holds at most 100 bags of 100,000 pieces. */
+export const countLength = 7;
+
 /**
- * What a work order pays if every piece comes back good, as a decimal string, so a large count
- * times a large rate is never rounded by a floating-point number (ADR 0002).
+ * What so many good pieces pay at a work order's rate, as a decimal string, so a large count times
+ * a large rate is never rounded by a floating-point number (ADR 0002).
  */
-export function payIfAllGood(count: number, rate: number): `${number}` {
+export function payOf(count: number, rate: number): `${number}` {
   return (BigInt(count) * BigInt(rate)).toString() as `${number}`;
 }
 

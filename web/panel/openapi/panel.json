@@ -3153,6 +3153,28 @@
         }
       }
     },
+    "/panel/production/open-work": {
+      "get": {
+        "tags": [
+          "Production"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContractorOpenWork"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/users": {
       "get": {
         "tags": [
@@ -3920,6 +3942,34 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "ContractorOpenWork": {
+        "required": [
+          "contractor",
+          "outstanding",
+          "reworkOutstanding",
+          "workOrders"
+        ],
+        "type": "object",
+        "properties": {
+          "contractor": {
+            "$ref": "#/components/schemas/WorkOrderContractor"
+          },
+          "outstanding": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reworkOutstanding": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "workOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenWorkNumber"
+            }
           }
         }
       },
@@ -4899,6 +4949,32 @@
           }
         }
       },
+      "OpenWorkNumber": {
+        "required": [
+          "id",
+          "number",
+          "outstanding",
+          "isLate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outstanding": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isLate": {
+            "type": "boolean"
+          }
+        }
+      },
       "OpenWorkOrder": {
         "required": [
           "id",
@@ -4955,7 +5031,8 @@
       "OpenWorkOrders": {
         "required": [
           "contractor",
-          "workOrders"
+          "workOrders",
+          "finished"
         ],
         "type": "object",
         "properties": {
@@ -4963,6 +5040,12 @@
             "$ref": "#/components/schemas/WorkOrderContractor"
           },
           "workOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenWorkOrder"
+            }
+          },
+          "finished": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OpenWorkOrder"
@@ -6627,6 +6710,7 @@
           "modelRate",
           "issuedAt",
           "dueOn",
+          "isLate",
           "accepted",
           "rejected",
           "outstanding",
@@ -6682,6 +6766,9 @@
           "dueOn": {
             "type": "string",
             "format": "date"
+          },
+          "isLate": {
+            "type": "boolean"
           },
           "accepted": {
             "type": "integer",

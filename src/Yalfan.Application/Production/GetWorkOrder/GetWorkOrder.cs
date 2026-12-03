@@ -8,7 +8,7 @@ namespace Yalfan.Application.Production.GetWorkOrder;
 
 public sealed record GetWorkOrderQuery(Guid Id);
 
-internal sealed class GetWorkOrderHandler(IAppDbContext db) : IQueryHandler<GetWorkOrderQuery, WorkOrderDetails>
+internal sealed class GetWorkOrderHandler(IAppDbContext db, IClock clock) : IQueryHandler<GetWorkOrderQuery, WorkOrderDetails>
 {
     public async Task<Result<WorkOrderDetails>> Handle(GetWorkOrderQuery query, CancellationToken cancellationToken)
     {
@@ -20,6 +20,6 @@ internal sealed class GetWorkOrderHandler(IAppDbContext db) : IQueryHandler<GetW
             return ProductionErrors.WorkOrderNotFound;
         }
 
-        return await WorkOrderRecords.DetailsAsync(db, workOrder, cancellationToken);
+        return await WorkOrderRecords.DetailsAsync(db, workOrder, clock.Today, cancellationToken);
     }
 }

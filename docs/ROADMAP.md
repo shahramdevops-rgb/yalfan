@@ -14,7 +14,8 @@ ledger core, ADR 0037). **2.5 done 1405/09/09** (pay lines, ADR 0038). **2.6 don
 2.7b split from it). **2.7b done 1405/09/11** (credits, ADR 0041). **2.8 done 1405/09/11** (production
 progress, the API, ADR 0042; 2.8b split from it). **2.8b done 1405/09/11** (the progress card on the
 order's page, ADR 0042 points 10 to 14). **2.9 done 1405/09/11** (issuing work, ADR 0003 points 13 to
-22; 2.9b, 2.9c and 2.9d split from it). **Next: 2.9b.**
+22; 2.9b, 2.9c and 2.9d split from it). **2.9b done 1405/09/12** (receiving work and the work order's
+page, ADR 0035 points 13 to 22). **Next: 2.9c.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -581,16 +582,16 @@ reasons in `docs/design/flows.md`):
     open work orders read by `…/contractors/{id}/jobs` and `…/open-work-orders`; a refusal goes back
     to its step with its reads loaded again; a started order's bags read only, its due date still
     saved. Decided on the plan (all eight proposals); the review not run (the developer's no). Left
-    open: the owner has not seen it nor tried it on a real phone; the progress card says «پیمانکار»
-    where the panel says «کنتراتی» (the developer's choice).
-  - **2.9b The work order's page and receiving.** From 2.3 (ADR 0035): the work order's page, read
-    only (its counts, its rows with the reversals, moves and cancellation shown, a settled or
-    cancelled one marked); receiving as drawn (who brought work, which work order, three counters,
-    every count said) on the delivery route; correcting (the manager and the owner only, with a
-    reason); a stale revision says so and loads the work order again; the Persian messages of 2.3's
-    seven codes. A page with several saves of one record has the need of ADR 0042 points 12 and 13
-    (`useOrderWrites`, `formRevision`). The roadmap's check (issue and receive in under a minute)
-    is made here, the first time both exist.
+    open: the owner has not seen it nor tried it on a real phone.
+  - **2.9b The work order's page and receiving.** Done 1405/09/12 (ADR 0035 points 13 to 22):
+    «تحویل و بررسی» in three steps (who, or the slip's number; which work order; three counts, each
+    typed), the page that says what was recorded; the work order's page at `/work-orders/{id}` with
+    its rows, and «اصلاح» on a standing check for the owner and the manager; a stale page shows the
+    last delivery recorded; the reads `open-work`, `finished` and `isLate`. Decided on the plan (all
+    nine proposals, «انجام بده»). Left open: the owner has not seen it nor tried it on a real phone;
+    issuing and receiving by a person, timed (the walk took 17 seconds, 26 keys); a correction entered
+    after later checks of the same work order may lose the rework mark of a few pieces (only a
+    warning on a payment), because the right counts are the last row.
   - **2.9c Moving, cancelling and credits on the work order's page.** From 2.3b (ADR 0036):
     «انتقال به دیگری» as one inset, as drawn (how many, to whom, the rate step of 2.9, the days),
     and the cancellation with its reason; the Persian messages of 2.3b's five codes. From 2.7 (ADR

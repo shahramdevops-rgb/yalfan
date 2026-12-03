@@ -1,6 +1,8 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import { unwrap } from '../../shared/api/request';
 import type { components } from '../../shared/api/schema';
+import { orderKey } from './ordersApi';
 
 type Schemas = components['schemas'];
 
@@ -9,6 +11,7 @@ export type ContractorJobs = Schemas['ContractorJobs'];
 export type ContractorJob = Schemas['ContractorJob'];
 export type OpenWorkOrders = Schemas['OpenWorkOrders'];
 export type OpenWorkOrder = Schemas['OpenWorkOrder'];
+export type ContractorOpenWork = Schemas['ContractorOpenWork'];
 export type IssuingDetails = Schemas['IssuingDetails'];
 export type PastRate = Schemas['PastRate'];
 
@@ -26,15 +29,25 @@ export interface NewWorkOrder {
   rate: number;
 }
 
+/** The three counts of a check, every one sent, zero included (ADR 0035). */
+export interface DeliveryCounts {
+  accepted: number;
+  rework: number;
+  rejected: number;
+}
+
 /**
  * Issuing work (ADR 0003, task 2.9): a contractor's jobs and the work still with him, what the
- * rate step shows, and the issue itself, which answers the new work order.
+ * rate step shows, and the issue itself, which answers the new work order. Receiving it (ADR 0035,
+ * task 2.9b): who has work, a delivery recorded, and a wrong one corrected; each sends the revision
+ * its page was showing and answers the whole work order with its new one.
  */
 export const workOrdersApi = {
   jobs: (contractorId: string) =>
     unwrap(api.GET('/panel/production/contractors/{id}/jobs', { params: { path: { id: contractorId } } })),
   open: (contractorId: string) =>
     unwrap(api.GET('/panel/production/contractors/{id}/open-work-orders', { params: { path: { id: contractorId } } })),
+  openWork: () => unwrap(api.GET('/panel/production/open-work')),
   issuing: (orderId: string, partId: string, contractorId: string) =>
     unwrap(
       api.GET('/panel/production/orders/{id}/issuing', {
@@ -43,6 +56,20 @@ export const workOrdersApi = {
     ),
   get: (id: string) => unwrap(api.GET('/panel/production/work-orders/{id}', { params: { path: { id } } })),
   issue: (workOrder: NewWorkOrder) => unwrap(api.POST('/panel/production/work-orders', { body: workOrder })),
+  deliver: (id: string, revision: number, counts: DeliveryCounts) =>
+    unwrap(
+      api.POST('/panel/production/work-orders/{id}/deliveries', {
+        params: { path: { id } },
+        body: { revision, ...counts },
+      }),
+    ),
+  correct: (id: string, deliveryId: string, revision: number, reason: string, counts: DeliveryCounts) =>
+    unwrap(
+      api.POST('/panel/production/work-orders/{id}/deliveries/{deliveryId}/correction', {
+        params: { path: { id, deliveryId } },
+        body: { revision, reason, ...counts },
+      }),
+    ),
 };
 
 /** What a contractor's work looks like from Production; issuing refreshes all of it at once. */
@@ -53,4 +80,20 @@ export const openWorkOrdersKey = (contractorId: string) => [...contractorWorkKey
 export const issuingsKey = ['production', 'issuing'] as const;
 export const issuingKey = (orderId: string, partId: string, contractorId: string) =>
   [...issuingsKey, orderId, partId, contractorId] as const;
+/** Who has work (2.9b): every issue, delivery and correction changes it. */
+export const openWorkKey = ['production', 'open-work'] as const;
 export const workOrderKey = (id: string) => ['production', 'work-order', id] as const;
+
+/** The code of a save refused because the work order was changed since its page loaded it (ADR 0035 point 12). */
+export const workOrderChanged = 'production.work_order_changed';
+
+/**
+ * Keeps a work order as a delivery or a correction answered it, and has everything that counts its
+ * pieces read again: his jobs and open work, who has work, and its order's progress.
+ */
+export function keepWorkOrder(queryClient: QueryClient, next: WorkOrderDetails) {
+  queryClient.setQueryData(workOrderKey(next.id), next);
+  void queryClient.invalidateQueries({ queryKey: contractorWorkKey(next.contractor.id) });
+  void queryClient.invalidateQueries({ queryKey: openWorkKey });
+  void queryClient.invalidateQueries({ queryKey: orderKey(next.productionOrder.id) });
+}

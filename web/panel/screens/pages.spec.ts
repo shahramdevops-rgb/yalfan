@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addressOf, jobTitle } from '../src/features/production/issueSteps';
 import { modelTitle } from '../src/features/production/orderForm';
+import { receiveAddress, workOrderAddress } from '../src/features/production/receiveSteps';
 import { t } from '../src/shared/i18n/fa';
 import { answerApi } from './api';
 import { waitUntilLoaded } from './open';
@@ -43,6 +44,23 @@ const screens: Screen[] = [
       part: sample.jobs.jobs[0]!.part.id,
     }),
     shows: t('issue.countHint', { left: '۶۰' }),
+  },
+  // Receiving work (2.9b): who has work, his work orders, the counts of one, and its own page.
+  { name: 'receive', path: receiveAddress.who, shows: sample.contractorList[4]!.fullName },
+  {
+    name: 'receive-which',
+    path: receiveAddress.which(sample.contractorDetails.id),
+    shows: t('issue.workOrder', { number: '۲۴' }),
+  },
+  {
+    name: 'receive-count',
+    path: receiveAddress.count(sample.workOrder.id),
+    shows: t('receive.workOrderOf', { number: '۳۱', name: sample.contractorDetails.fullName }),
+  },
+  {
+    name: 'work-order',
+    path: workOrderAddress(sample.workOrder.id),
+    shows: t('workOrder.title', { number: '۳۱' }),
   },
   { name: 'models', path: '/models', shows: sample.modelList[2]!.name },
   { name: 'model', path: `/models/${sample.model.id}`, shows: sample.model.name },

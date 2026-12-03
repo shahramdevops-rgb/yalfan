@@ -14,6 +14,7 @@ using Yalfan.Application.Production.CorrectDelivery;
 using Yalfan.Application.Production.CreateStage;
 using Yalfan.Application.Production.GetContractorJobs;
 using Yalfan.Application.Production.GetIssuing;
+using Yalfan.Application.Production.GetOpenWork;
 using Yalfan.Application.Production.GetOpenWorkOrders;
 using Yalfan.Application.Production.GetPieceRateHistory;
 using Yalfan.Application.Production.GetProductionOrder;
@@ -58,6 +59,12 @@ public sealed class ProductionEndpoints : IEndpointModule
         MapOrders(production.MapGroup("/orders"));
         MapWorkOrders(production.MapGroup("/work-orders"));
         MapContractors(production.MapGroup("/contractors/{id:guid}"));
+
+        // Who has work, for receiving what he brings back (task 2.9b): no amount, IBAN or account.
+        production.MapGet("/open-work", async Task<Results<Ok<IReadOnlyList<ContractorOpenWork>>, ProblemHttpResult>> (
+                IQueryHandler<GetOpenWorkQuery, IReadOnlyList<ContractorOpenWork>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new GetOpenWorkQuery(), cancellationToken)).ToOk());
     }
 
     private static void MapStages(RouteGroupBuilder stages)

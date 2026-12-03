@@ -99,6 +99,15 @@ export function IssueIcon({ className = 'size-5' }: { className?: string }) {
   );
 }
 
+/** Taking work back: a slip with an arrow coming in, the work returning from a contractor. */
+export function ReceiveIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6M8.5 9H11M8.5 13h3M8.5 16.5h6M20 4l-6 6M18.5 10H14V5.5" />
+    </svg>
+  );
+}
+
 /** The models: a bag. */
 export function BagIcon({ className = 'size-5' }: { className?: string }) {
   return (

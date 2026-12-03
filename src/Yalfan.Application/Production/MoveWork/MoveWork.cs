@@ -104,6 +104,6 @@ internal sealed class MoveWorkHandler(IAppDbContext db, IWorkOrderNumbers number
             return saved.Error;
         }
 
-        return await WorkOrderRecords.DetailsAsync(db, from, cancellationToken);
+        return await WorkOrderRecords.DetailsAsync(db, from, today, cancellationToken);
     }
 }

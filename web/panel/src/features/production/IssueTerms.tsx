@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { formatWeekdayDay } from '../../shared/format/dates';
 import { toPersianDigits } from '../../shared/format/digits';
 import { t } from '../../shared/i18n/fa';
@@ -12,15 +12,13 @@ import { Money } from '../../shared/ui/Money';
 import { Notice } from '../../shared/ui/Notice';
 import { TextField } from '../../shared/ui/TextField';
 import { ReworkNotice } from './IssueJobs';
-import { agreedRate, countProblem, dueOnOf, jobTitle, payIfAllGood, type Terms } from './issueSteps';
+import { agreedRate, countLength, countProblem, dueOnOf, jobTitle, payOf, type Terms } from './issueSteps';
 import { typedDigits } from './orderForm';
 import { mistypedAmount } from './rates';
+import { SummaryRow } from './SummaryRow';
 import type { ContractorJob, IssuingDetails, OpenWorkOrder, PastRate } from './workOrdersApi';
 
 const digits = (value: number | string) => toPersianDigits(String(value));
-
-/** The longest count typed: an order holds at most 100 bags of 100,000 pieces. */
-const countLength = 7;
 
 /** The job a step is about, as its card's title says it: the part, the model, the order. */
 function JobHeading({ job }: { job: ContractorJob }) {
@@ -270,16 +268,6 @@ interface CheckStepProps {
   refusal: string | null;
 }
 
-/** One line of the work order's summary. */
-function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-6">
-      <dt className="text-sm text-muted sm:w-24 sm:shrink-0 sm:pt-0.5">{label}</dt>
-      <dd className="text-ink">{children}</dd>
-    </div>
-  );
-}
-
 /**
  * Step 5, «بررسی و صدور» (as drawn in 2.0): what will be issued, the rework he still owes, what it
  * pays if all comes back good, and the button that says what it does (ADR 0023). The focus goes
@@ -325,7 +313,7 @@ export function CheckStep({ job, contractorName, terms, rate, dueOn, open, busy,
       <ReworkNotice name={contractorName} open={open} />
       <div className="flex flex-col gap-1 border-t border-line-soft pt-4">
         <span className="text-xs text-muted">{t('issue.payIfAll', { count: digits(count) })}</span>
-        <Money amount={payIfAllGood(count, rate)} large />
+        <Money amount={payOf(count, rate)} large />
         <p className="mt-2 text-sm text-muted">{t('issue.rateCopied')}</p>
       </div>
       {refusal && <Notice tone="danger">{refusal}</Notice>}

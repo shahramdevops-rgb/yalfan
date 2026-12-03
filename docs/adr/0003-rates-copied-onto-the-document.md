@@ -203,7 +203,8 @@ has ticked, pieces left, as the Domain counts them. A deactivated model or kind 
 hide one (question 4). An open work order is one not cancelled and not settled with pieces still
 with him, rework included, the one due first at the top; late is `WorkOrder.IsLateOn`, the one
 rule the order's progress also reads (ADR 0042). An unknown contractor answers
-`production.contractor_not_found` (404). 2.9b picks the work brought back from the second read.
+`production.contractor_not_found` (404). 2.9b picks the work brought back from the second read, which also
+lists what is all back and not settled (ADR 0035 point 15); each open work order there opens its page.
 
 ## Consequences
 

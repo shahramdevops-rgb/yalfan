@@ -22,15 +22,24 @@ export async function waitUntilLoaded(page: Page, shows: string | null) {
 /**
  * Opens a page against the sample API at the frozen moment, as the screenshots do (ADR 0028), and
  * runs a behaviour test's steps on it (ADR 0030). A request the sample API has no answer for, or an
- * error thrown in the page, fails the test by name, in place of the symptom it caused.
+ * error thrown in the page, fails the test by name, in place of the symptom it caused. `before` runs
+ * before the page opens, for an answer of its own: Playwright asks the last route added first, so one
+ * added earlier would never be asked.
  */
-export async function onPage(page: Page, path: string, shows: string, steps: () => Promise<void>) {
+export async function onPage(
+  page: Page,
+  path: string,
+  shows: string,
+  steps: () => Promise<void>,
+  before?: () => Promise<void>,
+) {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.clock.setFixedTime(sample.now);
   const unanswered = await answerApi(page, { signedIn: true });
 
   try {
+    await before?.();
     await page.goto(path);
     await waitUntilLoaded(page, shows);
     await steps();

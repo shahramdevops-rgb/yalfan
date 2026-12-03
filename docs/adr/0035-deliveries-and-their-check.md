@@ -11,7 +11,7 @@
   check and each reversal posts its pay line to the account in its own save, and a failed save of
   two corrections at once is answered by the revision, as point 12 meant; ADR 0040
   (task 2.7): a settled work order takes no delivery or correction, as point 9 meant, and its
-  fix is an entry in the account
+  fix is an entry in the account. The screens: points 13 to 22 (task 2.9b)
 
 ## Context
 
@@ -139,6 +139,67 @@ reason. New codes: `production.work_order_changed` (409), `production.delivery_e
 `production.delivery_reversed`, `production.reason_required`, `production.reason_too_long`; and
 `production.work_order_not_found`.
 
+### The screens (task 2.9b, 1405/09/12)
+
+The plan of 2.9b was accepted with its nine proposals as written («انجام بده»).
+
+13. **Receiving is three steps at `/work-orders/receive`, «تحویل و بررسی» in the sidebar under «صدور
+    کار»**: «چه کسی کار آورده؟», «کدام برگه را آورده؟», «چند تا آورده؟» (as drawn in 2.0). The choices so
+    far are in the address, as issuing keeps them (ADR 0003 point 14); the counts typed are not, so
+    nothing is recorded from an address alone, and after a save the back button goes to his work
+    orders, never to the counts. The counters have a page of their own, not a card on the work
+    order's page, because a page for entry opens with the focus in its first field and the work
+    order's page is mostly read.
+14. **Step 1 lists who has work, a switched-off contractor too** (question 4), from a new read, found
+    in the page by name, or by the number on the slip, which goes straight to its counts: with the
+    slip in hand that is the quickest way.
+15. **A work order all back and not settled stays listed, greyed, and opens its page**, because a
+    wrong check of it may still be corrected (point 9) and until 2.10 nothing else leads to it.
+16. **The three counts start empty and each is typed, zero included**, with no stepper and no «همه
+    سالم» (point 3; the owner rejected "all good unless said" in 2.0; the numpad needs no stepper).
+    More than is with him is said as it is typed.
+17. **What goes to his account and what stays with him are said before the save**, and the button says
+    what it records («ثبت: ۵۵ سالم، ۳ برای تعمیر، ۲ خراب»). No question is asked, because one asked
+    every time is pressed through unread (ADR 0030). The amount is multiplied as whole numbers.
+18. **After the save a page says what was recorded**, read from the work order itself, with «برگهٔ
+    دیگر …» where the focus goes (only when he has another open one), «نفر دیگر», and the work
+    order's page, because a mistake is most often noticed at that moment.
+19. **A stale page says so, reads the work order again, empties the counts and shows the last delivery
+    recorded.** It never says that nothing was recorded: the save may have been this very page's,
+    its answer lost on the line, and the same pieces would then be counted twice. The pages read
+    the work order afresh when they open and draw nothing from an earlier page's copy of it.
+20. **The work order's page, `/work-orders/{id}`, is read only but for the correction**: what it was
+    issued with, what came back added up with the pay so far, and every row in order, a check taken
+    back struck out with its badge, a reversal with its reason, moves and the cancellation. A
+    settled or cancelled one is marked and offers nothing. It has one save (the correction), one
+    form open at a time, so it needs no line of saves (ADR 0042 points 12 and 13); 2.9c adds more
+    saves to it and decides then. No totals row: rows taken back do not add up, and the counts are
+    above (the totals row goes to 2.10).
+21. **«اصلاح» is on each standing check, for the owner and the manager only** (question 1); the API's
+    policy is what refuses an operator, the page only does not show it. The form is filled in with
+    the counts as typed, since usually one is wrong; an unchanged one is refused, because it would
+    write a reversal for nothing; the reason is required; what it adds to his account or takes from
+    it is said before the save; three zeros only take the check back, and the button says that.
+22. **Of the wrong check's rework, only the pieces still out for it are filled in.** The right counts
+    are entered now, after every later check (point 7), so rework that has come back since is
+    already counted in those: written again it would be over the pieces with him and refused, or
+    mark as faulty what he has already fixed. The form says so when it leaves any out. Found by the
+    walk on the real API, where the form opened on a refusal.
+
+```
+GET /panel/production/open-work
+       → [ { contractor { id, fullName, isActive }, outstanding, reworkOutstanding,
+             workOrders [ { id, number, outstanding, isLate } ] } ]
+GET /panel/production/contractors/{id}/open-work-orders
+       → … + finished [ the same rows: all back, not settled, the newest first ]
+GET /panel/production/work-orders/{id}   (and every answer of a work order)
+       → … + isLate
+```
+
+`open-work` is for every staff role, with the contractors in Persian alphabetical order, and names no
+amount, IBAN or account. `isLate` is `WorkOrder.IsLateOn` (ADR 0042), so every page says late by one
+rule. No new code, no migration.
+
 ## Consequences
 
 - Pay lines (2.5) post one entry per row: a check, its good pieces × the work order's `rate`; a
@@ -149,6 +210,6 @@ reason. New codes: `production.work_order_changed` (409), `production.delivery_e
 - Moving work and cancelling (2.3b) add pieces taken back to what comes off `outstanding`; rework
   pieces taken back lose their mark (ADR 0003 question 1), which the walk in point 5 must then
   follow. The trigger and these rows are where it starts.
-- The screens of receiving and correcting (2.9) build on these routes, with the Persian messages
-  of the new codes; a page that sends a stale revision says so and loads the work order again.
+- The screens of receiving and correcting (2.9b, points 13 to 22) build on these routes, with the
+  Persian messages of the new codes.
 - Quality numbers (2.11) add up the rework and rejected counts of the standing checks.

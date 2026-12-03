@@ -6,9 +6,10 @@ import { Card, CardHeader } from '../../shared/ui/Card';
 import { DataTable, type Column } from '../../shared/ui/DataTable';
 import { TextLink } from '../../shared/ui/Links';
 import { Notice } from '../../shared/ui/Notice';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { focusVisible } from '../../shared/ui/focusVisible';
 import { addressOf, jobTitle, reworkOf } from './issueSteps';
+import { OpenWorkTable } from './OpenWorkTable';
+import { workOrderAddress } from './receiveSteps';
 import type { ContractorJob, ContractorJobs, OpenWorkOrder } from './workOrdersApi';
 
 const digits = (value: number) => toPersianDigits(String(value));
@@ -108,53 +109,19 @@ export function JobStep({
   );
 }
 
-const openColumns: Column<OpenWorkOrder>[] = [
-  {
-    header: t('issue.columnWorkOrder'),
-    place: 'title',
-    cell: (row) => t('issue.workOrder', { number: digits(row.number) }),
-  },
-  { header: t('issue.columnJob'), place: 'detail', cell: (row) => jobTitle(row.part, row.product) },
-  {
-    header: t('issue.columnOut'),
-    place: 'detail',
-    cell: (row) => t('issue.out', { out: digits(row.outstanding), quantity: digits(row.quantity) }),
-  },
-  {
-    header: t('issue.columnReturn'),
-    place: 'detail',
-    cell: (row) => t('issue.returnOn', { date: formatDay(row.dueOn) }),
-  },
-  {
-    header: t('issue.columnMarks'),
-    place: 'end',
-    cell: (row) =>
-      (row.isLate || row.reworkOutstanding > 0) && (
-        <span className="flex flex-wrap justify-end gap-1">
-          {row.isLate && <StatusBadge tone="warning">{t('orders.late')}</StatusBadge>}
-          {row.reworkOutstanding > 0 && (
-            <StatusBadge tone="warning">{t('issue.reworkBadge', { count: digits(row.reworkOutstanding) })}</StatusBadge>
-          )}
-        </span>
-      ),
-  },
-];
-
 /**
  * The work still with him (as drawn in 2.0): each work order, what it is, how many pieces are with
- * him, the day due, late and rework marked in words. Read only here; receiving builds on it (2.9b).
+ * him, the day due, late and rework marked in words. Each opens its own page (2.9b).
  */
 export function OpenWorkCard({ name, open }: { name: string; open: readonly OpenWorkOrder[] }) {
   return (
     <Card gap={4}>
       <CardHeader title={t('issue.openTitle', { name })} />
-      <DataTable
+      <OpenWorkTable
         rows={open}
-        columns={openColumns}
-        rowKey={(row) => row.id}
         label={t('issue.openTitle', { name })}
+        rowLink={(row) => workOrderAddress(row.id)}
         emptyText=""
-        wrapDetails
       />
     </Card>
   );

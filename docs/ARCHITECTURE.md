@@ -203,7 +203,9 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   brings back are counted against the rework first. A wrong check is corrected in one step by the
   manager or the owner: a reversal with its reason takes it back, the right counts are entered,
   and both rows stay. The rows are append-only (a trigger), and each delivery or correction raises
-  the work order's revision, so a stale page or a second save at the same moment is refused.
+  the work order's revision, so a stale page or a second save at the same moment is refused. On the
+  screens (2.9b) every count is typed, zero included, and what goes to his account is said before
+  the save; a stale page shows the last delivery recorded, since it may be its own.
 - **Moving work** to another contractor never edits the work order (1405/09/06, ADR 0036, task
   2.3b): the unfinished pieces are taken back from the first, unpaid, and a new work order goes to
   the second in the same save, an issue in every way with the rate question asked again, so where
@@ -471,8 +473,8 @@ Decisions:
   that opened it (1.7d, ADR 0031). A list with columns is one shared data table: a table whose
   header stays in view on a wide screen, a card per row on a phone, the whole row opening its
   page (1.7e, ADR 0032). One thing is picked from many with the shared searchable picker: type a
-  few letters, the arrows, Enter (2.1b, ADR 0034). Printing comes with the work order slip (2.9),
-  the totals row with the first screen that adds up a column.
+  few letters, the arrows, Enter (2.1b, ADR 0034). Printing comes with the work order slip (2.9d),
+  the totals row with the contractor's account (2.10).
 - `web/shared` is created with the second app (Phase 10), not before.
 
 ## 10. Three languages
@@ -735,7 +737,7 @@ server in the developer's.
 | 0032 | The panel's data table: a table and a phone's cards from one list of columns; the totals row and printing wait for their first use | 1.7e (written) |
 | 0033 | Each model's own parts, done outside (with its kind of work) or inside, never moved between the two; the rates per outside part | 2.0b, 2.0c (written) |
 | 0034 | Production orders: a line per bag, numbers from 1, open and closed; a save from a stale page refused by the record's revision | 2.1 (written) |
-| 0035 | Deliveries checked as they arrive, three counts in one row; a wrong check reversed by a row of its own, never edited; append-only | 2.3 (written) |
+| 0035 | Deliveries checked as they arrive, three counts in one row; a wrong check reversed by a row of its own, never edited; append-only | 2.3, 2.9b (written) |
 | 0036 | Moving work and cancelling a work order: pieces taken back as rows of the deliveries, never an edit; the untouched pieces first | 2.3b (written) |
 | 0037 | The ledger: append-only entries signed by their kind, a balance always added up, a mistake reversed once | 2.4 (written) |
 | 0038 | Pay lines: each check's good pieces × the copied rate posted with the check, one entry per row; a correction takes it back with its reason | 2.5 (written) |

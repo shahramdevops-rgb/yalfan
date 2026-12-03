@@ -12,9 +12,10 @@ using static Yalfan.Api.IntegrationTests.Production.WorkOrderApi;
 namespace Yalfan.Api.IntegrationTests.Production;
 
 /// <summary>
-/// The two reads of issuing (task 2.9): a contractor's jobs, the open orders' outside parts of his
-/// kinds of work with pieces left, and his work orders with pieces still with him. The tests of a
-/// class share a database, so each reads only the orders and work orders it made.
+/// The reads of issuing (task 2.9) and receiving (2.9b): a contractor's jobs, the open orders'
+/// outside parts of his kinds of work with pieces left; his work orders with pieces still with him,
+/// and those all back and not settled; and who has work at all. The tests of a class share a
+/// database, so each reads only the orders, work orders and contractors it made.
 /// </summary>
 public sealed class ContractorWorkTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -137,6 +138,83 @@ public sealed class ContractorWorkTests(ApiFactory factory) : IClassFixture<ApiF
     }
 
     [Fact]
+    public async Task His_finished_work_orders_are_those_all_back_and_not_settled_the_newest_first()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Manager);
+        var him = (await client.CreateContractorAsync()).Id();
+        var (order, body) = await OrderWithBodyAsync(client);
+
+        var first = await IssueAsync(client, order, body, 30, him);
+        await client.RecordDeliveryAsync(first, 1, 28, rejected: 2);
+        var settled = await IssueAsync(client, order, body, 40, him);
+        await client.RecordDeliveryAsync(settled, 1, 40);
+        Assert.Equal(HttpStatusCode.OK, (await SettleAsync(client, him, settled, 2)).StatusCode);
+        var second = await IssueAsync(client, order, body, 10, him);
+        await client.RecordDeliveryAsync(second, 1, 10);
+        await CancelAsync(client, await IssueAsync(client, order, body, 20, him));
+        // Back for rework: still with him, so open and not finished.
+        var rework = await IssueAsync(client, order, body, 5, him);
+        await client.RecordDeliveryAsync(rework, 1, 0, rework: 5);
+
+        var answer = await GetBodyAsync(client, $"/panel/production/contractors/{him}/open-work-orders");
+
+        Assert.Equal([rework], Ids(answer.GetProperty("workOrders")));
+        Assert.Equal([second, first], Ids(answer.GetProperty("finished")));
+        var row = answer.GetProperty("finished")[1];
+        Assert.Equal(30, row.GetProperty("quantity").GetInt32());
+        Assert.Equal(0, row.GetProperty("outstanding").GetInt32());
+        Assert.False(row.GetProperty("isLate").GetBoolean());
+        Assert.False(row.TryGetProperty("rate", out _));
+    }
+
+    [Fact]
+    public async Task Who_has_work_names_each_contractor_with_his_work_orders_a_switched_off_one_too()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var name = CatalogApi.UniqueName("نادر");
+        var busy = (await client.CreateContractorAsync(fullName: $"ب {name}")).Id();
+        var finishedOnly = (await client.CreateContractorAsync(fullName: $"آ {name}")).Id();
+        var none = (await client.CreateContractorAsync(fullName: $"پ {name}")).Id();
+        var (order, body) = await OrderWithBodyAsync(client);
+
+        var open = await IssueAsync(client, order, body, 100, busy, Iso(Today.AddDays(1)));
+        await client.RecordDeliveryAsync(open, 1, 60, rework: 10, rejected: 5);
+        var untouched = await IssueAsync(client, order, body, 20, busy);
+        var back = await IssueAsync(client, order, body, 30, finishedOnly);
+        await client.RecordDeliveryAsync(back, 1, 30);
+        await CancelAsync(client, await IssueAsync(client, order, body, 40, none));
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync($"/panel/parties/contractors/{busy}/deactivate", null, Cancel)).StatusCode);
+
+        var mine = (await OpenWorkAsync(client))
+            .Where(row => row.GetProperty("contractor").GetProperty("fullName").GetString()!.EndsWith(name, StringComparison.Ordinal))
+            .ToList();
+
+        // In Persian alphabetical order; the one whose only work order was cancelled has no work.
+        Assert.Equal([finishedOnly, busy], mine.Select(row => row.GetProperty("contractor").GetProperty("id").GetGuid()));
+        Assert.Equal(0, mine[0].GetProperty("outstanding").GetInt32());
+        Assert.Equal([back], Ids(mine[0].GetProperty("workOrders")));
+
+        var his = mine[1];
+        Assert.False(his.GetProperty("contractor").GetProperty("isActive").GetBoolean());
+        Assert.Equal(55, his.GetProperty("outstanding").GetInt32());
+        Assert.Equal(10, his.GetProperty("reworkOutstanding").GetInt32());
+        Assert.Equal([open, untouched], Ids(his.GetProperty("workOrders")));
+        Assert.Equal([35, 20], his.GetProperty("workOrders").EnumerateArray().Select(row => row.GetProperty("outstanding").GetInt32()));
+        Assert.False(his.TryGetProperty("rate", out _));
+
+        // Two days on, the one due tomorrow is late, here and on its own page (ADR 0042, one rule).
+        Assert.False((await GetBodyAsync(client, $"{WorkOrders}/{open}")).GetProperty("isLate").GetBoolean());
+        factory.Time.Advance(TimeSpan.FromDays(2));
+        using var afterwards = await factory.CreateClientAsAsync(Role.Operator);
+        var later = (await OpenWorkAsync(afterwards)).Single(row => row.GetProperty("contractor").GetProperty("id").GetGuid() == busy);
+        Assert.Equal([true, false], later.GetProperty("workOrders").EnumerateArray().Select(row => row.GetProperty("isLate").GetBoolean()));
+        Assert.True((await GetBodyAsync(afterwards, $"{WorkOrders}/{open}")).GetProperty("isLate").GetBoolean());
+
+        using var anonymous = factory.CreateBrowserClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/panel/production/open-work", Cancel)).StatusCode);
+    }
+
+    [Fact]
     public async Task An_unknown_contractor_is_not_found_and_neither_read_is_open_without_a_login()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
@@ -152,6 +230,33 @@ public sealed class ContractorWorkTests(ApiFactory factory) : IClassFixture<ApiF
             Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"/panel/production/contractors/{nobody}/{path}", Cancel)).StatusCode);
         }
     }
+
+    private static List<Guid> Ids(JsonElement rows) =>
+        rows.EnumerateArray().Select(row => row.GetProperty("id").GetGuid()).ToList();
+
+    private static async Task<List<JsonElement>> OpenWorkAsync(HttpClient client) =>
+        (await GetBodyAsync(client, "/panel/production/open-work")).EnumerateArray().ToList();
+
+    /// <summary>An open order of 500 of a new model, with its one outside part, which has a rate.</summary>
+    private static async Task<(Guid Order, Guid Body)> OrderWithBodyAsync(HttpClient client)
+    {
+        var model = await NewModelAsync(client);
+        var body = await client.AddOutsidePartAsync(model.Product, "تنه");
+        await client.AddRateAsync(model.Product, body, CardRate, "2026-01-01");
+        return (await OpenOrderAsync(client, model, 500), body);
+    }
+
+    private static async Task CancelAsync(HttpClient client, Guid workOrder)
+    {
+        var cancelled = await client.PostAsJsonAsync($"{WorkOrders}/{workOrder}/cancellation", new { revision = 1, reason = "اشتباه" }, Cancel);
+        Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
+    }
+
+    private static Task<HttpResponseMessage> SettleAsync(HttpClient client, Guid contractor, Guid workOrder, int revision) =>
+        client.PostAsJsonAsync(
+            $"/panel/ledger/contractors/{contractor}/settlements",
+            new { workOrders = new[] { new { id = workOrder, revision } } },
+            Cancel);
 
     private static async Task<Model> NewModelAsync(HttpClient client)
     {

@@ -7,7 +7,8 @@ namespace Yalfan.Application.Production;
 
 /// <summary>
 /// A work order as the panel shows it (ADR 0003): what was given, to whom, how many, at which
-/// rate and by when. <see cref="Rate"/> is what each accepted piece is paid, copied on the day of
+/// rate and by when; <see cref="IsLate"/> when pieces are still with him after that day, by the
+/// workshop's today (the one rule of ADR 0042). <see cref="Rate"/> is what each accepted piece is paid, copied on the day of
 /// issue; <see cref="ModelRate"/> is the model's rate for the part on that day, so another rate
 /// reads as such. Amounts are in Rial. <see cref="Revision"/> goes back with every later change
 /// (a delivery, a correction).
@@ -41,6 +42,7 @@ public sealed record WorkOrderDetails(
     long ModelRate,
     DateTimeOffset IssuedAt,
     DateOnly DueOn,
+    bool IsLate,
     int Accepted,
     int Rejected,
     int Outstanding,
@@ -200,7 +202,8 @@ internal static class WorkOrderRecords
         return RateCard.InForceOn(entries, partId, day);
     }
 
-    public static async Task<WorkOrderDetails> DetailsAsync(IAppDbContext db, WorkOrder workOrder, CancellationToken cancellationToken)
+    /// <summary>The work order as the panel shows it on <paramref name="today"/>, the workshop's day.</summary>
+    public static async Task<WorkOrderDetails> DetailsAsync(IAppDbContext db, WorkOrder workOrder, DateOnly today, CancellationToken cancellationToken)
     {
         var order = await db.ProductionOrders.AsNoTracking()
             .Where(o => o.Id == workOrder.ProductionOrderId)
@@ -268,6 +271,7 @@ internal static class WorkOrderRecords
             workOrder.ModelRate.Amount,
             workOrder.IssuedAt,
             workOrder.DueOn,
+            workOrder.IsLateOn(today),
             workOrder.Accepted,
             workOrder.Rejected,
             workOrder.Outstanding,
