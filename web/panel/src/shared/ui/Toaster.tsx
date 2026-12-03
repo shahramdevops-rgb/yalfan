@@ -16,7 +16,7 @@ export function Toaster() {
       role="status"
       // Only the new message is read, not every one still on screen.
       aria-atomic={false}
-      className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4 print:hidden"
     >
       {shown.map((toast) => (
         <p

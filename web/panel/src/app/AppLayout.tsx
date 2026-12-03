@@ -77,7 +77,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-dvh lg:flex">
-      <aside className="hidden w-64 shrink-0 border-e border-line bg-surface lg:block">
+      <aside className="hidden w-64 shrink-0 border-e border-line bg-surface lg:block print:hidden">
         <Sidebar />
       </aside>
 
@@ -160,7 +160,7 @@ function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
   }
 
   return (
-    <header className="flex h-16 items-center gap-3 border-b border-line bg-surface px-4 lg:px-8">
+    <header className="flex h-16 items-center gap-3 border-b border-line bg-surface px-4 lg:px-8 print:hidden">
       <button
         type="button"
         className="-ms-2 rounded-lg p-2 text-body hover:bg-fill lg:hidden"

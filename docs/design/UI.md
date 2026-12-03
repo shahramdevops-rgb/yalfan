@@ -2,8 +2,8 @@
 
 How screens of the staff panel (`web/panel`) are built, so every session builds them the same way.
 Begun in task 1.7b (ADR 0029); 1.7c added the overlays (ADR 0030), 1.7d the keyboard and data
-entry (ADR 0031), 1.7e the data table (ADR 0032). Printing comes with its first use, the work
-order slip (2.9d). Read this before building or changing a screen.
+entry (ADR 0031), 1.7e the data table (ADR 0032). Printing came with its first use, the work
+order slip (2.9d, ADR 0003 points 23 to 27). Read this before building or changing a screen.
 
 Where things are:
 - Colours: `web/panel/src/index.css`, the only place a colour value is written.
@@ -120,6 +120,7 @@ this (only the colours are checked by a test); the review does.
 | `ConfirmDialog` | The question before a step its person cannot take back from the panel: removing an IBAN, switching off one's own login number. Says what happens and to which record; its button says what it does; «انصراف» has the focus (ADR 0030) |
 | `Drawer` | A panel sliding over the page from the inline start: the sidebar on a phone |
 | `Modal` | The base of both, the browser's own `<dialog>`; a new overlay is built on it, never on a positioned `div` |
+| `PrintSheet` | What a page prints in place of itself: never on the screen, printed alone on its own paper, from a button (`window.print()`) or Ctrl+P. Give it only while the paper says something true. A new document adds its paper's size to the `@page` rules of `src/index.css`; any other page prints without the panel's frame (ADR 0003 points 23 to 27) |
 | `toast()` | A short message at the bottom that goes by itself, for something done that the page does not show («کپی شد»). `Toaster` is drawn once, in `App` |
 
 ## Rules
@@ -137,8 +138,7 @@ this (only the colours are checked by a test); the review does.
 - A list with columns is a `DataTable`, never a table or a list of links written in the page; a
   list edited where it stands (a model's bags: a switch and a refusal per row) stays a list. No
   sorting by a heading: each list has the workshop's order and a search box. The totals row comes
-  with the first screen that adds up a column (2.10; ADR 0035 point 20), printing with the work order slip
-  (2.9d; ADR 0032).
+  with the first screen that adds up a column (2.10; ADR 0035 point 20).
 
 ## The keyboard and data entry
 
@@ -208,7 +208,7 @@ in the page:
   `screens/table.spec.ts`, ADR 0032; `screens/orders.spec.ts`, the picker and the orders, ADR
   0034; `screens/issue.spec.ts`, issuing work, ADR 0003; `screens/receive.spec.ts`, receiving it and a work
   order's page, ADR 0035; `screens/work-order.spec.ts`, moving, cancelling and credits on it, ADR 0036
-  and ADR 0041); `npm run screens` runs them with the pictures. A list's rows
+  and ADR 0041; `screens/slip.spec.ts`, the printed slip, ADR 0003); `npm run screens` runs them with the pictures. A list's rows
   are in the page twice (the table and the cards): find one by its role, or filter its text on
   the visible copy. A new entry form gets a keyboard test: its fields reached by Enter,
   nothing sent before the Enter on its button. Logic without a page stays in Vitest.

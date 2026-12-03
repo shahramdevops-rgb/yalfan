@@ -72,3 +72,35 @@
     overflow: hidden;
   }
 }
+
+/* Printing (task 2.9d, ADR 0003 points 23 to 27). A page with a `PrintSheet` prints the sheet alone;
+   any other page prints as it is, without the panel's frame (`print:hidden` on it). */
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  body {
+    background-color: var(--color-surface);
+  }
+
+  body:has(> .print-sheet) > #root {
+    display: none;
+  }
+
+  .print-sheet {
+    display: block;
+    padding: 12mm;
+  }
+
+  .print-sheet[data-paper='a5'] {
+    page: a5;
+  }
+}
+
+/* The room around the text is the sheet's own padding: with a page margin the browser may print the
+   panel's address and the day in it. */
+@page a5 {
+  size: A5 portrait;
+  margin: 0;
+}

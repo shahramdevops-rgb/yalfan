@@ -1,6 +1,7 @@
 // What the changes made on a work order's page work out (task 2.9c): moving pieces to someone else and
-// cancelling (ADR 0036), and a credit (ADR 0041), kept apart from the components so it is tested
-// without a browser. The API decides each of them; the page only says it before it is sent.
+// cancelling (ADR 0036), and a credit (ADR 0041), and when its slip is printed (2.9d), kept apart from
+// the components so it is tested without a browser. The API decides each change; the page only says
+// it before it is sent.
 import type { LedgerEntry } from '../ledger/accountApi';
 import { payOf } from './issueSteps';
 import type { WorkOrderDetails } from './workOrdersApi';
@@ -11,6 +12,12 @@ const isClosed = (workOrder: Pick<WorkOrderDetails, 'isCancelled' | 'settlement'
 /** Pieces still with its contractor may be moved, rework included, while it is neither cancelled nor settled. */
 export const mayMove = (workOrder: Pick<WorkOrderDetails, 'isCancelled' | 'settlement' | 'outstanding'>) =>
   !isClosed(workOrder) && workOrder.outstanding > 0;
+
+/**
+ * Its slip is printed while pieces of it are still out, exactly when they may be moved: a paper for one
+ * cancelled, settled, all back or all moved would say what no longer holds (ADR 0003 point 25).
+ */
+export const mayPrint = mayMove;
 
 /**
  * A mistaken work order is cancelled while no check of it stands, even one that only sent pieces

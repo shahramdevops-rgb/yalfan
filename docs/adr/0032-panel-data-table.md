@@ -93,6 +93,6 @@ On 1405/09/06 the developer accepted every proposal of the plan as written.
   own click also one step, a selection of text opening nothing; on a phone, no table, and the card
   one link. With each behaviour switched off, its test fails.
 - **Not done here:**
-  - The totals row (2.9 or 2.10) and printing (2.9), as above.
+  - The totals row (2.9 or 2.10) and printing (2.9; built in 2.9d, ADR 0003 points 23 to 27), as above.
   - Safari and an iPhone were not tried by hand; the table shows from 640 px, so an iPhone held
     upright shows the cards.

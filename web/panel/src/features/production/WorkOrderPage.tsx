@@ -19,6 +19,7 @@ import { CancelForm } from './CancelForm';
 import { payOf } from './issueSteps';
 import { MoveForm, type ChangeFormProps } from './MoveForm';
 import { modelTitle } from './orderForm';
+import { PrintSlip } from './PrintSlip';
 import { mayCorrect, receiveAddress, workOrderAddress } from './receiveSteps';
 import { SummaryRow } from './SummaryRow';
 import { useOneForm, type OneForm } from './useOneForm';
@@ -134,7 +135,7 @@ function WorkOrderView({ workOrder, reload }: { workOrder: WorkOrderDetails; rel
 
 /**
  * What is done with the pieces still out: received, moved to someone else, or, while none has come
- * back, the whole work order cancelled. What cannot be done is not shown, so a cancelled or settled
+ * back, the whole work order cancelled; and its slip printed. What cannot be done is not shown, so a cancelled or settled
  * one shows nothing.
  */
 function Actions({
@@ -178,6 +179,7 @@ function Actions({
             {t('cancelWork.open')}
           </Button>
         )}
+        <PrintSlip workOrder={workOrder} variant="link" disabled={form.busy} />
       </div>
       {moving && <MoveForm workOrder={workOrder} form={form} line={moveLine} onSaved={onSaved} onStale={onStale} />}
       {cancelling && (

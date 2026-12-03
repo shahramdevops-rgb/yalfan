@@ -473,7 +473,7 @@ Decisions:
   that opened it (1.7d, ADR 0031). A list with columns is one shared data table: a table whose
   header stays in view on a wide screen, a card per row on a phone, the whole row opening its
   page (1.7e, ADR 0032). One thing is picked from many with the shared searchable picker: type a
-  few letters, the arrows, Enter (2.1b, ADR 0034). Printing comes with the work order slip (2.9d),
+  few letters, the arrows, Enter (2.1b, ADR 0034). Printing came with the work order slip (2.9d, ADR 0003 points 23 to 27),
   the totals row with the contractor's account (2.10).
 - `web/shared` is created with the second app (Phase 10), not before.
 
@@ -705,7 +705,7 @@ server in the developer's.
 |---|---|---|
 | 0001 | Modular monolith with Clean Architecture | 0.1 |
 | 0002 | Money: stored unit, currency code; the Toman words shown under every amount | 0.3 (amended 1405/09/02 and 1405/09/04) |
-| 0003 | Rates and prices are copied onto the document; work orders issued: the model's rate or another, both copied, what was issued never changed | 2.2 (written) |
+| 0003 | Rates and prices are copied onto the document; work orders issued: the model's rate or another, both copied, what was issued never changed; the printed slip | 2.2, 2.9, 2.9d (written) |
 | 0004 | Stock as a movement ledger; a contractor is a warehouse | 6.2 |
 | 0005 | Gregorian UTC storage, localized display | 0.3 |
 | 0006 | Three-language store, Persian-only panels, catalog text in translation rows | 1.1 (written) |

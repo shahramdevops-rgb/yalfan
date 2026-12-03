@@ -2,7 +2,8 @@
 
 - Status: accepted
 - Date: 2026-11-29 (1405/09/08)
-- Written in: roadmap task 2.2 (the number was kept for this decision in ARCHITECTURE.md 14)
+- Written in: roadmap task 2.2 (the number was kept for this decision in ARCHITECTURE.md 14); the
+  screens (points 13 to 22) in 2.9, the printed slip (points 23 to 27) in 2.9d
 - Builds on: ADR 0021 and ADR 0033 (the rate card per outside part), ADR 0034 (production orders,
   the revision, "started" read from the work orders), the developer's answers of 1405/09/08
   (`docs/design/flows.md`, ROADMAP Phase 2, third round)
@@ -181,11 +182,40 @@ printer takes A4 and A5, no receipt roll.
     not cause) stay on the last step, with the pieces left read again.
 21. **After the issue, a page that says so**: the work order's number, what went to whom and by
     when, «کار دیگر برای …» (his jobs, where the focus goes) and «نفر دیگر». It does not say that
-    the manager is told of a late one, because the late list comes with 2.11; printing joins it in
-    2.9d.
+    the manager is told of a late one, because the late list comes with 2.11; printing joined it in
+    2.9d (point 24).
 22. **A started order's bags are read only on its page** (point 11), as a closed order's, and only
     its due date is typed, sent with the bags as they are through the page's one line of saves
     (ADR 0042 points 12 and 13).
+
+### On paper (task 2.9d, 1405/09/12)
+
+The developer's answer to the plan: the workshop keeps no signed copy of a slip and may never print
+one, but the printing stays in the panel because it may be of use. The plan's other proposals were
+not answered, so they are taken as written; what this answer changed is said below.
+
+23. **«چاپ برگه» prints the slip through the browser's own print dialog**, from the page that says the
+    work order was issued and from its own page. No package, no PDF made on the server, no route and
+    no migration: the work order's answer already holds all of it, and a second copy is a number in
+    that dialog. Nothing records a print, since nothing depends on it.
+24. **Printing is optional, so it never stands in the way**: it never opens by itself, its button is a
+    quiet one after the others, and after an issue the focus stays on «کار دیگر برای …». The plan had
+    put it first with the focus, as the next step of every issue; with a slip that may never be
+    printed that would be a keypress lost on each one.
+25. **A slip is printed only while pieces of it are out**, exactly when they may be moved: a paper for
+    a work order cancelled, settled, all back or all moved would say what no longer holds. When some
+    were moved it says how many were taken back and how many are still to come, so the paper and the
+    page agree.
+26. **On the paper**: the workshop's name, the number (large, since receiving finds it by it), the
+    contractor, the part and model, the order, the count with the rule of colours, both days, and his
+    rate with its Toman words, with no total, which depends on what comes back good. **Never** the
+    model's rate, which would tell him that his differs, nor his account, IBAN or mobile. No place to
+    sign and no empty rows for deliveries: no signed copy is kept, and a hand-written count would be a
+    second book beside the panel's. The logo waits for its files (O.12b).
+27. **A5 upright**, about ten lines, named in the stylesheet so the next document (2.10) brings its
+    own paper. `PrintSheet` (`docs/design/UI.md`) stands beside the panel's root and is printed alone;
+    its margin is its own padding, because in a page margin the browser may print the panel's address
+    and the day. Any other page prints without the sidebar, the header and the short messages.
 
 The two reads, for every staff role, with no amount, IBAN or account in either:
 
@@ -210,8 +240,8 @@ lists what is all back and not settled (ADR 0035 point 15); each open work order
 
 - The screens of issuing (2.9) build on these three routes and the two reads above. The order's
   page shows a started order's bags read only from 2.9 on.
-- The work order's page, receiving, moving, cancelling, credits and the slip follow in 2.9b, 2.9c
-  and 2.9d.
+- The work order's page, receiving, moving, cancelling and credits follow in 2.9b and 2.9c, the slip in
+  2.9d (points 23 to 27).
 - Pay lines (2.5) multiply the accepted pieces by the work order's `rate`, never by the card.
 - Moving work and cancelling a mistaken work order (2.3b) record pieces taken back on their own
   rows; the pieces left (point 9) then add them back.

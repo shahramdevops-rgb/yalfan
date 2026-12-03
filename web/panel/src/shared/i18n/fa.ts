@@ -385,6 +385,11 @@ const messages = {
   'workOrder.takeBack': 'برگشت زدن تحویل {number}',
   'workOrder.corrected': 'تحویل {number} اصلاح شد',
 
+  'slip.print': 'چاپ برگه',
+  'slip.workshop': 'کارگاه کیف یلفان',
+  'slip.countNote': 'رنگ‌ها جدا شمرده نمی‌شوند؛ همین تعداد باید برگردد.',
+  'slip.takenBack': '{taken} تکه پس گرفته شد؛ {given} تکه باید برگردد. رنگ‌ها جدا شمرده نمی‌شوند.',
+
   'moveWork.open': 'انتقال به دیگری',
   'moveWork.title': 'انتقال کار برگهٔ {number}',
   'moveWork.hint':

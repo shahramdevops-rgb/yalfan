@@ -35,6 +35,7 @@ import {
 import { CheckStep, CountStep, RateStep } from './IssueTerms';
 import { StepBar } from './StepBar';
 import { orderKey, orderSearchesKey } from './ordersApi';
+import { PrintSlip } from './PrintSlip';
 import {
   contractorWorkKey,
   issuingKey,
@@ -308,8 +309,8 @@ function WhoStep({ onPick, refusal }: { onPick: (id: string) => void; refusal: s
 /**
  * The page that says a work order was issued, read from the work order itself: what went to whom
  * and by when, then «کار دیگر برای …», where the focus goes, and «نفر دیگر». It does not promise
- * that the manager is told of a late one: the late list comes with 2.11. Printing the slip joins
- * this page in 2.9d.
+ * that the manager is told of a late one: the late list comes with 2.11. The slip is printed from here
+ * too, last and quiet, because the workshop may not print it at all (2.9d).
  */
 function IssuedPage({ id, contractor }: { id: string; contractor: string }) {
   const workOrder = useQuery({ queryKey: workOrderKey(id), queryFn: () => workOrdersApi.get(id) });
@@ -364,6 +365,7 @@ function IssuedCard({
       <div ref={actions} className="flex flex-wrap items-center gap-4">
         <ButtonLink to={addressOf('job', { contractor })}>{t('issue.another', { name })}</ButtonLink>
         <TextLink to={addressOf('who', {})}>{t('issue.someoneElse')}</TextLink>
+        <PrintSlip workOrder={workOrder} variant="link" />
       </div>
     </Card>
   );

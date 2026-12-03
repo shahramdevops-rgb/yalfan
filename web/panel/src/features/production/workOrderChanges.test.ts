@@ -9,6 +9,7 @@ import {
   mayCredit,
   mayHoldCredits,
   mayMove,
+  mayPrint,
   movePart,
   overWholePay,
   payWithCredits,
@@ -41,6 +42,13 @@ describe('what may be done with a work order', () => {
     expect(mayMove({ ...open, outstanding: 0 })).toBe(false);
     expect(mayMove({ ...open, isCancelled: true })).toBe(false);
     expect(mayMove({ ...open, settlement })).toBe(false);
+  });
+
+  it('prints the slip of pieces still out, and no paper for a cancelled or settled one', () => {
+    expect(mayPrint(open)).toBe(true);
+    expect(mayPrint({ ...open, outstanding: 0 })).toBe(false);
+    expect(mayPrint({ ...open, isCancelled: true })).toBe(false);
+    expect(mayPrint({ ...open, settlement })).toBe(false);
   });
 
   it('cancels only while no check stands, even one that only sent pieces back for rework', () => {

@@ -1800,3 +1800,28 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   The developer was handed a running local copy with sample data before the commit and closed the
   session with no additions, without a separate answer about the review. Not seen: by the owner, nor
   on a real phone.
+- **2.9d Printing the slip.** The panel's printing (moved from 1.7e on 1405/09/06, ADR 0032): the
+  print stylesheet and the slip's layout, A4 or A5 (O.4, answered 1405/09/11: no receipt roll),
+  printed from the page that says a work order was issued and from the work order's page.
+  Decided on the plan, 1405/09/12: no signed copy is kept, and the slip may never be printed, but the
+  printing stays in the panel because it may be of use («نسخه امضا شده نگه نمیداریم، شاید اصلا برگه رو
+  هم چاپ نکنیم ولی این رو توی سیستم نگه میداریم شاید به درد خورد»). So the print button is quiet, the
+  focus after an issue stays where it was, and the paper has no place to sign. Not answered, so as
+  proposed: A5, the rate on it without a total, the workshop's name alone at its head, no empty rows.
+  **Done 1405/09/12** (ADR 0003 points 23 to 27). Delivered:
+    - Panel only, no API change and no migration: `PrintSheet.tsx` (shared, for 2.10 too), the print
+      rules and the A5 in `index.css`, `PrintSlip.tsx` (the button and the paper), `mayPrint`; any
+      other page prints without the sidebar, the header and the messages.
+    - Screens: `slip` (the paper); `issue-done` and the `work-order` pictures taken again (the button).
+    - Docs: ADR 0003 points 23 to 27, ADR 0032, UI.md, ARCHITECTURE.md, CLAUDE.md.
+  How it was checked: `scripts/check.ps1`, all 8 green (868 .NET tests, 253 panel tests, 125 screenshots
+  and behaviour tests). New: 1 Vitest test and 10 tests in `slip.spec.ts`: `slip`, `slip-issued`,
+  `slip-moved`, `slip-long`, `slip-operator`, `slip-issued-cancelled` and `slip-none-` cancelled,
+  settled, moved and finished. With the paper's size, the model's rate, the panel's frame and
+  `mayPrint` each broken on purpose, a test failed. In Chrome (headless, a throwaway database, seeded
+  through the API) every check passed: issuing, printing and receiving from the keyboard alone in 3.8
+  seconds and 29 keys (a script's time, not a person's); one A5 page; no paper after a cancellation;
+  another page without the frame; the phone no wider than its screen; no server error.
+  Found while building: with `mayPrint` broken the `slip-none-` tests stayed green, because the work
+  order's page draws no actions when nothing is out; `slip-issued-cancelled` was added for the page that
+  does rely on it.

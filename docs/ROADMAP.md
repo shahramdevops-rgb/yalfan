@@ -16,7 +16,8 @@ progress, the API, ADR 0042; 2.8b split from it). **2.8b done 1405/09/11** (the 
 order's page, ADR 0042 points 10 to 14). **2.9 done 1405/09/11** (issuing work, ADR 0003 points 13 to
 22; 2.9b, 2.9c and 2.9d split from it). **2.9b done 1405/09/12** (receiving work and the work order's
 page, ADR 0035 points 13 to 22). **2.9c done 1405/09/12** (moving, cancelling and credits on the work
-order's page, ADR 0036 points 17 to 24, ADR 0041 points 11 to 16). **Next: 2.9d.**
+order's page, ADR 0036 points 17 to 24, ADR 0041 points 11 to 16). **2.9d done 1405/09/12** (printing
+the slip, ADR 0003 points 23 to 27). **Next: 2.10.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -61,7 +62,7 @@ developer runs and maintains it. Phases wait for these.
 | O.1 | Register `yalfan.ir` (IRNIC handle in the owner's name) and `yalfan.com`. Both are free today and anyone can take them | Now |
 | O.2 | Write down the real production stages and which contractors do which stage. **Stages answered 1405/09/01** (cutting, sewing, packing; ADR 0018). Which contractor does which stage is ticked per contractor by the operator (1.3, ADR 0019); the owner gives the list when the contractors are entered | Phase 1 |
 | O.3 | Decide how contractors are paid (per bag, per stage, mixed) and list today's rates. **How, answered 1405/09/02:** by the piece (کنترات), per model and stage (ADR 0021). Today's rates are still to be listed; the operator enters them in the 1.6 screens | Phase 2 |
-| O.4 | Buy a simple laptop or PC for the office operator; hire or name the operator. **1405/09/04:** until then the developer does the operator's work himself, including the check of 1.6. **Added 1405/09/06 (ADR 0032):** and a printer for the office: which one, and which paper, A4, A5 or an 80 mm receipt roll; needed before 2.9, whose work order slip is laid out for that paper. **Answered 1405/09/11:** the printer takes A4 and A5, no 80 mm roll; which of the two the slip uses is decided in 2.9d | Phase 3 |
+| O.4 | Buy a simple laptop or PC for the office operator; hire or name the operator. **1405/09/04:** until then the developer does the operator's work himself, including the check of 1.6. **Added 1405/09/06 (ADR 0032):** and a printer for the office: which one, and which paper, A4, A5 or an 80 mm receipt roll; needed before 2.9, whose work order slip is laid out for that paper. **Answered 1405/09/11:** the printer takes A4 and A5, no 80 mm roll; the slip uses A5 (2.9d) | Phase 3 |
 | O.5 | Collect from the paper books: each contractor's balance, work still out with contractors | Phase 3 |
 | O.6 | Buy a server (ParsPack or another provider) in the developer's name: Iranian VPS, 2 cores, 4 GB, ~80 GB SSD, upgradable to 4 cores and 8 GB for Phase 11. Criteria in docs/ARCHITECTURE.md 13.1; confirmed in task 3.1 | Phase 3 |
 | O.7 | Buy the attendance device **only after** task 4.0 names the model | Phase 4 |
@@ -600,9 +601,12 @@ reasons in `docs/design/flows.md`):
     of work (`stageId`) and whether the order is closed (`isClosed`). Decided on the plan (all nine
     proposals, «اوکی شروع کن»); the review not run. Left open: the owner has not seen it nor tried it
     on a real phone; taking a credit back is only through the API until 2.10.
-  - **2.9d Printing the slip.** The panel's printing (moved from 1.7e on 1405/09/06, ADR 0032): the
-    print stylesheet and the slip's layout, A4 or A5 (O.4, answered 1405/09/11: no receipt roll),
-    printed from the page that says a work order was issued and from the work order's page.
+  - **2.9d Printing the slip.** Done 1405/09/12 (ADR 0003 points 23 to 27): «چاپ برگه» on the page that
+    says a work order was issued and on its own page, while pieces are out; an A5 through the browser's
+    print dialog (`PrintSheet`), without the model's rate. Decided on the plan: no signed copy is kept
+    and the workshop may never print one, so it is optional, never takes the focus and has no place to
+    sign; the other proposals unanswered, so as written. Left open: the owner has not seen it; tried on
+    no real printer; the phone and the logo on it (O.12b), if wanted.
 - **2.10 Panel screens: contractor account.** Statement, balance, payments, settlement, printable
   receipt. *Done when:* a contractor's full statement prints on one page. The data table's totals
   row is built by the first screen that adds up a column, this one or one of 2.9 (moved from
