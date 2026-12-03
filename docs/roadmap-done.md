@@ -1825,3 +1825,6 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Found while building: with `mayPrint` broken the `slip-none-` tests stayed green, because the work
   order's page draws no actions when nothing is out; `slip-issued-cancelled` was added for the page that
   does rely on it.
+  Review: not run; asked with `sonnet` (no money, access or login changed), and the developer answered
+  with the commit alone. He was handed a running local copy with sample data before it («کامیت کن»).
+  Not seen: by the owner, on a real printer, in the real print dialog, nor on a real phone.
