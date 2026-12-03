@@ -80,7 +80,7 @@ internal sealed class GetOpenWorkOrdersHandler(IAppDbContext db, IClock clock) :
         var orderIds = shown.Select(workOrder => workOrder.ProductionOrderId).Distinct().ToList();
         var orders = await db.ProductionOrders.AsNoTracking()
             .Where(order => orderIds.Contains(order.Id))
-            .Select(order => new { order.Id, order.Number, order.ProductId })
+            .Select(order => new { order.Id, order.Number, order.ProductId, order.Status })
             .ToDictionaryAsync(order => order.Id, cancellationToken);
 
         var productIds = orders.Values.Select(order => order.ProductId).Distinct().ToList();
@@ -112,7 +112,7 @@ internal sealed class GetOpenWorkOrdersHandler(IAppDbContext db, IClock clock) :
             return new OpenWorkOrder(
                 workOrder.Id,
                 workOrder.Number,
-                new WorkOrderProductionOrder(order.Id, order.Number),
+                new WorkOrderProductionOrder(order.Id, order.Number, order.Status == ProductionOrderStatus.Closed),
                 products[order.ProductId],
                 summaries[workOrder.PartId],
                 workOrder.Quantity,

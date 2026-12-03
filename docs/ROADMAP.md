@@ -15,7 +15,8 @@ ledger core, ADR 0037). **2.5 done 1405/09/09** (pay lines, ADR 0038). **2.6 don
 progress, the API, ADR 0042; 2.8b split from it). **2.8b done 1405/09/11** (the progress card on the
 order's page, ADR 0042 points 10 to 14). **2.9 done 1405/09/11** (issuing work, ADR 0003 points 13 to
 22; 2.9b, 2.9c and 2.9d split from it). **2.9b done 1405/09/12** (receiving work and the work order's
-page, ADR 0035 points 13 to 22). **Next: 2.9c.**
+page, ADR 0035 points 13 to 22). **2.9c done 1405/09/12** (moving, cancelling and credits on the work
+order's page, ADR 0036 points 17 to 24, ADR 0041 points 11 to 16). **Next: 2.9d.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -592,13 +593,13 @@ reasons in `docs/design/flows.md`):
     issuing and receiving by a person, timed (the walk took 17 seconds, 26 keys); a correction entered
     after later checks of the same work order may lose the rework mark of a few pieces (only a
     warning on a payment), because the right counts are the last row.
-  - **2.9c Moving, cancelling and credits on the work order's page.** From 2.3b (ADR 0036):
-    «انتقال به دیگری» as one inset, as drawn (how many, to whom, the rate step of 2.9, the days),
-    and the cancellation with its reason; the Persian messages of 2.3b's five codes. From 2.7 (ADR
-    0040): a settled work order shown closed, as «تسویه‌ی ۳», without its receiving, correction, move
-    and cancellation; the message of `production.work_order_settled`. From 2.7b (ADR 0041):
-    «جبران» for the owner and the manager, on a settled work order, and on an open one for its rate
-    only (its counts are corrected instead), posting to `…/credits` with the account's revision.
+  - **2.9c Moving, cancelling and credits on the work order's page.** Done 1405/09/12 (ADR 0036 points
+    17 to 24, ADR 0041 points 11 to 16, ADR 0035 point 20): «انتقال به دیگری» as one inset and «باطل
+    کردن» with its reason, for every staff role; the credits listed under the pay for every role, with
+    «جبران» for the owner and the manager; one form open at a time; the contractors' search by kind
+    of work (`stageId`) and whether the order is closed (`isClosed`). Decided on the plan (all nine
+    proposals, «اوکی شروع کن»); the review not run. Left open: the owner has not seen it nor tried it
+    on a real phone; taking a credit back is only through the API until 2.10.
   - **2.9d Printing the slip.** The panel's printing (moved from 1.7e on 1405/09/06, ADR 0032): the
     print stylesheet and the slip's layout, A4 or A5 (O.4, answered 1405/09/11: no receipt roll),
     printed from the page that says a work order was issued and from the work order's page.

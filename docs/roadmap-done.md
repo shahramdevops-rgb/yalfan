@@ -1756,3 +1756,47 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Review: not run; the developer said no (asked with `opus`, since the correction moves money and is
   limited by role). He was handed a running local copy with sample data before the commit and closed
   the task without additions («بازبینی نیاز نیست، تمومه»).
+- **2.9c Moving, cancelling and credits on the work order's page.** From 2.3b (ADR 0036):
+  «انتقال به دیگری» as one inset, as drawn (how many, to whom, the rate step of 2.9, the days),
+  and the cancellation with its reason; the Persian messages of 2.3b's five codes. From 2.7 (ADR
+  0040): a settled work order shown closed, as «تسویه‌ی ۳», without its receiving, correction, move
+  and cancellation; the message of `production.work_order_settled`. From 2.7b (ADR 0041):
+  «جبران» for the owner and the manager, on a settled work order, and on an open one for its rate
+  only (its counts are corrected instead), posting to `…/credits` with the account's revision.
+  Decided on the plan, 1405/09/12 (all nine proposals, «اوکی شروع کن»): the actions beside «تحویل
+  گرفتن», shown only when they can be done; the move as one inset with an empty count and «همهٔ …
+  تکه»; only active contractors of the part's kind of work, without the one who has the pieces; what
+  stays and the rework that goes said before the save; a closed order said when the form opens; the
+  cancellation without a dialog; the credits listed for every role and the button for two; one form
+  open at a time; taking a credit back left to 2.10. Not split: the three share the page's one form.
+  **Done 1405/09/12** (ADR 0036 points 17 to 24, ADR 0041 points 11 to 16, ADR 0035 point 20). Delivered:
+    - API: `stageId` on the contractors' search (counted and paged with it); `isClosed` on a work
+      order's order. No migration, no new code, no new route.
+    - Panel: `MoveForm.tsx`, `CancelForm.tsx`, `WorkOrderCredits.tsx`, `useOneForm.ts`,
+      `workOrderChanges.ts` (what may be done, what a move leaves, the credits and the pay with
+      them), `RateQuestion.tsx` (taken out of issuing's rate step, drawn the same to the pixel),
+      `features/ledger/accountApi.ts`; the page's «همه منتقل شد»; the correction on the page's one
+      form; the Persian messages of seven production and six ledger codes.
+    - Screens: `movingRates`, `account`, and the writes answered by a work order and an account kept
+      for the page; new pictures `work-order-move`, `work-order-cancel`, `work-order-credit` at both
+      widths; `work-order` and `work-order-correction` taken again (the actions and the credits).
+    - Docs: ADR 0036, 0041 and 0035 point 20; UI.md, ARCHITECTURE.md (the ADR table), CLAUDE.md.
+  How it was checked: `scripts/check.ps1`, all 8 green (868 .NET tests, 252 panel tests, 115 screenshots
+  and behaviour tests). New: 1 integration test (`ContractorSearchTests`: by kind of work, counted and
+  paged) and `isClosed` before and after closing (`WorkOrderMoveTests`), 11 Vitest tests
+  (`workOrderChanges.test.ts`), and 15 behaviour tests in `work-order.spec.ts`: `move-keyboard`,
+  `move-missing`, `move-rate`, `move-stale`, `move-all`, `move-closed`, `cancel-keyboard`,
+  `cancel-delivered`, `cancel-refused`, `credit-keyboard`, `credit-settled`, `credit-operator`,
+  `credit-stale`, `one-form`, `credits-unread`. In Chrome (headless, a throwaway database, seeded
+  through the API) every check passed: a move from the keyboard alone in 9.9 seconds and 14 keys; the
+  rework stays, the account and the order's counts unmoved; the lost answer of a move and of a credit
+  not recorded twice; a double click moves once; a rate changed meanwhile; a stale form closes; a
+  closed order; a cancellation gives the pieces back; an operator offered no credit and refused by
+  the API (403); the manager's credit on a settled work order, which does not change; the account
+  changed meanwhile; a zero too many warned of; a correction keeps the credits; the phone no wider
+  than its screen; no server error.
+  Found while building: the strike over a credit taken back was darker than its text.
+  Review: not run (asked with `opus`, since a move chooses the rate and a credit adds to what is owed).
+  The developer was handed a running local copy with sample data before the commit and closed the
+  session with no additions, without a separate answer about the review. Not seen: by the owner, nor
+  on a real phone.

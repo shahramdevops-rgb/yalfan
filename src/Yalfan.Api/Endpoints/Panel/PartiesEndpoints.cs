@@ -44,11 +44,12 @@ public sealed class PartiesEndpoints : IEndpointModule
         contractors.MapGet("/", async Task<Results<Ok<PagedList<ContractorListItem>>, ProblemHttpResult>> (
                 string? search,
                 bool? isActive,
+                Guid? stageId,
                 int? page,
                 int? pageSize,
                 IQueryHandler<SearchContractorsQuery, PagedList<ContractorListItem>> handler,
                 CancellationToken cancellationToken) =>
-                (await handler.Handle(new SearchContractorsQuery(search, isActive, page, pageSize), cancellationToken)).ToOk());
+                (await handler.Handle(new SearchContractorsQuery(search, isActive, stageId, page, pageSize), cancellationToken)).ToOk());
 
         contractors.MapPost("/", async Task<Results<Ok<ContractorDetails>, ProblemHttpResult>> (
                 CreateContractorCommand command,

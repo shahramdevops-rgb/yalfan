@@ -81,6 +81,30 @@ public sealed class ContractorSearchTests(ApiFactory factory) : IClassFixture<Ap
     }
 
     [Fact]
+    public async Task Only_those_who_do_the_kind_of_work_are_listed_counted_and_paged()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var word = UniqueWord();
+        var sewing = await client.SeededStageAsync("دوخت");
+        var packing = await client.SeededStageAsync("بسته‌بندی");
+        var sews = (await client.CreateContractorAsync(fullName: $"آرش {word}", stageIds: [sewing])).Id();
+        await client.CreateContractorAsync(fullName: $"بهرام {word}", stageIds: [packing]);
+        var both = (await client.CreateContractorAsync(fullName: $"پرویز {word}", stageIds: [packing, sewing])).Id();
+        var search = $"?search={Uri.EscapeDataString(word)}";
+
+        // The one who does both is listed once, and the one who does not sew is in no page.
+        Assert.Equal([sews, both], (await Search(client, $"{search}&stageId={sewing}")).Ids());
+        var second = await Search(client, $"{search}&stageId={sewing}&page=2&pageSize=1");
+        Assert.Equal(2, second.GetProperty("totalCount").GetInt32());
+        Assert.Equal([both], second.Ids());
+
+        // With the other filters, as the picker of a move asks it; a kind of work nobody does lists nobody.
+        await client.PostAsync($"{Contractors}/{both}/deactivate", null, Cancel);
+        Assert.Equal([sews], (await Search(client, $"{search}&isActive=true&stageId={sewing}")).Ids());
+        Assert.Empty((await Search(client, $"{search}&stageId={Guid.CreateVersion7()}")).Ids());
+    }
+
+    [Fact]
     public async Task The_list_comes_in_pages_with_the_total()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);

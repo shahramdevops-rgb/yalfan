@@ -40,6 +40,12 @@ const paged = <T>(items: T[], query: URLSearchParams) => {
 const matching = (models: typeof sample.modelList, search: string | null) =>
   search ? models.filter((model) => model.name.includes(search) || String(model.number) === search) : models;
 
+/** «stageId=…» narrows the contractors to those who do one kind of work (a move, 2.9c). */
+const ofStage = (items: typeof sample.contractorList, query: URLSearchParams) => {
+  const stage = query.get('stageId');
+  return stage ? items.filter((item) => item.stages.some((each) => each.id === stage)) : items;
+};
+
 /** «isActive=true» is how a list asks for the active people only (ADR 0025). */
 const activeOnly = <T extends { isActive: boolean }>(items: T[], query: URLSearchParams) =>
   query.get('isActive') === 'true' ? items.filter((item) => item.isActive) : items;
@@ -65,6 +71,9 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
 
     return getWorkOrder(id);
   };
+
+  // His account, as this page's own credits left it.
+  let account = sample.account;
 
   return [
     [
@@ -109,10 +118,23 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
           ? { body: sample.openWorkOrders }
           : notFound('production.contractor_not_found'),
     ],
-    ['GET', new RegExp(`^/panel/production/orders/${uuid}/issuing$`), () => ({ body: sample.issuing })],
+    // The rate question, for contractor 2 given a job, or for another given his pieces (2.9c).
+    [
+      'GET',
+      new RegExp(`^/panel/production/orders/${uuid}/issuing$`),
+      (_, query) => ({
+        body: query.get('contractorId') === sample.contractorDetails.id ? sample.issuing : sample.movingRates,
+      }),
+    ],
     // Receiving work (task 2.9b): who has work, and the work orders with a page.
     ['GET', /^\/panel\/production\/open-work$/, () => ({ body: sample.openWork })],
     ['GET', new RegExp(`^/panel/production/work-orders/${uuid}$`), ([, id]) => getWorkOrder(id)],
+    // His account: the credits of a work order, on its page (2.9c).
+    [
+      'GET',
+      new RegExp(`^/panel/ledger/contractors/${uuid}$`),
+      ([, id]) => (id === sample.contractorDetails.id ? { body: account } : notFound('ledger.contractor_not_found')),
+    ],
     ['GET', /^\/panel\/production\/rates$/, () => ({ body: sample.rateCard })],
     ['GET', /^\/panel\/production\/rates\/history$/, () => ({ body: sample.rateHistory })],
     [
@@ -121,7 +143,9 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       // Found by part of the name, as the API finds them (a contractor given work, 2.9).
       (_, query) => ({
         body: paged(
-          activeOnly(sample.contractorList, query).filter((each) => each.fullName.includes(query.get('search') ?? '')),
+          ofStage(activeOnly(sample.contractorList, query), query).filter((each) =>
+            each.fullName.includes(query.get('search') ?? ''),
+          ),
           query,
         ),
       }),
@@ -177,6 +201,35 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         return changeWorkOrder(id, (workOrder) =>
           sample.corrected(workOrder, delivery ?? '', reason, { accepted, rework, rejected }),
         );
+      },
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/production/work-orders/${uuid}/moves$`),
+      ([, id], __, body) => {
+        const { quantity } = body as Schemas['MoveRequest'];
+        return changeWorkOrder(id, (workOrder) => sample.moved(workOrder, quantity ?? 0));
+      },
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/production/work-orders/${uuid}/cancellation$`),
+      ([, id], __, body) => {
+        const { reason } = body as Schemas['CancellationRequest'];
+        return changeWorkOrder(id, (workOrder) => sample.cancelled(workOrder, reason ?? ''));
+      },
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/ledger/contractors/${uuid}/credits$`),
+      (_, __, body) => {
+        const { workOrderId, amount, reason } = body as Schemas['CreditRequest'];
+        account = sample.withCredit(account, {
+          workOrderId: workOrderId ?? '',
+          amount: amount ?? 0,
+          reason: reason ?? '',
+        });
+        return { body: account };
       },
     ],
     [

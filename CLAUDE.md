@@ -152,7 +152,8 @@ Run from the repository root. Keep this section up to date when commands change.
   ADR 0030; `screens/keyboard.spec.ts`, ADR 0031; `screens/table.spec.ts`, ADR 0032;
   `screens/orders.spec.ts`, the searchable picker and the orders, ADR 0034;
   `screens/issue.spec.ts`, issuing work in five steps, ADR 0003;
-  `screens/receive.spec.ts`, receiving it and a work order's page, ADR 0035)
+  `screens/receive.spec.ts`, receiving it and a work order's page, ADR 0035;
+  `screens/work-order.spec.ts`, moving, cancelling and credits on that page, ADR 0036 and 0041)
 - Panel API types: generated from `web/panel/openapi/panel.json` before every dev, build and
   test run. When `PanelDocumentTests` fails, it has rewritten that file from the API: review and
   commit it

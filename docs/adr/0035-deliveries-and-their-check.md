@@ -172,9 +172,12 @@ The plan of 2.9b was accepted with its nine proposals as written («انجام �
     issued with, what came back added up with the pay so far, and every row in order, a check taken
     back struck out with its badge, a reversal with its reason, moves and the cancellation. A
     settled or cancelled one is marked and offers nothing. It has one save (the correction), one
-    form open at a time, so it needs no line of saves (ADR 0042 points 12 and 13); 2.9c adds more
-    saves to it and decides then. No totals row: rows taken back do not add up, and the counts are
-    above (the totals row goes to 2.10).
+    form open at a time, so it needs no line of saves (ADR 0042 points 12 and 13). **2.9c (1405/09/12)
+    added the move, the cancellation and the credit and kept to that** (`useOneForm`): opening one
+    form closes the other, the others' buttons wait while one is saved, and a form opened on a
+    revision the work order no longer has closes, the page saying why; so no two saves of the page
+    can meet, and a line of saves would guard nothing. No totals row: rows taken back do not add up,
+    and the counts are above (the totals row goes to 2.10).
 21. **«اصلاح» is on each standing check, for the owner and the manager only** (question 1); the API's
     policy is what refuses an operator, the page only does not show it. The form is filled in with
     the counts as typed, since usually one is wrong; an unchanged one is refused, because it would

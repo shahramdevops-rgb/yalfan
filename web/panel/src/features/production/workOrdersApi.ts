@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import { unwrap } from '../../shared/api/request';
 import type { components } from '../../shared/api/schema';
+import { accountKey } from '../ledger/accountApi';
 import { orderKey } from './ordersApi';
 
 type Schemas = components['schemas'];
@@ -29,6 +30,15 @@ export interface NewWorkOrder {
   rate: number;
 }
 
+/** What moving pieces to someone else sends (ADR 0036): how many, to whom, by when, and the rate agreed with them. */
+export interface NewMove {
+  quantity: number;
+  contractorId: string;
+  dueOn: string;
+  rateKind: RateKind;
+  rate: number;
+}
+
 /** The three counts of a check, every one sent, zero included (ADR 0035). */
 export interface DeliveryCounts {
   accepted: number;
@@ -39,8 +49,9 @@ export interface DeliveryCounts {
 /**
  * Issuing work (ADR 0003, task 2.9): a contractor's jobs and the work still with him, what the
  * rate step shows, and the issue itself, which answers the new work order. Receiving it (ADR 0035,
- * task 2.9b): who has work, a delivery recorded, and a wrong one corrected; each sends the revision
- * its page was showing and answers the whole work order with its new one.
+ * task 2.9b): who has work, a delivery recorded, and a wrong one corrected. Taking pieces back (ADR
+ * 0036, task 2.9c): moved to someone else, or all of them when it is cancelled. Each sends the
+ * revision its page was showing and answers the whole work order with its new one.
  */
 export const workOrdersApi = {
   jobs: (contractorId: string) =>
@@ -70,6 +81,20 @@ export const workOrdersApi = {
         body: { revision, reason, ...counts },
       }),
     ),
+  move: (id: string, revision: number, move: NewMove) =>
+    unwrap(
+      api.POST('/panel/production/work-orders/{id}/moves', {
+        params: { path: { id } },
+        body: { revision, ...move },
+      }),
+    ),
+  cancel: (id: string, revision: number, reason: string) =>
+    unwrap(
+      api.POST('/panel/production/work-orders/{id}/cancellation', {
+        params: { path: { id } },
+        body: { revision, reason },
+      }),
+    ),
 };
 
 /** What a contractor's work looks like from Production; issuing refreshes all of it at once. */
@@ -88,12 +113,18 @@ export const workOrderKey = (id: string) => ['production', 'work-order', id] as 
 export const workOrderChanged = 'production.work_order_changed';
 
 /**
- * Keeps a work order as a delivery or a correction answered it, and has everything that counts its
- * pieces read again: his jobs and open work, who has work, and its order's progress.
+ * Keeps a work order as a change of it answered it, and has everything that counts its pieces read
+ * again: his jobs and open work, who has work, its order's progress, the pieces left to give out, and
+ * his account. A move names whom it gave the pieces to, whose work it changed too.
  */
-export function keepWorkOrder(queryClient: QueryClient, next: WorkOrderDetails) {
+export function keepWorkOrder(queryClient: QueryClient, next: WorkOrderDetails, movedTo?: string) {
   queryClient.setQueryData(workOrderKey(next.id), next);
   void queryClient.invalidateQueries({ queryKey: contractorWorkKey(next.contractor.id) });
   void queryClient.invalidateQueries({ queryKey: openWorkKey });
   void queryClient.invalidateQueries({ queryKey: orderKey(next.productionOrder.id) });
+  void queryClient.invalidateQueries({ queryKey: issuingsKey });
+  void queryClient.invalidateQueries({ queryKey: accountKey(next.contractor.id) });
+  if (movedTo) {
+    void queryClient.invalidateQueries({ queryKey: contractorWorkKey(movedTo) });
+  }
 }

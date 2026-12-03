@@ -258,6 +258,8 @@ public sealed class WorkOrderMoveTests(ApiFactory factory) : IClassFixture<ApiFa
         await Refused(PostMoveAsync(client, first, 2, 5, reza, dueOn: "2000-01-01"), HttpStatusCode.BadRequest, "production.due_date_past");
 
         // Closing means nothing more is given out from the order; it is reopened with one switch.
+        // The work order says whether its order is closed, so its page need not ask the API to refuse.
+        Assert.False((await GetAsync(client, first)).GetProperty("productionOrder").GetProperty("isClosed").GetBoolean());
         var orderRevision = (await GetOrderAsync(client, job.Order)).GetProperty("revision").GetInt32();
         var closed = await client.PostAsJsonAsync($"{Orders}/{job.Order}/close", new { revision = orderRevision }, Cancel);
         Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
@@ -265,6 +267,7 @@ public sealed class WorkOrderMoveTests(ApiFactory factory) : IClassFixture<ApiFa
 
         // Nothing refused was saved.
         var read = await GetAsync(client, first);
+        Assert.True(read.GetProperty("productionOrder").GetProperty("isClosed").GetBoolean());
         Assert.Equal(2, read.GetProperty("revision").GetInt32());
         Assert.Single(read.GetProperty("deliveries").EnumerateArray());
         Assert.Equal(30, read.GetProperty("outstanding").GetInt32());

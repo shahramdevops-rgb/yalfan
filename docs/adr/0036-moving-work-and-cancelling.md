@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-29 (1405/09/08)
-- Written in: roadmap task 2.3b
+- Written in: roadmap task 2.3b; the screens (points 17 to 24) in 2.9c
 - Builds on: ADR 0003 (work orders, what they were issued with never changes; its questions 1 and
   2), ADR 0035 (the deliveries' rows, their order and their guard), ADR 0034 (the revision, a
   started order), the developer's answers of 1405/09/06 (ROADMAP Phase 2, second round) and the
@@ -151,10 +151,53 @@ New codes: `production.work_order_cancelled`, `production.work_order_delivered`,
 `production.move_same_contractor`; and the codes of issuing (ADR 0003) and of a delivery (ADR 0035)
 that apply.
 
+### The screens (task 2.9c, 1405/09/12)
+
+The plan of 2.9c was accepted with its nine proposals as written («اوکی شروع کن»); the credit's are in
+ADR 0041.
+
+17. **«انتقال به دیگری» and «باطل کردن» stand beside «تحویل گرفتن» on the work order's page**, for every
+    staff role (question 3), and only when they can be done: the move while a piece is out, the
+    cancellation while no check stands (point 14), neither on a cancelled or settled work order. What
+    cannot be done is not shown, because a button that only refuses is read as a fault.
+18. **The move is one inset, as drawn** (how many, to whom, the rate, the days), not steps with an
+    address, because it is one change of one work order and its page shows what it is about.
+19. **The count starts empty, with «همهٔ … تکه» under it**, as issuing's does; the drawing filled it in.
+    A count filled in would be sent by an Enter pressed from habit, and a move is never reversed
+    (point 3).
+20. **Only active contractors who do the part's kind of work are offered, without the one who has the
+    pieces**, because any other choice would be refused after the whole form is filled in. They are
+    searched on the server (`stageId`), not filtered from a page of twenty, which would hide the
+    rest. The API still refuses them by its own rules.
+21. **The rate is asked whenever a contractor is picked, with nothing chosen**, and read afresh, by
+    the same component as issuing's step (`RateQuestion`); picking someone else asks it again. A rate
+    changed meanwhile is refused, read again and asked again.
+22. **What stays with the first, which of the rework goes with the move, and what the new work order
+    pays are said before the save**, counted as the Domain will (point 6); rework that goes is a
+    warning, because its mark is lost. The button names the count and the person. After the save the
+    focus goes to the new row, on the link of the new work order, because its slip is what is wanted
+    next (2.9d).
+23. **A closed order, or a part switched off, is said when the form is opened, with a link to where it
+    is put right**, instead of after the form is filled in. The answer of a work order names whether
+    its order is closed for this.
+24. **A cancellation asks for its reason and no dialog**: the typed reason is already the pause, the
+    button names the work order, and what was cancelled by mistake is issued again. It says how many
+    pieces go back and, when some were moved before, that those stay where they went.
+
+```
+GET /panel/contractors?search=&isActive=&stageId=&page=&pageSize=
+       → only those who do that kind of work, counted and paged so
+GET /panel/production/work-orders/{id}, …/contractors/{id}/open-work-orders
+       → … productionOrder { id, number, isClosed }
+```
+
+No new code, no migration. The page has one form open at a time (ADR 0035 point 20). A save of it
+also makes the new contractor's lists, the issuing reads and the orders read again
+(`keepWorkOrder`).
+
 ## Consequences
 
-- The screens (2.9) build «انتقال به دیگری» on the work order's page as one inset, as drawn, and
-  the cancellation with its reason; the Persian messages of the new codes come with them.
+- The screens (2.9c, points 17 to 24) build on these routes, with the Persian messages of the codes.
 - Pay lines (2.5) post one entry per check and reversal; a take-back posts none. The payment's
   rework warning (2.6) reads `reworkOutstanding`, which a move may lower.
 - Settlement (2.7) settles a work order when nothing is outstanding; a cancelled one has nothing to

@@ -738,10 +738,10 @@ server in the developer's.
 | 0033 | Each model's own parts, done outside (with its kind of work) or inside, never moved between the two; the rates per outside part | 2.0b, 2.0c (written) |
 | 0034 | Production orders: a line per bag, numbers from 1, open and closed; a save from a stale page refused by the record's revision | 2.1 (written) |
 | 0035 | Deliveries checked as they arrive, three counts in one row; a wrong check reversed by a row of its own, never edited; append-only | 2.3, 2.9b (written) |
-| 0036 | Moving work and cancelling a work order: pieces taken back as rows of the deliveries, never an edit; the untouched pieces first | 2.3b (written) |
+| 0036 | Moving work and cancelling a work order: pieces taken back as rows of the deliveries, never an edit; the untouched pieces first | 2.3b, 2.9c (written) |
 | 0037 | The ledger: append-only entries signed by their kind, a balance always added up, a mistake reversed once | 2.4 (written) |
 | 0038 | Pay lines: each check's good pieces × the copied rate posted with the check, one entry per row; a correction takes it back with its reason | 2.5 (written) |
 | 0039 | Advances, payments and deductions typed in the account: a bank transfer behind each payment, the IBAN copied; the account's revision from its typed entries | 2.6 (written) |
 | 0040 | Settlements: a contractor's finished work orders closed under one number, nothing written to the account, its work and balance added up; no change after it | 2.7 (written) |
-| 0041 | Credits: an underpaid work order made right in the account by an entry of its own naming it, by the owner or the manager; the work order and its settlement unchanged | 2.7b (written) |
+| 0041 | Credits: an underpaid work order made right in the account by an entry of its own naming it, by the owner or the manager; the work order and its settlement unchanged | 2.7b, 2.9c (written) |
 | 0042 | Production progress: read with the order from its work orders, "sewn" the fewest good pieces over the outside parts; the cut and ready counts typed on the order by a route of their own; the progress card and the page's saves in one line | 2.8, 2.8b (written) |

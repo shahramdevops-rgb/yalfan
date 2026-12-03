@@ -2,21 +2,27 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { formatWeekdayDay } from '../../shared/format/dates';
 import { toPersianDigits } from '../../shared/format/digits';
 import { t } from '../../shared/i18n/fa';
-import { AmountField } from '../../shared/ui/AmountField';
 import { Button } from '../../shared/ui/Button';
 import { Card, FormCard } from '../../shared/ui/Card';
-import { Chip } from '../../shared/ui/Chip';
-import { Field, FieldError, FormActions, FormFields } from '../../shared/ui/Form';
-import { TextLink } from '../../shared/ui/Links';
+import { FormActions, FormFields } from '../../shared/ui/Form';
 import { Money } from '../../shared/ui/Money';
 import { Notice } from '../../shared/ui/Notice';
 import { TextField } from '../../shared/ui/TextField';
 import { ReworkNotice } from './IssueJobs';
-import { agreedRate, countLength, countProblem, dueOnOf, jobTitle, payOf, type Terms } from './issueSteps';
+import {
+  countLength,
+  countProblem,
+  dueOnOf,
+  jobTitle,
+  payOf,
+  rateErrors,
+  type RateErrors,
+  type Terms,
+} from './issueSteps';
 import { typedDigits } from './orderForm';
-import { mistypedAmount } from './rates';
+import { NoModelRate, RateQuestion } from './RateQuestion';
 import { SummaryRow } from './SummaryRow';
-import type { ContractorJob, IssuingDetails, OpenWorkOrder, PastRate } from './workOrdersApi';
+import type { ContractorJob, IssuingDetails, OpenWorkOrder } from './workOrdersApi';
 
 const digits = (value: number | string) => toPersianDigits(String(value));
 
@@ -123,18 +129,6 @@ export function CountStep({ job, left, terms, onChange, onNext, today, refusal }
   );
 }
 
-/** One rate given before: to whom, on which work order, and how much a piece. */
-function PastRateRow({ past }: { past: PastRate }) {
-  return (
-    <li className="flex items-start justify-between gap-4 py-2">
-      <span className="text-sm text-body">
-        {t('issue.lastTo', { name: past.contractor.fullName, number: digits(past.workOrderNumber) })}
-      </span>
-      <Money amount={past.rate} />
-    </li>
-  );
-}
-
 interface RateStepProps {
   job: ContractorJob;
   contractorName: string;
@@ -146,14 +140,11 @@ interface RateStepProps {
 }
 
 /**
- * Step 4, «با چه نرخی؟» (ADR 0003, as drawn in 2.0): the model's rate for the part, the rates given
- * before to him and to the others, read from the work orders, then the question, with nothing
- * chosen at the start (decided 1405/09/08: the manager is asked). Another rate is for this work
- * order only, and warns when it looks mistyped against the model's (ADR 0031). A part with no rate
- * today cannot be given out, and says where its rate is written.
+ * Step 4, «با چه نرخی؟» (ADR 0003, as drawn in 2.0): the rate question, with the focus on its two
+ * answers. A part with no rate today cannot be given out, and says where its rate is written.
  */
 export function RateStep({ job, contractorName, issuing, terms, onChange, onNext, refusal }: RateStepProps) {
-  const [error, setError] = useState<{ choice?: string; amount?: string }>({});
+  const [errors, setErrors] = useState<RateErrors>({});
   const chips = useRef<HTMLDivElement>(null);
   const modelRate = issuing.modelRate;
 
@@ -165,86 +156,39 @@ export function RateStep({ job, contractorName, issuing, terms, onChange, onNext
     return (
       <Card gap={4}>
         <JobHeading job={job} />
-        <Notice tone="danger">{t('issue.noModelRate', { part: job.part.name })}</Notice>
-        <TextLink to={`/models/${job.product.id}`}>{t('issue.toModel')}</TextLink>
+        <NoModelRate part={job.part.name} productId={job.product.id} />
       </Card>
     );
   }
 
-  const others = issuing.lastToOthers;
-  const mistyped = terms.rateKind === 'other' ? mistypedAmount(Number(terms.otherRate), modelRate.amount) : null;
+  const { amount } = modelRate;
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const found = {
-      choice: terms.rateKind ? undefined : t('issue.rateMissing'),
-      amount:
-        terms.rateKind === 'other' && agreedRate(terms, modelRate?.amount ?? null) === null
-          ? t('issue.otherMissing')
-          : undefined,
-    };
-    setError(found);
+    const found = rateErrors(terms, amount);
+    setErrors(found);
     if (!found.choice && !found.amount) {
       onNext();
     }
-  }
-
-  function choose(kind: Terms['rateKind']) {
-    onChange({ rateKind: kind });
-    setError({});
   }
 
   return (
     <FormCard onSubmit={submit} gap={6}>
       <JobHeading job={job} />
       {refusal && <Notice tone="danger">{refusal}</Notice>}
-      <div className="flex flex-col gap-1">
-        <div className="flex items-start justify-between gap-4 py-2">
-          <span className="text-sm text-body">{t('issue.modelRateIs', { part: job.part.name })}</span>
-          <Money amount={modelRate.amount} large />
-        </div>
-        {issuing.lastToContractor || others.length > 0 ? (
-          <ul className="flex flex-col divide-y divide-line-soft rounded-lg bg-subtle px-3">
-            {issuing.lastToContractor && <PastRateRow past={issuing.lastToContractor} />}
-            {others.map((past) => (
-              <PastRateRow key={past.workOrderId} past={past} />
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted">{t('issue.neverGiven')}</p>
-        )}
-      </div>
-      <Field label={t('issue.rateQuestion', { name: contractorName })}>
-        <div ref={chips} className="flex flex-wrap gap-2">
-          <Chip label={t('issue.modelRate')} on={terms.rateKind === 'model'} onToggle={() => choose('model')} />
-          <Chip label={t('issue.otherRate')} on={terms.rateKind === 'other'} onToggle={() => choose('other')} />
-        </div>
-        {error.choice && <FieldError>{error.choice}</FieldError>}
-      </Field>
-      {terms.rateKind === 'other' && (
-        <div className="flex flex-col gap-2">
-          <AmountField
-            label={t('issue.otherAmount', { name: contractorName })}
-            value={terms.otherRate}
-            onChange={(typed) => {
-              onChange({ otherRate: typed });
-              setError({});
-            }}
-            error={error.amount}
-            autoFocus
-          />
-          {/* Always present, so a screen reader hears the warning when it appears. */}
-          <div aria-live="polite">
-            {mistyped && (
-              <Notice tone="warning">
-                {t(mistyped === 'higher' ? 'rates.form.muchHigher' : 'rates.form.muchLower', {
-                  rate: t('issue.modelRateName'),
-                })}
-              </Notice>
-            )}
-          </div>
-        </div>
-      )}
+      <RateQuestion
+        part={job.part.name}
+        contractorName={contractorName}
+        modelRate={amount}
+        issuing={issuing}
+        answer={terms}
+        onChange={(change) => {
+          onChange(change);
+          setErrors({});
+        }}
+        errors={errors}
+        chips={chips}
+      />
       <FormActions>
         <p className="text-sm text-muted">{t('issue.rateCopied')}</p>
         <Button type="submit" className="self-start">

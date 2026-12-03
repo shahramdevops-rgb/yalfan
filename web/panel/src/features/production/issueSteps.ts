@@ -92,8 +92,13 @@ export function dueOnOf(days: string, today: string): string | null {
   return due.kind === 'day' ? due.day : null;
 }
 
+/** The answer to the rate question, asked whenever a contractor is chosen: issuing, and moving (2.9c). */
+export type RateAnswer = Pick<Terms, 'rateKind' | 'otherRate'>;
+
+export const noRate: RateAnswer = { rateKind: null, otherRate: '' };
+
 /** The rate the work order will copy, in Rial, or null while the rate question is not answered. */
-export function agreedRate(terms: Terms, modelRate: number | null): number | null {
+export function agreedRate(terms: RateAnswer, modelRate: number | null): number | null {
   if (terms.rateKind === 'model') {
     return modelRate;
   }
@@ -104,6 +109,20 @@ export function agreedRate(terms: Terms, modelRate: number | null): number | nul
   }
 
   return null;
+}
+
+/** What is wrong with the answer: nothing chosen, or another rate with no amount. */
+export interface RateErrors {
+  choice?: string;
+  amount?: string;
+}
+
+/** What a save finds wrong with the answer to the rate question; nothing once it is answered. */
+export function rateErrors(answer: RateAnswer, modelRate: number): RateErrors {
+  return {
+    choice: answer.rateKind ? undefined : t('issue.rateMissing'),
+    amount: answer.rateKind === 'other' && agreedRate(answer, modelRate) === null ? t('issue.otherMissing') : undefined,
+  };
 }
 
 /**

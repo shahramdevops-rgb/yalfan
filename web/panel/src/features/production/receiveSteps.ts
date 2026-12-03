@@ -208,5 +208,8 @@ export function payChange(
   return { direction: becomes > was ? 'add' : 'take', amount: payOf(Math.abs(becomes - was), rate) };
 }
 
+/** The longest reason, as the API takes it (`WorkOrderDelivery.ReasonMaxLength`, `LedgerEntry.ReasonMaxLength`). */
+export const reasonMaxLength = 200;
+
 /** Only the owner and the manager correct a check (decided on the plan of 2.3); the API decides, this only shows it. */
 export const mayCorrect = (role: string | undefined) => role === 'owner' || role === 'manager';

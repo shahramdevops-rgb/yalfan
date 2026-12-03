@@ -110,10 +110,25 @@ const workers: PartyApi = {
 
 export const partiesApi: Record<PartyKind, PartyApi> = { contractors, workers };
 
+/**
+ * The active contractors who do one kind of work, found by part of the name, the first page of
+ * them: whom work may be moved to (task 2.9c). The API narrows them, because the page of a list
+ * filtered here would offer fewer people than there are.
+ */
+export const searchContractorsOfStage = (search: string, stageId: string) =>
+  unwrap(
+    api.GET('/panel/parties/contractors', {
+      params: { query: { search: search || undefined, isActive: true, stageId } },
+    }),
+  );
+
 /** Every search page of a list lives under this key, so one change refreshes them all. */
 export const partySearchesKey = (kind: PartyKind) => ['parties', kind, 'search'] as const;
 export const partySearchKey = (kind: PartyKind, search: string, withInactive: boolean, page: number) =>
   [...partySearchesKey(kind), search, withInactive, page] as const;
+/** Under the searches' key, so a contractor switched off or given another kind of work refreshes it. */
+export const contractorsOfStageKey = (search: string, stageId: string) =>
+  [...partySearchesKey('contractors'), 'stage', stageId, search] as const;
 export const partyKey = (kind: PartyKind, id: string) => ['parties', kind, 'one', id] as const;
 
 /**

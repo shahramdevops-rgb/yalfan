@@ -130,8 +130,9 @@ this (only the colours are checked by a test); the review does.
   save puts the focus on the first wrong field: one marked `aria-invalid`, or the first control
   of a group with a `FieldError` (ADR 0031).
 - A step that cannot be undone says what it will do on its button («افزودن ۶ کیف»; ADR 0023).
-  The summary dialog before a money action («به … مبلغ … ریال بابت …») comes with the first
-  payment (2.6); a rate, corrected from its part's row, has none, and its form warns of an amount
+  The summary before a money action («به … مبلغ … ریال بابت …») comes with the first payment's
+  screen (2.10); a credit has it in its form, with the amount on its button and no dialog (ADR 0041
+  point 15); a rate, corrected from its part's row, has none, and its form warns of an amount
   five times the one it is measured against, or a fifth of it (ADR 0031).
 - A list with columns is a `DataTable`, never a table or a list of links written in the page; a
   list edited where it stands (a model's bags: a switch and a refusal per row) stays a list. No
@@ -163,6 +164,15 @@ in the page:
   (`isReading`) and draws nothing from an earlier page's copy; when its record changes under it, it
   says so (`useOthersChanges`) and never that nothing was saved, since the change may be its own,
   with the answer lost on the line (ADR 0035 point 19).
+- **A page with several forms opens one at a time** (`useOneForm`; a work order's move, cancellation,
+  credit and correction, 2.9c, ADR 0035 point 20): opening one closes the other, their buttons wait
+  while one is saved, and a form opened on a record that has changed since closes. It needs no line
+  of saves, unlike a page whose fields are saved side by side (ADR 0042 point 12).
+- **A step that cannot be done now says so when it is opened**, with a link to where that is put
+  right (a move from a closed order), never after the form is filled in; one that can never be done
+  here is not shown (ADR 0036 points 17 and 23).
+- **The rate question is one part**, `RateQuestion`, wherever a contractor is given work (issuing,
+  moving): nothing chosen at the start, asked again for whoever is picked (ADR 0036 point 21).
 - **A count already in a box is selected when the box gets the focus** (`CheckCounts`), so typing
   replaces it.
 - **The first field takes the focus** on a page whose purpose is entry (a new model) and in a
@@ -197,7 +207,8 @@ in the page:
   (`screens/overlays.spec.ts`, ADR 0030; `screens/keyboard.spec.ts`, ADR 0031;
   `screens/table.spec.ts`, ADR 0032; `screens/orders.spec.ts`, the picker and the orders, ADR
   0034; `screens/issue.spec.ts`, issuing work, ADR 0003; `screens/receive.spec.ts`, receiving it and a work
-  order's page, ADR 0035); `npm run screens` runs them with the pictures. A list's rows
+  order's page, ADR 0035; `screens/work-order.spec.ts`, moving, cancelling and credits on it, ADR 0036
+  and ADR 0041); `npm run screens` runs them with the pictures. A list's rows
   are in the page twice (the table and the cards): find one by its role, or filter its text on
   the visible copy. A new entry form gets a keyboard test: its fields reached by Enter,
   nothing sent before the Enter on its button. Logic without a page stays in Vitest.

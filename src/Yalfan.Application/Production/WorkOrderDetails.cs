@@ -81,8 +81,11 @@ public sealed record WorkOrderLink(Guid Id, int Number, WorkOrderContractor Cont
 /// <summary>The settlement that closed a work order (ADR 0040): its number, as «تسویه‌ی ۳».</summary>
 public sealed record WorkOrderSettlement(Guid Id, int Number);
 
-/// <summary>The production order a work order was issued from.</summary>
-public sealed record WorkOrderProductionOrder(Guid Id, int Number);
+/// <summary>
+/// The production order a work order was issued from. A closed one gives nothing more out, so it
+/// refuses a move of the work order (ADR 0036 question 4): the page says so before the move is typed.
+/// </summary>
+public sealed record WorkOrderProductionOrder(Guid Id, int Number, bool IsClosed);
 
 /// <summary>A contractor as a work order names him, with his active flag (ADR 0022).</summary>
 public sealed record WorkOrderContractor(Guid Id, string FullName, bool IsActive);
@@ -207,7 +210,7 @@ internal static class WorkOrderRecords
     {
         var order = await db.ProductionOrders.AsNoTracking()
             .Where(o => o.Id == workOrder.ProductionOrderId)
-            .Select(o => new { o.Id, o.Number, o.ProductId })
+            .Select(o => new { o.Id, o.Number, o.ProductId, o.Status })
             .SingleAsync(cancellationToken);
 
         var product = await db.Products.AsNoTracking().SingleAsync(p => p.Id == order.ProductId, cancellationToken);
@@ -262,7 +265,7 @@ internal static class WorkOrderRecords
             workOrder.Id,
             workOrder.Number,
             workOrder.Revision,
-            new WorkOrderProductionOrder(order.Id, order.Number),
+            new WorkOrderProductionOrder(order.Id, order.Number, order.Status == ProductionOrderStatus.Closed),
             new OrderModel(product.Id, product.Number, product.PersianName, product.IsActive),
             part,
             contractor!.Contractor,

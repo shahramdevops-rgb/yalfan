@@ -1387,6 +1387,14 @@
             }
           },
           {
+            "name": "stageId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {
@@ -6845,7 +6853,8 @@
       "WorkOrderProductionOrder": {
         "required": [
           "id",
-          "number"
+          "number",
+          "isClosed"
         ],
         "type": "object",
         "properties": {
@@ -6856,6 +6865,9 @@
           "number": {
             "type": "integer",
             "format": "int32"
+          },
+          "isClosed": {
+            "type": "boolean"
           }
         }
       },

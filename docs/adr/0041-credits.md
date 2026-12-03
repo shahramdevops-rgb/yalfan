@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-02 (1405/09/11)
-- Written in: roadmap task 2.7b
+- Written in: roadmap task 2.7b; the work order's page (points 11 to 16) in 2.9c
 - Builds on: ADR 0003 (the rate copied onto a work order never changes), ADR 0036 (a work order is
   cancelled only while no check stands), ADR 0037 (the ledger: kinds signed by their direction, a
   mistake reversed once), ADR 0038 (work is never typed; point 2 left any other credit to an entry
@@ -118,12 +118,37 @@ very moment a correction turns every piece of an open work order into rework mee
 answers a server error instead of the work order's refusal; nothing is saved, and the money stays
 right.
 
+### On the work order's page (task 2.9c, 1405/09/12)
+
+11. **The credits of a work order are listed under its pay, for every staff role**, read from its
+    contractor's account, because without them its pay reads short and the same underpayment would be
+    made right twice. One taken back stays, struck out. Under them «مزد با جبران‌ها», added up from
+    those that stand, as whole numbers. The account is read only when a check was ever written on
+    the work order, since a credit needs a piece back (point 4). An account that did not load says so
+    and offers no credit, never an empty list.
+12. **«جبران» is for the owner and the manager** (point 6), settled work order or not; the API's policy
+    is what refuses an operator, the page only does not show it.
+13. **On a work order still open the form says that it is for the rate only**: wrong counts are
+    corrected instead («اصلاح»), so the reject rate of 2.11 stays right (proposal 2). Said, not
+    enforced, since the API cannot tell one from the other.
+14. **An amount over what all the pieces that came back would pay, good and rejected, is warned of,
+    never refused**: it is most often a zero too many, but a rate copied a tenth of the right one
+    takes such a credit (point 5).
+15. **The form is the summary of a money action** (promised by 1.7d, ADR 0031), with no dialog: before
+    the save it says the amount in Rial and in words, to whose account and for which work order, and
+    its button names the amount. Why no dialog: the same facts asked again are pressed through
+    unread (ADR 0030), and the credit can be taken back.
+16. **The form belongs to the account's revision it was opened on.** Any typed entry since closes it,
+    loads the account again and says to look at the credits first, because that entry may be this
+    very credit, its answer lost on the line; so a lost answer is never recorded twice.
+
+Taking a credit back on the screen is left to the account's page (2.10), with every other typed
+entry; until then it is done through the API.
+
 ## Not decided here
 
-- **The screens** (2.9, 2.10): «جبران» offered on a settled work order, and on an open one for its
-  rate (its counts are corrected instead); the label «جبران برگه‌ی ۱۲» and the reason in the
-  statement; the reversal with its reason. The kind's Persian name is the only text to add, since no
-  code is new.
+- **The statement** (2.10): the label «جبران برگه‌ی ۱۲» and the reason in it; the reversal with its
+  reason.
 - **Whether a deduction names a work order too**, when it fixes one that paid too much: asked with
   the account's screen (2.10), if the statement needs it.
 - **A bonus or work with no work order**: a kind of its own, if the workshop ever wants one.

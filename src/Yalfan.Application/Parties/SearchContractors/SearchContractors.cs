@@ -12,8 +12,11 @@ namespace Yalfan.Application.Parties.SearchContractors;
 /// Contractors found by part of the name or part of the mobile, in one search box like the
 /// models, in Persian alphabetical order, one page at a time. <paramref name="IsActive"/> narrows
 /// the list to active (the pickers of Phase 2) or inactive ones; empty lists both.
+/// <paramref name="StageId"/> narrows it to those who do one kind of work, for moving work to
+/// someone else (task 2.9c): asked here and not filtered by the page, because the list comes a
+/// page at a time, so the page would offer fewer people than there are.
 /// </summary>
-public sealed record SearchContractorsQuery(string? Search, bool? IsActive, int? Page, int? PageSize);
+public sealed record SearchContractorsQuery(string? Search, bool? IsActive, Guid? StageId, int? Page, int? PageSize);
 
 public sealed record ContractorListItem(
     Guid Id,
@@ -46,6 +49,11 @@ internal sealed class SearchContractorsHandler(IAppDbContext db)
         if (query.IsActive is { } isActive)
         {
             contractors = contractors.Where(c => c.IsActive == isActive);
+        }
+
+        if (query.StageId is { } stageId)
+        {
+            contractors = contractors.Where(c => c.Stages.Any(stage => stage.StageId == stageId));
         }
 
         var term = PersianText.Normalize(query.Search);

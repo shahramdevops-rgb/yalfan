@@ -587,7 +587,7 @@ const openWorkOrder = (
 ): Schemas['OpenWorkOrder'] => ({
   id: id(3000 + number),
   number,
-  productionOrder: { id: order.id, number: order.number },
+  productionOrder: { id: order.id, number: order.number, isClosed: false },
   product: order.product,
   part: outside,
   quantity,
@@ -663,7 +663,7 @@ export const issuedWorkOrder: Schemas['WorkOrderDetails'] = {
   id: id(3032),
   number: 32,
   revision: 1,
-  productionOrder: { id: orderList[2]!.id, number: orderList[2]!.number },
+  productionOrder: { id: orderList[2]!.id, number: orderList[2]!.number, isClosed: false },
   product: orderModel(modelList[3]!),
   part: bodyOf104,
   contractor: workOrderContractor(contractorList[1]!),
@@ -711,7 +711,7 @@ export const workOrder: Schemas['WorkOrderDetails'] = {
   id: id(3031),
   number: 31,
   revision: 4,
-  productionOrder: { id: order.id, number: order.number },
+  productionOrder: { id: order.id, number: order.number, isClosed: false },
   product: order.product,
   part: body,
   quantity: 100,
@@ -787,4 +787,140 @@ export function corrected(
   };
   const none = counts.accepted + counts.rework + counts.rejected === 0;
   return none ? { ...takenBack, revision: from.revision + 1 } : delivered(takenBack, counts);
+}
+
+/**
+ * What the rate question shows for the body of order 14 when work order 31's pieces are moved to
+ * contractor 1: the model's rate, her last rate, and his own.
+ */
+export const movingRates: Schemas['IssuingDetails'] = {
+  piecesLeft: 0,
+  modelRate: { amount: 420_000, startsOn: '2026-11-15' },
+  lastToContractor: issuing.lastToOthers[0]!,
+  lastToOthers: [
+    {
+      contractor: workOrder.contractor,
+      workOrderId: workOrder.id,
+      workOrderNumber: workOrder.number,
+      rate: workOrder.rate,
+      issuedAt: workOrder.issuedAt,
+    },
+  ],
+};
+
+/** Pieces of it moved to contractor 1, as the API answers it: the untouched ones first (ADR 0036). */
+export function moved(from: Schemas['WorkOrderDetails'], quantity: number): Schemas['WorkOrderDetails'] {
+  const outstanding = from.outstanding - quantity;
+  return {
+    ...from,
+    revision: from.revision + 1,
+    takenBack: from.takenBack + quantity,
+    outstanding,
+    reworkOutstanding: Math.min(from.reworkOutstanding, outstanding),
+    deliveries: [
+      ...from.deliveries,
+      workOrderRow(from.deliveries.length + 1, 'move', {
+        takenBack: quantity,
+        movedTo: { id: id(3033), number: 33, contractor: workOrderContractor(contractorList[0]!) },
+        recordedAt: now.toISOString(),
+      }),
+    ],
+  };
+}
+
+/** It cancelled, as the API answers it: every piece still out taken back, with the reason. */
+export function cancelled(from: Schemas['WorkOrderDetails'], reason: string): Schemas['WorkOrderDetails'] {
+  return {
+    ...from,
+    revision: from.revision + 1,
+    takenBack: from.takenBack + from.outstanding,
+    outstanding: 0,
+    reworkOutstanding: 0,
+    isCancelled: true,
+    deliveries: [
+      ...from.deliveries,
+      workOrderRow(from.deliveries.length + 1, 'cancellation', {
+        takenBack: from.outstanding,
+        reason,
+        recordedAt: now.toISOString(),
+      }),
+    ],
+  };
+}
+
+type Entry = Schemas['LedgerEntryDetails'];
+const accountEntry = (n: number, kind: Entry['kind'], amount: number, entry: Partial<Entry> = {}): Entry => ({
+  id: id(4000 + n),
+  kind,
+  amount,
+  recordedAt: `2026-11-2${String(n)}T09:00:00Z`,
+  reverses: null,
+  reversedBy: null,
+  reason: null,
+  payLine: null,
+  transfer: null,
+  workOrder: null,
+  ...entry,
+});
+
+const credited = (of: Schemas['WorkOrderDetails']): Entry['workOrder'] => ({ id: of.id, number: of.number });
+
+/**
+ * Contractor 2's account: the pay of work order 31's check, a credit of it taken back, the right one
+ * in its place, and another work order's credit, which its page leaves out.
+ */
+export const account: Schemas['ContractorAccount'] = {
+  contractor: {
+    id: contractorDetails.id,
+    fullName: contractorDetails.fullName,
+    isActive: true,
+    maskedIban: contractorDetails.maskedIban,
+  },
+  balance: 22_400_000,
+  revision: 4,
+  reworkOutstanding: 10,
+  entries: [
+    accountEntry(1, 'work', 20_250_000, {
+      payLine: {
+        workOrderId: workOrder.id,
+        workOrderNumber: workOrder.number,
+        deliveryNumber: 3,
+        pieces: workOrder.accepted,
+        rate: workOrder.rate,
+      },
+    }),
+    accountEntry(2, 'credit', 13_500_000, {
+      reason: 'نرخ را کم نوشته بودیم',
+      workOrder: credited(workOrder),
+      reversedBy: id(4003),
+    }),
+    accountEntry(3, 'credit', -13_500_000, { reason: 'یک صفر اضافه بود', reverses: id(4002) }),
+    accountEntry(4, 'credit', 1_350_000, { reason: 'نرخ را کم نوشته بودیم', workOrder: credited(workOrder) }),
+    accountEntry(5, 'credit', 800_000, {
+      reason: 'دو تکه سالم را خراب زده بودیم',
+      workOrder: { id: id(3024), number: 24 },
+    }),
+  ],
+  unsettledWorkOrders: [],
+  settlements: [],
+};
+
+/** A credit recorded in it, as the API answers it: the account with one entry more. */
+export function withCredit(
+  from: Schemas['ContractorAccount'],
+  credit: { workOrderId: string; amount: number; reason: string },
+): Schemas['ContractorAccount'] {
+  return {
+    ...from,
+    balance: from.balance + credit.amount,
+    revision: from.revision + 1,
+    entries: [
+      ...from.entries,
+      accountEntry(from.entries.length + 1, 'credit', credit.amount, {
+        reason: credit.reason,
+        workOrder: { id: credit.workOrderId, number: workOrder.number },
+        recordedAt: now.toISOString(),
+      }),
+    ],
+  };
 }

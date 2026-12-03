@@ -1,5 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { toProblem } from '../../shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
 import { formatDate, formatTime } from '../../shared/format/dates';
@@ -7,6 +6,7 @@ import { toPersianDigits } from '../../shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { Card, CardHeader } from '../../shared/ui/Card';
+import { focusVisible } from '../../shared/ui/focusVisible';
 import { InsetForm } from '../../shared/ui/Form';
 import { TextLink } from '../../shared/ui/Links';
 import { Money } from '../../shared/ui/Money';
@@ -15,6 +15,7 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { TextField } from '../../shared/ui/TextField';
 import { toast } from '../../shared/ui/toasts';
 import { CheckCounts } from './CheckCounts';
+import type { ChangeFormProps } from './MoveForm';
 import {
   correctionStart,
   countNames,
@@ -22,41 +23,38 @@ import {
   countsText,
   missingCounts,
   payChange,
+  reasonMaxLength,
   staysText,
   totalOf,
   typedOf,
   workOrderAddress,
   type CheckCount,
 } from './receiveSteps';
-import { keepWorkOrder, workOrderChanged, workOrdersApi, type WorkOrderDetails } from './workOrdersApi';
+import type { OneForm } from './useOneForm';
+import { workOrderChanged, workOrdersApi, type WorkOrderDetails } from './workOrdersApi';
 
 type Row = WorkOrderDetails['deliveries'][number];
 
 const digits = (value: number) => toPersianDigits(String(value));
 
-/** The longest reason, as the API takes it (`WorkOrderDelivery.ReasonMaxLength`). */
-const reasonMaxLength = 200;
-
 interface RowsProps {
   workOrder: WorkOrderDetails;
   /** The owner or the manager, on a work order neither cancelled nor settled. */
   canCorrect: boolean;
-  /** The revision a correction answered, before the work order is kept. */
-  onSaved: (revision: number) => void;
-  onStale: () => Promise<void>;
+  form: OneForm;
+  onSaved: ChangeFormProps['onSaved'];
+  onStale: ChangeFormProps['onStale'];
+  /** The row just written by a move or the cancellation, which takes the focus when it is drawn. */
+  written: string | null;
 }
 
 /**
  * Everything written on the work order, in order (ADR 0035, ADR 0036): deliveries, the reversals of
  * wrong ones, pieces moved to someone else, and the cancellation. A list edited where it stands,
- * not a table: a standing check opens its correction under itself, one at a time.
+ * not a table: a standing check opens its correction under itself, the page's one form.
  */
-export function WorkOrderRows({ workOrder, canCorrect, onSaved, onStale }: RowsProps) {
+export function WorkOrderRows({ workOrder, canCorrect, form, onSaved, onStale, written }: RowsProps) {
   const titleId = useId();
-  // The revision the correction was opened from: once the work order has another, it was filled in
-  // from what the page no longer shows, so it closes (the page says why).
-  const [correcting, setCorrecting] = useState<{ id: string; revision: number } | null>(null);
-  const open = correcting?.revision === workOrder.revision && canCorrect ? correcting.id : null;
 
   return (
     <Card labelledBy={titleId} gap={4}>
@@ -71,11 +69,10 @@ export function WorkOrderRows({ workOrder, canCorrect, onSaved, onStale }: RowsP
               row={row}
               workOrder={workOrder}
               canCorrect={canCorrect && row.kind === 'check' && row.reversedBy === null}
-              correcting={open === row.id}
-              onCorrect={() => setCorrecting({ id: row.id, revision: workOrder.revision })}
-              onClose={() => setCorrecting(null)}
+              form={form}
               onSaved={onSaved}
               onStale={onStale}
+              written={written === row.id}
             />
           ))}
         </ol>
@@ -111,21 +108,11 @@ function DeliveryRow({
   row,
   workOrder,
   canCorrect,
-  correcting,
-  onCorrect,
-  onClose,
+  form,
   onSaved,
   onStale,
-}: {
-  row: Row;
-  workOrder: WorkOrderDetails;
-  canCorrect: boolean;
-  correcting: boolean;
-  onCorrect: () => void;
-  onClose: () => void;
-  onSaved: (revision: number) => void;
-  onStale: () => Promise<void>;
-}) {
+  written,
+}: Omit<RowsProps, 'written'> & { row: Row; written: boolean }) {
   const item = useRef<HTMLLIElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   // Where the focus goes when the correction closes: its button, or the row itself once it is
@@ -135,6 +122,17 @@ function DeliveryRow({
     line.current = button.current ?? item.current;
   });
 
+  // What was just done is where the keyboard goes on: the new work order's link, whose slip is
+  // printed next, or the row itself when it links to nothing.
+  useLayoutEffect(() => {
+    if (written) {
+      item.current?.focus();
+      focusVisible(item.current, 'a');
+    }
+  }, [written]);
+
+  const correction = `correct:${row.id}` as const;
+  const correcting = canCorrect && form.open === correction;
   const reversed = row.reversedBy !== null;
   const counts = countsText(row);
 
@@ -166,7 +164,8 @@ function DeliveryRow({
           <Button
             ref={button}
             variant="link"
-            onClick={onCorrect}
+            disabled={form.busy}
+            onClick={() => form.show(correction)}
             aria-label={t('workOrder.correctLabel', { number: digits(row.number) })}
           >
             {t('workOrder.correct')}
@@ -174,14 +173,7 @@ function DeliveryRow({
         )}
       </div>
       {correcting && (
-        <CorrectionForm
-          row={row}
-          workOrder={workOrder}
-          line={line}
-          onClose={onClose}
-          onSaved={onSaved}
-          onStale={onStale}
-        />
+        <CorrectionForm row={row} workOrder={workOrder} line={line} form={form} onSaved={onSaved} onStale={onStale} />
       )}
     </li>
   );
@@ -194,29 +186,14 @@ function DeliveryRow({
  * plan of 2.9b). What it adds to his account or takes from it
  * is said before the save, and the button says what it records; three zeros only take it back.
  */
-function CorrectionForm({
-  row,
-  workOrder,
-  line,
-  onClose,
-  onSaved,
-  onStale,
-}: {
-  row: Row;
-  workOrder: WorkOrderDetails;
-  line: RefObject<HTMLElement | null>;
-  onClose: () => void;
-  onSaved: (revision: number) => void;
-  onStale: () => Promise<void>;
-}) {
-  const queryClient = useQueryClient();
+function CorrectionForm({ row, workOrder, line, form, onSaved, onStale }: ChangeFormProps & { row: Row }) {
   const headingId = useId();
   const start = correctionStart(row, workOrder);
   const [typed, setTyped] = useState(() => typedOf(start));
   const [reason, setReason] = useState('');
   const [missing, setMissing] = useState<readonly CheckCount[]>([]);
   const [error, setError] = useState<{ counts?: string; reason?: string; form?: string }>({});
-  const [busy, setBusy] = useState(false);
+  const { busy } = form;
 
   const name = workOrder.contractor.fullName;
   const number = digits(row.number);
@@ -243,15 +220,12 @@ function CorrectionForm({
       return;
     }
 
-    setBusy(true);
+    form.setBusy(true);
     try {
       const next = await workOrdersApi.correct(workOrder.id, row.id, workOrder.revision, why, counts);
-      onSaved(next.revision);
-      onClose();
-      keepWorkOrder(queryClient, next);
+      onSaved(next);
       toast(t('workOrder.corrected', { number }));
     } catch (refused) {
-      setBusy(false);
       const { code } = toProblem(refused);
       if (code === workOrderChanged) {
         await onStale();
@@ -262,13 +236,15 @@ function CorrectionForm({
       } else {
         setError({ form: refusalMessage(refused, 'reason') });
       }
+    } finally {
+      form.setBusy(false);
     }
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLFormElement>) {
     if (event.key === 'Escape' && !busy) {
       event.preventDefault();
-      onClose();
+      form.close();
     }
   }
 
@@ -339,7 +315,7 @@ function CorrectionForm({
               ? t('workOrder.saveCorrect', { counts: countsText(counts) })
               : t('workOrder.saveCorrection')}
         </Button>
-        <Button variant="secondary" onClick={onClose} disabled={busy}>
+        <Button variant="secondary" onClick={form.close} disabled={busy}>
           {t('rates.form.cancel')}
         </Button>
       </div>
