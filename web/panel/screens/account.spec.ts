@@ -35,6 +35,9 @@ const closeLedger = (page: Page) => page.getByRole('button', { name: t('account.
 const rows = (page: Page) => page.getByRole('table').getByRole('row');
 const figure = (page: Page, amount: number) => page.getByRole('definition').filter({ hasText: formatRial(amount) });
 const changed = (page: Page) => page.getByText(t('account.changed'));
+const printStatement = (page: Page) => page.getByRole('button', { name: t('statement.print') });
+const printReceipt = (page: Page, number: string) =>
+  page.getByRole('button', { name: t('receipt.printLabel', { number }) });
 
 /** «برگشت زدن» of the payment, the last entry but for what a test adds; one copy of a row is drawn. */
 const takeBackPayment = (page: Page) =>
@@ -464,6 +467,8 @@ test.describe('one width', () => {
       await expect(question(page)).toHaveCount(0);
       await expect(save(page, 'payment')).toBeDisabled();
       await expect(takeBackPayment(page)).toBeDisabled();
+      // Nor printed, since the paper would say what the save may change (2.10c).
+      await expect(printStatement(page)).toBeDisabled();
       await page.keyboard.press('Escape');
       await expect(payForm(page)).toBeVisible();
       letGo();
@@ -774,8 +779,12 @@ test.describe('one width', () => {
       await expect(settleCard(page).getByRole('button', { name: t('settle.save', { count: '۲' }) })).toBeDisabled();
       await expect(tick(page, '۳۳')).toBeDisabled();
       await expect(openPay(page)).toBeDisabled();
+      await expect(printStatement(page)).toBeDisabled();
+      await expect(printReceipt(page, '۷')).toBeDisabled();
       letGo();
       await expect(page.getByText(t('settle.done', { number: '۸', count: '۲' }))).toBeVisible();
+      await expect(printStatement(page)).toBeEnabled();
+      await expect(printReceipt(page, '۸')).toBeEnabled();
       expect(sent).toHaveLength(1);
     };
     await onPage(page, path, title, steps, async () => {

@@ -224,7 +224,7 @@ and the printed statement and receipt are 2.10b and 2.10c, tasks of their own.
 
 ## Not decided here
 
-- ~~**The screens** (2.10)~~: points 19 to 30. **Settling**: 2.10b (ADR 0040 points 21 to 30); **the printed receipt and the statement**: 2.10c.
+- ~~**The screens** (2.10)~~: points 19 to 30. **Settling**: 2.10b (ADR 0040 points 21 to 30); **the printed receipt and the statement**: 2.10c (ADR 0040 points 31 to 38).
 - **An IBAN changed between the owner's transfer and its record** is copied as it is at the save;
   the IBAN's holding period and verification come with Phase 15.1.
 - **Settlements** (2.7) and **opening balances** (3.4); **a cheque** paid to a contractor (Phase

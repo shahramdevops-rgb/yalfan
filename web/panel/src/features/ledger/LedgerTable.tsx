@@ -146,30 +146,32 @@ function EntryText({ row: { entry, takesBack }, onTakeBack, disabled }: EntryTex
   );
 }
 
-/** The quieter lines under an entry's name: the pieces it pays, where a transfer went, or why. */
-function EntryDetail({ entry }: { entry: LedgerEntry }) {
+/**
+ * The quieter lines under an entry's name: the pieces it pays, where a transfer went, or why. The printed
+ * statement says the same, smaller (`small`), so a page holds the rows since a settlement.
+ */
+export function EntryDetail({ entry, small = false }: { entry: LedgerEntry; small?: boolean }) {
   const { payLine, transfer, reason } = entry;
+  const line = `${small ? 'text-xs' : 'text-sm'} text-muted`;
 
   return (
     <>
       {payLine && (
-        <span className="text-sm text-muted">
+        <span className={line}>
           {t('account.pieces', { delivery: digits(payLine.deliveryNumber), count: digits(payLine.pieces) })}
         </span>
       )}
       {transfer && (
-        <span className="text-sm text-muted">
+        <span className={line}>
           {t('account.sentOn', { date: formatDay(transfer.paidOn) })} <MaskedIban masked={transfer.maskedIban} />
         </span>
       )}
       {transfer?.bankReference && (
-        <span className="text-sm text-muted">
+        <span className={line}>
           {t('account.reference')} <bdi>{toPersianDigits(transfer.bankReference)}</bdi>
         </span>
       )}
-      {reason && (
-        <span className="text-sm text-muted">{t(entry.reverses ? 'workOrder.reason' : 'account.for', { reason })}</span>
-      )}
+      {reason && <span className={line}>{t(entry.reverses ? 'workOrder.reason' : 'account.for', { reason })}</span>}
     </>
   );
 }

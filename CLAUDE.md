@@ -155,7 +155,8 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/receive.spec.ts`, receiving it and a work order's page, ADR 0035;
   `screens/work-order.spec.ts`, moving, cancelling and credits on that page, ADR 0036 and 0041;
   `screens/slip.spec.ts`, the printed slip, ADR 0003;
-  `screens/account.spec.ts`, a contractor's account and settling, ADR 0039 and 0040)
+  `screens/account.spec.ts`, a contractor's account and settling, ADR 0039 and 0040;
+  `screens/statement.spec.ts`, the printed statement and a settlement's receipt, ADR 0040)
 - Panel API types: generated from `web/panel/openapi/panel.json` before every dev, build and
   test run. When `PanelDocumentTests` fails, it has rewritten that file from the API: review and
   commit it

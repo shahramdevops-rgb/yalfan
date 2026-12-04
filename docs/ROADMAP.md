@@ -19,7 +19,8 @@ page, ADR 0035 points 13 to 22). **2.9c done 1405/09/12** (moving, cancelling an
 order's page, ADR 0036 points 17 to 24, ADR 0041 points 11 to 16). **2.9d done 1405/09/12** (printing
 the slip, ADR 0003 points 23 to 27). **2.10 done 1405/09/13** (a contractor's account, ADR 0039 points 19
 to 30; 2.10b split from it). **2.10b done 1405/09/13** (settling, ADR 0040 points 21 to 30; 2.10c split
-from it). **Next: 2.10c.**
+from it). **2.10c done 1405/09/14** (the settlement's receipt and the printed statement, ADR 0040 points 31
+to 38). **Next: 2.11.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -621,20 +622,14 @@ reasons in `docs/design/flows.md`):
     form offered after a settlement when he is owed and no entry came meanwhile. Decided on the plan
     (all eight proposals, «انجام بده همش درسته»). Left open: the owner has not seen it nor tried it on a
     real phone.
-  - **2.10c The settlement's receipt and the printed statement.** Split from 2.10b on its plan,
-    1405/09/13. «چاپ رسید» on each settlement of the settlements' card (ADR 0040 points 21 and 29: the
-    work orders with what they sew, their pieces, rate and work, the work and the balance at its
-    moment); «چاپ صورت‌حساب» on the account's page; both through `PrintSheet` (2.9d), each paper adding
-    its `@page`. The statement the oldest entry first, each transfer with its day, masked IBAN and
-    reference, a credit with its work order. *Done when:* a contractor's full statement prints on one
-    page.
-    Answered on the plan of 2.10b, each as recommended («انجام بده همش درسته»): the statement starts at
-    his last settlement, with the balance brought forward from it («مانده از تسویهٔ ۷»), because the
-    notebook closes a page at each settlement and so it fits one page, while its sums still reach the
-    balance; the statement on A4 upright, the receipt on A5 upright like the slip, because five
-    columns with their Toman words do not fit A5; the Toman words stay under every amount on paper
-    (ADR 0024), because the paper's reader is the one most likely to read Rial as Toman; no place to
-    sign on the receipt, as on the slip (2.9d), because the workshop keeps no signed paper.
+  - **2.10c The settlement's receipt and the printed statement.** Done 1405/09/14 (ADR 0040 points 31 to
+    38). «چاپ صورت‌حساب» beside the account's title (A4: from his last settlement, its balance brought
+    forward, the oldest entry first) and «چاپ رسید» under each settlement (A5), one paper in the page at
+    a time; panel only. Decided on the plan («بریم»); measured, one A4 holds about ten entries since the
+    settlement, not the eighteen planned, and the developer kept the five columns and the Toman words
+    («همه‌چیز مثل تصمیم»), a longer statement going on to a second page with its heads repeated. Left
+    open: the developer's own look at the papers, after the commit at his word («بعدا نگاه میکنم کامیت
+    کن»); the owner has not seen either paper; printed on no real printer; the logo (O.12b).
 - **2.11 Contractor reports.** Owed per contractor, work not returned and overdue, reject and
   rework rate. *Done when:* each report matches hand-calculated test data.
   Added 1405/09/08: overdue work orders are also shown to the manager in the panel, on their own,

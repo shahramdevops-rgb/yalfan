@@ -12,7 +12,8 @@
   (the settlement comes after the work is brought back and checked, Q.12)
 - Completed by: ADR 0041 (task 2.7b): the credit for a work order that paid too little (points 3
   and 9), naming the work order and leaving the settlement's work and balance as they were; task
-  2.10b: the screens (points 21 to 30)
+  2.10b: the screens (points 21 to 30); task 2.10c: the receipt and the printed statement (points 31
+  to 38)
 
 ## Context
 
@@ -231,11 +232,67 @@ variant b). Panel only, but for the names of point 21.
 30. **The Persian messages** of `production.work_order_outstanding` and `ledger.work_order_duplicate`
     (the other two codes had theirs from 2.9b and 2.9c).
 
+### The papers (task 2.10c, 1405/09/13)
+
+Planned with the four answers given on the plan of 2.10b (the roadmap) and accepted as proposed
+(«بریم»); point 37 was asked again once it was measured. Panel only: no route, no migration.
+
+31. **«چاپ صورت‌حساب» at the top of the account's page, beside its title, for every staff role**: a quiet
+    button that never opens by itself nor takes the focus (as the slip's, ADR 0003 point 24), drawn only
+    when the account has an entry, since an empty paper says nothing. Why at the top: the statement is the
+    whole account's, not one card's.
+32. **«چاپ رسید» under each settlement of the settlements' card**, a link-like button whose name for a
+    screen reader says which («چاپ رسید تسویهٔ ۷»), since the card lists several. Both buttons wait while
+    a save of the page is on its way, as the slip's waits on the work order's page: the paper would say
+    what the save may change. Ctrl+P is not stopped by it and prints the page's paper as it stands then
+    (found by the review).
+33. **One paper at a time.** Every `PrintSheet` in the page is printed, so the page holds the statement
+    and the receipt asked for takes its place: drawn before the print dialog opens (`flushSync`), and the
+    statement given back on `afterprint`. So Ctrl+P on the page prints the statement, not the screen. A
+    browser that never fires `afterprint` leaves the receipt in place until the next print from a button,
+    and «چاپ صورت‌حساب» puts the statement back before it prints, so each button prints what it names
+    (found by the review). Nothing records a print (ADR 0003 point 23).
+34. **The statement, on A4 upright**: the workshop's name and «صورت‌حساب»; his name, and «از تسویهٔ ۷،
+    ۲۸ آبان ۱۴۰۵، تا» today (or «از آغاز حساب» and the first entry's day before his first settlement); the
+    ledger's five columns with the oldest entry first, as the notebook reads; first «مانده از تسویهٔ ۷»
+    in the balance column; each entry as the screen's ledger says it, from the same code (`ledgerRows`,
+    `entryTitle`, `EntryDetail`), so the paper and the screen never say two things: a work entry its
+    delivery and good pieces, a transfer its day, masked IBAN and bank's number, a credit its work order
+    and reason, a deduction its reason, an entry taken back struck through with «برگشت خورد», in the ink's
+    own colour so it still reads, beside its reversal and the reason; the two columns added up since the
+    settlement; and, under the table, the balance named by whose it is. No mobile, and no IBAN but the
+    masked one each transfer was sent to.
+35. **Where it starts, to the microsecond.** His last settlement is the latest by its moment (then by its
+    number); every entry recorded at or before that moment is brought forward, the rule the API adds up a
+    settlement's balance by (point 4). Moments are compared from the API's text to the tenth of a
+    microsecond (`instantKey`), not as JavaScript dates, which keep milliseconds: two saves in the same
+    millisecond may fall on either side of a settlement. So what is brought forward is the figure the
+    settlements' card shows, and brought forward + earned − taken is the account's balance.
+36. **The receipt, on A5 upright like the slip**: «رسید تسویهٔ ۷», his name and the settlement's day, never
+    today's, so it says the same each time it is printed; each work order with what it sews, its good
+    pieces, rate and work; «جمع کارکرد»; the balance at its moment named by whose it is; and «تسویه پولی
+    جابه‌جا نمی‌کند؛ پرداخت جدا ثبت می‌شود و در صورت‌حساب می‌آید», so nobody reads it as a receipt of a
+    payment. Every amount on both papers has its Toman words (ADR 0024), and neither has a place to sign,
+    as answered on the plan of 2.10b.
+37. **What a page holds**, measured in Chrome's own PDF: with five columns and the Toman words under every
+    amount, each row takes two lines (the entry's name and its detail, the Rial and its words), so one A4
+    holds about ten entries since the settlement (ten, the longest reason among them, in the test). The
+    plan had expected eighteen. Asked again: kept as decided («همه‌چیز مثل تصمیم»); the two other ways,
+    measured, were the Toman words only under the totals (about thirteen) and type smaller than the
+    guide's (about fourteen, harder to read). A longer statement goes on to a second page: no row is cut
+    in two, the column heads come again at its top, and the sheet's padding is repeated
+    (`box-decoration-break: clone`), because the page margin is zero to keep the browser's address and
+    day off the paper (ADR 0003 point 27). A receipt holds eight work orders on one A5; more, or very
+    long names, go on to a second.
+38. **No route, migration or record**: the account's answer already holds all of it (each entry's
+    transfer and reason, ADR 0039; what each work order sews, point 21), and printing changes nothing.
+
 ## Not decided here
 
 - ~~**The screens** (2.10b)~~: points 21 to 30. On the work order's page (2.9), a settled work order
-  without its correction, move and cancellation (2.9b, 2.9c). **The receipt and the printed
-  statement**: 2.10c, whose four questions were answered on the plan of 2.10b (the roadmap).
+  without its correction, move and cancellation (2.9b, 2.9c). ~~**The receipt and the printed
+  statement**~~ (2.10c): points 31 to 38.
+- **The logo on the papers** waits for its files (O.12b), as on the slip.
 - **The credit for an underpaid work order** (task 2.7b): decided in ADR 0041.
 - **Phase 15**: a settlement holds no amount of its own to pay; what is owed is the account's
   balance, which a payout batch (15.2) reads.
@@ -244,8 +301,8 @@ variant b). Panel only, but for the names of point 21.
 
 ## Consequences
 
-- The statement and the receipt (2.10c) read `settlements` and `unsettledWorkOrders`, with what each
-  work order sews (point 21); the work order's page (2.9) reads `settlement`.
+- The statement reads the entries and the settlements, the receipt one settlement with what each work
+  order sews (2.10c, points 31 to 38); the work order's page (2.9) reads `settlement`.
 - The reports (2.11) read a settled work order's counts as they were typed; a fix made in the
   account says so in its reason.
 - Opening balances (3.4) are entries like any other; a settlement adds up whatever is there.

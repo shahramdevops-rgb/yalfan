@@ -88,19 +88,33 @@
     display: none;
   }
 
+  /* A paper longer than one page (a busy statement, a receipt of many work orders) keeps its padding on
+     every page, as `clone` repeats it at each break; its rows are never cut in two, and a table's heads
+     come again at the top of each page (ADR 0040 point 37). */
   .print-sheet {
     display: block;
     padding: 12mm;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   .print-sheet[data-paper='a5'] {
     page: a5;
   }
+
+  .print-sheet[data-paper='a4'] {
+    page: a4;
+  }
 }
 
 /* The room around the text is the sheet's own padding: with a page margin the browser may print the
-   panel's address and the day in it. */
+   panel's address and the day in it. The slip and the receipt are A5, the statement A4 (task 2.10c). */
 @page a5 {
   size: A5 portrait;
+  margin: 0;
+}
+
+@page a4 {
+  size: A4 portrait;
   margin: 0;
 }

@@ -122,7 +122,7 @@ this (only the colours are checked by a test); the review does.
 | `SummaryRow` | One line of a summary in a `dl`: what it is, and what it says. `beside` in a dialog, so it is read on a phone without scrolling |
 | `Drawer` | A panel sliding over the page from the inline start: the sidebar on a phone |
 | `Modal` | The base of both, the browser's own `<dialog>`; a new overlay is built on it, never on a positioned `div` |
-| `PrintSheet` | What a page prints in place of itself: never on the screen, printed alone on its own paper, from a button (`window.print()`) or Ctrl+P. Give it only while the paper says something true. A new document adds its paper's size to the `@page` rules of `src/index.css`; any other page prints without the panel's frame (ADR 0003 points 23 to 27) |
+| `PrintSheet` | What a page prints in place of itself: never on the screen, printed alone on its own paper (`a5` or `a4`), from a button (`window.print()`) or Ctrl+P. Give it only while the paper says something true, and one at a time, since every sheet in the page is printed: a second paper takes the first's place for its own print and gives it back on `afterprint` (ADR 0040 point 33). `PaperHeader` starts every paper. A paper longer than a page keeps its padding on each, its rows whole and its table's heads repeated. A new document adds its paper's size to the `@page` rules of `src/index.css`; any other page prints without the panel's frame (ADR 0003 points 23 to 27) |
 | `useOneForm`, `useOthersChanges` | A page with several forms on one revision (a work order, an account): one open at a time, none opened while one is saved, and a form opened on an older revision closes while the page says the record was changed (ADR 0035 point 20, ADR 0039 point 30) |
 | `toast()` | A short message at the bottom that goes by itself, for something done that the page does not show («کپی شد»). `Toaster` is drawn once, in `App` |
 
@@ -214,7 +214,8 @@ in the page:
   0034; `screens/issue.spec.ts`, issuing work, ADR 0003; `screens/receive.spec.ts`, receiving it and a work
   order's page, ADR 0035; `screens/work-order.spec.ts`, moving, cancelling and credits on it, ADR 0036
   and ADR 0041; `screens/slip.spec.ts`, the printed slip, ADR 0003; `screens/account.spec.ts`, a
-  contractor's account, ADR 0039); `npm run screens` runs them with the pictures. A list's rows
+  contractor's account, ADR 0039; `screens/statement.spec.ts`, the printed statement and receipt, ADR
+  0040); `npm run screens` runs them with the pictures. A list's rows
   are in the page twice (the table and the cards): find one by its role, or filter its text on
   the visible copy. A new entry form gets a keyboard test: its fields reached by Enter,
   nothing sent before the Enter on its button. Logic without a page stays in Vitest.

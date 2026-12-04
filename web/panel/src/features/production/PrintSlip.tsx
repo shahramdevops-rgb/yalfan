@@ -5,7 +5,7 @@ import { t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import type { ButtonVariant } from '../../shared/ui/buttonStyle';
 import { Money } from '../../shared/ui/Money';
-import { PrintSheet } from '../../shared/ui/PrintSheet';
+import { PaperHeader, PrintSheet } from '../../shared/ui/PrintSheet';
 import { jobTitle } from './issueSteps';
 import { mayPrint } from './workOrderChanges';
 import type { WorkOrderDetails } from './workOrdersApi';
@@ -51,10 +51,7 @@ function Slip({ workOrder }: { workOrder: WorkOrderDetails }) {
 
   return (
     <section className="flex flex-col gap-6 text-ink" aria-label={t('workOrder.title', { number: digits(number) })}>
-      <header className="flex items-end justify-between gap-4 border-b-2 border-ink pb-3">
-        <span className="text-lg font-bold">{t('slip.workshop')}</span>
-        <span className="shrink-0 text-3xl font-bold">{t('workOrder.title', { number: digits(number) })}</span>
-      </header>
+      <PaperHeader title={t('workOrder.title', { number: digits(number) })} />
       <dl className="flex flex-col">
         <Row label={t('workOrder.contractor')}>
           <span className="text-lg font-bold">{contractor.fullName}</span>

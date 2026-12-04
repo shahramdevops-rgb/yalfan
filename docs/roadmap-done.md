@@ -1946,3 +1946,62 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   It did not read `PaymentForm.tsx`, the settlement's save path, `screens/api.ts`, `schema.d.ts` nor
   the pictures.
   Not seen: by the owner, nor on a real phone.
+- **2.10c The settlement's receipt and the printed statement.** Split from 2.10b on its plan, 1405/09/13.
+  «چاپ رسید» on each settlement of the settlements' card (ADR 0040 points 21 and 29: the work orders with
+  what they sew, their pieces, rate and work, the work and the balance at its moment); «چاپ صورت‌حساب» on
+  the account's page; both through `PrintSheet` (2.9d), each paper adding its `@page`. The statement the
+  oldest entry first, each transfer with its day, masked IBAN and reference, a credit with its work order.
+  *Done when:* a contractor's full statement prints on one page.
+  Answered on the plan of 2.10b, each as recommended («انجام بده همش درسته»): the statement starts at his
+  last settlement, with the balance brought forward from it («مانده از تسویهٔ ۷»), because the notebook
+  closes a page at each settlement and so it fits one page, while its sums still reach the balance; the
+  statement on A4 upright, the receipt on A5 upright like the slip, because five columns with their Toman
+  words do not fit A5; the Toman words stay under every amount on paper (ADR 0024), because the paper's
+  reader is the one most likely to read Rial as Toman; no place to sign on the receipt, as on the slip
+  (2.9d), because the workshop keeps no signed paper.
+  Decided on its plan, 1405/09/13, all seven proposals as written («بریم»). Asked again while building,
+  once measured: one A4 holds about ten entries since the settlement, not the eighteen the plan said;
+  kept as decided («همه‌چیز مثل تصمیم»), over the Toman words only under the totals (about thirteen) and
+  smaller type (about fourteen). The *Done when* is met for a statement of up to ten entries since the
+  last settlement; a longer one prints on two pages, its heads repeated.
+  **Done 1405/09/14** (ADR 0040 points 31 to 38). Delivered:
+    - Panel only, no route and no migration: `statement.ts` (the last settlement, the cut to the tenth of
+      a microsecond with `instantKey`, the balance brought forward, the sums); `AccountPapers.tsx` (the
+      statement on A4 and the receipt on A5, one sheet in the page at a time); «چاپ صورت‌حساب» in the
+      account page's header and «چاپ رسید» on each settlement, both waiting while a save is on its way,
+      the receipt drawn with `flushSync` before the print dialog and the statement given back on
+      `afterprint`; `PrintSheet` takes `a4` and gives `PaperHeader`, which the slip now uses too;
+      `EntryDetail` exported, smaller on paper; `@page a4` and `box-decoration-break: clone` in
+      `index.css`; the `receipt.*`, `statement.*` and `paper.workshop` messages (the slip's
+      `slip.workshop` renamed).
+    - Screens: `statement.png` and `receipt.png` (one width: the paper does not depend on the screen);
+      the account's pictures taken again with the two buttons; `busyMonth` and `onePage` in `sample.ts`.
+    - Docs: ADR 0040 points 31 to 38, ADR 0039, `docs/design/UI.md`, CLAUDE.md.
+  How it was checked: `scripts/check.ps1`, all 8 green (868 .NET tests, 286 panel tests, 176 screenshots
+  and behaviour tests). New: 12 Vitest tests of `statement.ts` (moments to the tenth of a microsecond and
+  their offset, the last settlement, the cut at the settlement's moment as the API cuts, a reversal of an
+  entry before it, the sums reaching the balance, no settlement, nothing since, an empty account); 11
+  behaviour tests in `screens/statement.spec.ts` (what each paper says, counted on Chrome's own PDF: ten
+  entries since the settlement on one A4, eighteen on two with their heads repeated and no row cut, eight
+  work orders on one A5, the longest names no wider than the paper; one sheet at a time and the statement
+  given back after a receipt, and printed by its button when the browser never said the receipt was
+  done; the focus kept on the button; no paper for an empty account); two checks in `account.spec.ts`
+  that both buttons wait while a save is on its way. Five behaviours broken on purpose (the cut at the
+  moment itself, the statement never given back after a receipt, the receipt beside the statement, the
+  balance not brought forward, the statement's button printing a receipt left in place): each failed a
+  test. In Chrome (headless, a throwaway database seeded through the API): the statement brought forward
+  the settlement's balance and its sums reached the account's; one before any settlement started at the
+  first entry; the receipt listed both work orders; one sheet at each print; nothing wider than the
+  paper nor than a 360-pixel screen; no server or page error.
+  Found while building: the plan's eighteen entries took 1,650 pixels of the A4's 1,123; the header put on
+  one line, the details smaller and the balance on one line still left every row two lines high, so the
+  developer was asked (above); the dates of a narrow column broke in two in the PDF though not on the
+  screen, so they do not wrap; a probe once counted two pages for a sheet shorter than one, at the edge
+  of the page, so the one-page test keeps a margin; the slip's row stays its own, as only the slip uses it.
+  Review: run on `sonnet` (the developer's choice over the proposed `opus`). No broken rule; one finding
+  and two questions, all answered: a comment's «−» had been garbled when PowerShell 5.1 wrote the file
+  back while a mutation was undone (retyped, and every changed file scanned for the same); a browser that
+  never fires `afterprint` would have left the receipt in place, so «چاپ صورت‌حساب» printed it (now the
+  button puts the statement back first, `receipt-unclosed`, ADR 0040 point 33); Ctrl+P is not stopped
+  while a save is on its way, only the buttons are (said in point 32). It did not read the roadmap,
+  ADR 0002 and 0024 beyond `Money`, `UI.md`, `ARCHITECTURE.md` nor the pictures, and ran nothing.

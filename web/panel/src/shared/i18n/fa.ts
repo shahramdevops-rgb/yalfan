@@ -386,8 +386,9 @@ const messages = {
   'workOrder.takeBack': 'برگشت زدن تحویل {number}',
   'workOrder.corrected': 'تحویل {number} اصلاح شد',
 
+  'paper.workshop': 'کارگاه کیف یلفان',
+
   'slip.print': 'چاپ برگه',
-  'slip.workshop': 'کارگاه کیف یلفان',
   'slip.countNote': 'رنگ‌ها جدا شمرده نمی‌شوند؛ همین تعداد باید برگردد.',
   'slip.takenBack': '{taken} تکه پس گرفته شد؛ {given} تکه باید برگردد. رنگ‌ها جدا شمرده نمی‌شوند.',
 
@@ -549,6 +550,22 @@ const messages = {
   'settle.settlements': 'تسویه‌ها',
   'settle.settlementsHint': 'برگه‌هایی که با هم بسته شده‌اند، تازه‌ترین بالا.',
   'settle.balanceThen': 'ماندهٔ حساب در آن روز',
+
+  'receipt.print': 'چاپ رسید',
+  'receipt.printLabel': 'چاپ رسید تسویهٔ {number}',
+  'receipt.title': 'رسید تسویهٔ {number}',
+  'receipt.columnWorkOrder': 'برگه',
+  'receipt.columnPieces': 'تکهٔ سالم',
+  'receipt.columnRate': 'نرخ',
+  'receipt.sum': 'جمع کارکرد',
+  'receipt.note': 'تسویه پولی جابه‌جا نمی‌کند؛ پرداخت جدا ثبت می‌شود و در صورت‌حساب می‌آید.',
+
+  'statement.print': 'چاپ صورت‌حساب',
+  'statement.title': 'صورت‌حساب',
+  'statement.fromSettlement': 'از تسویهٔ {number}، {from}، تا {to}',
+  'statement.fromStart': 'از آغاز حساب، {from}، تا {to}',
+  'statement.broughtForward': 'مانده از تسویهٔ {number}',
+  'statement.sumSince': 'جمع از تسویهٔ {number}',
 
   'progress.tooLarge': 'بیش از ۵۰٬۰۰۰٬۰۰۰ نمی‌شود.',
   'progress.parts': 'قسمت‌های بیرونی',

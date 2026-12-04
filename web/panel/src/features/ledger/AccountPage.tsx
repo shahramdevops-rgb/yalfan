@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { useParams } from 'react-router';
 import { toProblem } from '../../shared/api/problem';
 import { isReading } from '../../shared/api/reading';
@@ -18,6 +19,7 @@ import { useOthersChanges } from '../../shared/ui/useOthersChanges';
 import { useSession } from '../auth/useSession';
 import { accountSums, balanceWord, entryTitle, magnitude, mayBeTakenBack, mayTakeBack, sideOf } from './account';
 import { accountApi, accountKey, type ContractorAccount } from './accountApi';
+import { AccountPaper } from './AccountPapers';
 import { LedgerTable } from './LedgerTable';
 import { PaymentForm, Rework } from './PaymentForm';
 import { SettleCard } from './SettleCard';
@@ -31,8 +33,8 @@ type AccountForm = 'pay' | `takeBack:${string}` | 'settle';
 /**
  * A contractor's account (task 2.10, ADR 0037, ADR 0039), as the owner chose it in 2.0: the summary first, his
  * work orders not settled yet with the finished ones ticked (2.10b, ADR 0040), his settlements, and the
- * whole ledger folded under them. Every staff role reads it, records in it and settles; only the owner
- * and the manager take an entry back.
+ * whole ledger folded under them. Every staff role reads it, records in it, settles and prints its statement
+ * and its receipts (2.10c, ADR 0040); only the owner and the manager take an entry back.
  */
 export function AccountPage() {
   const { id = '' } = useParams();
@@ -66,6 +68,8 @@ function AccountView({ account, reload }: { account: ContractorAccount; reload: 
   const others = useOthersChanges(account.revision);
   const form = useOneForm<AccountForm>(account.revision);
   const [ledgerOpen, setLedgerOpen] = useState(false);
+  // The settlement whose receipt is being printed; otherwise the page's paper is the statement.
+  const [receipt, setReceipt] = useState<string | null>(null);
   // What was recorded meanwhile may be this page's own entry, its answer lost on the line, so the
   // ledger is opened for it to be looked at (ADR 0041 point 16), however the page came to know: from a
   // refused save, or read again by itself when the line came back.
@@ -142,11 +146,32 @@ function AccountView({ account, reload }: { account: ContractorAccount; reload: 
     }
   };
 
+  // One paper at a time (ADR 0040 point 33): the receipt is put in the statement's place, drawn before the
+  // print dialog opens, and the statement given back once it has closed. A browser that never says so
+  // leaves the receipt in place, so the statement's button puts the statement back before it prints: each
+  // button prints what it names. Printing records nothing.
+  const printReceipt = (settlementId: string) => {
+    flushSync(() => setReceipt(settlementId));
+    window.addEventListener('afterprint', () => setReceipt(null), { once: true });
+    window.print();
+  };
+  const printStatement = () => {
+    flushSync(() => setReceipt(null));
+    window.print();
+  };
+
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader
         back={{ to: `/contractors/${contractor.id}`, label: t('account.back', { name }) }}
         title={t('account.title', { name })}
+        actions={
+          entries.length > 0 && (
+            <Button variant="secondary" disabled={form.busy} onClick={printStatement}>
+              {t('statement.print')}
+            </Button>
+          )
+        }
       />
 
       <Card gap={5}>
@@ -187,7 +212,12 @@ function AccountView({ account, reload }: { account: ContractorAccount; reload: 
         onStale={onStale}
       />
 
-      <SettlementsCard account={account} heading={settlementsHeading} />
+      <SettlementsCard
+        account={account}
+        heading={settlementsHeading}
+        onPrint={printReceipt}
+        printDisabled={form.busy}
+      />
 
       <Ledger
         count={entries.length}
@@ -219,6 +249,8 @@ function AccountView({ account, reload }: { account: ContractorAccount; reload: 
           returnFocus={ledgerButton}
         />
       )}
+
+      <AccountPaper account={account} receipt={receipt} />
     </div>
   );
 }

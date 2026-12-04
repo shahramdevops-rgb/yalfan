@@ -2,6 +2,7 @@ import { useId, type RefObject } from 'react';
 import { formatDate } from '../../shared/format/dates';
 import { toPersianDigits } from '../../shared/format/digits';
 import { t } from '../../shared/i18n/fa';
+import { Button } from '../../shared/ui/Button';
 import { Card, CardHeader } from '../../shared/ui/Card';
 import { TextLink } from '../../shared/ui/Links';
 import { Money } from '../../shared/ui/Money';
@@ -15,15 +16,20 @@ const digits = (value: number) => toPersianDigits(String(value));
 /**
  * «تسویه‌ها» (task 2.10b, ADR 0040, as drawn in 2.0): each settlement, the last one first, with its day,
  * its work orders, what they earned and the account's balance at its moment, both added up by the API
- * from the entries and never moved later. Not drawn before the first settlement. `heading` takes the
- * focus after a settlement that opens no payment, so the keyboard lands where the new one is.
+ * from the entries and never moved later, and «چاپ رسید» for each (2.10c, ADR 0040 point 32). Not drawn
+ * before the first settlement. `heading` takes the focus after a settlement that opens no payment, so
+ * the keyboard lands where the new one is.
  */
 export function SettlementsCard({
   account,
   heading,
+  onPrint,
+  printDisabled,
 }: {
   account: ContractorAccount;
   heading: RefObject<HTMLHeadingElement | null>;
+  onPrint: (settlementId: string) => void;
+  printDisabled: boolean;
 }) {
   const titleId = useId();
   if (account.settlements.length === 0) {
@@ -35,15 +41,31 @@ export function SettlementsCard({
       <CardHeader id={titleId} title={t('settle.settlements')} hint={t('settle.settlementsHint')} heading={heading} />
       <ul className="flex flex-col divide-y divide-line-soft">
         {newestFirst(account.settlements).map((settlement) => (
-          <Row key={settlement.id} settlement={settlement} name={account.contractor.fullName} />
+          <Row
+            key={settlement.id}
+            settlement={settlement}
+            name={account.contractor.fullName}
+            onPrint={() => onPrint(settlement.id)}
+            printDisabled={printDisabled}
+          />
         ))}
       </ul>
     </Card>
   );
 }
 
-/** One settlement: its number and day, its work orders, each opening its page, its work and the balance then. */
-function Row({ settlement, name }: { settlement: Settlement; name: string }) {
+interface RowProps {
+  settlement: Settlement;
+  name: string;
+  onPrint: () => void;
+  printDisabled: boolean;
+}
+
+/**
+ * One settlement: its number and day, its work orders, each opening its page, its work and the balance then,
+ * and its receipt, printed only when asked: a quiet button that never takes the focus (as the slip's, 2.9d).
+ */
+function Row({ settlement, name, onPrint, printDisabled }: RowProps) {
   const { number, recordedAt, workOrders, work, balance } = settlement;
 
   return (
@@ -63,6 +85,15 @@ function Row({ settlement, name }: { settlement: Settlement; name: string }) {
             </span>
           ))}
         </span>
+        <Button
+          variant="link"
+          disabled={printDisabled}
+          onClick={onPrint}
+          aria-label={t('receipt.printLabel', { number: digits(number) })}
+          className="-ms-1 self-start"
+        >
+          {t('receipt.print')}
+        </Button>
       </div>
       <div className="flex shrink-0 flex-col gap-3 sm:items-end">
         <div className="flex flex-col gap-0.5">

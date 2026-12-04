@@ -1048,6 +1048,55 @@ export const settling: Schemas['ContractorAccount'] = {
   ],
 };
 
+/** The longest reason the API takes (200 characters), with places to break. */
+export const longestReason = 'دو تکهٔ خراب برگهٔ ۱۹ که دیر رسید و دوباره بریده شد؛ '.repeat(5).slice(0, 200);
+
+const busyEntries = [
+  ...settlingEntries,
+  workEntry(63, 36, 40, 90_000, '2026-11-20T07:00:00Z'),
+  workEntry(64, 37, 25, 110_000, '2026-11-20T11:30:00Z'),
+  accountEntry(65, 'advance', -3_000_000, {
+    recordedAt: '2026-11-21T06:00:00Z',
+    transfer: sentTo('2026-11-21', '140508301100982'),
+  }),
+  workEntry(66, 36, 35, 90_000, '2026-11-22T07:15:00Z'),
+  workEntry(67, 38, 50, 75_000, '2026-11-22T13:00:00Z'),
+  accountEntry(68, 'deduction', -250_000, { recordedAt: '2026-11-23T08:00:00Z', reason: longestReason }),
+  workEntry(69, 37, 20, 110_000, '2026-11-24T07:00:00Z'),
+  workEntry(70, 38, 45, 75_000, '2026-11-24T12:30:00Z'),
+  accountEntry(71, 'payment', -8_000_000, {
+    recordedAt: '2026-11-24T14:00:00Z',
+    transfer: sentTo('2026-11-24', '140509031400126'),
+  }),
+].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+
+/**
+ * His account in a busy month (task 2.10c): settling's, with nine entries more since settlement 7, eighteen
+ * in all, among them a deduction with the longest reason, an entry taken back and its reversal, and two
+ * transfers with the bank's number. Its statement takes two pages.
+ */
+export const busyMonth: Schemas['ContractorAccount'] = {
+  ...settling,
+  balance: busyEntries.reduce((sum, entry) => sum + entry.amount, 0),
+  entries: busyEntries,
+};
+
+const settledOn = settling.settlements[0]!.recordedAt;
+const onePageEntries = [
+  ...busyEntries.filter((entry) => entry.recordedAt <= settledOn),
+  ...busyEntries.filter((entry) => entry.recordedAt > settledOn).slice(0, 10),
+];
+
+/**
+ * The same month cut at ten entries since settlement 7, the longest reason and the entry taken back with its
+ * reversal among them: what a statement on one page holds (the roadmap's check of 2.10c, ADR 0040 point 37).
+ */
+export const onePage: Schemas['ContractorAccount'] = {
+  ...settling,
+  balance: onePageEntries.reduce((sum, entry) => sum + entry.amount, 0),
+  entries: onePageEntries,
+};
+
 /**
  * A settlement of the work orders given, as the API answers it: they leave the unsettled list and make
  * the next settlement, its work theirs and its balance the account's; nothing is written to the account.
