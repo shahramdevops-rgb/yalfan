@@ -18,7 +18,8 @@ order's page, ADR 0042 points 10 to 14). **2.9 done 1405/09/11** (issuing work, 
 page, ADR 0035 points 13 to 22). **2.9c done 1405/09/12** (moving, cancelling and credits on the work
 order's page, ADR 0036 points 17 to 24, ADR 0041 points 11 to 16). **2.9d done 1405/09/12** (printing
 the slip, ADR 0003 points 23 to 27). **2.10 done 1405/09/13** (a contractor's account, ADR 0039 points 19
-to 30; 2.10b split from it). **Next: 2.10b.**
+to 30; 2.10b split from it). **2.10b done 1405/09/13** (settling, ADR 0040 points 21 to 30; 2.10c split
+from it). **Next: 2.10c.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -614,17 +615,26 @@ reasons in `docs/design/flows.md`):
   an entry taken back by the owner or the manager; the data table's totals row. Panel only. Decided on
   the plan (all ten proposals): a deduction names no work order; the amount starts empty with «همهٔ
   طلب»; the summary is a dialog. Left open: the owner has not seen it nor tried it on a real phone.
-  - **2.10b Settling, the receipt and the printed statement.** From 2.7 (ADR 0040): the unsettled work
-    orders ticked as drawn (`unsettledWorkOrders`: the settleable ones ticked, the others with why not),
-    the model's and the part's names added to that read; the settlement posting each ticked work
-    order's `revision` to `…/settlements`, a 409 loading the account again; the settlements card with
-    each one's work and balance; the payment form offered after a settlement whose balance is
-    positive; the Persian messages of `production.work_order_outstanding` and
-    `ledger.work_order_duplicate` (`production.nothing_came_back` exists). The settlement's receipt
-    printed, and the statement printed on one page, the oldest entry first, each transfer with its day,
-    masked IBAN and reference, a credit with its work order (`PrintSheet`, 2.9d; a new paper adds its
-    `@page`). *Done when:* a contractor's full statement prints on one page.
-    Asked on its plan: what the receipt and the statement carry, and on which paper.
+  - **2.10b Settling.** Done 1405/09/13 (ADR 0040 points 21 to 30); 2.10c split from it on its plan. The
+    finished work orders ticked on the account's page, each named by what it sews (the model and the
+    part added to the account's read), settled after a question; the settlements' card; the payment's
+    form offered after a settlement when he is owed and no entry came meanwhile. Decided on the plan
+    (all eight proposals, «انجام بده همش درسته»). Left open: the owner has not seen it nor tried it on a
+    real phone.
+  - **2.10c The settlement's receipt and the printed statement.** Split from 2.10b on its plan,
+    1405/09/13. «چاپ رسید» on each settlement of the settlements' card (ADR 0040 points 21 and 29: the
+    work orders with what they sew, their pieces, rate and work, the work and the balance at its
+    moment); «چاپ صورت‌حساب» on the account's page; both through `PrintSheet` (2.9d), each paper adding
+    its `@page`. The statement the oldest entry first, each transfer with its day, masked IBAN and
+    reference, a credit with its work order. *Done when:* a contractor's full statement prints on one
+    page.
+    Answered on the plan of 2.10b, each as recommended («انجام بده همش درسته»): the statement starts at
+    his last settlement, with the balance brought forward from it («مانده از تسویهٔ ۷»), because the
+    notebook closes a page at each settlement and so it fits one page, while its sums still reach the
+    balance; the statement on A4 upright, the receipt on A5 upright like the slip, because five
+    columns with their Toman words do not fit A5; the Toman words stay under every amount on paper
+    (ADR 0024), because the paper's reader is the one most likely to read Rial as Toman; no place to
+    sign on the receipt, as on the slip (2.9d), because the workshop keeps no signed paper.
 - **2.11 Contractor reports.** Owed per contractor, work not returned and overdue, reject and
   rework rate. *Done when:* each report matches hand-calculated test data.
   Added 1405/09/08: overdue work orders are also shown to the manager in the panel, on their own,

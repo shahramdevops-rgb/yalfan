@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { answerApi } from './api';
 import * as sample from './sample';
 
@@ -59,4 +59,19 @@ export function recordRequests(page: Page): string[] {
     }
   });
   return sent;
+}
+
+/**
+ * Puts a dialog on a whole pixel before its picture is taken. A dialog is centred in the window, so one
+ * whose height and the window's differ by an odd number stands on half a pixel, where its rounded
+ * corners are drawn a little differently from run to run (the payment's summary, seen in 2.10b): one
+ * pixel more of window puts it on a whole one. Nothing in the page changes.
+ */
+export async function onWholePixel(page: Page, dialog: Locator) {
+  const box = await dialog.boundingBox();
+  const viewport = page.viewportSize();
+  if (box && viewport && box.y % 1 !== 0) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height + 1 });
+    await expect.poll(async () => ((await dialog.boundingBox())?.y ?? 0.5) % 1).toBe(0);
+  }
 }

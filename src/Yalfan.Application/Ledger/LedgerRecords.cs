@@ -40,6 +40,23 @@ internal static class LedgerRecords
         var transfers = await TransfersAsync(db, entries, cancellationToken);
         var credited = await CreditedAsync(db, entries, cancellationToken);
         var unsettled = await UnsettledAsync(db, contractorId, cancellationToken);
+        var listed = Listed(unsettled);
+        var settlements = await db.Settlements.AsNoTracking()
+            .Where(settlement => settlement.ContractorId == contractorId)
+            .OrderBy(settlement => settlement.Number)
+            .ToListAsync(cancellationToken);
+        var settled = settlements.Count == 0
+            ? []
+            : await db.WorkOrders.AsNoTracking()
+                .Where(workOrder => workOrder.ContractorId == contractorId && workOrder.SettlementId != null)
+                .OrderBy(workOrder => workOrder.Number)
+                .Select(workOrder => new SettledRow(
+                    workOrder.Id, workOrder.Number, workOrder.SettlementId!.Value, workOrder.ProductionOrderId, workOrder.PartId, workOrder.Rate.Amount))
+                .ToListAsync(cancellationToken);
+        var jobs = await JobsAsync(
+            db,
+            [.. listed.Select(workOrder => (workOrder.ProductionOrderId, workOrder.PartId)), .. settled.Select(row => (row.ProductionOrderId, row.PartId))],
+            cancellationToken);
 
         return new ContractorAccount(
             new AccountContractor(contractor.Id, contractor.FullName, contractor.IsActive, contractor.Iban?.Masked),
@@ -47,8 +64,8 @@ internal static class LedgerRecords
             Revision(entries),
             unsettled.Sum(workOrder => workOrder.ReworkOutstanding),
             Details(entries, payLines, transfers, credited),
-            UnsettledList(unsettled),
-            await SettlementsAsync(db, contractorId, entries, payLines, cancellationToken));
+            UnsettledList(listed, jobs),
+            Settlements(settlements, settled, entries, payLines, jobs));
     }
 
     /// <summary>
@@ -253,12 +270,19 @@ internal static class LedgerRecords
     /// The work orders to tick for a settlement: not cancelled, and holding something, pieces back
     /// or still with him. One whose every piece was moved before any came back holds nothing.
     /// </summary>
-    private static List<UnsettledWorkOrder> UnsettledList(List<WorkOrder> workOrders) =>
+    private static List<WorkOrder> Listed(List<WorkOrder> workOrders) =>
         workOrders
             .Where(workOrder => !workOrder.IsCancelled && (workOrder.Accepted + workOrder.Rejected > 0 || workOrder.Outstanding > 0))
+            .ToList();
+
+    /// <summary>The work orders to tick for a settlement, each with what it sews.</summary>
+    private static List<UnsettledWorkOrder> UnsettledList(List<WorkOrder> workOrders, Jobs jobs) =>
+        workOrders
             .Select(workOrder => new UnsettledWorkOrder(
                 workOrder.Id,
                 workOrder.Number,
+                jobs.Models[workOrder.ProductionOrderId],
+                jobs.Parts[workOrder.PartId],
                 workOrder.Revision,
                 workOrder.Accepted,
                 workOrder.Rejected,
@@ -270,32 +294,18 @@ internal static class LedgerRecords
             .ToList();
 
     /// <summary>
-    /// His settlements (ADR 0040), each with its work orders, and its work and balance added up
-    /// from <paramref name="entries"/>, the whole account: the work is the pay lines of its work
-    /// orders, the balance every entry recorded up to its moment. Nothing of either is stored.
+    /// His settlements (ADR 0040), each with its work orders and what they sew, and its work and
+    /// balance added up from <paramref name="entries"/>, the whole account: the work is the pay
+    /// lines of its work orders, the balance every entry recorded up to its moment. Nothing of
+    /// either is stored.
     /// </summary>
-    private static async Task<List<SettlementDetails>> SettlementsAsync(
-        IAppDbContext db,
-        Guid contractorId,
+    private static List<SettlementDetails> Settlements(
+        List<Settlement> settlements,
+        List<SettledRow> settled,
         IReadOnlyList<LedgerEntry> entries,
         IReadOnlyDictionary<Guid, PayLine> payLines,
-        CancellationToken cancellationToken)
+        Jobs jobs)
     {
-        var settlements = await db.Settlements.AsNoTracking()
-            .Where(settlement => settlement.ContractorId == contractorId)
-            .OrderBy(settlement => settlement.Number)
-            .ToListAsync(cancellationToken);
-        if (settlements.Count == 0)
-        {
-            return [];
-        }
-
-        var settled = await db.WorkOrders.AsNoTracking()
-            .Where(workOrder => workOrder.ContractorId == contractorId && workOrder.SettlementId != null)
-            .OrderBy(workOrder => workOrder.Number)
-            .Select(workOrder => new { workOrder.Id, workOrder.Number, workOrder.SettlementId, Rate = workOrder.Rate.Amount })
-            .ToListAsync(cancellationToken);
-
         // What each work order's pay lines add up to, net of corrections: a reversal takes its
         // check's pieces and pay back.
         var paid = entries
@@ -312,11 +322,12 @@ internal static class LedgerRecords
             .Select(settlement =>
             {
                 var workOrders = settled
-                    .Where(workOrder => workOrder.SettlementId == settlement.Id)
-                    .Select(workOrder =>
+                    .Where(row => row.SettlementId == settlement.Id)
+                    .Select(row =>
                     {
-                        var (pieces, work) = paid.GetValueOrDefault(workOrder.Id);
-                        return new SettledWorkOrder(workOrder.Id, workOrder.Number, pieces, workOrder.Rate, work);
+                        var (pieces, work) = paid.GetValueOrDefault(row.Id);
+                        return new SettledWorkOrder(
+                            row.Id, row.Number, jobs.Models[row.ProductionOrderId], jobs.Parts[row.PartId], pieces, row.Rate, work);
                     })
                     .ToList();
 
@@ -330,4 +341,45 @@ internal static class LedgerRecords
             })
             .ToList();
     }
+
+    /// <summary>
+    /// The model of each production order given and the part of each part given, as the account
+    /// names a work order (task 2.10b). Production's and the catalog's rows, read through the shared
+    /// database (ARCHITECTURE.md 5); none is ever deleted, so each is found.
+    /// </summary>
+    private static async Task<Jobs> JobsAsync(
+        IAppDbContext db, IReadOnlyCollection<(Guid ProductionOrderId, Guid PartId)> workOrders, CancellationToken cancellationToken)
+    {
+        if (workOrders.Count == 0)
+        {
+            return new Jobs(new Dictionary<Guid, WorkOrderModel>(), new Dictionary<Guid, WorkOrderPart>());
+        }
+
+        var orderIds = workOrders.Select(workOrder => workOrder.ProductionOrderId).Distinct().ToList();
+        var orders = await db.ProductionOrders.AsNoTracking()
+            .Where(order => orderIds.Contains(order.Id))
+            .Select(order => new { order.Id, order.ProductId })
+            .ToListAsync(cancellationToken);
+
+        var productIds = orders.Select(order => order.ProductId).Distinct().ToList();
+        var products = await db.Products.AsNoTracking()
+            .Where(product => productIds.Contains(product.Id))
+            .ToDictionaryAsync(
+                product => product.Id,
+                product => new WorkOrderModel(product.Id, product.Number, product.PersianName),
+                cancellationToken);
+
+        var partIds = workOrders.Select(workOrder => workOrder.PartId).Distinct().ToList();
+        var parts = await db.ProductParts.AsNoTracking()
+            .Where(part => partIds.Contains(part.Id))
+            .ToDictionaryAsync(part => part.Id, part => new WorkOrderPart(part.Id, part.Name), cancellationToken);
+
+        return new Jobs(orders.ToDictionary(order => order.Id, order => products[order.ProductId]), parts);
+    }
+
+    /// <summary>A settled work order as its settlement's receipt needs it.</summary>
+    private sealed record SettledRow(Guid Id, int Number, Guid SettlementId, Guid ProductionOrderId, Guid PartId, long Rate);
+
+    /// <summary>The model by each production order's id, and the part by its own id.</summary>
+    private sealed record Jobs(IReadOnlyDictionary<Guid, WorkOrderModel> Models, IReadOnlyDictionary<Guid, WorkOrderPart> Parts);
 }

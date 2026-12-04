@@ -2,12 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { accountAddress } from '../src/features/ledger/account';
 import { formatRial } from '../src/shared/format/money';
 import { errorMessage, t } from '../src/shared/i18n/fa';
-import { onPage } from './open';
+import { onPage, onWholePixel } from './open';
 import * as sample from './sample';
 
 // Behaviour tests of a contractor's account (task 2.10, ADR 0039): the ledger and its sums, a payment, an
 // advance and a deduction recorded with their summary first, an entry taken back, and a page that
-// has gone stale. The names are one word each, which is how scripts/check.ps1 names a failed one.
+// has gone stale; and settling his finished work orders (task 2.10b, ADR 0040). The names are one word
+// each, which is how scripts/check.ps1 names a failed one.
 
 const { account } = sample;
 const him = account.contractor.fullName;
@@ -100,6 +101,55 @@ async function askPayment(page: Page, amount: string) {
 }
 
 const noIban = { contractor: { ...account.contractor, maskedIban: null } };
+
+// Settling (task 2.10b, ADR 0040): his account once settling has started, work orders 33 and 35 finished.
+const { settling } = sample;
+const settleCard = (page: Page) => page.getByRole('region', { name: t('settle.title') });
+const settlementsCard = (page: Page) => page.getByRole('region', { name: t('settle.settlements') });
+const settleTitle = (page: Page) => settleCard(page).getByRole('heading', { name: t('settle.title') });
+const tick = (page: Page, number: string) =>
+  settleCard(page).getByRole('checkbox', { name: new RegExp(`^${t('workOrder.title', { number })}`) });
+const settleButton = (page: Page, count: string) =>
+  settleCard(page).getByRole('button', { name: t('settle.save', { count }) });
+const settleConfirm = (page: Page, count: string) =>
+  question(page).getByRole('button', { name: t('settle.save', { count }) });
+const tickedSum = (page: Page) =>
+  settleCard(page)
+    .locator('div', { hasText: t('settle.sum') })
+    .last();
+const both = {
+  workOrders: [
+    { id: settling.unsettledWorkOrders[1]!.id, revision: 2 },
+    { id: settling.unsettledWorkOrders[2]!.id, revision: 3 },
+  ],
+};
+
+/**
+ * Answers his account as `settling` and settles as the API would, the answer held until it is let go
+ * when asked; `answer` changes what the account reads from then on.
+ */
+async function settlingApi(page: Page, from: typeof account = settling) {
+  let now = from;
+  let held: Promise<void> | null = null;
+  await page.route(`**/panel/ledger/contractors/${account.contractor.id}`, (route) => route.fulfill({ json: now }));
+  await page.route('**/settlements', async (route) => {
+    await held;
+    const { workOrders } = route.request().postDataJSON() as { workOrders: { id: string }[] };
+    now = sample.settled(
+      now,
+      workOrders.map((each) => each.id),
+    );
+    await route.fulfill({ json: now });
+  });
+  return {
+    answer: (next: typeof account) => (now = next),
+    hold: () => {
+      let letGo = () => {};
+      held = new Promise<void>((resolve) => (letGo = resolve));
+      return () => letGo();
+    },
+  };
+}
 
 test.describe('one width', () => {
   test.skip(({ isMobile }) => isMobile, 'behaviour without a picture: one width is enough');
@@ -519,6 +569,297 @@ test.describe('one width', () => {
     });
   });
 
+  test('settle-keyboard', async ({ page }) => {
+    const sent = recordWrites(page);
+    const steps = async () => {
+      // The finished ones ticked, the one with pieces out not, with why and the way to its page.
+      await expect(tick(page, '۳۳')).toBeChecked();
+      await expect(tick(page, '۳۵')).toBeChecked();
+      await expect(tick(page, '۳۱')).not.toBeChecked();
+      await expect(tick(page, '۳۱')).toBeDisabled();
+      await expect(settleCard(page)).toContainText(t('settle.outWithRework', { count: '۴۰', rework: '۱۰' }));
+      await expect(settleCard(page).getByRole('link', { name: t('settle.see', { number: '۳۱' }) })).toHaveAttribute(
+        'href',
+        `/work-orders/${account.unsettledWorkOrders[0]!.id}`,
+      );
+      await expect(tick(page, '۳۳')).toHaveAccessibleName('برگهٔ ۳۳ · تنه، ۱۰۲ · کیف مدرسه‌ای دو زیپ');
+      await expect(tick(page, '۳۵')).toHaveAccessibleDescription(
+        t('settle.piecesRejected', { count: '۱۸', rejected: '۲' }),
+      );
+      await expect(tickedSum(page)).toContainText(formatRial(5_700_000));
+
+      // Space unticks and ticks again; the sum and the button follow.
+      await tick(page, '۳۵').focus();
+      await page.keyboard.press('Space');
+      await expect(tickedSum(page)).toContainText(formatRial(3_000_000));
+      await expect(settleButton(page, '۱')).toBeVisible();
+      await page.keyboard.press('Space');
+      await page.keyboard.press('Tab');
+      await expect(settleButton(page, '۲')).toBeFocused();
+
+      // Both unticked: the button waits and says why, and the sum is nothing.
+      await tick(page, '۳۳').uncheck();
+      await tick(page, '۳۵').uncheck();
+      await expect(settleCard(page).getByRole('button', { name: t('settle.noneTicked') })).toBeDisabled();
+      await expect(tickedSum(page)).toContainText(formatRial(0));
+      await tick(page, '۳۳').check();
+      await tick(page, '۳۵').check();
+      await settleButton(page, '۲').focus();
+
+      // The question: which, what they earned, the balance it leaves as it is; «انصراف» has the focus.
+      await page.keyboard.press('Enter');
+      await expect(question(page)).toContainText(t('settle.askTitle', { count: '۲', name: him }));
+      await expect(question(page)).toContainText('برگهٔ ۳۳ · تنه، ۱۰۲ · کیف مدرسه‌ای دو زیپ');
+      await expect(question(page)).toContainText('برگهٔ ۳۵ · تنه، ۱۰۴ · کیف دستی زنانه');
+      await expect(question(page)).not.toContainText('برگهٔ ۳۱');
+      await expect(question(page)).toContainText(formatRial(5_700_000));
+      await expect(question(page)).toContainText(formatRial(17_900_000));
+      await expect(question(page)).toContainText(t('settle.askNote'));
+      await expect(cancel(page)).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(question(page)).toHaveCount(0);
+      await expect(settleButton(page, '۲')).toBeFocused();
+      expect(sent).toEqual([]);
+
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Shift+Tab');
+      await expect(settleConfirm(page, '۲')).toBeFocused();
+      await page.keyboard.press('Enter');
+
+      // Settled under the next number, the last first; he is owed, so the payment follows, empty.
+      await expect(page.getByText(t('settle.done', { number: '۸', count: '۲' }))).toBeVisible();
+      await expect(amountField(page)).toBeFocused();
+      await expect(amountField(page)).toHaveValue('');
+      await expect(kindChip(page, 'payment')).toHaveAttribute('aria-pressed', 'true');
+      await expect(settlementsCard(page).getByRole('listitem').first()).toContainText(
+        t('workOrder.settled', { number: '۸' }),
+      );
+      await expect(settlementsCard(page).getByRole('listitem').first()).toContainText(formatRial(5_700_000));
+      await expect(settlementsCard(page).getByRole('listitem').last()).toContainText(
+        t('workOrder.settled', { number: '۷' }),
+      );
+      await expect(settleCard(page).getByRole('checkbox')).toHaveCount(1);
+      await expect(settleCard(page).getByRole('button')).toHaveCount(0);
+      await expect(changed(page)).toHaveCount(0);
+      expect(sent).toEqual([['settlements', both]]);
+    };
+    await onPage(page, path, title, steps, async () => {
+      await signedInAs(page, 'operator');
+      await settlingApi(page);
+    });
+  });
+
+  test('settle-some', async ({ page }) => {
+    const sent = recordWrites(page);
+    const steps = async () => {
+      // One unticked stays unticked, and only the other is sent; the settled one opens its page.
+      await tick(page, '۳۳').click();
+      await settleButton(page, '۱').click();
+      await settleConfirm(page, '۱').click();
+      await expect(page.getByText(t('settle.done', { number: '۸', count: '۱' }))).toBeVisible();
+      await expect(tick(page, '۳۳')).not.toBeChecked();
+      await expect(settleButton(page, '۱')).toHaveCount(0);
+      expect(sent).toEqual([['settlements', { workOrders: [both.workOrders[1]] }]]);
+      await expect(
+        settlementsCard(page).getByRole('link', { name: t('workOrder.title', { number: '۳۵' }) }),
+      ).toHaveAttribute('href', `/work-orders/${both.workOrders[1]!.id}`);
+    };
+    await onPage(page, path, title, steps, () => settlingApi(page).then(() => undefined));
+  });
+
+  test('settle-stale', async ({ page }) => {
+    const sent = recordWrites(page);
+    let api: Awaited<ReturnType<typeof settlingApi>>;
+    const steps = async () => {
+      // The answer is lost on the line: the page says so and the button has the focus again.
+      await page.route('**/settlements', (route) => route.abort());
+      await settleButton(page, '۲').click();
+      await settleConfirm(page, '۲').click();
+      await expect(settleCard(page).getByText(errorMessage('network.unreachable'))).toBeVisible();
+      await expect(settleButton(page, '۲')).toBeFocused();
+
+      // It was saved: pressed again, the work orders have moved, so the account is read again and the
+      // page says it may be this very settlement, which stands in the settlements' card.
+      await page.unroute('**/settlements');
+      await refuse(page, '**/settlements', 409, 'ledger.account_changed');
+      api.answer(
+        sample.settled(
+          settling,
+          both.workOrders.map((each) => each.id),
+        ),
+      );
+      await settleButton(page, '۲').click();
+      await settleConfirm(page, '۲').click();
+      await expect(settleCard(page).getByText(t('settle.changed'))).toBeVisible();
+      await expect(settleCard(page).getByRole('checkbox')).toHaveCount(1);
+      await expect(settlementsCard(page).getByRole('listitem')).toHaveCount(2);
+      await expect(payForm(page)).toHaveCount(0);
+      // Nothing is left to settle, so there is no button: the focus is on the card's title.
+      await expect(settleButton(page, '۲')).toHaveCount(0);
+      await expect(settleTitle(page)).toBeFocused();
+      expect(sent).toHaveLength(2);
+    };
+    await onPage(page, path, title, steps, async () => {
+      api = await settlingApi(page);
+    });
+  });
+
+  test('settle-reconnected', async ({ page }) => {
+    let api: Awaited<ReturnType<typeof settlingApi>>;
+    const steps = async () => {
+      // The line drops with the answer, and the account is read again by itself when it is back: the
+      // settlement it shows may be this one, so the page says so in place of the lost line.
+      await page.route('**/settlements', (route) => route.abort());
+      await settleButton(page, '۲').click();
+      await settleConfirm(page, '۲').click();
+      await expect(settleCard(page).getByText(errorMessage('network.unreachable'))).toBeVisible();
+      await expect(settleButton(page, '۲')).toBeFocused();
+      api.answer(
+        sample.settled(
+          settling,
+          both.workOrders.map((each) => each.id),
+        ),
+      );
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event('offline'));
+        window.dispatchEvent(new Event('online'));
+      });
+      await expect(settleCard(page).getByText(t('settle.changed'))).toBeVisible();
+      await expect(settleCard(page).getByText(errorMessage('network.unreachable'))).toHaveCount(0);
+      await expect(settlementsCard(page).getByRole('listitem')).toHaveCount(2);
+      // The button had the focus and is gone with the work orders it settled: the title takes it.
+      await expect(settleTitle(page)).toBeFocused();
+    };
+    await onPage(page, path, title, steps, async () => {
+      api = await settlingApi(page);
+    });
+  });
+
+  test('settle-refused', async ({ page }) => {
+    let api: Awaited<ReturnType<typeof settlingApi>>;
+    const steps = async () => {
+      // A piece of 33 went back to him meanwhile: refused, read again, and 33 waits with its reason.
+      await refuse(page, '**/settlements', 422, 'production.work_order_outstanding');
+      const [first, out, last] = settling.unsettledWorkOrders;
+      api.answer({
+        ...settling,
+        unsettledWorkOrders: [
+          first!,
+          { ...out!, revision: 3, isSettleable: false, outstanding: 2, reworkOutstanding: 2 },
+          last!,
+        ],
+      });
+      await settleButton(page, '۲').click();
+      await settleConfirm(page, '۲').click();
+      await expect(settleCard(page).getByText(errorMessage('production.work_order_outstanding'))).toBeVisible();
+      await expect(tick(page, '۳۳')).toBeDisabled();
+      await expect(settleCard(page)).toContainText(t('settle.outWithRework', { count: '۲', rework: '۲' }));
+      await expect(settleButton(page, '۱')).toBeFocused();
+      await expect(tickedSum(page)).toContainText(formatRial(2_700_000));
+    };
+    await onPage(page, path, title, steps, async () => {
+      api = await settlingApi(page);
+    });
+  });
+
+  test('settle-once', async ({ page }) => {
+    const sent = recordWrites(page);
+    let api: Awaited<ReturnType<typeof settlingApi>>;
+    const steps = async () => {
+      // While it is saved nothing else is opened or ticked, and it is sent once.
+      const letGo = api.hold();
+      await settleButton(page, '۲').click();
+      await settleConfirm(page, '۲').dblclick();
+      await expect(question(page)).toHaveCount(0);
+      await expect(settleCard(page).getByRole('button', { name: t('settle.save', { count: '۲' }) })).toBeDisabled();
+      await expect(tick(page, '۳۳')).toBeDisabled();
+      await expect(openPay(page)).toBeDisabled();
+      letGo();
+      await expect(page.getByText(t('settle.done', { number: '۸', count: '۲' }))).toBeVisible();
+      expect(sent).toHaveLength(1);
+    };
+    await onPage(page, path, title, steps, async () => {
+      api = await settlingApi(page);
+    });
+  });
+
+  test('settle-no-payment', async ({ page }) => {
+    const steps = async () => {
+      // His first settlement, with no IBAN, so no payment can follow: the focus goes to the settlements,
+      // whose card is drawn only with the answer.
+      await expect(settlementsCard(page)).toHaveCount(0);
+      await settleButton(page, '۲').click();
+      await settleConfirm(page, '۲').click();
+      await expect(page.getByText(t('settle.done', { number: '۱', count: '۲' }))).toBeVisible();
+      await expect(payForm(page)).toHaveCount(0);
+      await expect(settlementsCard(page).getByRole('heading', { name: t('settle.settlements') })).toBeFocused();
+    };
+    await onPage(page, path, title, steps, () =>
+      settlingApi(page, { ...settling, ...noIban, settlements: [] }).then(() => undefined),
+    );
+  });
+
+  test('settle-meanwhile', async ({ page }) => {
+    const steps = async () => {
+      // A payment typed by someone else while the page was open comes with the settlement's answer: it is
+      // said, the ledger opens for it, and no payment is offered, since it may be that very one.
+      await settleButton(page, '۲').click();
+      await settleConfirm(page, '۲').click();
+      await expect(page.getByText(t('settle.done', { number: '۸', count: '۲' }))).toBeVisible();
+      await expect(changed(page)).toBeVisible();
+      await expect(payForm(page)).toHaveCount(0);
+      await expect(closeLedger(page)).toBeVisible();
+      await expect(settlementsCard(page).getByRole('heading', { name: t('settle.settlements') })).toBeFocused();
+    };
+    await onPage(page, path, title, steps, async () => {
+      await settlingApi(page);
+      await page.route('**/settlements', async (route) => {
+        const { workOrders } = route.request().postDataJSON() as { workOrders: { id: string }[] };
+        const typed = sample.withEntry(settling, 'payment', -1_000_000);
+        await route.fulfill({
+          json: sample.settled(
+            typed,
+            workOrders.map((each) => each.id),
+          ),
+        });
+      });
+    });
+  });
+
+  test('settle-after-told', async ({ page }) => {
+    let api: Awaited<ReturnType<typeof settlingApi>>;
+    const steps = async () => {
+      // The page already says an entry came meanwhile, read again when the line came back: it may be its
+      // own payment, its answer lost. A settlement after it, on that same revision, offers no payment,
+      // which would have it typed twice; the focus goes to the settlements.
+      api.answer(sample.withEntry(settling, 'payment', -1_000_000));
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event('offline'));
+        window.dispatchEvent(new Event('online'));
+      });
+      await expect(changed(page)).toBeVisible();
+      await settleButton(page, '۲').click();
+      await settleConfirm(page, '۲').click();
+      await expect(page.getByText(t('settle.done', { number: '۸', count: '۲' }))).toBeVisible();
+      await expect(payForm(page)).toHaveCount(0);
+      await expect(settlementsCard(page).getByRole('heading', { name: t('settle.settlements') })).toBeFocused();
+    };
+    await onPage(page, path, title, steps, async () => {
+      api = await settlingApi(page);
+    });
+  });
+
+  test('settle-waiting', async ({ page }) => {
+    await onPage(page, path, title, async () => {
+      // His one unsettled work order still has pieces out: nothing is ticked, and no sum of nothing nor a
+      // button that waits stands in the way.
+      await expect(tick(page, '۳۱')).toBeDisabled();
+      await expect(settleCard(page).getByRole('button')).toHaveCount(0);
+      await expect(settleCard(page).getByText(t('settle.sum'))).toHaveCount(0);
+      await expect(settlementsCard(page)).toHaveCount(0);
+    });
+  });
+
   test('account-missing', async ({ page }) => {
     // The sample API has no account of hers.
     const missing = t('parties.contractors.missing');
@@ -532,6 +873,9 @@ test.describe('one width', () => {
       await expect(page.getByText(t('account.even'))).toBeVisible();
       await expect(page.getByText(t('account.noEntries'))).toBeVisible();
       await expect(page.getByText(t('account.inactiveNote', { name: him }))).toBeVisible();
+      await expect(settleCard(page)).toContainText(t('settle.none'));
+      await expect(settleCard(page).getByRole('button')).toHaveCount(0);
+      await expect(settlementsCard(page)).toHaveCount(0);
     };
     await onPage(page, path, title, steps, () =>
       answerAccount(page, {
@@ -539,6 +883,7 @@ test.describe('one width', () => {
         revision: 0,
         reworkOutstanding: 0,
         entries: [],
+        unsettledWorkOrders: [],
         contractor: { ...account.contractor, isActive: false },
       }),
     );
@@ -562,6 +907,7 @@ test('account-filled', async ({ page }) => {
     // The summary over the page, as the window shows it.
     await save(page, 'payment').click();
     await expect(question(page)).toBeVisible();
+    await onWholePixel(page, question(page));
     await expect(page).toHaveScreenshot('account-summary.png');
   });
 });
@@ -575,6 +921,20 @@ test('take-back-filled', async ({ page }) => {
     await takeBackReason(page).blur();
     await expect(page).toHaveScreenshot('account-take-back.png');
   });
+});
+
+test('settle-open', async ({ page }) => {
+  const steps = async () => {
+    await expect(page).toHaveScreenshot('account-settle.png', { fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+
+    // The question over the page, as the window shows it.
+    await settleButton(page, '۲').click();
+    await expect(question(page)).toBeVisible();
+    await onWholePixel(page, question(page));
+    await expect(page).toHaveScreenshot('account-settle-ask.png');
+  };
+  await onPage(page, path, title, steps, () => settlingApi(page).then(() => undefined));
 });
 
 test('account-phone', async ({ page, isMobile }) => {

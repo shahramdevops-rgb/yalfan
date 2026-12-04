@@ -1,4 +1,4 @@
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode, RefObject } from 'react';
 import { EnterMovesOn, moveOnEnter, submitThenFocusError } from './formKeys';
 
 /** Room between the parts of a card: tighter for a list, wider for a long form. */
@@ -43,11 +43,24 @@ export function FormCard({ children, onSubmit, labelledBy, gap = 5 }: FormCardPr
   );
 }
 
+interface CardHeaderProps {
+  id?: string;
+  title: ReactNode;
+  hint?: string;
+  /** Lets the page put the focus on the title, when what had it is gone (a button no longer drawn). */
+  heading?: RefObject<HTMLHeadingElement | null>;
+}
+
 /** The title of a card, with a sentence under it saying what the card is for. */
-export function CardHeader({ id, title, hint }: { id?: string; title: ReactNode; hint?: string }) {
+export function CardHeader({ id, title, hint, heading }: CardHeaderProps) {
   return (
     <div>
-      <h2 id={id} className="text-lg font-bold">
+      <h2
+        id={id}
+        ref={heading}
+        tabIndex={heading ? -1 : undefined}
+        className={heading ? 'text-lg font-bold outline-none' : 'text-lg font-bold'}
+      >
         {title}
       </h2>
       {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}

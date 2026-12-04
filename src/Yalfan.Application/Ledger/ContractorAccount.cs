@@ -85,11 +85,14 @@ public sealed record AccountContractor(Guid Id, string FullName, bool IsActive, 
 /// <see cref="IsSettleable"/> is false while pieces are still with him (<see cref="Outstanding"/>,
 /// of which <see cref="ReworkOutstanding"/> are out to be fixed). The page sends back
 /// <see cref="Revision"/> with each work order it ticks, so a work order changed meanwhile refuses
-/// the settlement instead of being settled unseen.
+/// the settlement instead of being settled unseen. <see cref="Product"/> and <see cref="Part"/>
+/// say what it sews, because the operator knows a slip by its job, not by its number (task 2.10b).
 /// </summary>
 public sealed record UnsettledWorkOrder(
     Guid Id,
     int Number,
+    WorkOrderModel Product,
+    WorkOrderPart Part,
     int Revision,
     int Accepted,
     int Rejected,
@@ -115,7 +118,17 @@ public sealed record SettlementDetails(
     IReadOnlyList<SettledWorkOrder> WorkOrders);
 
 /// <summary>
-/// One work order of a settlement, as its receipt reads it: «برگه‌ی ۱۲، ۹۲ تکه × ۱۲۰٬۰۰۰ ریال».
-/// <see cref="Pieces"/> are its good pieces and <see cref="Work"/> their pay, from its pay lines.
+/// One work order of a settlement, as its receipt reads it: «برگه‌ی ۱۲، دسته‌ی کوله‌ی ۱۴، ۹۲ تکه ×
+/// ۱۲۰٬۰۰۰ ریال». <see cref="Pieces"/> are its good pieces and <see cref="Work"/> their pay, from its
+/// pay lines.
 /// </summary>
-public sealed record SettledWorkOrder(Guid Id, int Number, int Pieces, long Rate, long Work);
+public sealed record SettledWorkOrder(Guid Id, int Number, WorkOrderModel Product, WorkOrderPart Part, int Pieces, long Rate, long Work);
+
+/// <summary>
+/// The model a work order's part belongs to, as the account names it (task 2.10b): its number and
+/// its Persian name, as they read now. A model is never deleted, so a settled work order still has one.
+/// </summary>
+public sealed record WorkOrderModel(Guid Id, int Number, string Name);
+
+/// <summary>The part of the model a work order sews, as the account names it (task 2.10b).</summary>
+public sealed record WorkOrderPart(Guid Id, string Name);

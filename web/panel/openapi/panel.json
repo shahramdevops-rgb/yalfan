@@ -5995,6 +5995,8 @@
         "required": [
           "id",
           "number",
+          "product",
+          "part",
           "pieces",
           "rate",
           "work"
@@ -6008,6 +6010,12 @@
           "number": {
             "type": "integer",
             "format": "int32"
+          },
+          "product": {
+            "$ref": "#/components/schemas/WorkOrderModel"
+          },
+          "part": {
+            "$ref": "#/components/schemas/WorkOrderPart"
           },
           "pieces": {
             "type": "integer",
@@ -6238,6 +6246,8 @@
         "required": [
           "id",
           "number",
+          "product",
+          "part",
           "revision",
           "accepted",
           "rejected",
@@ -6256,6 +6266,12 @@
           "number": {
             "type": "integer",
             "format": "int32"
+          },
+          "product": {
+            "$ref": "#/components/schemas/WorkOrderModel"
+          },
+          "part": {
+            "$ref": "#/components/schemas/WorkOrderPart"
           },
           "revision": {
             "type": "integer",
@@ -6847,6 +6863,43 @@
           },
           "contractor": {
             "$ref": "#/components/schemas/WorkOrderContractor"
+          }
+        }
+      },
+      "WorkOrderModel": {
+        "required": [
+          "id",
+          "number",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkOrderPart": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },

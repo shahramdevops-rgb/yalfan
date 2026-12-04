@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useParams } from 'react-router';
 import { toProblem } from '../../shared/api/problem';
 import { isReading } from '../../shared/api/reading';
@@ -20,15 +20,19 @@ import { accountSums, balanceWord, entryTitle, magnitude, mayBeTakenBack, mayTak
 import { accountApi, accountKey, type ContractorAccount } from './accountApi';
 import { LedgerTable } from './LedgerTable';
 import { PaymentForm, Rework } from './PaymentForm';
+import { SettleCard } from './SettleCard';
+import { SettlementsCard } from './SettlementsCard';
+import type { UnsettledWorkOrder } from './settling';
 import { TakeBackDialog } from './TakeBackDialog';
 
-/** The forms of the page: recording a payment, and an entry taken back, named by the entry. */
-type AccountForm = 'pay' | `takeBack:${string}`;
+/** The forms of the page: recording a payment, an entry taken back, named by the entry, and settling. */
+type AccountForm = 'pay' | `takeBack:${string}` | 'settle';
 
 /**
- * A contractor's account (task 2.10, ADR 0037, ADR 0039), as the owner chose it in 2.0: the summary first, and
- * the whole ledger folded under it. Every staff role reads it and records in it; only the owner and
- * the manager take an entry back.
+ * A contractor's account (task 2.10, ADR 0037, ADR 0039), as the owner chose it in 2.0: the summary first, his
+ * work orders not settled yet with the finished ones ticked (2.10b, ADR 0040), his settlements, and the
+ * whole ledger folded under them. Every staff role reads it, records in it and settles; only the owner
+ * and the manager take an entry back.
  */
 export function AccountPage() {
   const { id = '' } = useParams();
@@ -75,6 +79,20 @@ function AccountView({ account, reload }: { account: ContractorAccount; reload: 
 
   const payButton = useRef<HTMLButtonElement>(null);
   const ledgerButton = useRef<HTMLButtonElement>(null);
+  const settlementsHeading = useRef<HTMLHeadingElement>(null);
+  // After a settlement that opens no payment, the focus goes to the settlements, once they are drawn: the
+  // card of a contractor's first settlement is drawn only with the answer, after the save has returned.
+  const toSettlements = useRef(false);
+  useLayoutEffect(() => {
+    const heading = settlementsHeading.current;
+    if (toSettlements.current && heading) {
+      toSettlements.current = false;
+      const now = document.activeElement;
+      if (now === null || now === document.body) {
+        heading.focus();
+      }
+    }
+  });
 
   const { contractor, entries } = account;
   const name = contractor.fullName;
@@ -91,6 +109,37 @@ function AccountView({ account, reload }: { account: ContractorAccount; reload: 
   };
   const onStale = async () => {
     await reload();
+  };
+  // A settlement writes nothing to the account, so it answers on the same revision: another one means an
+  // entry typed by someone else meanwhile, which the page then says (and which keeps the payment closed).
+  // So does an entry the page already says came meanwhile: it may be this page's own payment, its answer
+  // lost, and an empty payment offered now would have it typed twice (ADR 0040 point 27). Otherwise a
+  // payment usually follows, and its form is offered when he is owed, as drawn in 2.0.
+  const onSettled = (next: ContractorAccount, sent: readonly UnsettledWorkOrder[]) => {
+    form.close();
+    queryClient.setQueryData(accountKey(contractor.id), next);
+    const made = next.settlements.find((settlement) =>
+      settlement.workOrders.some((workOrder) => workOrder.id === sent[0]?.id),
+    );
+    if (made) {
+      toast(
+        t('settle.done', {
+          number: toPersianDigits(String(made.number)),
+          count: toPersianDigits(String(made.workOrders.length)),
+        }),
+      );
+    }
+
+    const offerPayment =
+      next.revision === account.revision &&
+      !others.changed &&
+      sideOf(next.balance) === 'owed' &&
+      Boolean(next.contractor.maskedIban);
+    if (offerPayment) {
+      form.show('pay');
+    } else {
+      toSettlements.current = true;
+    }
   };
 
   return (
@@ -126,6 +175,19 @@ function AccountView({ account, reload }: { account: ContractorAccount; reload: 
           </div>
         )}
       </Card>
+
+      <SettleCard
+        account={account}
+        asking={form.open === 'settle'}
+        onAsk={() => form.show('settle')}
+        onClose={form.close}
+        busy={form.busy}
+        setBusy={form.setBusy}
+        onSettled={onSettled}
+        onStale={onStale}
+      />
+
+      <SettlementsCard account={account} heading={settlementsHeading} />
 
       <Ledger
         count={entries.length}

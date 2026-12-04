@@ -168,7 +168,7 @@ guard and are not reached through the API. Their Persian messages came with the 
 ### The page (task 2.10)
 
 Decided on its plan, 1405/09/13, all as proposed. Drawn in 2.0 (`docs/design/flows.md`, variant b). Settling
-and the printed statement and receipt are 2.10b, a task of its own.
+and the printed statement and receipt are 2.10b and 2.10c, tasks of their own.
 
 19. **`/contractors/{id}/account`, opened by a «حساب» card on the contractor's page** which shows the
     balance; no item in the sidebar, because "owed per contractor" is a report (2.11) and will list
@@ -181,7 +181,7 @@ and the printed statement and receipt are 2.10b, a task of its own.
     to his page, a switched-off contractor (his account stays open and is paid as always).
 22. **The ledger is folded** («دفتر کامل (۱۰ ردیف)», as drawn), **its last entry first on the screen**,
     each with the balance after it, because what was just recorded is what is looked for; the printed
-    statement reads from the oldest, as the notebook does (2.10b). Sums and balances are added up
+    statement reads from the oldest, as the notebook does (2.10c). Sums and balances are added up
     as whole numbers (BigInt), since a sum may be larger than a JavaScript number holds exactly.
     No period and no paging: the API answers the whole account, a few hundred rows a year for
     the busiest, and a page of it would show sums that are not the balance.
@@ -224,7 +224,7 @@ and the printed statement and receipt are 2.10b, a task of its own.
 
 ## Not decided here
 
-- ~~**The screens** (2.10)~~: points 19 to 30. **Settling, the printed receipt and the statement**: 2.10b.
+- ~~**The screens** (2.10)~~: points 19 to 30. **Settling**: 2.10b (ADR 0040 points 21 to 30); **the printed receipt and the statement**: 2.10c.
 - **An IBAN changed between the owner's transfer and its record** is copied as it is at the save;
   the IBAN's holding period and verification come with Phase 15.1.
 - **Settlements** (2.7) and **opening balances** (3.4); **a cheque** paid to a contractor (Phase
@@ -232,7 +232,7 @@ and the printed statement and receipt are 2.10b, a task of its own.
 
 ## Consequences
 
-- The account's page (2.10) and the printed statement (2.10b) read each entry's `transfer` and `reason`, and the reports (2.11) add up the
+- The account's page (2.10) and the printed statement (2.10c) read each entry's `transfer` and `reason`, and the reports (2.11) add up the
   entries by kind.
 - A test of an account types its entries through these routes; a contractor needs an IBAN for an
   advance or a payment.

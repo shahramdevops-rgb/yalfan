@@ -57,6 +57,17 @@ export const accountApi = {
         body: { revision, ...deduction },
       }),
     ),
+  /**
+   * Settles his work orders (ADR 0040): each with the revision the page showed. It writes nothing to the
+   * account, so it sends no account revision; it answers the account with the settlement in it.
+   */
+  settle: (contractorId: string, workOrders: { id: string; revision: number }[]) =>
+    unwrap(
+      api.POST('/panel/ledger/contractors/{contractorId}/settlements', {
+        ...at(contractorId),
+        body: { workOrders },
+      }),
+    ),
   /** Takes a typed entry back, with why: the owner and the manager only. */
   takeBack: (contractorId: string, entryId: string, revision: number, reason: string) =>
     unwrap(

@@ -11,7 +11,8 @@
   choice of the account, variant b; "Found while building"), the developer's answers of 1405/09/06
   (the settlement comes after the work is brought back and checked, Q.12)
 - Completed by: ADR 0041 (task 2.7b): the credit for a work order that paid too little (points 3
-  and 9), naming the work order and leaving the settlement's work and balance as they were
+  and 9), naming the work order and leaving the settlement's work and balance as they were; task
+  2.10b: the screens (points 21 to 30)
 
 ## Context
 
@@ -161,10 +162,11 @@ POST /panel/ledger/contractors/{id}/settlements      (staff)
       { workOrders: [{ id, revision }] }
       → the account
 GET  /panel/ledger/contractors/{id}
-      → … + unsettledWorkOrders: [{ id, number, revision, accepted, rejected, rate, work,
-                                    outstanding, reworkOutstanding, isSettleable }],
+      → … + unsettledWorkOrders: [{ id, number, product, part, revision, accepted, rejected, rate,
+                                    work, outstanding, reworkOutstanding, isSettleable }],
             settlements: [{ id, number, recordedAt, work, balance,
-                            workOrders: [{ id, number, pieces, rate, work }] }]
+                            workOrders: [{ id, number, product, part, pieces, rate, work }] }]
+            (product { id, number, name } and part { id, name } since 2.10b, point 21)
 GET  /panel/production/work-orders/{id}
       → … + settlement: { id, number } | null
 ```
@@ -174,12 +176,66 @@ New codes: `production.work_order_settled`, `production.work_order_outstanding`,
 (400); a settlement also answers `ledger.account_changed` (409), `ledger.contractor_not_found` and
 `production.work_order_not_found` (404), and `production.work_order_cancelled` (422).
 
+### The screens (task 2.10b, 1405/09/13)
+
+Decided on its plan, all eight proposals as written («انجام بده همش درسته»); 2.10b was split on that
+plan, the receipt and the printed statement going to 2.10c. Drawn in 2.0 (`docs/design/flows.md`,
+variant b). Panel only, but for the names of point 21.
+
+21. **The account's read names what each work order sews**: `product { id, number, name }` and
+    `part { id, name }` on each unsettled work order and on each settled one, as they read now,
+    because the operator knows a slip by its job, not by its number, and the receipt (2.10c) needs
+    the same. The Ledger module reads them through the shared database (ARCHITECTURE.md 5) into
+    records of its own, so it depends on no other module's answers.
+22. **«برگه‌های تسویه‌نشده», a card between the summary and the ledger**: each work order with a tick
+    of its own (the browser's checkbox), named «برگهٔ ۳۳ · تنه، ۱۰۲ · کیف مدرسه‌ای دو زیپ», its good and
+    rejected pieces and its work; the settleable ones ticked, as the owner chose; one with pieces out
+    greyed, saying how many and how many of them are out to be fixed, with the way to its page. A
+    plain list, not a `DataTable`, whose rows are drawn twice: each work order would have two ticks.
+23. **The page keeps what was unticked, not what was ticked**, so a work order finished while the page
+    is open comes ticked, as on a page opened afresh, and what the person unticked stays unticked
+    through a refusal and a fresh read. Changed from the plan, which put the ticks back to the start
+    after a refusal: that would tick again a work order the person chose to leave, and a settlement
+    is never taken back; the question still lists what is settled.
+24. **The sum of the ticked and the button only while something can be settled**: with every work
+    order still out there is no sum of nothing and no button that waits. When everything is unticked,
+    the button waits and says «برگه‌ای تیک نخورده است».
+25. **A question before the settlement** (`ConfirmDialog`, primary): which work orders, what they earned,
+    the balance, which it does not change, and that it is never taken back and moves no money, the
+    payment being recorded apart; «انصراف» has the focus. Why: nobody takes a settlement back (point 9),
+    which is ADR 0030's condition. Not in the drawing, which settled on the button; added on the plan.
+26. **Settling is the page's one form** (`useOneForm`, ADR 0039 point 30): opening it closes the
+    payment's form, and while it is saved the ticks, the payment's button and taking back wait, so it
+    is sent once.
+27. **After it, a short message names it** («تسویهٔ ۸ ثبت شد: ۲ برگه»), found by the work orders sent,
+    not as the last number, which another person's settlement may have taken. **When he is owed and
+    has an IBAN, the payment's form opens**, empty (as drawn; ADR 0039 point 24); otherwise the focus
+    goes to the settlements' card. A settlement moves no account revision (point 1), so an answer on
+    another one means an entry typed by someone else meanwhile: the page says so and opens the ledger
+    (ADR 0039 point 30), and offers no payment, since that entry may be the very payment. **Nor when
+    the page already says an entry came meanwhile** (read again when the line came back, before the
+    settlement): that entry may be this page's own payment, its answer lost, and an empty payment
+    offered after the settlement would have it typed twice. Found by the review of 2.10b; the
+    operator still opens the payment himself once the ledger is looked at.
+28. **A refusal that means the page no longer shows the work orders as they are reads the account
+    again**: `ledger.account_changed` (409) and the codes of a work order settled, with pieces out,
+    cancelled, holding nothing or not found. The 409 says it may be this very settlement, its answer
+    lost on the line, which then stands in the settlements' card. A lost answer says so; once a
+    settlement has come into the account since (the line came back and the account was read by
+    itself), the page says the same as a 409. The focus goes back to the button; when the account
+    read again leaves nothing to settle, the button is not drawn (point 24), so it goes to the card's
+    title, over the refusal and the list, and not to the top of the page (found by the review).
+29. **«تسویه‌ها», the last first**: each with its number, day, work orders (each opening its page), work,
+    and the balance at its moment named by whose it is. Not drawn before the first settlement, and
+    not folded: a contractor has a few a month.
+30. **The Persian messages** of `production.work_order_outstanding` and `ledger.work_order_duplicate`
+    (the other two codes had theirs from 2.9b and 2.9c).
+
 ## Not decided here
 
-- **The screens** (2.10b): the unsettled work orders ticked as drawn, with the model's and the part's
-  names; the settlements card; the receipt printed; the payment form offered after a settlement
-  whose balance is positive (as drawn); the Persian messages of the four new codes. On the work
-  order's page (2.9), a settled work order without its correction, move and cancellation.
+- ~~**The screens** (2.10b)~~: points 21 to 30. On the work order's page (2.9), a settled work order
+  without its correction, move and cancellation (2.9b, 2.9c). **The receipt and the printed
+  statement**: 2.10c, whose four questions were answered on the plan of 2.10b (the roadmap).
 - **The credit for an underpaid work order** (task 2.7b): decided in ADR 0041.
 - **Phase 15**: a settlement holds no amount of its own to pay; what is owed is the account's
   balance, which a payout batch (15.2) reads.
@@ -188,8 +244,8 @@ New codes: `production.work_order_settled`, `production.work_order_outstanding`,
 
 ## Consequences
 
-- The statement and the receipt (2.10b) read `settlements` and `unsettledWorkOrders`; the work
-  order's page (2.9) reads `settlement`.
+- The statement and the receipt (2.10c) read `settlements` and `unsettledWorkOrders`, with what each
+  work order sews (point 21); the work order's page (2.9) reads `settlement`.
 - The reports (2.11) read a settled work order's counts as they were typed; a fix made in the
   account says so in its reason.
 - Opening balances (3.4) are entries like any other; a settlement adds up whatever is there.

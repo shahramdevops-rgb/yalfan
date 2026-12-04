@@ -85,7 +85,9 @@ Receiving:
 
 Account:
 - Variant b. Not answered, so as drawn: any set of finished slips is ticked and settled, so both
-  "all at once" and "slip by slip" work; the bank's reference is optional on a payment.
+  "all at once" and "slip by slip" work; the bank's reference is optional on a payment. Built so in
+  2.10 and 2.10b, with one change: a question before settling, since nobody takes a settlement
+  back (ADR 0040 point 25).
 
 ## Found while building
 

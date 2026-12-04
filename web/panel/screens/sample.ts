@@ -871,10 +871,34 @@ const sentTo = (paidOn: string, bankReference: string | null): Entry['transfer']
   bankReference,
 });
 
+type Unsettled = Schemas['UnsettledWorkOrder'];
+
+/** What a work order sews, as the account names it (task 2.10b). */
+const jobOf = (listed: Schemas['ProductListItem'], of: Schemas['PartSummary']) => ({
+  product: { id: listed.id, number: listed.number, name: listed.name },
+  part: { id: of.id, name: of.name },
+});
+
+/** Work order 31 in his list of unsettled ones: 40 pieces still with him, 10 of them out for rework. */
+const unsettled31: Unsettled = {
+  id: workOrder.id,
+  number: workOrder.number,
+  ...jobOf(modelList[0]!, body),
+  revision: workOrder.revision,
+  accepted: workOrder.accepted,
+  rejected: workOrder.rejected,
+  rate: workOrder.rate,
+  work: workOrder.accepted * workOrder.rate,
+  outstanding: workOrder.outstanding,
+  reworkOutstanding: workOrder.reworkOutstanding,
+  isSettleable: false,
+};
+
 /**
  * Contractor 2's account: an advance typed with a zero too many and taken back, the right one; the pay of
  * work order 31's check, a credit of it taken back, the right one in its place, and another work
- * order's credit, which its page leaves out; a deduction, and a payment with the bank's number.
+ * order's credit, which its page leaves out; a deduction, and a payment with the bank's number. Work
+ * order 31 is his one unsettled work order, and it cannot be settled yet.
  */
 export const account: Schemas['ContractorAccount'] = {
   contractor: {
@@ -931,7 +955,7 @@ export const account: Schemas['ContractorAccount'] = {
       transfer: sentTo('2026-11-24', '140509031200457'),
     }),
   ],
-  unsettledWorkOrders: [],
+  unsettledWorkOrders: [unsettled31],
   settlements: [],
 };
 
@@ -963,3 +987,95 @@ export const withCredit = (
     reason: credit.reason,
     workOrder: { id: credit.workOrderId, number: workOrder.number },
   });
+
+/** A check's pay in the account (ADR 0038), of a work order the samples do not open. */
+const workEntry = (n: number, workOrderNumber: number, pieces: number, rate: number, recordedAt: string): Entry =>
+  accountEntry(n, 'work', pieces * rate, {
+    recordedAt,
+    payLine: { workOrderId: id(3000 + workOrderNumber), workOrderNumber, deliveryNumber: 1, pieces, rate },
+  });
+
+/** A work order of his all back and checked, ready to be settled. */
+const finished = (
+  number: number,
+  job: ReturnType<typeof jobOf>,
+  counts: { revision: number; accepted: number; rejected: number; rate: number },
+): Unsettled => ({
+  id: id(3000 + number),
+  number,
+  ...job,
+  ...counts,
+  work: counts.accepted * counts.rate,
+  outstanding: 0,
+  reworkOutstanding: 0,
+  isSettleable: true,
+});
+
+const settlingEntries = [
+  ...account.entries,
+  workEntry(60, 29, 60, 120_000, '2026-11-19T10:00:00Z'),
+  workEntry(61, 33, 30, 100_000, '2026-11-23T12:00:00Z'),
+  workEntry(62, 35, 18, 150_000, '2026-11-25T06:20:00Z'),
+].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+
+const balanceUpTo = (moment: string) =>
+  settlingEntries.filter((entry) => entry.recordedAt <= moment).reduce((sum, entry) => sum + entry.amount, 0);
+
+/**
+ * His account once settling has started (task 2.10b, ADR 0040): work order 29 settled on 28 Aban, the
+ * pay of 33 and 35 come since, both all back and checked, and 31 still with pieces out.
+ */
+export const settling: Schemas['ContractorAccount'] = {
+  ...account,
+  balance: balanceUpTo(now.toISOString()),
+  entries: settlingEntries,
+  unsettledWorkOrders: [
+    unsettled31,
+    finished(33, jobOf(modelList[1]!, bodyOf102), { revision: 2, accepted: 30, rejected: 0, rate: 100_000 }),
+    finished(35, jobOf(modelList[3]!, bodyOf104), { revision: 3, accepted: 18, rejected: 2, rate: 150_000 }),
+  ],
+  settlements: [
+    {
+      id: id(5007),
+      number: 7,
+      recordedAt: '2026-11-19T12:00:00Z',
+      work: 7_200_000,
+      balance: balanceUpTo('2026-11-19T12:00:00Z'),
+      workOrders: [
+        { id: id(3029), number: 29, ...jobOf(modelList[0]!, handle), pieces: 60, rate: 120_000, work: 7_200_000 },
+      ],
+    },
+  ],
+};
+
+/**
+ * A settlement of the work orders given, as the API answers it: they leave the unsettled list and make
+ * the next settlement, its work theirs and its balance the account's; nothing is written to the account.
+ */
+export function settled(from: Schemas['ContractorAccount'], ids: readonly string[]): Schemas['ContractorAccount'] {
+  const closing = from.unsettledWorkOrders.filter((each) => ids.includes(each.id));
+  const number = Math.max(0, ...from.settlements.map((each) => each.number)) + 1;
+  return {
+    ...from,
+    unsettledWorkOrders: from.unsettledWorkOrders.filter((each) => !ids.includes(each.id)),
+    settlements: [
+      ...from.settlements,
+      {
+        id: id(5000 + number),
+        number,
+        recordedAt: now.toISOString(),
+        work: closing.reduce((sum, each) => sum + each.work, 0),
+        balance: from.balance,
+        workOrders: closing.map((each) => ({
+          id: each.id,
+          number: each.number,
+          product: each.product,
+          part: each.part,
+          pieces: each.accepted,
+          rate: each.rate,
+          work: each.work,
+        })),
+      },
+    ],
+  };
+}

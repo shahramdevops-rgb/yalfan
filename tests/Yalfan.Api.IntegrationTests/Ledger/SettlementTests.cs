@@ -46,6 +46,10 @@ public sealed class SettlementTests(ApiFactory factory) : IClassFixture<ApiFacto
         Assert.True(listed.GetProperty("isSettleable").GetBoolean());
         Assert.Equal(11_040_000, listed.GetProperty("work").GetInt64());
 
+        // What it sews, as its own page names it (task 2.10b): a slip is known by its job.
+        var issued = await GetWorkOrderAsync(client, workOrder);
+        AssertSameJob(issued, listed);
+
         factory.Time.Advance(TimeSpan.FromSeconds(1));
         var account = await client.SettleAsync(contractor, workOrder);
 
@@ -56,6 +60,7 @@ public sealed class SettlementTests(ApiFactory factory) : IClassFixture<ApiFacto
         Assert.Equal(workOrder, settled.GetProperty("id").GetGuid());
         Assert.Equal(92, settled.GetProperty("pieces").GetInt32());
         Assert.Equal(120_000, settled.GetProperty("rate").GetInt64());
+        AssertSameJob(issued, settled);
         Assert.Empty(account.UnsettledWorkOrders());
 
         // Nothing is written to the account: the check posted the work when it was saved.
@@ -121,6 +126,12 @@ public sealed class SettlementTests(ApiFactory factory) : IClassFixture<ApiFacto
         var account = await client.GetAccountAsync(contractor);
         var listed = account.UnsettledWorkOrders();
         Assert.Equal([first, second, third], listed.Select(w => w.GetProperty("id").GetGuid()));
+        foreach (var row in listed)
+        {
+            // Three models: each row names its own.
+            AssertSameJob(await GetWorkOrderAsync(client, row.GetProperty("id").GetGuid()), row);
+        }
+
         Assert.Equal([true, true, false], listed.Select(w => w.GetProperty("isSettleable").GetBoolean()));
         Assert.Equal([500_000L, 450_000L, 240_000L], listed.Select(w => w.GetProperty("work").GetInt64()));
         Assert.Equal(4, listed[2].GetProperty("outstanding").GetInt32());
@@ -136,6 +147,11 @@ public sealed class SettlementTests(ApiFactory factory) : IClassFixture<ApiFacto
         var settled = settlement.GetProperty("workOrders").EnumerateArray().ToList();
         Assert.Equal([first, second], settled.Select(w => w.GetProperty("id").GetGuid()));
         Assert.Equal([10, 15], settled.Select(w => w.GetProperty("pieces").GetInt32()));
+        foreach (var row in settled)
+        {
+            AssertSameJob(await GetWorkOrderAsync(client, row.GetProperty("id").GetGuid()), row);
+        }
+
         Assert.Equal(950_000, settlement.GetProperty("work").GetInt64());
 
         // The balance is the whole account's: the third's checked work too, less the advance.
@@ -480,6 +496,20 @@ public sealed class SettlementTests(ApiFactory factory) : IClassFixture<ApiFacto
             await migrator.MigrateAsync(cancellationToken: Cancel);
             Assert.Empty(await db.Database.GetPendingMigrationsAsync(Cancel));
         }
+    }
+
+    /// <summary>The model and the part the account names for a work order are its own (task 2.10b).</summary>
+    private static void AssertSameJob(JsonElement workOrder, JsonElement listed)
+    {
+        foreach (var field in new[] { "id", "number", "name" })
+        {
+            Assert.Equal(
+                workOrder.GetProperty("product").GetProperty(field).ToString(),
+                listed.GetProperty("product").GetProperty(field).ToString());
+        }
+
+        Assert.Equal(workOrder.GetProperty("part").GetProperty("id").GetGuid(), listed.GetProperty("part").GetProperty("id").GetGuid());
+        Assert.Equal("تنه", listed.GetProperty("part").GetProperty("name").GetString());
     }
 
     private static async Task<JsonElement> GetWorkOrderAsync(HttpClient client, Guid workOrder)

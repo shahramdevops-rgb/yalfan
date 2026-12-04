@@ -1887,3 +1887,62 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   by itself left the ledger folded, which a line that drops and comes back does reach (fixed,
   `pay-reconnected`); `pay-once` did not assert that the summary is not asked twice (added).
   Not seen: by the owner, nor on a real phone.
+- **2.10b Settling, the receipt and the printed statement.** From 2.7 (ADR 0040): the unsettled work
+  orders ticked as drawn (`unsettledWorkOrders`: the settleable ones ticked, the others with why not),
+  the model's and the part's names added to that read; the settlement posting each ticked work
+  order's `revision` to `…/settlements`, a 409 loading the account again; the settlements card with
+  each one's work and balance; the payment form offered after a settlement whose balance is
+  positive; the Persian messages of `production.work_order_outstanding` and
+  `ledger.work_order_duplicate` (`production.nothing_came_back` exists). The settlement's receipt
+  printed, and the statement printed on one page, the oldest entry first, each transfer with its day,
+  masked IBAN and reference, a credit with its work order (`PrintSheet`, 2.9d; a new paper adds its
+  `@page`). *Done when:* a contractor's full statement prints on one page.
+  Asked on its plan: what the receipt and the statement carry, and on which paper.
+  Split on its plan, 1405/09/13, because settling alone touches the account's read, the page and its
+  focus, while the two papers are printing: 2.10b settling, 2.10c the receipt and the statement (its
+  four answers are in its entry in `docs/ROADMAP.md`). Decided on the plan, all eight proposals and the
+  four questions of 2.10c, each as recommended («انجام بده همش درسته»).
+  **Done 1405/09/13** (ADR 0040 points 21 to 30). Delivered:
+    - API, no migration: the account's read names what each work order sews, `product { id, number,
+      name }` and `part { id, name }`, on the unsettled and the settled ones, read in three queries
+      whatever the number of rows (`JobsAsync`); `panel.json` additions only.
+    - Panel: `SettleCard` (the list with its ticks, the sum, the question, a refusal), `SettlementsCard`,
+      what they work out in `settling.ts`; on `AccountPage`, settling is the page's one form, a payment
+      offered after it when he is owed and has an IBAN, the focus on the settlements otherwise;
+      `accountApi.settle`; `CardHeader` takes `heading`; `list.comma` and the `settle.*` messages.
+    - Screens: `account-settle` and `account-settle-ask` are new; the account's pictures taken again
+      (the unsettled card between the summary and the ledger); `onWholePixel` in `open.ts`.
+    - Docs: ADR 0039, 0040, flows.md, ARCHITECTURE.md, CLAUDE.md.
+  How it was checked: `scripts/check.ps1`, all 8 green (868 .NET tests, 274 panel tests, 165 screenshots
+  and behaviour tests). New: in `SettlementTests`, each unsettled and settled row's model and part
+  compared with the work order's own answer; Vitest tests of `settling.ts`; 10 behaviour tests and 2
+  pictures (at both widths) in `account.spec.ts`. Twelve behaviours broken on purpose (the ticks turned
+  over, the revision not sent, settled without the question, a stale refusal not read again, no payment
+  after it, a payment after an entry typed meanwhile, the ticks open while saving, a lost answer not
+  said to be maybe this one, the focus not back on the button, nor on the settlements, nor on the
+  card's title with no button, a payment after the page said an entry came): each failed a test. The
+  sixth at first failed none, because `useOneForm` closes the form anyway; a focus check in
+  `settle-meanwhile` catches it. In Chrome (headless, a throwaway database, seeded through the API)
+  every check passed: two finished work orders ticked and the one with pieces out greyed; their sum;
+  settled from the keyboard in three keys from the button, «انصراف» focused in the question; the
+  settlement's work and balance equal to the account's, nothing written to the account and no
+  revision moved; the payment's form opened on the amount, and with no IBAN the focus on «تسویه‌ها»;
+  two pages open, the second told and read again, settled once; 360 pixels wide with nothing wider; no
+  server or page error; the contractor left for the developer untouched.
+  Found while building: on a phone the amount squeezed the work order's words, so it goes under them;
+  a sum of nothing and a waiting button stood in the way while nothing could be settled, so both are
+  drawn only when something can; the summary's picture of 2.10 changed from run to run (its dialog on
+  half a pixel), so the window is made a pixel taller then (`onWholePixel`), 72 of 72 runs the same; a
+  first settlement with no IBAN lost the focus, because the settlements' card is drawn only with the
+  answer, after the focus was asked for (found in Chrome, now a layout effect, `settle-no-payment`);
+  a space stood before the comma between work orders, so the comma holds on to the number, and its
+  wrapper then made the row 4 pixels taller (found by the pictures, given the link's size); on the
+  plan the ticks reset after a refusal, built instead to keep what was unticked (ADR 0040 point 23).
+  Review: run on `opus` (money and the account's read). No broken rule; two findings, both fixed: a
+  refusal that left nothing to settle lost the focus to the top of the page (now the card's title,
+  `settle-stale`, `settle-reconnected`); a payment was offered after a settlement although the page
+  already said an entry came meanwhile, which may be its own lost payment (now none, ADR 0040 point 27,
+  `settle-after-told`). Its note that the entry had not moved here was right for 2.10b, not for 2.10.
+  It did not read `PaymentForm.tsx`, the settlement's save path, `screens/api.ts`, `schema.d.ts` nor
+  the pictures.
+  Not seen: by the owner, nor on a real phone.

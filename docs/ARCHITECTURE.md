@@ -233,7 +233,9 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   delivery, correction, move or cancellation afterwards (the Domain and the database). A mistake
   found later is fixed in the account with its reason (a deduction, or a credit naming the work
   order, ADR 0041); a settlement is never taken back. The page sends each ticked work order's
-  revision, so one corrected meanwhile refuses the settlement.
+  revision, so one corrected meanwhile refuses the settlement. On the account's page (task 2.10b)
+  the finished ones come ticked, each named by what it sews, and are settled after a question;
+  the payment's form follows when he is owed.
 - **Progress** (ADR 0042, task 2.8) is part of the order's answer, and only what is typed is
   stored: the order's pieces; the pieces cut and the bags ready, two counts typed on the order
   from the floor (null while not typed, not capped, with the order's revision, refused on a closed
