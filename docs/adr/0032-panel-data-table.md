@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-11-27 (1405/09/06)
 - Written in: roadmap task 1.7e (the fifth and last part of the design system)
+- Completed by: ADR 0003 (task 2.9d: printing), and point 7 here (task 2.10: the totals row)
 
 ## Context
 
@@ -80,6 +81,14 @@ On 1405/09/06 the developer accepted every proposal of the plan as written.
    26 models, so the pager is in the models' pictures for the first time and the header can be
    seen staying put (ADR 0028).
 
+7. **The totals row (task 2.10, 1405/09/13)** came with the first column added up, the account's ledger.
+   A column's `footer` is what stands under it in the `<tfoot>`, the `title`'s being the row's name
+   («جمع», a `<th scope="row">`); on a phone it is the last card. Two things the ledger also needed:
+   the place **`amount`**, an amount with its words, which on a card is a line of its own with the
+   column's heading before it (two amounts joined by « · » would not say which is which), and
+   **`tall`**, for rows several lines high: the cells start at the top and a card's lines wrap. A row
+   of the ledger opens nothing itself; its work order is a link in its text.
+
 ## Consequences
 
 - A new list with columns is a `DataTable` (a `PagedTable` when it is searched and paged), and
@@ -93,6 +102,6 @@ On 1405/09/06 the developer accepted every proposal of the plan as written.
   own click also one step, a selection of text opening nothing; on a phone, no table, and the card
   one link. With each behaviour switched off, its test fails.
 - **Not done here:**
-  - The totals row (2.9 or 2.10) and printing (2.9; built in 2.9d, ADR 0003 points 23 to 27), as above.
+  - The totals row (built in 2.10, point 7) and printing (built in 2.9d, ADR 0003 points 23 to 27).
   - Safari and an iPhone were not tried by hand; the table shows from 640 px, so an iPhone held
     upright shows the cards.

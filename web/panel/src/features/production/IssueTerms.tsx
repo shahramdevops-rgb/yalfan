@@ -21,7 +21,7 @@ import {
 } from './issueSteps';
 import { typedDigits } from './orderForm';
 import { NoModelRate, RateQuestion } from './RateQuestion';
-import { SummaryRow } from './SummaryRow';
+import { SummaryRow } from '../../shared/ui/SummaryRow';
 import type { ContractorJob, IssuingDetails, OpenWorkOrder } from './workOrdersApi';
 
 const digits = (value: number | string) => toPersianDigits(String(value));

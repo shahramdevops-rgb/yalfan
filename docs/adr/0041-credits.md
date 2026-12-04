@@ -142,15 +142,15 @@ right.
     loads the account again and says to look at the credits first, because that entry may be this
     very credit, its answer lost on the line; so a lost answer is never recorded twice.
 
-Taking a credit back on the screen is left to the account's page (2.10), with every other typed
-entry; until then it is done through the API.
+Taking a credit back is on the account's page (2.10, ADR 0039 point 29), with every other typed entry. A
+credit is recorded only on its work order's page, where its counts and its pay are read.
 
 ## Not decided here
 
-- **The statement** (2.10): the label «جبران برگه‌ی ۱۲» and the reason in it; the reversal with its
-  reason.
-- **Whether a deduction names a work order too**, when it fixes one that paid too much: asked with
-  the account's screen (2.10), if the statement needs it.
+- ~~**The statement** (2.10)~~: a credit is «جبران برگهٔ ۱۲» with its reason in the account's ledger, and
+  opens its work order (ADR 0039 points 23 and 29).
+- ~~**Whether a deduction names a work order too**~~: no, only its reason (decided 1405/09/13, ADR 0039
+  point 25).
 - **A bonus or work with no work order**: a kind of its own, if the workshop ever wants one.
 
 ## Consequences

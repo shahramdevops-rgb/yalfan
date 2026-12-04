@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { accountAddress } from '../src/features/ledger/account';
 import { addressOf, jobTitle } from '../src/features/production/issueSteps';
 import { modelTitle } from '../src/features/production/orderForm';
 import { receiveAddress, workOrderAddress } from '../src/features/production/receiveSteps';
@@ -70,6 +71,8 @@ const screens: Screen[] = [
   { name: 'stages', path: '/stages', shows: sample.stages[0]!.name },
   { name: 'contractors', path: '/contractors', shows: sample.contractorList[0]!.fullName },
   { name: 'contractor', path: `/contractors/${sample.contractorDetails.id}`, shows: sample.contractorDetails.fullName },
+  // His account (2.10), the ledger folded; open, it is in account.spec.ts.
+  { name: 'account', path: accountAddress(sample.contractorDetails.id), shows: t('account.ledger') },
   // A stage to tick: the stages have loaded.
   { name: 'contractor-new', path: '/contractors/new', shows: sample.stages[0]!.name },
   // Who made a save: the history itself has loaded, not only its heading.

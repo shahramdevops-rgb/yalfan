@@ -39,7 +39,7 @@ import {
   type ReceiveStep,
 } from './receiveSteps';
 import { StepBar } from './StepBar';
-import { useOthersChanges } from './useOthersChanges';
+import { useOthersChanges } from '../../shared/ui/useOthersChanges';
 import {
   keepWorkOrder,
   openWorkKey,

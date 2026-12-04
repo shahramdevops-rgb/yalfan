@@ -19,6 +19,7 @@ import { PageHeader } from '../../shared/ui/PageHeader';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { Switch } from '../../shared/ui/Switch';
 import { HistoryLink } from '../history/HistoryLink';
+import { AccountCard } from '../ledger/AccountCard';
 import { stagesApi, stagesKey } from '../production/stagesApi';
 import { IbanSection } from './IbanSection';
 import {
@@ -45,7 +46,8 @@ const notesMaxLength = 500;
  * and the notes are edited where they stand, each stage tick is saved at once, and a switch turns
  * the person on and off (decided 1405/09/03). Only a worker's start date opens a small form,
  * because three lists saved one by one would store half a date (ADR 0025). The IBAN has its own
- * card and requests (ADR 0019). Phase 2 adds a contractor's work and account under these cards.
+ * card and requests (ADR 0019). A contractor's account has its own card, which leads to its page
+ * (2.10).
  */
 export function PartyPage({ kind }: { kind: PartyKind }) {
   const { id = '' } = useParams();
@@ -83,6 +85,7 @@ export function PartyPage({ kind }: { kind: PartyKind }) {
     <div key={party.data.id} className="flex max-w-3xl flex-col gap-6">
       <PageHeader back={backTo(kind)} actions={<HistoryLink kind={kind} id={party.data.id} />} />
       <Profile kind={kind} party={party.data} write={write} />
+      {kind === 'contractors' && <AccountCard contractorId={party.data.id} name={party.data.fullName} />}
       <IbanSection kind={kind} party={party.data} write={write} />
     </div>
   );

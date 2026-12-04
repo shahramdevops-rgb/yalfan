@@ -10,10 +10,11 @@ import { StatusBadge } from './StatusBadge';
 /**
  * Where a column's cell goes on a phone's card, which also says how it reads in the table: `lead`
  * before the name (a model's number, bold in the workshop's colour), `title` the name, which
- * opens the row's page, `detail` the line under the name, the details joined with « · », and
- * `end` at the far end (a mobile number).
+ * opens the row's page, `detail` the line under the name, the details joined with « · », `amount`
+ * an amount with its words (`Money`), on a line of its own under the details with the column's
+ * heading before it, and `end` at the far end (a mobile number).
  */
-export type Place = 'lead' | 'title' | 'detail' | 'end';
+export type Place = 'lead' | 'title' | 'detail' | 'amount' | 'end';
 
 export interface Column<Row> {
   /** The column's heading in the table. */
@@ -27,6 +28,11 @@ export interface Column<Row> {
   cardCell?: (row: Row) => ReactNode;
   /** Exactly one column is the `title`; any other number stops the page (the crash page shows). */
   place: Place;
+  /**
+   * What stands under the column in the table's last row, once any column has one: what an `amount`
+   * adds up to, and under the `title` the row's own name («جمع»). On a phone it is the last card.
+   */
+  footer?: ReactNode;
 }
 
 export interface DataTableProps<Row> {
@@ -53,6 +59,11 @@ export interface DataTableProps<Row> {
    * whose every detail is needed (a part's counts), not for a list where the name is the point.
    */
   wrapDetails?: boolean;
+  /**
+   * The rows are several lines high (an entry of an account, with what it says under its name): the
+   * cells of a row start at its top, and the card's name and details wrap.
+   */
+  tall?: boolean;
 }
 
 const never = () => false;
@@ -80,6 +91,7 @@ export function DataTable<Row>({
   emptyText,
   dimmed = false,
   wrapDetails = false,
+  tall = false,
 }: DataTableProps<Row>) {
   // A list with no name, or two, would leave its rows with no link, or two: no way in by the
   // keyboard, or two stops per row. A mistake of the page's code, so it stops the page: the crash
@@ -94,6 +106,7 @@ export function DataTable<Row>({
   }
 
   const dim = dimmed ? 'opacity-60' : '';
+  const totalled = columns.some((column) => !empty(column.footer));
 
   return (
     <>
@@ -123,9 +136,27 @@ export function DataTable<Row>({
               columns={columns}
               link={rowLink?.(row)}
               inactive={inactive(row) ? inactiveLabel : null}
+              tall={tall}
             />
           ))}
         </tbody>
+        {totalled && (
+          <tfoot>
+            <tr>
+              {columns.map((column, index) =>
+                column.place === 'title' ? (
+                  <th key={index} scope="row" className={`${totalCell} font-bold text-ink`}>
+                    {column.footer}
+                  </th>
+                ) : (
+                  <td key={index} className={`${totalCell} text-sm`}>
+                    {column.footer}
+                  </td>
+                ),
+              )}
+            </tr>
+          </tfoot>
+        )}
       </table>
 
       {/* Named a list again: Safari stops reading a list as one when its bullets are taken away. */}
@@ -137,14 +168,24 @@ export function DataTable<Row>({
               columns={columns}
               link={rowLink?.(row)}
               inactive={inactive(row) ? inactiveLabel : null}
-              wrapDetails={wrapDetails}
+              wrapDetails={wrapDetails || tall}
+              wrapTitle={tall}
             />
           </li>
         ))}
+        {totalled && (
+          <li className="flex flex-col gap-2 py-3">
+            <span className="font-bold text-ink">{columns.find((column) => column.place === 'title')?.footer}</span>
+            <CardAmounts columns={columns} of={(column) => column.footer} />
+          </li>
+        )}
       </ul>
     </>
   );
 }
+
+/** The cells of the totals row: under a line of their own, so they are not read as one more row. */
+const totalCell = 'border-t border-line px-2 py-3 text-start align-top';
 
 interface RowProps<Row> {
   row: Row;
@@ -163,6 +204,8 @@ function cellTone(place: Place, inactive: string | null): string {
       return `text-base ${inactive ? 'text-faint' : 'text-ink'}`;
     case 'detail':
       return `text-sm ${inactive ? 'text-faint' : 'text-body'}`;
+    case 'amount':
+      return `text-sm ${inactive ? 'text-faint' : 'text-ink'}`;
     case 'end':
       return `text-sm whitespace-nowrap ${inactive ? 'text-faint' : 'text-body'}`;
   }
@@ -178,7 +221,7 @@ function isPlainClick(event: MouseEvent<HTMLElement>): boolean {
   );
 }
 
-function TableRow<Row>({ row, columns, link, inactive }: RowProps<Row>) {
+function TableRow<Row>({ row, columns, link, inactive, tall }: RowProps<Row> & { tall: boolean }) {
   const navigate = useNavigate();
 
   // A click anywhere on the row opens it, as the name's link does; the link itself answers its own
@@ -203,7 +246,7 @@ function TableRow<Row>({ row, columns, link, inactive }: RowProps<Row>) {
       {columns.map((column, index) => (
         <td
           key={index}
-          className={`border-b border-line-soft px-2 py-3 group-last:border-b-0 ${pointer} ${cellTone(column.place, inactive)}`}
+          className={`border-b border-line-soft px-2 py-3 group-last:border-b-0 ${tall ? 'align-top' : ''} ${pointer} ${cellTone(column.place, inactive)}`}
         >
           {column.place === 'title' ? (
             <span className="flex items-center gap-2">
@@ -228,8 +271,36 @@ function TableRow<Row>({ row, columns, link, inactive }: RowProps<Row>) {
   );
 }
 
-/** A row on a phone: the lead, the name with its details under it, the end, and the inactive mark. */
-function RowCard<Row>({ row, columns, link, inactive, wrapDetails }: RowProps<Row> & { wrapDetails: boolean }) {
+/** The amounts of a card, each with its column's heading before it; nothing where there is none. */
+function CardAmounts<Row>({
+  columns,
+  of,
+}: {
+  columns: readonly Column<Row>[];
+  of: (column: Column<Row>) => ReactNode;
+}) {
+  return columns
+    .filter((column) => column.place === 'amount' && !empty(of(column)))
+    .map((column, index) => (
+      <span key={index} className="flex items-baseline justify-between gap-4">
+        <span className="shrink-0 text-sm text-muted">{column.header}</span>
+        <span className="text-end text-base">{of(column)}</span>
+      </span>
+    ));
+}
+
+/**
+ * A row on a phone: the lead, the name with its details and its amounts under it, the end, and the
+ * inactive mark.
+ */
+function RowCard<Row>({
+  row,
+  columns,
+  link,
+  inactive,
+  wrapDetails,
+  wrapTitle,
+}: RowProps<Row> & { wrapDetails: boolean; wrapTitle: boolean }) {
   const of = (place: Place) =>
     columns.filter((column) => column.place === place).map((column) => (column.cardCell ?? column.cell)(row));
   const details = of('detail').filter((node) => !empty(node));
@@ -246,7 +317,10 @@ function RowCard<Row>({ row, columns, link, inactive, wrapDetails }: RowProps<Ro
       ))}
       <span className="flex min-w-0 flex-1 flex-col">
         {of('title').map((node, index) => (
-          <span key={index} className={`truncate text-base ${inactive ? 'text-faint' : 'text-ink'}`}>
+          <span
+            key={index}
+            className={`${wrapTitle ? '' : 'truncate'} text-base ${inactive ? 'text-faint' : 'text-ink'}`}
+          >
             {node}
           </span>
         ))}
@@ -258,6 +332,11 @@ function RowCard<Row>({ row, columns, link, inactive, wrapDetails }: RowProps<Ro
                 {node}
               </Fragment>
             ))}
+          </span>
+        )}
+        {columns.some((column) => column.place === 'amount') && (
+          <span className="mt-2 flex flex-col gap-2">
+            <CardAmounts columns={columns} of={(column) => (column.cardCell ?? column.cell)(row)} />
           </span>
         )}
       </span>

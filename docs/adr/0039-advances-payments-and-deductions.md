@@ -17,6 +17,7 @@
   (point 17); a settlement takes no account revision, since it writes no entry; ADR 0041 (task
   2.7b): a credit is a typed entry too, numbered and taken back like the others (points 11, 12, 16),
   with its reason, recorded by the owner or the manager only
+- Extended: 2026-12-04 (1405/09/13), task 2.10: the account's page, points 19 to 30
 
 ## Context
 
@@ -161,15 +162,69 @@ New codes: `ledger.account_changed` (409), `ledger.iban_not_set` (422),
 and on the `amount` field `ledger.amount_not_positive` and `ledger.amount_too_large` (400). A
 reference or a reason too long is answered `validation.too_long` on its field before the Domain is
 asked; the Domain's own `ledger.bank_reference_too_long` and `ledger.reason_too_long` stay as its
-guard and are not reached through the API. Their Persian messages come with the account's screen
+guard and are not reached through the API. Their Persian messages came with the account's screen
 (2.10).
+
+### The page (task 2.10)
+
+Decided on its plan, 1405/09/13, all as proposed. Drawn in 2.0 (`docs/design/flows.md`, variant b). Settling
+and the printed statement and receipt are 2.10b, a task of its own.
+
+19. **`/contractors/{id}/account`, opened by a «حساب» card on the contractor's page** which shows the
+    balance; no item in the sidebar, because "owed per contractor" is a report (2.11) and will list
+    the accounts there. Every staff role reads it and records in it (point 16).
+20. **Three figures at the top**: «کارکرد و جبران», «پرداخت، پیش‌پرداخت و کسر» and the balance, named by
+    whose it is («طلب …», «بدهی … به کارگاه», «حساب صاف است»), so nobody reads a minus. All three are
+    net of what was taken back, and the first less the second is the third. The first is work **and
+    credits**, because a credit is earned (ADR 0041) and the two columns must give the balance.
+21. **The warnings stand under the figures**: his debt, the pieces out for rework, no IBAN with a link
+    to his page, a switched-off contractor (his account stays open and is paid as always).
+22. **The ledger is folded** («دفتر کامل (۱۰ ردیف)», as drawn), **its last entry first on the screen**,
+    each with the balance after it, because what was just recorded is what is looked for; the printed
+    statement reads from the oldest, as the notebook does (2.10b). Sums and balances are added up
+    as whole numbers (BigInt), since a sum may be larger than a JavaScript number holds exactly.
+    No period and no paging: the API answers the whole account, a few hundred rows a year for
+    the busiest, and a page of it would show sums that are not the balance.
+23. **An entry taken back stays, struck out with its badge, and its reversal is a row of its own above
+    it**, with a minus in the same column and the reason, so a column adds up to what stands. A work
+    entry and a credit open their work order's page.
+24. **One form records a payment, an advance or a deduction, chosen by chips.** It starts as a payment for
+    one who is owed and as an advance for one who is not (as drawn). **The amount starts empty, with
+    «همهٔ طلب» under it** (the developer's choice): what is recorded is what was really sent, and an
+    amount already filled in would be recorded by an Enter pressed from habit.
+25. **A deduction names no work order** (decided on the plan; ADR 0041 had left it to be asked here),
+    only its reason: no report of 2.11 needs it, and one more field would be filled in on every
+    deduction for the few that are about one work order.
+26. **More than he is owed is said as it is typed, never refused** (point 2), of a payment and a
+    deduction; an advance is paid ahead, so it is measured against nothing. The day out of range is
+    said before anything is asked, by the API's own rule and code.
+27. **The summary before the save is a dialog** (promised by 1.7d; ADR 0030's condition is met, because
+    the operator cannot take the entry back himself): to whom, the amount in figures and words, for what,
+    the masked IBAN, the day, the bank's number, the warnings and the balance after it. «انصراف»
+    has the focus, so an Enter from habit records nothing, and nothing typed is lost by it. With pieces
+    out for rework the button says «ثبت پرداخت در هر حال» (decided 1405/09/06).
+28. **With no IBAN the form says so in place of the fields** of a payment and an advance, with the way to
+    his page; a deduction, which moves no money, is recorded all the same. An IBAN removed while the
+    form was open (`ledger.iban_not_set`) reads the account again and comes to the same. One **replaced**
+    meanwhile is not caught: the summary shows the IBAN the page was opened with and the transfer copies
+    the one on file at the save, as "Not decided here" accepts (found by the review of 2.10); the page
+    reads afresh each time it opens, and the ledger shows the IBAN that was recorded.
+29. **«برگشت زدن» on a standing typed entry, for the owner and the manager** (point 16; the API's policy
+    is what refuses an operator, the page only does not show it), in a dialog, because the data table
+    draws each row twice (ADR 0032) and a form in it would be there twice. It says which entry, asks
+    the reason, and shows the balance after it; of a transfer it says that no money moves: one really
+    sent is not taken back. While it is saved the dialog stays open, so its refusal is seen. A work
+    entry has none (ADR 0038): it is corrected on its work order's page.
+30. **The page belongs to the account's revision it was opened on** (point 12). One form at a time
+    (`useOneForm`), the others' buttons waiting while one is saved. A save refused for it reads
+    the account again. Any typed entry since, however the page came to know of it (a refused save, or
+    the account read again by itself when the line is back), closes the form, opens the ledger and
+    says to look at it first, because that entry may be this very one, its answer lost on the line;
+    so a lost answer is never paid twice.
 
 ## Not decided here
 
-- **The screens** (2.10): the payment form as drawn in 2.0 (the kind as chips, the masked IBAN,
-  the reference, the day), the summary before saving promised by 1.7d ("the summary dialog comes
-  with the first payment"), the warnings (rework out, a payment beyond the balance, no IBAN), the
-  reversal with its reason, and a stale page that says so and loads the account again.
+- ~~**The screens** (2.10)~~: points 19 to 30. **Settling, the printed receipt and the statement**: 2.10b.
 - **An IBAN changed between the owner's transfer and its record** is copied as it is at the save;
   the IBAN's holding period and verification come with Phase 15.1.
 - **Settlements** (2.7) and **opening balances** (3.4); **a cheque** paid to a contractor (Phase
@@ -177,7 +232,7 @@ guard and are not reached through the API. Their Persian messages come with the 
 
 ## Consequences
 
-- The statement (2.10) reads each entry's `transfer` and `reason`, and the reports (2.11) add up the
+- The account's page (2.10) and the printed statement (2.10b) read each entry's `transfer` and `reason`, and the reports (2.11) add up the
   entries by kind.
 - A test of an account types its entries through these routes; a contractor needs an IBAN for an
   advance or a payment.

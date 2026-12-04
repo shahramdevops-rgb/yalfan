@@ -14,19 +14,55 @@ export interface NewCredit {
   reason: string;
 }
 
+/** An advance or a payment sent to his IBAN (ADR 0039): in Rial, the day it was sent, and the bank's number if known. */
+export interface NewTransfer {
+  kind: 'payment' | 'advance';
+  amount: number;
+  paidOn: string;
+  bankReference: string | null;
+}
+
+/** «کسر» (ADR 0039): in Rial, and what it is for. */
+export interface NewDeduction {
+  amount: number;
+  reason: string;
+}
+
+const at = (contractorId: string) => ({ params: { path: { contractorId } } });
+
 /**
- * A contractor's account (ADR 0037). Its first use in the panel is the credit on a work order's page
- * (task 2.9c); its own page comes with 2.10. Every typed entry sends the account's revision its page
- * was showing and answers the whole account.
+ * A contractor's account (ADR 0037): read by its own page (2.10), by his page and by a work order's. Every
+ * typed entry sends the account's revision its page was showing and answers the whole account.
  */
 export const accountApi = {
-  get: (contractorId: string) =>
-    unwrap(api.GET('/panel/ledger/contractors/{contractorId}', { params: { path: { contractorId } } })),
+  get: (contractorId: string) => unwrap(api.GET('/panel/ledger/contractors/{contractorId}', at(contractorId))),
   credit: (contractorId: string, revision: number, credit: NewCredit) =>
     unwrap(
       api.POST('/panel/ledger/contractors/{contractorId}/credits', {
-        params: { path: { contractorId } },
+        ...at(contractorId),
         body: { revision, ...credit },
+      }),
+    ),
+  transfer: (contractorId: string, revision: number, transfer: NewTransfer) =>
+    unwrap(
+      api.POST('/panel/ledger/contractors/{contractorId}/transfers', {
+        ...at(contractorId),
+        body: { revision, ...transfer },
+      }),
+    ),
+  deduct: (contractorId: string, revision: number, deduction: NewDeduction) =>
+    unwrap(
+      api.POST('/panel/ledger/contractors/{contractorId}/deductions', {
+        ...at(contractorId),
+        body: { revision, ...deduction },
+      }),
+    ),
+  /** Takes a typed entry back, with why: the owner and the manager only. */
+  takeBack: (contractorId: string, entryId: string, revision: number, reason: string) =>
+    unwrap(
+      api.POST('/panel/ledger/contractors/{contractorId}/entries/{entryId}/reversal', {
+        params: { path: { contractorId, entryId } },
+        body: { revision, reason },
       }),
     ),
 };

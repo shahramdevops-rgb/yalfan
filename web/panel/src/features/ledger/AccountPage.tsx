@@ -1,0 +1,243 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useParams } from 'react-router';
+import { toProblem } from '../../shared/api/problem';
+import { isReading } from '../../shared/api/reading';
+import { toPersianDigits } from '../../shared/format/digits';
+import { t } from '../../shared/i18n/fa';
+import { Button } from '../../shared/ui/Button';
+import { Card, CardHeader } from '../../shared/ui/Card';
+import { TextLink } from '../../shared/ui/Links';
+import { Money } from '../../shared/ui/Money';
+import { Notice } from '../../shared/ui/Notice';
+import { PageHeader } from '../../shared/ui/PageHeader';
+import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
+import { toast } from '../../shared/ui/toasts';
+import { useOneForm } from '../../shared/ui/useOneForm';
+import { useOthersChanges } from '../../shared/ui/useOthersChanges';
+import { useSession } from '../auth/useSession';
+import { accountSums, balanceWord, entryTitle, magnitude, mayBeTakenBack, mayTakeBack, sideOf } from './account';
+import { accountApi, accountKey, type ContractorAccount } from './accountApi';
+import { LedgerTable } from './LedgerTable';
+import { PaymentForm, Rework } from './PaymentForm';
+import { TakeBackDialog } from './TakeBackDialog';
+
+/** The forms of the page: recording a payment, and an entry taken back, named by the entry. */
+type AccountForm = 'pay' | `takeBack:${string}`;
+
+/**
+ * A contractor's account (task 2.10, ADR 0037, ADR 0039), as the owner chose it in 2.0: the summary first, and
+ * the whole ledger folded under it. Every staff role reads it and records in it; only the owner and
+ * the manager take an entry back.
+ */
+export function AccountPage() {
+  const { id = '' } = useParams();
+  const account = useQuery({ queryKey: accountKey(id), queryFn: () => accountApi.get(id) });
+
+  // Read afresh when the page opens: money is recorded from what it shows.
+  if (isReading(account)) {
+    return <ListSkeleton rows={6} />;
+  }
+
+  if (!account.data) {
+    return (
+      <div className="flex max-w-3xl flex-col gap-4">
+        <PageHeader back={{ to: '/contractors', label: t('parties.contractors.back') }} />
+        {toProblem(account.error).code === 'ledger.contractor_not_found' ? (
+          <p className="text-body">{t('parties.contractors.missing')}</p>
+        ) : (
+          <LoadError error={account.error} onRetry={() => void account.refetch()} />
+        )}
+      </div>
+    );
+  }
+
+  // Keyed by the contractor, so nothing typed for one carries over to another.
+  return <AccountView key={id} account={account.data} reload={() => account.refetch()} />;
+}
+
+function AccountView({ account, reload }: { account: ContractorAccount; reload: () => Promise<unknown> }) {
+  const session = useSession();
+  const queryClient = useQueryClient();
+  const others = useOthersChanges(account.revision);
+  const form = useOneForm<AccountForm>(account.revision);
+  const [ledgerOpen, setLedgerOpen] = useState(false);
+  // What was recorded meanwhile may be this page's own entry, its answer lost on the line, so the
+  // ledger is opened for it to be looked at (ADR 0041 point 16), however the page came to know: from a
+  // refused save, or read again by itself when the line came back.
+  const [told, setTold] = useState(others.changed);
+  if (told !== others.changed) {
+    setTold(others.changed);
+    if (others.changed) {
+      setLedgerOpen(true);
+    }
+  }
+
+  const payButton = useRef<HTMLButtonElement>(null);
+  const ledgerButton = useRef<HTMLButtonElement>(null);
+
+  const { contractor, entries } = account;
+  const name = contractor.fullName;
+  const role = session.status === 'signedIn' ? session.user.role : undefined;
+  const canTakeBack = mayTakeBack(role);
+  const takingBack = canTakeBack
+    ? entries.find((entry) => form.open === `takeBack:${entry.id}` && mayBeTakenBack(entry))
+    : undefined;
+
+  const onSaved = (next: ContractorAccount) => {
+    others.saved(next.revision);
+    form.close();
+    queryClient.setQueryData(accountKey(contractor.id), next);
+  };
+  const onStale = async () => {
+    await reload();
+  };
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <PageHeader
+        back={{ to: `/contractors/${contractor.id}`, label: t('account.back', { name }) }}
+        title={t('account.title', { name })}
+      />
+
+      <Card gap={5}>
+        {others.changed && (
+          <div role="alert">
+            <Notice tone="warning">{t('account.changed')}</Notice>
+          </div>
+        )}
+        <Summary account={account} />
+        <Warnings account={account} />
+        {form.open === 'pay' ? (
+          <PaymentForm
+            account={account}
+            busy={form.busy}
+            setBusy={form.setBusy}
+            onSaved={onSaved}
+            onStale={onStale}
+            onClose={form.close}
+            line={payButton}
+          />
+        ) : (
+          <div className="flex">
+            <Button ref={payButton} disabled={form.busy} onClick={() => form.show('pay')}>
+              {t('pay.open')}
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      <Ledger
+        count={entries.length}
+        open={ledgerOpen}
+        onToggle={() => setLedgerOpen((before) => !before)}
+        button={ledgerButton}
+      >
+        <LedgerTable
+          account={account}
+          canTakeBack={canTakeBack}
+          disabled={form.busy}
+          onTakeBack={(entry) => form.show(`takeBack:${entry.id}`)}
+        />
+      </Ledger>
+
+      {takingBack && (
+        <TakeBackDialog
+          key={takingBack.id}
+          account={account}
+          entry={takingBack}
+          busy={form.busy}
+          setBusy={form.setBusy}
+          onSaved={(next) => {
+            onSaved(next);
+            toast(t('account.takenBack', { title: entryTitle(takingBack) }));
+          }}
+          onStale={onStale}
+          onClose={form.close}
+          returnFocus={ledgerButton}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The three figures at the top: what he earned, what he was paid or had taken off, and what is left. */
+function Summary({ account }: { account: ContractorAccount }) {
+  const sums = accountSums(account.entries);
+
+  return (
+    <dl className="grid gap-3 sm:grid-cols-3">
+      <Figure label={t('account.earned')}>
+        <Money amount={sums.earned} />
+      </Figure>
+      <Figure label={t('account.taken')}>
+        <Money amount={sums.taken} />
+      </Figure>
+      <Figure label={balanceWord(account.contractor.fullName, account.balance)} main>
+        <Money amount={magnitude(account.balance)} large />
+      </Figure>
+    </dl>
+  );
+}
+
+function Figure({ label, main = false, children }: { label: string; main?: boolean; children: ReactNode }) {
+  return (
+    <div className={`flex flex-col gap-1 rounded-xl p-4 ${main ? 'bg-brand-soft' : 'bg-subtle'}`}>
+      <dt className="text-sm text-body">{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+/** What to notice before he is paid: his debt, his pieces out for rework, no IBAN, switched off. */
+function Warnings({ account: { contractor, balance, reworkOutstanding } }: { account: ContractorAccount }) {
+  const name = contractor.fullName;
+
+  return (
+    <div className="flex flex-col gap-3 empty:hidden">
+      {!contractor.isActive && <Notice tone="warning">{t('account.inactiveNote', { name })}</Notice>}
+      {sideOf(balance) === 'owes' && <Notice tone="warning">{t('account.debtNote')}</Notice>}
+      {reworkOutstanding > 0 && <Rework name={name} count={reworkOutstanding} />}
+      {!contractor.maskedIban && (
+        <div className="flex flex-col items-start gap-2">
+          <Notice tone="warning">{t('account.noIban', { name })}</Notice>
+          <TextLink to={`/contractors/${contractor.id}`}>{t('account.toProfile', { name })}</TextLink>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface LedgerProps {
+  count: number;
+  open: boolean;
+  onToggle: () => void;
+  button: RefObject<HTMLButtonElement | null>;
+  children: ReactNode;
+}
+
+/** The whole ledger, folded until it is asked for (as drawn in 2.0). */
+function Ledger({ count, open, onToggle, button, children }: LedgerProps) {
+  const titleId = useId();
+  const tableId = useId();
+
+  return (
+    <Card labelledBy={titleId} gap={4}>
+      <CardHeader id={titleId} title={t('account.ledger')} hint={t('account.ledgerHint')} />
+      {count === 0 ? (
+        <p className="text-muted">{t('account.noEntries')}</p>
+      ) : (
+        <>
+          <div className="flex">
+            <Button ref={button} variant="secondary" aria-expanded={open} aria-controls={tableId} onClick={onToggle}>
+              {open ? t('account.closeLedger') : t('account.openLedger', { count: toPersianDigits(String(count)) })}
+            </Button>
+          </div>
+          <div id={tableId} className="empty:hidden">
+            {open && children}
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}

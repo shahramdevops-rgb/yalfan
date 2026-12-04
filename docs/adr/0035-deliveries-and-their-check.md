@@ -177,7 +177,7 @@ The plan of 2.9b was accepted with its nine proposals as written («انجام �
     form closes the other, the others' buttons wait while one is saved, and a form opened on a
     revision the work order no longer has closes, the page saying why; so no two saves of the page
     can meet, and a line of saves would guard nothing. No totals row: rows taken back do not add up,
-    and the counts are above (the totals row goes to 2.10).
+    and the counts are above (the totals row came with 2.10, ADR 0032 point 7).
 21. **«اصلاح» is on each standing check, for the owner and the manager only** (question 1); the API's
     policy is what refuses an operator, the page only does not show it. The form is filled in with
     the counts as typed, since usually one is wrong; an unchanged one is refused, because it would

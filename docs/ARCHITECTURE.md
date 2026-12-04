@@ -474,7 +474,9 @@ Decisions:
   header stays in view on a wide screen, a card per row on a phone, the whole row opening its
   page (1.7e, ADR 0032). One thing is picked from many with the shared searchable picker: type a
   few letters, the arrows, Enter (2.1b, ADR 0034). Printing came with the work order slip (2.9d, ADR 0003 points 23 to 27),
-  the totals row with the contractor's account (2.10).
+  the table's totals row with the contractor's account (2.10, ADR 0032 point 7). Money is recorded in
+  a contractor's account after a dialog that says all of it, and on the account's revision the page
+  was opened on (2.10, ADR 0039 points 24 to 30).
 - `web/shared` is created with the second app (Phase 10), not before.
 
 ## 10. Three languages
@@ -734,14 +736,14 @@ server in the developer's.
 | 0029 | The panel's colours by role, Tailwind's palette off, and the shared page parts | 1.7b (written) |
 | 0030 | The panel's overlays on the browser's own dialog; toasts; behaviour tests in Playwright | 1.7c (written) |
 | 0031 | The panel's keyboard and data entry: Enter goes forward, the focus on a refusal and after a small form, typed dates, a rate's warning | 1.7d (written) |
-| 0032 | The panel's data table: a table and a phone's cards from one list of columns; the totals row and printing wait for their first use | 1.7e (written) |
+| 0032 | The panel's data table: a table and a phone's cards from one list of columns, and its totals row | 1.7e, 2.10 (written) |
 | 0033 | Each model's own parts, done outside (with its kind of work) or inside, never moved between the two; the rates per outside part | 2.0b, 2.0c (written) |
 | 0034 | Production orders: a line per bag, numbers from 1, open and closed; a save from a stale page refused by the record's revision | 2.1 (written) |
 | 0035 | Deliveries checked as they arrive, three counts in one row; a wrong check reversed by a row of its own, never edited; append-only | 2.3, 2.9b (written) |
 | 0036 | Moving work and cancelling a work order: pieces taken back as rows of the deliveries, never an edit; the untouched pieces first | 2.3b, 2.9c (written) |
 | 0037 | The ledger: append-only entries signed by their kind, a balance always added up, a mistake reversed once | 2.4 (written) |
 | 0038 | Pay lines: each check's good pieces × the copied rate posted with the check, one entry per row; a correction takes it back with its reason | 2.5 (written) |
-| 0039 | Advances, payments and deductions typed in the account: a bank transfer behind each payment, the IBAN copied; the account's revision from its typed entries | 2.6 (written) |
+| 0039 | Advances, payments and deductions typed in the account: a bank transfer behind each payment, the IBAN copied; the account's revision from its typed entries; the account's page | 2.6, 2.10 (written) |
 | 0040 | Settlements: a contractor's finished work orders closed under one number, nothing written to the account, its work and balance added up; no change after it | 2.7 (written) |
 | 0041 | Credits: an underpaid work order made right in the account by an entry of its own naming it, by the owner or the manager; the work order and its settlement unchanged | 2.7b, 2.9c (written) |
 | 0042 | Production progress: read with the order from its work orders, "sewn" the fewest good pieces over the outside parts; the cut and ready counts typed on the order by a route of their own; the progress card and the page's saves in one line | 2.8, 2.8b (written) |

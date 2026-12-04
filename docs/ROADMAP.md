@@ -17,7 +17,8 @@ order's page, ADR 0042 points 10 to 14). **2.9 done 1405/09/11** (issuing work, 
 22; 2.9b, 2.9c and 2.9d split from it). **2.9b done 1405/09/12** (receiving work and the work order's
 page, ADR 0035 points 13 to 22). **2.9c done 1405/09/12** (moving, cancelling and credits on the work
 order's page, ADR 0036 points 17 to 24, ADR 0041 points 11 to 16). **2.9d done 1405/09/12** (printing
-the slip, ADR 0003 points 23 to 27). **Next: 2.10.**
+the slip, ADR 0003 points 23 to 27). **2.10 done 1405/09/13** (a contractor's account, ADR 0039 points 19
+to 30; 2.10b split from it). **Next: 2.10b.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -539,23 +540,23 @@ reasons in `docs/design/flows.md`):
   every typed entry carries the account's revision (its typed entries' last number), a stale page
   refused and two saves at once kept apart by a unique index; the account gives the masked IBAN
   and the pieces out for rework. Decided on the plan (all eight proposals, «درسته»); the review
-  on sonnet (the developer's choice). Left open: the owner has not seen it; the screens, the
-  summary before a payment and the Persian messages of the six new codes come with 2.10.
+  on sonnet (the developer's choice). Left open: the owner has not seen it; its screens
+  came with 2.10.
 - **2.7 Settlement.** Done 1405/09/09 (ADR 0040): the API only; a contractor's work orders that
   are not cancelled, have nothing out (rework included) and had a piece back, closed under one
   number by any staff role; nothing written to the account, the work and the balance at its moment
   added up from the entries; a settled work order takes no change (the Domain and triggers); the
   page sends each work order's revision. Decided on the plan (all six proposals, «تاییده»); the
   review on sonnet (the developer's choice). Left open: the owner has not seen it; the screens, the
-  receipt and the Persian messages of the four new codes come with 2.9 and 2.10; a `null` line in
+  receipt and the Persian messages of the new codes come with 2.10b; a `null` line in
   a production order's request answers a server error (found here, to be fixed on its own).
 - **2.7b A credit for an underpaid work order.** Done 1405/09/11 (ADR 0041): the API only; «جبران»
   (`Credit`), a typed entry adding to what he is owed with its reason, naming his work order (not
   cancelled, with a piece back, settled or not), recorded and taken back by the owner or the
   manager only; nothing on the work order or a settlement before it changes; the trigger refuses
   one naming another contractor's work order. Decided on the plan (all three proposals, «درسته
-  شروع کن»). Left open: the owner has not seen it; the screens and the label «جبران» come with 2.9
-  and 2.10; whether a deduction names a work order too (2.10).
+  شروع کن»). Left open: the owner has not seen it; its screens
+  came with 2.9c and 2.10, and a deduction names no work order (decided in 2.10).
 - **2.8 Production progress.** Done 1405/09/11 (ADR 0042): the API only; the order's answer carries
   its progress: the order's pieces, the pieces cut and the bags ready typed on it, "sewn" (the
   fewest good pieces over the outside parts switched on) and each outside part's pieces given,
@@ -600,35 +601,30 @@ reasons in `docs/design/flows.md`):
     «جبران» for the owner and the manager; one form open at a time; the contractors' search by kind
     of work (`stageId`) and whether the order is closed (`isClosed`). Decided on the plan (all nine
     proposals, «اوکی شروع کن»); the review not run. Left open: the owner has not seen it nor tried it
-    on a real phone; taking a credit back is only through the API until 2.10.
+    on a real phone; taking a credit back: 2.10.
   - **2.9d Printing the slip.** Done 1405/09/12 (ADR 0003 points 23 to 27): «چاپ برگه» on the page that
     says a work order was issued and on its own page, while pieces are out; an A5 through the browser's
     print dialog (`PrintSheet`), without the model's rate. Decided on the plan: no signed copy is kept
     and the workshop may never print one, so it is optional, never takes the focus and has no place to
     sign; the other proposals unanswered, so as written. Left open: the owner has not seen it; tried on
     no real printer; the phone and the logo on it (O.12b), if wanted.
-- **2.10 Panel screens: contractor account.** Statement, balance, payments, settlement, printable
-  receipt. *Done when:* a contractor's full statement prints on one page. The data table's totals
-  row is built by the first screen that adds up a column, this one or one of 2.9 (moved from
-  1.7e on 1405/09/06, ADR 0032): a `<tfoot>` in `DataTable`.
-  From 2.6 (ADR 0039): the payment form as drawn in 2.0 (advance, payment or deduction as chips;
-  the masked IBAN; the bank's reference; the day, today by default; a deduction's «بابت چه؟»),
-  posting to `…/transfers` and `…/deductions` with the account's `revision`; the summary before
-  saving promised by 1.7d; the warnings: pieces out for rework (`reworkOutstanding`), a payment
-  beyond the balance, no IBAN (`contractor.maskedIban` null) with a link to his page; «برگشت
-  زدن» on a typed entry for the owner and the manager only, with its reason; a stale page
-  (`ledger.account_changed`) says so and loads the account again; each transfer's day, masked
-  IBAN and reference in the statement; the Persian messages of `account_changed`, `iban_not_set`,
-  `work_entry_not_reversible`, `paid_on_future`, `paid_on_too_old`, `amount_too_large`.
-  From 2.7 (ADR 0040): the unsettled work orders ticked as drawn (`unsettledWorkOrders`: the
-  settleable ones ticked, the others with why not), the model's and the part's names added to that
-  read; the settlement posting each ticked work order's `revision` to `…/settlements`, a 409 loading
-  the account again; the settlements card with each one's work and balance; the receipt printed;
-  the payment form offered after a settlement whose balance is positive; the Persian messages of
-  `production.work_order_outstanding`, `production.nothing_came_back`, `ledger.work_order_duplicate`.
-  From 2.7b (ADR 0041): a credit in the statement as «جبران برگه‌ی ۱۲» with its reason
-  (`workOrder`, `reason`), its reversal by the owner and the manager; the label of the kind
-  `credit` (no new code); asked here: whether a deduction names a work order too.
+- **2.10 Panel screens: contractor account.** Done 1405/09/13 (ADR 0039 points 19 to 30, ADR 0032 point 7);
+  2.10b split from it on its plan («به نظرم به دو تا تسک تقسیمش کن»). The account's page with its
+  balance, warnings and folded ledger; a payment, an advance or a deduction recorded after a summary;
+  an entry taken back by the owner or the manager; the data table's totals row. Panel only. Decided on
+  the plan (all ten proposals): a deduction names no work order; the amount starts empty with «همهٔ
+  طلب»; the summary is a dialog. Left open: the owner has not seen it nor tried it on a real phone.
+  - **2.10b Settling, the receipt and the printed statement.** From 2.7 (ADR 0040): the unsettled work
+    orders ticked as drawn (`unsettledWorkOrders`: the settleable ones ticked, the others with why not),
+    the model's and the part's names added to that read; the settlement posting each ticked work
+    order's `revision` to `…/settlements`, a 409 loading the account again; the settlements card with
+    each one's work and balance; the payment form offered after a settlement whose balance is
+    positive; the Persian messages of `production.work_order_outstanding` and
+    `ledger.work_order_duplicate` (`production.nothing_came_back` exists). The settlement's receipt
+    printed, and the statement printed on one page, the oldest entry first, each transfer with its day,
+    masked IBAN and reference, a credit with its work order (`PrintSheet`, 2.9d; a new paper adds its
+    `@page`). *Done when:* a contractor's full statement prints on one page.
+    Asked on its plan: what the receipt and the statement carry, and on which paper.
 - **2.11 Contractor reports.** Owed per contractor, work not returned and overdue, reject and
   rework rate. *Done when:* each report matches hand-calculated test data.
   Added 1405/09/08: overdue work orders are also shown to the manager in the panel, on their own,

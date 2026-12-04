@@ -1828,3 +1828,62 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Review: not run; asked with `sonnet` (no money, access or login changed), and the developer answered
   with the commit alone. He was handed a running local copy with sample data before it («کامیت کن»).
   Not seen: by the owner, on a real printer, in the real print dialog, nor on a real phone.
+- **2.10 Panel screens: contractor account.** Statement, balance, payments, settlement, printable
+  receipt. *Done when:* a contractor's full statement prints on one page. The data table's totals
+  row is built by the first screen that adds up a column, this one or one of 2.9 (moved from
+  1.7e on 1405/09/06, ADR 0032): a `<tfoot>` in `DataTable`.
+  From 2.6 (ADR 0039): the payment form as drawn in 2.0 (advance, payment or deduction as chips;
+  the masked IBAN; the bank's reference; the day, today by default; a deduction's «بابت چه؟»),
+  posting to `…/transfers` and `…/deductions` with the account's `revision`; the summary before
+  saving promised by 1.7d; the warnings: pieces out for rework (`reworkOutstanding`), a payment
+  beyond the balance, no IBAN (`contractor.maskedIban` null) with a link to his page; «برگشت
+  زدن» on a typed entry for the owner and the manager only, with its reason; a stale page
+  (`ledger.account_changed`) says so and loads the account again; each transfer's day, masked
+  IBAN and reference in the statement; the Persian messages of `account_changed`, `iban_not_set`,
+  `work_entry_not_reversible`, `paid_on_future`, `paid_on_too_old`, `amount_too_large`.
+  From 2.7 (ADR 0040): the unsettled work orders ticked as drawn (`unsettledWorkOrders`: the
+  settleable ones ticked, the others with why not), the model's and the part's names added to that
+  read; the settlement posting each ticked work order's `revision` to `…/settlements`, a 409 loading
+  the account again; the settlements card with each one's work and balance; the receipt printed;
+  the payment form offered after a settlement whose balance is positive; the Persian messages of
+  `production.work_order_outstanding`, `production.nothing_came_back`, `ledger.work_order_duplicate`.
+  From 2.7b (ADR 0041): a credit in the statement as «جبران برگه‌ی ۱۲» with its reason
+  (`workOrder`, `reason`), its reversal by the owner and the manager; the label of the kind
+  `credit` (no new code); asked here: whether a deduction names a work order too.
+  Split on its plan, 1405/09/13 («به نظرم به دو تا تسک تقسیمش کن»), because it held the account, the
+  payments, the settlement and the printing: 2.10 the account's page and what is recorded in it (panel
+  only), 2.10b the settlement and the two papers; the 2.7 part above is 2.10b's.
+  Decided on the plan, all ten proposals («درست است، شروع کن»), and three questions, each as recommended:
+  a deduction names no work order; the amount starts empty with «همهٔ طلب»; the summary is a dialog.
+  **Done 1405/09/13** (ADR 0039 points 19 to 30, ADR 0032 point 7). Delivered:
+    - Panel only, no API change and no migration: `AccountPage` at `/contractors/:id/account`,
+      `AccountCard` on the contractor's page, `LedgerTable`, `PaymentForm` with its summary,
+      `TakeBackDialog`, and what they work out in `account.ts`.
+    - Shared: `DataTable` has `footer`, the place `amount` and `tall`; `FormDialog`; `ConfirmDialog` has
+      `confirmVariant`; `SummaryRow` (`beside`), `useOneForm` (generic) and `useOthersChanges` moved from
+      production to `shared/ui`.
+    - Screens: `account` with `account-ledger`, `account-pay`, `account-summary` and `account-take-back`
+      are new; `contractor` and `iban-remove` taken again (the account's card). No other picture changed.
+    - Docs: ADR 0032, 0035, 0037, 0039, 0040, 0041, UI.md, flows.md, ARCHITECTURE.md, CLAUDE.md.
+  How it was checked: `scripts/check.ps1`, all 8 green (868 .NET tests, 267 panel tests, 153 screenshots and behaviour tests). New: Vitest tests of `account.ts`, and 20 behaviour tests and
+  4 pictures in `account.spec.ts`. Sixteen behaviours broken on purpose (the sums not net, the oldest first, no
+  summary, «انصراف» recording, the rework unsaid, the amount filled in, an operator taking back, work
+  taken back, a stale page not read again, not busy while saving, the dialog closing while saving, an
+  old day, the revision, no IBAN, no totals row, beyond the balance unsaid): each failed a test. In
+  Chrome (headless, a throwaway database, seeded through the API) every check passed: a payment recorded
+  by an operator from the keyboard alone (24 keys); figures, balances and the totals row equal to the
+  entries added up apart; an answer lost on the line recorded once; two pages open, the second
+  refused; a double click recorded once; an entry and a credit taken back by the manager, the credit
+  struck out on its work order's page; a debt, no IBAN, a switched-off contractor; the API refusing an
+  old day, a stale revision, no IBAN and a work entry; 360 pixels wide with nothing wider; no server
+  error and no whole IBAN in an answer.
+  Found while building: the picture of taking back changed from run to run by 19 pixels (the ring of the
+  focused field, on half a pixel), so it is taken without the focus, 20 runs the same; the summary was
+  longer than a phone, so its rows stand beside their labels (`beside`).
+  Review: run on `sonnet` (asked with `opus`, because money is recorded; the developer chose the simpler
+  model). No broken rule; it did not read the second half of `account.spec.ts`, `account.test.ts`,
+  `sample.ts` nor ADR 0030 to 0032. Its three notes: an IBAN replaced while the page is open is not
+  the one the summary shows (written in ADR 0039 point 28, accepted in 2.6); a change the page read
+  by itself left the ledger folded, which a line that drops and comes back does reach (fixed,
+  `pay-reconnected`); `pay-once` did not assert that the summary is not asked twice (added).
+  Not seen: by the owner, nor on a real phone.

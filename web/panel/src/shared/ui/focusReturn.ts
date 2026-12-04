@@ -69,7 +69,7 @@ export function useReturnFocus(target: RefObject<HTMLElement | null>): RefObject
  * line may be a new element by that time. Unless something else took the focus meanwhile, such as
  * the next form opening with its first field.
  */
-function focusOnceDrawn(target: RefObject<HTMLElement | null>) {
+export function focusOnceDrawn(target: RefObject<HTMLElement | null>) {
   queueMicrotask(() => {
     const now = document.activeElement;
     if (now === null || now === document.body) {

@@ -30,7 +30,7 @@ import {
   workOrderAddress,
   type CheckCount,
 } from './receiveSteps';
-import type { OneForm } from './useOneForm';
+import type { WorkOrderForms } from './workOrderForms';
 import { workOrderChanged, workOrdersApi, type WorkOrderDetails } from './workOrdersApi';
 
 type Row = WorkOrderDetails['deliveries'][number];
@@ -41,7 +41,7 @@ interface RowsProps {
   workOrder: WorkOrderDetails;
   /** The owner or the manager, on a work order neither cancelled nor settled. */
   canCorrect: boolean;
-  form: OneForm;
+  form: WorkOrderForms;
   onSaved: ChangeFormProps['onSaved'];
   onStale: ChangeFormProps['onStale'];
   /** The row just written by a move or the cancellation, which takes the focus when it is drawn. */

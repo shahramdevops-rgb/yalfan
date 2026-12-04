@@ -103,7 +103,8 @@ ledger_entries  id, contractor_id (RESTRICT), kind (Work | Advance | Payment | D
    and his entries, because he is owed for work done (as ADR 0035 question 4).
 10. **The account reads every entry** in the order they were saved (`recorded_at`, then the id for
     entries of one save). Entries of one save have no order among themselves; the balance after
-    them is the same either way. A period or paging is decided by the statement's screen (2.10).
+    them is the same either way. No period and no paging
+    (decided by the account's screen, 2.10: ADR 0039 point 22).
 
 ### The API
 

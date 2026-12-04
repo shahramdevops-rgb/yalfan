@@ -72,7 +72,7 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
     return getWorkOrder(id);
   };
 
-  // His account, as this page's own credits left it.
+  // His account, as this page's own entries left it.
   let account = sample.account;
 
   return [
@@ -129,7 +129,7 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
     // Receiving work (task 2.9b): who has work, and the work orders with a page.
     ['GET', /^\/panel\/production\/open-work$/, () => ({ body: sample.openWork })],
     ['GET', new RegExp(`^/panel/production/work-orders/${uuid}$`), ([, id]) => getWorkOrder(id)],
-    // His account: the credits of a work order, on its page (2.9c).
+    // His account: its own page (2.10), and the credits of a work order, on its page (2.9c).
     [
       'GET',
       new RegExp(`^/panel/ledger/contractors/${uuid}$`),
@@ -229,6 +229,45 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
           amount: amount ?? 0,
           reason: reason ?? '',
         });
+        return { body: account };
+      },
+    ],
+    // What is typed on the account's own page (2.10).
+    [
+      'POST',
+      new RegExp(`^/panel/ledger/contractors/${uuid}/transfers$`),
+      (_, __, body) => {
+        const { kind, amount, paidOn, bankReference } = body as Schemas['TransferRequest'];
+        account = sample.withEntry(account, kind ?? 'payment', -(amount ?? 0), {
+          transfer: {
+            paidOn: paidOn ?? sample.today,
+            maskedIban: account.contractor.maskedIban ?? '',
+            bankReference: bankReference ?? null,
+          },
+        });
+        return { body: account };
+      },
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/ledger/contractors/${uuid}/deductions$`),
+      (_, __, body) => {
+        const { amount, reason } = body as Schemas['DeductionRequest'];
+        account = sample.withEntry(account, 'deduction', -(amount ?? 0), { reason: reason ?? null });
+        return { body: account };
+      },
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/ledger/contractors/${uuid}/entries/${uuid}/reversal$`),
+      ([, , entryId], __, body) => {
+        const { reason } = body as Schemas['ReversalRequest'];
+        const entry = account.entries.find((each) => each.id === entryId);
+        if (!entry) {
+          return notFound('ledger.entry_not_found');
+        }
+
+        account = sample.withEntry(account, entry.kind, -entry.amount, { reason: reason ?? null, reverses: entry.id });
         return { body: account };
       },
     ],

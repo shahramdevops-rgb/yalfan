@@ -150,7 +150,7 @@ work_orders  + settlement_id (null, RESTRICT, set once)
     its revision, good and rejected pieces, rate, work, pieces still out and rework, and whether it
     is settleable; and **`settlements`**, each with its number, moment, work, balance and its work
     orders (number, good pieces, rate, work). The model's and the part's names come with the
-    screen (2.10).
+    settling screen (2.10b, split from 2.10).
 20. **A work order's answer names its settlement** (`settlement: { id, number }`, null while open),
     so the work order's page (2.9) shows it closed.
 
@@ -176,7 +176,7 @@ New codes: `production.work_order_settled`, `production.work_order_outstanding`,
 
 ## Not decided here
 
-- **The screens** (2.10): the unsettled work orders ticked as drawn, with the model's and the part's
+- **The screens** (2.10b): the unsettled work orders ticked as drawn, with the model's and the part's
   names; the settlements card; the receipt printed; the payment form offered after a settlement
   whose balance is positive (as drawn); the Persian messages of the four new codes. On the work
   order's page (2.9), a settled work order without its correction, move and cancellation.
@@ -184,11 +184,11 @@ New codes: `production.work_order_settled`, `production.work_order_outstanding`,
 - **Phase 15**: a settlement holds no amount of its own to pay; what is owed is the account's
   balance, which a payout batch (15.2) reads.
 - **A notice to the contractor** when he is settled (SMS, Phase 10).
-- **Paging the account** (2.10) as his settlements and entries grow.
+- ~~**Paging the account**~~: none (ADR 0039 point 22).
 
 ## Consequences
 
-- The statement and the receipt (2.10) read `settlements` and `unsettledWorkOrders`; the work
+- The statement and the receipt (2.10b) read `settlements` and `unsettledWorkOrders`; the work
   order's page (2.9) reads `settlement`.
 - The reports (2.11) read a settled work order's counts as they were typed; a fix made in the
   account says so in its reason.

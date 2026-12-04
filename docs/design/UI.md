@@ -112,15 +112,18 @@ this (only the colours are checked by a test); the review does.
 | `Switch` | On and off, instead of two buttons |
 | `InlineName` | A text edited where it stands: a tap, Enter or leaving saves, Escape puts it back |
 | `NameList`, `SortableList`, `AddNameForm` | The simple lists: a name, a switch, a handle to drag; adding names one after another. `renderDetail` puts one more line under a name (an outside part's kind of work, ADR 0033) |
-| `DataTable` | A list with several things to say about each row (a model's number, name, category and bags): a table from `sm` up, whose header stays at the top of the window, and a card per row on a phone. Each column says its `place` on the card (`lead`, `title`, `detail`, `end`), which also sets how it reads in the table. The whole row opens its page, but only the name is a link; an inactive row is greyed and marked (ADR 0032). A column's `cardCell` says how it reads on the card when its bare value needs its word there, and `wrapDetails` lets the card's line wrap when every detail is needed (an order's parts, ADR 0042 point 14). A row whose `rowLink` is undefined opens nothing (a job with no rate, 2.9) |
+| `DataTable` | A list with several things to say about each row (a model's number, name, category and bags): a table from `sm` up, whose header stays at the top of the window, and a card per row on a phone. Each column says its `place` on the card (`lead`, `title`, `detail`, `amount`, `end`), which also sets how it reads in the table. The whole row opens its page, but only the name is a link; an inactive row is greyed and marked (ADR 0032). A column's `cardCell` says how it reads on the card when its bare value needs its word there, and `wrapDetails` lets the card's line wrap when every detail is needed (an order's parts, ADR 0042 point 14). A row whose `rowLink` is undefined opens nothing (a job with no rate, 2.9). A column's `footer` makes the totals row; `tall` is for rows several lines high (an account's ledger, 2.10) |
 | `PagedTable` | A searched, paged list in a `DataTable`, with its loading, error and empty states and the `Pager` under it: the models, the contractors, the workers, the orders. `inactiveLabel` names an inactive row where «غیرفعال» is not the word (a closed order is «بسته») |
 | `SearchPicker` | One thing picked from many by typing a few letters: a model on a new order, a contractor given work (2.9), who brought work or the number of a work order (2.9b). Its list stands open under the box; the arrows move, Enter picks, Escape empties the box; once picked it shows in a box with «عوض کردن». The caller gives the items (searched on the server, or filtered in the page) and moves the focus on to its next field after a pick, never to «عوض کردن» (ADR 0034 point 17) |
 | `SearchField`, `Pager` | A long list's search box and its pages |
 | `ListSkeleton`, `LoadError` | A list still loading; a list that did not load, with «تلاش دوباره» |
-| `ConfirmDialog` | The question before a step its person cannot take back from the panel: removing an IBAN, switching off one's own login number. Says what happens and to which record; its button says what it does; «انصراف» has the focus (ADR 0030) |
+| `ConfirmDialog` | The question before a step its person cannot take back from the panel: removing an IBAN, switching off one's own login number. Says what happens and to which record; its button says what it does; «انصراف» has the focus (ADR 0030). `confirmVariant="primary"` when the step records something rather than takes it away: the summary before money is recorded (ADR 0039 point 27) |
+| `FormDialog` | A small form in a dialog, where an inset one cannot stand because the data table draws each row twice: taking an entry of an account back (ADR 0039 point 29). Stays open while it is saved, so its refusal is seen; `initialFocus` is its first field |
+| `SummaryRow` | One line of a summary in a `dl`: what it is, and what it says. `beside` in a dialog, so it is read on a phone without scrolling |
 | `Drawer` | A panel sliding over the page from the inline start: the sidebar on a phone |
 | `Modal` | The base of both, the browser's own `<dialog>`; a new overlay is built on it, never on a positioned `div` |
 | `PrintSheet` | What a page prints in place of itself: never on the screen, printed alone on its own paper, from a button (`window.print()`) or Ctrl+P. Give it only while the paper says something true. A new document adds its paper's size to the `@page` rules of `src/index.css`; any other page prints without the panel's frame (ADR 0003 points 23 to 27) |
+| `useOneForm`, `useOthersChanges` | A page with several forms on one revision (a work order, an account): one open at a time, none opened while one is saved, and a form opened on an older revision closes while the page says the record was changed (ADR 0035 point 20, ADR 0039 point 30) |
 | `toast()` | A short message at the bottom that goes by itself, for something done that the page does not show («کپی شد»). `Toaster` is drawn once, in `App` |
 
 ## Rules
@@ -131,14 +134,16 @@ this (only the colours are checked by a test); the review does.
   save puts the focus on the first wrong field: one marked `aria-invalid`, or the first control
   of a group with a `FieldError` (ADR 0031).
 - A step that cannot be undone says what it will do on its button («افزودن ۶ کیف»; ADR 0023).
-  The summary before a money action («به … مبلغ … ریال بابت …») comes with the first payment's
-  screen (2.10); a credit has it in its form, with the amount on its button and no dialog (ADR 0041
-  point 15); a rate, corrected from its part's row, has none, and its form warns of an amount
+  The summary before a money action («به … مبلغ … ریال بابت …») is a `ConfirmDialog` where its person
+  cannot take it back: a payment, an advance or a deduction (ADR 0039 point 27). Its amount is never
+  filled in beforehand, and «انصراف» has the focus. A credit has the summary in its form, with the
+  amount on its button and no dialog (ADR 0041 point 15); a rate, corrected from its part's row, has none, and its form warns of an amount
   five times the one it is measured against, or a fifth of it (ADR 0031).
 - A list with columns is a `DataTable`, never a table or a list of links written in the page; a
   list edited where it stands (a model's bags: a switch and a refusal per row) stays a list. No
-  sorting by a heading: each list has the workshop's order and a search box. The totals row comes
-  with the first screen that adds up a column (2.10; ADR 0035 point 20).
+  sorting by a heading: each list has the workshop's order and a search box. A column that is added
+  up says its sum in the totals row (`footer`), net of what was taken back; sums of money are added
+  up as whole numbers (BigInt), never as floating-point ones.
 
 ## The keyboard and data entry
 
@@ -208,7 +213,8 @@ in the page:
   `screens/table.spec.ts`, ADR 0032; `screens/orders.spec.ts`, the picker and the orders, ADR
   0034; `screens/issue.spec.ts`, issuing work, ADR 0003; `screens/receive.spec.ts`, receiving it and a work
   order's page, ADR 0035; `screens/work-order.spec.ts`, moving, cancelling and credits on it, ADR 0036
-  and ADR 0041; `screens/slip.spec.ts`, the printed slip, ADR 0003); `npm run screens` runs them with the pictures. A list's rows
+  and ADR 0041; `screens/slip.spec.ts`, the printed slip, ADR 0003; `screens/account.spec.ts`, a
+  contractor's account, ADR 0039); `npm run screens` runs them with the pictures. A list's rows
   are in the page twice (the table and the cards): find one by its role, or filter its text on
   the visible copy. A new entry form gets a keyboard test: its fields reached by Enter,
   nothing sent before the Enter on its button. Logic without a page stays in Vitest.

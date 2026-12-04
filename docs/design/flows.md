@@ -91,7 +91,8 @@ Account:
 
 - **The Toman words under every amount** (ADR 0024) make a long statement on a phone about twice
   as tall: each ledger row has two amounts, each with its words. Worth showing the owner on the
-  phone before 2.10; the rule itself is not changed here.
+  phone before 2.10; the rule itself is not changed here. Built so in 2.10, the ledger folded until it
+  is asked for; still to be shown to him.
 - **A slip cannot be settled while any of its pieces are out**, rework included, because a settled
   slip cannot change and the repaired pieces would still have to be paid on it. So a contractor
   with one piece out for rework waits for that whole slip.

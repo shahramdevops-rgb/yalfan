@@ -9,6 +9,7 @@ import { ModelsPage } from '../features/catalog/ModelsPage';
 import { NewModelPage } from '../features/catalog/NewModelPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { HistoryPage } from '../features/history/HistoryPage';
+import { AccountPage } from '../features/ledger/AccountPage';
 import { NewPartyPage } from '../features/parties/NewPartyPage';
 import { PartyListPage } from '../features/parties/PartyListPage';
 import { PartyPage } from '../features/parties/PartyPage';
@@ -56,6 +57,8 @@ const router = createBrowserRouter([
           { path: 'contractors', element: <PartyListPage key="contractors" kind="contractors" /> },
           { path: 'contractors/new', element: <NewPartyPage key="contractors" kind="contractors" /> },
           { path: 'contractors/:id', element: <PartyPage key="contractors" kind="contractors" /> },
+          // His account (2.10): the panel's money goes through it.
+          { path: 'contractors/:id/account', element: <AccountPage /> },
           { path: 'contractors/:id/history', element: <HistoryPage key="contractors" kind="contractors" /> },
           { path: 'workers', element: <PartyListPage key="workers" kind="workers" /> },
           { path: 'workers/new', element: <NewPartyPage key="workers" kind="workers" /> },

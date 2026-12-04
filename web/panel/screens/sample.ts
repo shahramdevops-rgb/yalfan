@@ -865,9 +865,16 @@ const accountEntry = (n: number, kind: Entry['kind'], amount: number, entry: Par
 
 const credited = (of: Schemas['WorkOrderDetails']): Entry['workOrder'] => ({ id: of.id, number: of.number });
 
+const sentTo = (paidOn: string, bankReference: string | null): Entry['transfer'] => ({
+  paidOn,
+  maskedIban: contractorDetails.maskedIban ?? '',
+  bankReference,
+});
+
 /**
- * Contractor 2's account: the pay of work order 31's check, a credit of it taken back, the right one
- * in its place, and another work order's credit, which its page leaves out.
+ * Contractor 2's account: an advance typed with a zero too many and taken back, the right one; the pay of
+ * work order 31's check, a credit of it taken back, the right one in its place, and another work
+ * order's credit, which its page leaves out; a deduction, and a payment with the bank's number.
  */
 export const account: Schemas['ContractorAccount'] = {
   contractor: {
@@ -876,10 +883,24 @@ export const account: Schemas['ContractorAccount'] = {
     isActive: true,
     maskedIban: contractorDetails.maskedIban,
   },
-  balance: 22_400_000,
-  revision: 4,
+  balance: 5_000_000,
+  revision: 9,
   reworkOutstanding: 10,
   entries: [
+    accountEntry(51, 'advance', -50_000_000, {
+      recordedAt: '2026-11-18T09:00:00Z',
+      transfer: sentTo('2026-11-18', null),
+      reversedBy: id(4052),
+    }),
+    accountEntry(52, 'advance', 50_000_000, {
+      recordedAt: '2026-11-18T09:20:00Z',
+      reason: 'یک صفر اضافه بود',
+      reverses: id(4051),
+    }),
+    accountEntry(53, 'advance', -5_000_000, {
+      recordedAt: '2026-11-18T09:25:00Z',
+      transfer: sentTo('2026-11-18', null),
+    }),
     accountEntry(1, 'work', 20_250_000, {
       payLine: {
         workOrderId: workOrder.id,
@@ -897,30 +918,48 @@ export const account: Schemas['ContractorAccount'] = {
     accountEntry(3, 'credit', -13_500_000, { reason: 'یک صفر اضافه بود', reverses: id(4002) }),
     accountEntry(4, 'credit', 1_350_000, { reason: 'نرخ را کم نوشته بودیم', workOrder: credited(workOrder) }),
     accountEntry(5, 'credit', 800_000, {
+      recordedAt: '2026-11-24T11:00:00Z',
       reason: 'دو تکه سالم را خراب زده بودیم',
       workOrder: { id: id(3024), number: 24 },
+    }),
+    accountEntry(54, 'deduction', -400_000, {
+      recordedAt: '2026-11-25T05:40:00Z',
+      reason: '۲ تکهٔ خراب برگهٔ ۱۹',
+    }),
+    accountEntry(55, 'payment', -12_000_000, {
+      recordedAt: '2026-11-25T06:10:00Z',
+      transfer: sentTo('2026-11-24', '140509031200457'),
     }),
   ],
   unsettledWorkOrders: [],
   settlements: [],
 };
 
-/** A credit recorded in it, as the API answers it: the account with one entry more. */
-export function withCredit(
+/** An entry typed in it, as the API answers it: the account with one entry more, on the next revision. */
+export function withEntry(
   from: Schemas['ContractorAccount'],
-  credit: { workOrderId: string; amount: number; reason: string },
+  kind: Entry['kind'],
+  amount: number,
+  entry: Partial<Entry> = {},
 ): Schemas['ContractorAccount'] {
+  const added = accountEntry(100 + from.entries.length, kind, amount, { recordedAt: now.toISOString(), ...entry });
   return {
     ...from,
-    balance: from.balance + credit.amount,
+    balance: from.balance + amount,
     revision: from.revision + 1,
     entries: [
-      ...from.entries,
-      accountEntry(from.entries.length + 1, 'credit', credit.amount, {
-        reason: credit.reason,
-        workOrder: { id: credit.workOrderId, number: workOrder.number },
-        recordedAt: now.toISOString(),
-      }),
+      ...from.entries.map((each) => (each.id === added.reverses ? { ...each, reversedBy: added.id } : each)),
+      added,
     ],
   };
 }
+
+/** A credit recorded in it (ADR 0041). */
+export const withCredit = (
+  from: Schemas['ContractorAccount'],
+  credit: { workOrderId: string; amount: number; reason: string },
+) =>
+  withEntry(from, 'credit', credit.amount, {
+    reason: credit.reason,
+    workOrder: { id: credit.workOrderId, number: workOrder.number },
+  });

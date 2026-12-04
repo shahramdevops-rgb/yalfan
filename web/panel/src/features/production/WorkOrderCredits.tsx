@@ -18,7 +18,7 @@ import { TextField } from '../../shared/ui/TextField';
 import { toast } from '../../shared/ui/toasts';
 import { accountApi, accountChanged, accountKey, type ContractorAccount } from '../ledger/accountApi';
 import { reasonMaxLength } from './receiveSteps';
-import type { OneForm } from './useOneForm';
+import type { WorkOrderForms } from './workOrderForms';
 import { creditsOf, mayBeCredited, overWholePay, payWithCredits, type Credit } from './workOrderChanges';
 import type { WorkOrderDetails } from './workOrdersApi';
 
@@ -26,7 +26,7 @@ const digits = (value: number) => toPersianDigits(String(value));
 
 interface CreditsProps {
   workOrder: WorkOrderDetails;
-  form: OneForm;
+  form: WorkOrderForms;
   /** The owner or the manager (ADR 0041 point 6). */
   canCredit: boolean;
 }
@@ -137,7 +137,7 @@ function CreditList({ credits }: { credits: readonly Credit[] }) {
 interface CreditFormProps {
   workOrder: WorkOrderDetails;
   account: ContractorAccount;
-  form: OneForm;
+  form: WorkOrderForms;
   line: RefObject<HTMLElement | null>;
   reload: () => Promise<unknown>;
 }

@@ -21,9 +21,10 @@ import { MoveForm, type ChangeFormProps } from './MoveForm';
 import { modelTitle } from './orderForm';
 import { PrintSlip } from './PrintSlip';
 import { mayCorrect, receiveAddress, workOrderAddress } from './receiveSteps';
-import { SummaryRow } from './SummaryRow';
-import { useOneForm, type OneForm } from './useOneForm';
-import { useOthersChanges } from './useOthersChanges';
+import { SummaryRow } from '../../shared/ui/SummaryRow';
+import { useOneForm } from '../../shared/ui/useOneForm';
+import type { WorkOrderForm, WorkOrderForms } from './workOrderForms';
+import { useOthersChanges } from '../../shared/ui/useOthersChanges';
 import { allMoved, mayCancel, mayCredit, mayHoldCredits, mayMove } from './workOrderChanges';
 import { WorkOrderCredits } from './WorkOrderCredits';
 import { WorkOrderRows } from './WorkOrderRows';
@@ -69,7 +70,7 @@ function WorkOrderView({ workOrder, reload }: { workOrder: WorkOrderDetails; rel
   const session = useSession();
   const queryClient = useQueryClient();
   const others = useOthersChanges(workOrder.revision);
-  const form = useOneForm(workOrder.revision);
+  const form = useOneForm<WorkOrderForm>(workOrder.revision);
   // The row a move or the cancellation has just written, which takes the focus.
   const [written, setWritten] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -258,7 +259,15 @@ function Issued({ workOrder }: { workOrder: WorkOrderDetails }) {
 }
 
 /** What came back, added up from the checks that stand (ADR 0035 point 5), and what it has paid, credits included. */
-function CameBack({ workOrder, form, canCredit }: { workOrder: WorkOrderDetails; form: OneForm; canCredit: boolean }) {
+function CameBack({
+  workOrder,
+  form,
+  canCredit,
+}: {
+  workOrder: WorkOrderDetails;
+  form: WorkOrderForms;
+  canCredit: boolean;
+}) {
   const titleId = useId();
   const { quantity, accepted, rejected, takenBack, outstanding, reworkOutstanding } = workOrder;
 

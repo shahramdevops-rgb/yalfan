@@ -30,7 +30,7 @@ import {
 } from './issueSteps';
 import { typedDigits } from './orderForm';
 import { NoModelRate, RateQuestion } from './RateQuestion';
-import type { OneForm } from './useOneForm';
+import type { WorkOrderForms } from './workOrderForms';
 import { afterMove, movePart } from './workOrderChanges';
 import { issuingKey, issuingsKey, workOrderChanged, workOrdersApi, type WorkOrderDetails } from './workOrdersApi';
 
@@ -39,7 +39,7 @@ const digits = (value: number | string) => toPersianDigits(String(value));
 /** What a form that changes the work order says to its page. */
 export interface ChangeFormProps {
   workOrder: WorkOrderDetails;
-  form: OneForm;
+  form: WorkOrderForms;
   /** The line that opened it, which gets the focus back when it closes. */
   line: RefObject<HTMLElement | null>;
   /** Keeps the work order as the save answered it; a move names whom it gave the pieces to. */

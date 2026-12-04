@@ -1,4 +1,4 @@
-import { useContext, useId, type InputHTMLAttributes } from 'react';
+import { useContext, useId, type InputHTMLAttributes, type Ref } from 'react';
 import { FieldError } from './Form';
 import { EnterMovesOn } from './formKeys';
 
@@ -6,6 +6,8 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   hint?: string;
   error?: string;
+  /** For a dialog that gives its first field the focus when it opens. */
+  ref?: Ref<HTMLInputElement>;
 }
 
 export function TextField({ label, hint, error, className = '', ...props }: TextFieldProps) {

@@ -343,7 +343,7 @@ test.describe('one width', () => {
       await expect(creditButton(page)).toBeFocused();
       await expect(page.getByText(t('credit.changed', { name: him }))).toHaveCount(0);
       expect(sent).toEqual([
-        ['credits', { revision: 4, workOrderId: workOrder.id, amount: 900_000, reason: 'نرخ کم بود' }],
+        ['credits', { revision: account.revision, workOrderId: workOrder.id, amount: 900_000, reason: 'نرخ کم بود' }],
       ]);
     };
     await onPage(page, page31, title31, steps, () => signedInAs(page, 'manager'));

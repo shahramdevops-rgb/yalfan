@@ -2,6 +2,7 @@ import {
   useId,
   useLayoutEffect,
   useRef,
+  type FormEvent,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
@@ -10,7 +11,10 @@ import {
 } from 'react';
 import { t } from '../i18n/fa';
 import { Button } from './Button';
-import { openedBy } from './focusReturn';
+import type { ButtonVariant } from './buttonStyle';
+import { focusOnceDrawn, openedBy } from './focusReturn';
+import { EnterMovesOn, moveOnEnter, submitThenFocusError } from './formKeys';
+import { Notice } from './Notice';
 
 interface ModalProps {
   /** Called when the person closes it: Escape, a tap outside it, or one of its own buttons. */
@@ -23,6 +27,8 @@ interface ModalProps {
   role?: 'dialog' | 'alertdialog';
   /** What takes the focus when it opens; the dialog itself when nothing is named. */
   initialFocus?: RefObject<HTMLElement | null>;
+  /** Stays open whatever is pressed, while what it says is being saved. */
+  locked?: boolean;
   className: string;
   children: ReactNode;
 }
@@ -42,6 +48,7 @@ export function Modal({
   describedBy,
   role = 'dialog',
   initialFocus,
+  locked = false,
   className,
   children,
 }: ModalProps) {
@@ -71,7 +78,13 @@ export function Modal({
   function cancel(event: SyntheticEvent) {
     // The page closes it, by no longer drawing it, rather than the browser behind its back.
     event.preventDefault();
-    onClose();
+    close();
+  }
+
+  function close() {
+    if (!locked) {
+      onClose();
+    }
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -96,7 +109,7 @@ export function Modal({
     // itself. A press that begins or ends inside the box (a selection dragged out of it, or a
     // press slid onto a button) is answered with a click on the dialog too, so both ends count.
     if (pressedOutside.current && releasedOutside.current && event.target === event.currentTarget) {
-      onClose();
+      close();
     }
 
     pressedOutside.current = false;
@@ -114,9 +127,16 @@ export function Modal({
       onCancel={cancel}
       // Should the browser close it anyway (it may, on a second Escape), the page follows. The
       // check skips the late «close» of a dialog already open again (React's StrictMode opens,
-      // closes and reopens it once while developing).
+      // closes and reopens it once while developing). One being saved opens again, or its refusal
+      // would be said in a dialog nobody sees.
       onClose={() => {
-        if (!ref.current?.open) {
+        if (ref.current?.open) {
+          return;
+        }
+
+        if (locked) {
+          ref.current?.showModal();
+        } else {
           onClose();
         }
       }}
@@ -138,17 +158,27 @@ interface ConfirmDialogProps {
   children: ReactNode;
   /** The button that does it, named by what it does: «پاک کردن شبا». */
   confirmLabel: string;
+  /** `primary` for a step that records something (a payment), not one that takes something away. */
+  confirmVariant?: ButtonVariant;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
 /**
  * The question before a step that the person cannot take back from the panel himself, such as
- * removing an IBAN (ADR 0030). It is only the question: on the confirm button the page closes it
- * and runs the step with its own busy state and refusal. «انصراف» has the focus, so an Enter
- * pressed from habit takes nothing away; Escape and a tap outside it cancel too.
+ * removing an IBAN (ADR 0030) or recording a payment, whose summary it says (ADR 0039). It is only
+ * the question: on the confirm button the page closes it and runs the step with its own busy state
+ * and refusal. «انصراف» has the focus, so an Enter pressed from habit takes nothing away; Escape and
+ * a tap outside it cancel too.
  */
-export function ConfirmDialog({ title, children, confirmLabel, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({
+  title,
+  children,
+  confirmLabel,
+  confirmVariant = 'danger',
+  onConfirm,
+  onCancel,
+}: ConfirmDialogProps) {
   const titleId = useId();
   const bodyId = useId();
   const cancelButton = useRef<HTMLButtonElement>(null);
@@ -170,7 +200,7 @@ export function ConfirmDialog({ title, children, confirmLabel, onConfirm, onCanc
           {children}
         </div>
         <div className="flex flex-wrap gap-3 pt-2">
-          <Button variant="danger" onClick={onConfirm}>
+          <Button variant={confirmVariant} onClick={onConfirm}>
             {confirmLabel}
           </Button>
           <Button ref={cancelButton} variant="secondary" onClick={onCancel}>
@@ -178,6 +208,79 @@ export function ConfirmDialog({ title, children, confirmLabel, onConfirm, onCanc
           </Button>
         </div>
       </div>
+    </Modal>
+  );
+}
+
+interface FormDialogProps {
+  title: string;
+  children: ReactNode;
+  /** The button that saves, named by what it does. */
+  submitLabel: string;
+  submitVariant?: ButtonVariant;
+  /** Saves; answer its promise, so a refusal can put the focus on the wrong field. */
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void | Promise<void>;
+  onCancel: () => void;
+  busy: boolean;
+  /** Why the save was refused, when it belongs to no field. */
+  error?: string;
+  /** The first field. */
+  initialFocus: RefObject<HTMLElement | null>;
+  /** Where the focus goes when what opened it is no longer on the page. */
+  returnFocus: RefObject<HTMLElement | null>;
+}
+
+/**
+ * A question with something to type, about one row of a `DataTable` (taking an entry of an account
+ * back, with its reason). A dialog and not an `InsetForm`, because a table's row is in the page twice,
+ * once for each width, and a form in it would be too. Enter moves on and a refusal takes the focus
+ * as in every form (ADR 0031); while it is saved it stays open.
+ */
+export function FormDialog({
+  title,
+  children,
+  submitLabel,
+  submitVariant = 'primary',
+  onSubmit,
+  onCancel,
+  busy,
+  error,
+  initialFocus,
+  returnFocus,
+}: FormDialogProps) {
+  const titleId = useId();
+
+  useLayoutEffect(() => () => focusOnceDrawn(returnFocus), [returnFocus]);
+
+  return (
+    <Modal
+      labelledBy={titleId}
+      initialFocus={initialFocus}
+      locked={busy}
+      onClose={onCancel}
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-surface shadow-xl ring-1 ring-line"
+    >
+      <form
+        aria-labelledby={titleId}
+        onSubmit={(event) => submitThenFocusError(event.currentTarget, onSubmit(event))}
+        onKeyDown={moveOnEnter}
+        noValidate
+        className="flex flex-col gap-4 p-6"
+      >
+        <h2 id={titleId} className="text-lg font-bold">
+          {title}
+        </h2>
+        <EnterMovesOn value>{children}</EnterMovesOn>
+        {error && <Notice tone="danger">{error}</Notice>}
+        <div className="flex flex-wrap gap-3 pt-2">
+          <Button type="submit" variant={submitVariant} busy={busy}>
+            {submitLabel}
+          </Button>
+          <Button variant="secondary" onClick={onCancel} disabled={busy}>
+            {t('dialog.cancel')}
+          </Button>
+        </div>
+      </form>
     </Modal>
   );
 }
