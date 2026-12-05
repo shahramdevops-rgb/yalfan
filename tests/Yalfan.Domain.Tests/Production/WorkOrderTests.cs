@@ -194,4 +194,21 @@ public class WorkOrderTests
         Assert.Equal(Due, order.DueOn);
         Assert.Equal(2, order.Revision);
     }
+
+    [Fact]
+    public void The_days_late_count_from_the_due_day_while_pieces_are_out()
+    {
+        var workOrder = Issue(OpenOrder(), Outside(), 100).Value;
+
+        // Due today is not late yet; due yesterday and still out is one day late (ADR 0043).
+        Assert.Equal(0, workOrder.DaysLateOn(Due));
+        Assert.Equal(1, workOrder.DaysLateOn(Due.AddDays(1)));
+        Assert.Equal(9, workOrder.DaysLateOn(Due.AddDays(9)));
+
+        // Rework still with him keeps it late; once every piece is back, it is not late at all.
+        Assert.True(workOrder.RecordDelivery(1, new DeliveryCounts(90, 10, 0), Now).IsSuccess);
+        Assert.Equal(9, workOrder.DaysLateOn(Due.AddDays(9)));
+        Assert.True(workOrder.RecordDelivery(2, new DeliveryCounts(10, 0, 0), Now).IsSuccess);
+        Assert.Equal(0, workOrder.DaysLateOn(Due.AddDays(9)));
+    }
 }

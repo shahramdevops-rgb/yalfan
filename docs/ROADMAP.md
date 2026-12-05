@@ -20,7 +20,8 @@ order's page, ADR 0036 points 17 to 24, ADR 0041 points 11 to 16). **2.9d done 1
 the slip, ADR 0003 points 23 to 27). **2.10 done 1405/09/13** (a contractor's account, ADR 0039 points 19
 to 30; 2.10b split from it). **2.10b done 1405/09/13** (settling, ADR 0040 points 21 to 30; 2.10c split
 from it). **2.10c done 1405/09/14** (the settlement's receipt and the printed statement, ADR 0040 points 31
-to 38). **Next: 2.11.**
+to 38). **2.11 done 1405/09/15** (the contractors' reports, the API, ADR 0043; 2.11b split from it).
+**Next: 2.11b.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -631,15 +632,22 @@ reasons in `docs/design/flows.md`):
     open: the developer's own look at the papers, after the commit at his word («بعدا نگاه میکنم کامیت
     کن»); the owner has not seen either paper; printed on no real printer; the logo (O.12b).
 - **2.11 Contractor reports.** Owed per contractor, work not returned and overdue, reject and
-  rework rate. *Done when:* each report matches hand-calculated test data.
-  Added 1405/09/08: overdue work orders are also shown to the manager in the panel, on their own,
-  because a late work order must tell him (the SMS comes in 10.5).
-  From 2.7 (ADR 0040): a settled work order's counts are read as typed; a mistake fixed after its
-  settlement is an entry in the account, whose reason says what was wrong.
-  From 2.7b (ADR 0041): a credit names its work order, so what a work order paid can add its
-  credits; owed per contractor is the balance, credits included.
-  From 2.8 (ADR 0042): a work order is late when pieces are still with him after its due day, by
-  the workshop's today; the order's progress already counts them per part (`late`).
+  rework rate. *Done when:* each report matches hand-calculated test data. Split on 1405/09/15,
+  before building, into two tasks (the plan's nine proposals accepted, «همه درسته شروع کن»), so
+  each diff and each review stays small, as 2.8 and 2.8b did; the notes left by 2.7, 2.7b and 2.8
+  are in ADR 0043.
+  - **2.11 The reports' API.** Done 1405/09/15 (ADR 0043): `/panel/reports/contractors/balances`
+    (the accounts not square, what the workshop owes and is owed apart, never netted),
+    `…/work-out` (each work order with pieces out, the late ones first, its days late by the order
+    progress's rule) and `…/quality` (good, rework and rejected over all time, the shares taken of
+    the pieces finished, the worst first), for every staff role. Decided on the plan (all nine
+    proposals); the review on sonnet. Left open: the owner has not seen it; the screens (2.11b).
+  - **2.11b Panel screens: the reports and the late work orders.** «گزارش‌ها» in the sidebar with
+    three tabs, each in the address; a card on the panel's home page listing the late work
+    orders, so the manager is told without looking for it (added 1405/09/08: a late work order
+    must tell him in the panel; the SMS comes in 10.5); the counts beside each percentage, every
+    amount with its Toman words, a balance named by whose it is (ADR 0043 points 2, 4 and 8).
+    *Done when:* the manager sees the late work orders on opening the panel.
 
 ## Phase 3 — First release
 

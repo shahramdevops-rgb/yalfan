@@ -134,7 +134,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Payouts** | PayeeBankAccount, PayoutAccount, PayoutBatch, PayoutItem | Pays workers and contractors through a bank or provider. See 7.5 |
 | **Sales** | SalesOrder, OrderLine, Proforma, Shipment, Return | One order model for every channel. See 7.4 |
 | **Notifications** | SmsTemplate, SmsMessage | OTP, settlement notices, order status |
-| **Reports** | Read-only queries, no entities | Dashboard, cost and profit per model, contractor statements |
+| **Reports** | Read-only queries, no entities | Dashboard, cost and profit per model, contractor statements. The contractors' reports (ADR 0043): owed per contractor, the two sides apart; work orders with pieces still out, the late ones first; good, rework and rejected pieces over all time, the shares taken of the pieces finished. Every staff role reads them; added up from the ledger and the work orders, nothing stored |
 | **Audit** | AuditEntry | Who changed what, when, old and new value |
 
 ## 7. Core models
@@ -749,3 +749,4 @@ server in the developer's.
 | 0040 | Settlements: a contractor's finished work orders closed under one number, nothing written to the account, its work and balance added up; no change after it | 2.7 (written) |
 | 0041 | Credits: an underpaid work order made right in the account by an entry of its own naming it, by the owner or the manager; the work order and its settlement unchanged | 2.7b, 2.9c (written) |
 | 0042 | Production progress: read with the order from its work orders, "sewn" the fewest good pieces over the outside parts; the cut and ready counts typed on the order by a route of their own; the progress card and the page's saves in one line | 2.8, 2.8b (written) |
+| 0043 | Contractor reports: owed per contractor, never netted; work not returned, the late ones first by the order progress's rule; rework and rejected shares of the pieces finished, over all time | 2.11 (written) |

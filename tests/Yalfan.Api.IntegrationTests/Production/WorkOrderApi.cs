@@ -16,10 +16,11 @@ internal static class WorkOrderApi
     /// A work order of <paramref name="quantity"/> pieces of a new model's outside part «تنه»,
     /// whose rate card says <paramref name="cardRate"/> from 2026-01-01, issued at that rate or at
     /// <paramref name="otherRate"/>, from an open order of 250 of its one bag, to a new contractor
-    /// unless one is given. Returns its id; its revision is 1.
+    /// unless one is given, due on 2099-03-20 unless <paramref name="dueOn"/> says otherwise.
+    /// Returns its id; its revision is 1.
     /// </summary>
     public static async Task<Guid> IssueWorkOrderAsync(
-        this HttpClient client, int quantity, long cardRate, Guid? contractor = null, long? otherRate = null)
+        this HttpClient client, int quantity, long cardRate, Guid? contractor = null, long? otherRate = null, DateOnly? dueOn = null)
     {
         var (product, _) = await client.CreateProductAsync(new
         {
@@ -45,7 +46,7 @@ internal static class WorkOrderApi
                 partId = body,
                 contractorId = contractor ?? (await client.CreateContractorAsync()).Id(),
                 quantity,
-                dueOn = "2099-03-20",
+                dueOn = dueOn ?? new DateOnly(2099, 3, 20),
                 rateKind = otherRate is null ? "model" : "other",
                 rate = otherRate ?? cardRate,
             },
@@ -80,6 +81,45 @@ internal static class WorkOrderApi
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await response.Body();
     }
+
+    /// <summary>
+    /// Moves <paramref name="quantity"/> of the pieces still with its contractor to
+    /// <paramref name="contractor"/> on a new work order at the model's rate <paramref name="cardRate"/>
+    /// (ADR 0036), and answers the work order they were taken from, whose move row names the new
+    /// one (<see cref="MovedTo"/>); fails the test if it is refused.
+    /// </summary>
+    public static async Task<JsonElement> MoveWorkAsync(
+        this HttpClient client, Guid workOrder, int revision, int quantity, Guid contractor, long cardRate, DateOnly dueOn)
+    {
+        var response = await client.PostAsJsonAsync(
+            $"{WorkOrders}/{workOrder}/moves",
+            new { revision, quantity, contractorId = contractor, dueOn, rateKind = "model", rate = cardRate },
+            Cancel);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Body();
+    }
+
+    /// <summary>Cancels a mistaken work order with its reason (ADR 0036); fails the test if it is refused.</summary>
+    public static async Task<JsonElement> CancelWorkOrderAsync(this HttpClient client, Guid workOrder, int revision, string reason = "اشتباه صادر شد")
+    {
+        var response = await client.PostAsJsonAsync($"{WorkOrders}/{workOrder}/cancellation", new { revision, reason }, Cancel);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Body();
+    }
+
+    /// <summary>The work order as its page reads it; fails the test if it is not found.</summary>
+    public static async Task<JsonElement> GetWorkOrderAsync(this HttpClient client, Guid workOrder)
+    {
+        var response = await client.GetAsync($"{WorkOrders}/{workOrder}", Cancel);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Body();
+    }
+
+    /// <summary>The new work order the last move of this answer gave its pieces to.</summary>
+    public static Guid MovedTo(this JsonElement workOrder) =>
+        workOrder.GetProperty("deliveries").EnumerateArray()
+            .Last(row => row.GetProperty("kind").GetString() == "move")
+            .GetProperty("movedTo").GetProperty("id").GetGuid();
 
     /// <summary>The id of the work order's row of this number, as an answer lists them.</summary>
     public static Guid DeliveryNumbered(this JsonElement workOrder, int number) =>

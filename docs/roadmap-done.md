@@ -2005,3 +2005,51 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   button puts the statement back first, `receipt-unclosed`, ADR 0040 point 33); Ctrl+P is not stopped
   while a save is on its way, only the buttons are (said in point 32). It did not read the roadmap,
   ADR 0002 and 0024 beyond `Money`, `UI.md`, `ARCHITECTURE.md` nor the pictures, and ran nothing.
+- **2.11 Contractor reports.** Owed per contractor, work not returned and overdue, reject and
+  rework rate. *Done when:* each report matches hand-calculated test data.
+  Added 1405/09/08: overdue work orders are also shown to the manager in the panel, on their own,
+  because a late work order must tell him (the SMS comes in 10.5).
+  From 2.7 (ADR 0040): a settled work order's counts are read as typed; a mistake fixed after its
+  settlement is an entry in the account, whose reason says what was wrong.
+  From 2.7b (ADR 0041): a credit names its work order, so what a work order paid can add its
+  credits; owed per contractor is the balance, credits included.
+  From 2.8 (ADR 0042): a work order is late when pieces are still with him after its due day, by
+  the workshop's today; the order's progress already counts them per part (`late`).
+  Decided on its plan, 1405/09/15, all nine proposals as written («همه درسته شروع کن»; ADR 0043 points
+  1 to 9): split into the API (2.11) and the screens (2.11b); the shares taken of the pieces finished
+  (good and rejected), each piece once, because a piece sent back and fixed is one piece; all time, per
+  contractor, periods and the split by model in 9.4; owed lists the accounts not square, switched-off
+  ones too, the two sides never netted; work not returned one row per work order, the late ones first;
+  quality the worst first; every staff role reads; on the screens a home-page card of the late work
+  orders; no paging.
+  - **2.11 The reports' API.** Three reads under `/panel/reports/contractors` for every staff role:
+    the balances that are not zero, with what the workshop owes and is owed apart; the work orders
+    with pieces still out, the late ones first; and each contractor's good, rework and rejected
+    pieces over all time, the share of bad pieces taken of the pieces finished (good and
+    rejected), the worst first. *Done when:* each matches hand-calculated test data.
+    **Done 1405/09/15** (ADR 0043). Delivered:
+      - A Reports module, read only, no table and no migration: `GetContractorBalances` (a sum of the
+        signed amounts in the database, the accounts not square, the most owed first, `owedByWorkshop`
+        and `owedToWorkshop` apart), `GetWorkOut` (the unsettled work orders with their rows, the
+        Domain's counts of the pieces out and the rework, the late ones first, each with its model and
+        part) and `GetContractorQuality` (the standing checks summed in the database as `long`,
+        `finished` = good + rejected, the worst share first, nothing finished last); `ReportEndpoints`
+        with the policy `Staff`; `WorkOrder.DaysLateOn` in the Domain beside `IsLateOn`.
+      - `web/panel/openapi/panel.json` regenerated (three routes, six schemas, additions only).
+      - Docs: ADR 0043, `docs/ARCHITECTURE.md` (sections 6 and 14), the roadmap.
+    How it was checked: `scripts/check.ps1`, all 8 green (872 .NET tests, 286 panel tests, 176
+    screenshots and behaviour tests). New: a hand-calculated workshop alone in its test class
+    (`ContractorReportTests`: five contractors, nine work orders, with a corrected check, a settlement,
+    a deduction and a credit, a move, a cancellation, a rework-only check, a square account and a
+    switched-off contractor in debt; each answer checked whole, totals included, ten days on), each
+    balance compared with the account's page and each quality row with its work orders' own counts;
+    `ContractorReportAccessTests` (every staff role reads, anonymous refused, empty before any work);
+    a Domain test of the days late (due today not late, rework keeps it late). One rule broken on
+    purpose, the reversed check counted in the quality's SQL: the scenario failed (Bahram 100 good and
+    30 rejected instead of 50 and 20).
+    Review: run on `sonnet` (proposed and accepted: nothing is written and no access rule is new). No
+    broken rule and no finding; the hand calculations recomputed and correct. Two low questions,
+    answered: the quality's `TakenBack == 0` repeats the Domain's rule though a take-back's counts are
+    zero, kept so the SQL reads as the Domain does; for the same reason no test can fail on it, which
+    is said here. It did not run the tests.
+  - **2.11b Panel screens: the reports and the late work orders.** Still to do; see the roadmap.

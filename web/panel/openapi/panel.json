@@ -3183,6 +3183,69 @@
         }
       }
     },
+    "/panel/reports/contractors/balances": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractorBalances"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/reports/contractors/work-out": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderOut"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/reports/contractors/quality": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContractorQuality"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/users": {
       "get": {
         "tags": [
@@ -3808,6 +3871,46 @@
           }
         }
       },
+      "ContractorBalance": {
+        "required": [
+          "contractor",
+          "balance"
+        ],
+        "type": "object",
+        "properties": {
+          "contractor": {
+            "$ref": "#/components/schemas/ReportContractor"
+          },
+          "balance": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ContractorBalances": {
+        "required": [
+          "owedByWorkshop",
+          "owedToWorkshop",
+          "contractors"
+        ],
+        "type": "object",
+        "properties": {
+          "owedByWorkshop": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "owedToWorkshop": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "contractors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractorBalance"
+            }
+          }
+        }
+      },
       "ContractorDetails": {
         "required": [
           "id",
@@ -3978,6 +4081,37 @@
             "items": {
               "$ref": "#/components/schemas/OpenWorkNumber"
             }
+          }
+        }
+      },
+      "ContractorQuality": {
+        "required": [
+          "contractor",
+          "accepted",
+          "rework",
+          "rejected",
+          "finished"
+        ],
+        "type": "object",
+        "properties": {
+          "contractor": {
+            "$ref": "#/components/schemas/ReportContractor"
+          },
+          "accepted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rework": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "finished": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -5913,6 +6047,63 @@
           }
         }
       },
+      "ReportContractor": {
+        "required": [
+          "id",
+          "fullName",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReportModel": {
+        "required": [
+          "id",
+          "number",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ReportPart": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "RequestLoginCodeCommand": {
         "required": [
           "mobileNumber"
@@ -6887,6 +7078,60 @@
           }
         }
       },
+      "WorkOrderOut": {
+        "required": [
+          "id",
+          "number",
+          "contractor",
+          "product",
+          "part",
+          "given",
+          "outstanding",
+          "reworkOutstanding",
+          "dueOn",
+          "daysLate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "contractor": {
+            "$ref": "#/components/schemas/ReportContractor"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ReportModel"
+          },
+          "part": {
+            "$ref": "#/components/schemas/ReportPart"
+          },
+          "given": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outstanding": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reworkOutstanding": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "daysLate": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "WorkOrderPart": {
         "required": [
           "id",
@@ -6961,6 +7206,9 @@
     },
     {
       "name": "Production"
+    },
+    {
+      "name": "Reports"
     },
     {
       "name": "Users"

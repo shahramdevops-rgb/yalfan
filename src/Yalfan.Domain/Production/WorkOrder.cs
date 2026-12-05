@@ -171,6 +171,13 @@ public sealed class WorkOrder : Entity
     public bool IsLateOn(DateOnly today) => Outstanding > 0 && DueOn < today;
 
     /// <summary>
+    /// How many days late it is on <paramref name="today"/>, by <see cref="IsLateOn"/>: the days
+    /// since it was due back, or zero when it is not late (task 2.11, ADR 0043). Due yesterday and
+    /// still out is one day late; due today is not late yet.
+    /// </summary>
+    public int DaysLateOn(DateOnly today) => IsLateOn(today) ? today.DayNumber - DueOn.DayNumber : 0;
+
+    /// <summary>
     /// Cancelled («باطل», ADR 0036): every piece still with him was taken back because it was a
     /// mistake. Read from the rows, never stored; it takes nothing more, and stays visible.
     /// </summary>
