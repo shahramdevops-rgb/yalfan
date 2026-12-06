@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Navigate, NavLink, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { upsert } from '../../shared/api/listCache';
 import { attempt } from '../../shared/api/refusal';
 import { byPersianName } from '../../shared/format/persianOrder';
@@ -9,6 +9,7 @@ import { Card } from '../../shared/ui/Card';
 import { NameList } from '../../shared/ui/NameList';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
+import { TabLinks } from '../../shared/ui/TabLinks';
 import {
   catalogKinds,
   catalogListKey,
@@ -33,21 +34,10 @@ export function CatalogListsPage() {
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title={t('lists.title')} hint={t('lists.hint')} />
 
-      <nav className="flex gap-1 border-b border-line">
-        {catalogKinds.map((tab) => (
-          <NavLink
-            key={tab}
-            to={`/lists/${tab}`}
-            className={({ isActive }) =>
-              `-mb-px border-b-2 px-4 py-2.5 text-base transition-colors ${
-                isActive ? 'border-brand font-medium text-brand-strong' : 'border-transparent text-body hover:text-ink'
-              }`
-            }
-          >
-            {t(`lists.tab.${tab}`)}
-          </NavLink>
-        ))}
-      </nav>
+      <TabLinks
+        label={t('lists.title')}
+        tabs={catalogKinds.map((tab) => ({ to: `/lists/${tab}`, label: t(`lists.tab.${tab}`) }))}
+      />
 
       <Card>
         <CatalogList key={kind} kind={kind} />

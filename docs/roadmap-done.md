@@ -2052,4 +2052,45 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     answered: the quality's `TakenBack == 0` repeats the Domain's rule though a take-back's counts are
     zero, kept so the SQL reads as the Domain does; for the same reason no test can fail on it, which
     is said here. It did not run the tests.
-  - **2.11b Panel screens: the reports and the late work orders.** Still to do; see the roadmap.
+  - **2.11b Panel screens: the reports and the late work orders.** «گزارش‌ها» in the sidebar with
+    three tabs, each in the address; a card on the panel's home page listing the late work orders, so
+    the manager is told without looking for it (added 1405/09/08: a late work order must tell him in
+    the panel; the SMS comes in 10.5); the counts beside each percentage, every amount with its Toman
+    words, a balance named by whose it is (ADR 0043 points 2, 4 and 8). *Done when:* the manager sees
+    the late work orders on opening the panel.
+    **Done 1405/09/15** (ADR 0043 points 11 to 19). Decided on the plan, all nine proposals as written
+    («شروع کن»), the review's model with them. Delivered:
+      - `/reports/:tab` (`work-out`, `balances`, `quality`, the work out first; `/reports` and an
+        unknown tab open the first), «گزارش‌ها» in the sidebar after «تحویل و بررسی», for every role.
+      - Work out: the API's rows in its order, the work order opening its page, the contractor, the
+        job, the pieces still with him of those given, the day due, «۵ روز دیرکرد» and the rework as
+        marks, a sentence of how many are late; no date worked out in the page.
+      - Owed: the workshop's two sums first, then one column per side, each row filling one, the
+        totals row the API's two sums; a name opens his account.
+      - Quality: the counts, and beside the rework and the rejected their share of the pieces finished,
+        a whole percent rounded down in BigInt, «کمتر از ۱٪» for a count that rounds to nothing,
+        «هنوز تمام‌شده ندارد» with nothing finished, a sentence on the base; a name opens his page.
+      - Decided while building, with their reasons in the ADR: a switched-off contractor is marked,
+        never greyed (point 16); each report draws only from a read made on opening it (point 17).
+      - The home page: the greeting under the title, from the session (the `/panel/auth/me` query
+        and the sentence that the page was empty went), and the card of every late work order with
+        the report's columns and «همهٔ کار بیرون»; with none late it says so.
+      - `TabLinks` in `shared/ui`, taken out of the catalog's lists page; `ReportsIcon`.
+      - Docs: ADR 0043 (points 11 to 19), `docs/design/UI.md` (`TabLinks`, the new spec), CLAUDE.md,
+        the roadmap.
+    How it was checked: `scripts/check.ps1`, all 8 green (872 .NET tests, 298 panel tests, 192
+    screenshots and behaviour tests). New: `reports.test.ts` (12: the tabs, the late rows and their
+    sentence, the shares rounded down, under one percent, past 100%, none finished, exact past a
+    floating-point share, a balance in its column with no minus); six pictures (three tabs, two
+    widths) and the home page's two; `screens/reports.spec.ts` (each tab in the address and the back
+    button, an unknown tab, a row opening its work order, the home card with only the late ones and its
+    links, the card with none late, the manager and the operator reading the reports). Before the
+    sidebar's item was added, every other picture was compared and stayed the same to the pixel, the
+    lists' included, which proves `TabLinks` changed nothing; the item then changed every desktop
+    picture by its one line. A headless walk in the installed Chrome against a throwaway database
+    seeded through the API (six contractors, four work orders made late by moving their dates in that
+    database): the card listed the four late ones, and the three reports matched the API's figures,
+    each checked by hand.
+    Review: run on `sonnet` (accepted with the plan: nothing is written and no access rule is new). No
+    finding; it did not read the specs or run the tests.
+    Left open: the owner has not seen the reports; the developer's look at them on his machine.

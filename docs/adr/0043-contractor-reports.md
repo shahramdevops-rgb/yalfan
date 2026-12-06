@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-06 (1405/09/15)
-- Written in: roadmap task 2.11 (the API); the screens come with 2.11b
+- Written in: roadmap task 2.11 (the API, points 1 to 10); points 11 to 19 in 2.11b (the screens)
 - Builds on: ADR 0035 (deliveries and the checks that stand), ADR 0036 (pieces taken back), ADR
   0037 (the ledger, signed entries, every staff role reads an account), ADR 0039 (balances named
   by whose they are), ADR 0040 (a settled work order's counts as typed), ADR 0041 (credits), ADR
@@ -104,9 +104,57 @@ GET /panel/reports/contractors/quality    [{ contractor, accepted, rework, rejec
 rejected`, given so the base of both shares is the API's, not each screen's. The percentages are
 worked out by the screen. No new error code.
 
+### The screens (task 2.11b)
+
+The plan of 2.11b made nine proposals and the developer accepted all of them («شروع کن»): points 11
+to 15 and 18 to 19 below. Points 16 and 17 were decided while building, with their reasons.
+
+11. **«گزارش‌ها» in the sidebar after «تحویل و بررسی»**, for every staff role (point 7), opening at
+    `/reports/work-out`; the tabs are «کار بیرون», «طلب و بدهی» and «کیفیت کار», in that order, each
+    in the address (`/reports/:tab`), and `/reports` or an unknown tab opens the first in place of
+    itself. Why: the daily work stands at the top of the sidebar and the records it is built on under
+    it; the work out is read every day and the home page's card leads to it; a link, a reload and the
+    back button open the same tab, as the catalog's lists do.
+12. **The tabs are one shared part, `TabLinks`**, taken out of the catalog's lists page. Why: two
+    copies of one look drift apart. Proven by the screenshots: with the sidebar left as it was, every
+    picture but the home page's stayed the same to the pixel, the lists' included.
+13. **Work out** is one table of the API's rows in its order: the work order, which opens its page,
+    the contractor, the job (part and model), «۲۵ از ۱۲۰ تکه پیشش», the day due back, and «۵ روز
+    دیرکرد» and «۱۰ تعمیری» as marks; over it, «۲ برگه از ۴ برگهٔ بیرون دیرکرد دارد». The page works
+    out no date: the days late are the API's (point 5), so the report and an order's progress never
+    differ.
+14. **Owed per contractor** shows the workshop's two sums first, apart, then one column per side,
+    «طلب» and «بدهی به کارگاه», each row filling one; the totals row is the API's two sums, never
+    netted (point 4). A name opens his account. Why: the first question is what the workshop owes in
+    all, the list is read to pay, and a balance in the column of whose it is needs no minus (ADR 0039
+    point 20).
+15. **Quality** shows the counts and, beside the rework and the rejected, their share of the pieces
+    finished, «۲۵ (۱۳٪)»; bare under their headings in the table, each with its word on a phone's card.
+    A share is a whole percent **rounded down**, so it never reads more than it is and 100% means every
+    piece; a count above none that rounds to nothing is «کمتر از ۱٪», because «۰٪» beside a rejected
+    piece reads as none. One with nothing finished reads «هنوز تمام‌شده ندارد» and has no share. The
+    shares are worked out in whole numbers (BigInt). A sentence over the table says the base and why
+    rework may pass 100%. A name opens the contractor's page.
+16. **A switched-off contractor is marked «غیرفعال», never greyed**, in all three reports and on the
+    home page's card, unlike a list of records (ADR 0022). Why: a report's row is read for what it
+    says, and greyed, what the workshop owes him or the pieces he still holds would read as settled;
+    his account stays open and is paid as usual (ADR 0039).
+17. **Each report is drawn only from a read made on opening it** (`isReading`), never from one kept
+    from an earlier visit while it is read again. Why: the reports are read to act, to call about a
+    slip or to pay, and a kept list may name a slip already brought back or a balance a payment has
+    since changed.
+18. **The home page's card lists every late work order**, with the report's columns and a link «همهٔ
+    کار بیرون»; with none late it stays and says «هیچ برگه‌ای دیرکرد ندارد». The greeting moved to the
+    line under the page's title, read from the session, and the sentence that the page was empty went.
+    Why: one hidden behind «more» is the one the card is there for, and a missing card reads as one
+    that did not load. This is the roadmap's check of 2.11b: the manager sees the late work orders on
+    opening the panel.
+19. **No search, filter, pages or button** on the reports (point 9): about forty contractors and a few
+    dozen work orders out fit one table, and every control left out is one less for the operator.
+
 ## Consequences
 
-- 2.11b builds the screens and the home page's card on these routes (point 8).
+- 2.11b built the screens and the home page's card on these routes (points 11 to 19).
 - 9.3 (the owner's dashboard) reads "owed to contractors" from `owedByWorkshop`; 9.4 adds periods,
   the split by model and part, and on-time delivery; 9.5 exports and prints.
 - What a work order paid with its credits added (ADR 0041) is not built: no report asked for it.

@@ -108,6 +108,15 @@ export function ReceiveIcon({ className = 'size-5' }: { className?: string }) {
   );
 }
 
+/** The reports: bars of a chart on a baseline. */
+export function ReportsIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M4 20h16M7 16v-4M12 16V7M17 16v-6" />
+    </svg>
+  );
+}
+
 /** The models: a bag. */
 export function BagIcon({ className = 'size-5' }: { className?: string }) {
   return (

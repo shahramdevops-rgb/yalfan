@@ -1128,3 +1128,81 @@ export function settled(from: Schemas['ContractorAccount'], ids: readonly string
     ],
   };
 }
+
+// The contractors' reports (2.11b, ADR 0043), as the API answers them on the frozen day (2026-11-25).
+
+const reportContractor = (listed: ContractorItem): Schemas['ReportContractor'] => ({
+  id: listed.id,
+  fullName: listed.fullName,
+  isActive: listed.isActive,
+});
+
+const workOrderOut = (
+  number: number,
+  holder: ContractorItem,
+  outside: Schemas['PartSummary'],
+  given: number,
+  outstanding: number,
+  dueOn: string,
+  daysLate: number,
+  reworkOutstanding = 0,
+): Schemas['WorkOrderOut'] => ({
+  id: id(3000 + number),
+  number,
+  contractor: reportContractor(holder),
+  product: { id: order.product.id, number: order.product.number, name: order.product.name },
+  part: { id: outside.id, name: outside.name },
+  given,
+  outstanding,
+  reworkOutstanding,
+  dueOn,
+  daysLate,
+});
+
+/**
+ * Every work order with pieces out, as the API orders them: the late ones first, the most days late at
+ * the top (the handle five days late, then one held by a switched-off contractor), then the rest by
+ * their due day (31 with its rework, then the front pockets).
+ */
+export const workOut: Schemas['WorkOrderOut'][] = [
+  workOrderOut(28, contractorList[1]!, handle, 120, 25, '2026-11-20', 5),
+  workOrderOut(30, contractorList[4]!, body, 30, 30, '2026-11-23', 2),
+  workOrderOut(31, contractorList[1]!, body, 100, 40, '2026-11-30', 0, 10),
+  workOrderOut(33, contractorList[0]!, frontPocket, 80, 80, '2026-12-02', 0),
+];
+
+const owing = [
+  { contractor: reportContractor(contractorList[0]!), balance: 12_350_000 },
+  // The same as his account's page says.
+  { contractor: reportContractor(contractorList[1]!), balance: account.balance },
+  { contractor: reportContractor(contractorList[4]!), balance: 3_000_000 },
+  // An advance larger than his work: his debt, last.
+  { contractor: reportContractor(contractorList[3]!), balance: -7_500_000 },
+];
+
+/** The accounts not square, the most owed first, and the workshop's two sides added up apart. */
+export const balances: Schemas['ContractorBalances'] = {
+  owedByWorkshop: owing.reduce((sum, row) => sum + Math.max(0, row.balance), 0),
+  owedToWorkshop: owing.reduce((sum, row) => sum + Math.max(0, -row.balance), 0),
+  contractors: owing,
+};
+
+const checked = (holder: ContractorItem, accepted: number, rework: number, rejected: number) => ({
+  contractor: reportContractor(holder),
+  accepted,
+  rework,
+  rejected,
+  finished: accepted + rejected,
+});
+
+/**
+ * The checks over all time, the worst first: a switched-off contractor with most of his work sent back,
+ * one with a share of each, one so good both shares are under one percent, and one with nothing finished
+ * yet, last.
+ */
+export const quality: Schemas['ContractorQuality'][] = [
+  checked(contractorList[4]!, 40, 30, 10),
+  checked(contractorList[1]!, 180, 25, 5),
+  checked(contractorList[0]!, 600, 2, 1),
+  checked(contractorList[3]!, 0, 6, 0),
+];

@@ -170,6 +170,10 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         id === sample.workerDetails.id ? { body: sample.workerDetails } : notFound('parties.worker_not_found'),
     ],
     ['GET', /^\/panel\/users$/, () => ({ body: sample.users })],
+    // The contractors' reports (2.11b), read only.
+    ['GET', /^\/panel\/reports\/contractors\/balances$/, () => ({ body: sample.balances })],
+    ['GET', /^\/panel\/reports\/contractors\/work-out$/, () => ({ body: sample.workOut })],
+    ['GET', /^\/panel\/reports\/contractors\/quality$/, () => ({ body: sample.quality })],
     // The writes the behaviour tests make (overlays.spec.ts, keyboard.spec.ts). Each answers what
     // the API would, without keeping anything: a later read answers the sample data again.
     ['POST', /^\/panel\/parties\/contractors$/, () => ({ body: sample.contractorDetails })],

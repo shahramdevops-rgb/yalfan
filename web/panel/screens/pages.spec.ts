@@ -23,7 +23,8 @@ interface Screen {
 // The main pages of the panel (ADR 0028). A page added to the panel is added here too.
 const screens: Screen[] = [
   { name: 'login', path: '/login', signedIn: false, shows: null },
-  { name: 'dashboard', path: '/', shows: sample.owner.fullName },
+  // The late work orders' card: its rows have loaded (2.11b).
+  { name: 'dashboard', path: '/', shows: t('issue.workOrder', { number: '۲۸' }) },
   { name: 'orders', path: '/orders', shows: modelTitle(sample.orderList[1]!.product) },
   // A model to pick: the picker's first search has answered.
   { name: 'order-new', path: '/orders/new', shows: modelTitle(sample.modelList[0]!) },
@@ -63,6 +64,10 @@ const screens: Screen[] = [
     path: workOrderAddress(sample.workOrder.id),
     shows: t('workOrder.title', { number: '۳۱' }),
   },
+  // The contractors' reports (2.11b), one picture per tab: a row of each has loaded.
+  { name: 'reports-work-out', path: '/reports/work-out', shows: t('issue.workOrder', { number: '۳۳' }) },
+  { name: 'reports-balances', path: '/reports/balances', shows: sample.balances.contractors[3]!.contractor.fullName },
+  { name: 'reports-quality', path: '/reports/quality', shows: sample.quality[3]!.contractor.fullName },
   { name: 'models', path: '/models', shows: sample.modelList[2]!.name },
   { name: 'model', path: `/models/${sample.model.id}`, shows: sample.model.name },
   // A fabric to tick: the lists of fabrics and colours have loaded.

@@ -20,6 +20,7 @@ import { OrdersPage } from '../features/production/OrdersPage';
 import { ReceivePage } from '../features/production/ReceivePage';
 import { StagesPage } from '../features/production/StagesPage';
 import { WorkOrderPage } from '../features/production/WorkOrderPage';
+import { ReportsPage } from '../features/reports/ReportsPage';
 import { UsersPage } from '../features/users/UsersPage';
 import { sessionStore } from '../shared/api/client';
 import { Toaster } from '../shared/ui/Toaster';
@@ -47,6 +48,9 @@ const router = createBrowserRouter([
           { path: 'work-orders/new', element: <IssuePage /> },
           { path: 'work-orders/receive', element: <ReceivePage /> },
           { path: 'work-orders/:id', element: <WorkOrderPage /> },
+          // The contractors' reports (2.11b, ADR 0043), a tab each in the address; for every staff role.
+          { path: 'reports', element: <Navigate to="/reports/work-out" replace /> },
+          { path: 'reports/:tab', element: <ReportsPage /> },
           { path: 'models', element: <ModelsPage /> },
           { path: 'models/new', element: <NewModelPage /> },
           { path: 'models/:id', element: <ModelPage /> },

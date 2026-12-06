@@ -19,6 +19,7 @@ import {
   MenuIcon,
   OrdersIcon,
   ReceiveIcon,
+  ReportsIcon,
   StagesIcon,
   WorkersIcon,
 } from '../shared/ui/icons';
@@ -32,6 +33,9 @@ const navigation: { to: string; label: MessageKey; icon: typeof HomeIcon; ownerO
   { to: '/work-orders/new', label: 'nav.issue', icon: IssueIcon },
   // And taking it back, the moment it arrives (decided on the plan of 2.9b).
   { to: '/work-orders/receive', label: 'nav.receive', icon: ReceiveIcon },
+  // What is late, owed and badly done, read daily, so above the records the work is built on (2.11b);
+  // for every role, as the reports' API is (ADR 0043 point 7).
+  { to: '/reports', label: 'nav.reports', icon: ReportsIcon },
   { to: '/models', label: 'nav.models', icon: BagIcon },
   { to: '/contractors', label: 'nav.contractors', icon: ContractorsIcon },
   { to: '/workers', label: 'nav.workers', icon: WorkersIcon },

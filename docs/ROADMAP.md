@@ -21,7 +21,8 @@ the slip, ADR 0003 points 23 to 27). **2.10 done 1405/09/13** (a contractor's ac
 to 30; 2.10b split from it). **2.10b done 1405/09/13** (settling, ADR 0040 points 21 to 30; 2.10c split
 from it). **2.10c done 1405/09/14** (the settlement's receipt and the printed statement, ADR 0040 points 31
 to 38). **2.11 done 1405/09/15** (the contractors' reports, the API, ADR 0043; 2.11b split from it).
-**Next: 2.11b.**
+**2.11b done 1405/09/15** (the reports' screens and the late work orders on the home page, ADR 0043
+points 11 to 19). Phase 2's tasks are all done. **Next: 3.0** (Phase 3's open questions first).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -641,13 +642,12 @@ reasons in `docs/design/flows.md`):
     `…/work-out` (each work order with pieces out, the late ones first, its days late by the order
     progress's rule) and `…/quality` (good, rework and rejected over all time, the shares taken of
     the pieces finished, the worst first), for every staff role. Decided on the plan (all nine
-    proposals); the review on sonnet. Left open: the owner has not seen it; the screens (2.11b).
-  - **2.11b Panel screens: the reports and the late work orders.** «گزارش‌ها» in the sidebar with
-    three tabs, each in the address; a card on the panel's home page listing the late work
-    orders, so the manager is told without looking for it (added 1405/09/08: a late work order
-    must tell him in the panel; the SMS comes in 10.5); the counts beside each percentage, every
-    amount with its Toman words, a balance named by whose it is (ADR 0043 points 2, 4 and 8).
-    *Done when:* the manager sees the late work orders on opening the panel.
+    proposals); the review on sonnet. Left open: the owner has not seen it.
+  - **2.11b Panel screens: the reports and the late work orders.** Done 1405/09/15 (ADR 0043 points 11
+    to 19): «گزارش‌ها» with three tabs in the address, and every late work order in a card on the home
+    page. Decided on the plan (all nine proposals); two more while building (a switched-off contractor
+    marked, not greyed; a report drawn only from a read made on opening it); the review on sonnet.
+    Left open: the owner has not seen the reports.
 
 ## Phase 3 — First release
 

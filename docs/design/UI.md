@@ -116,6 +116,7 @@ this (only the colours are checked by a test); the review does.
 | `PagedTable` | A searched, paged list in a `DataTable`, with its loading, error and empty states and the `Pager` under it: the models, the contractors, the workers, the orders. `inactiveLabel` names an inactive row where «غیرفعال» is not the word (a closed order is «بسته») |
 | `SearchPicker` | One thing picked from many by typing a few letters: a model on a new order, a contractor given work (2.9), who brought work or the number of a work order (2.9b). Its list stands open under the box; the arrows move, Enter picks, Escape empties the box; once picked it shows in a box with «عوض کردن». The caller gives the items (searched on the server, or filtered in the page) and moves the focus on to its next field after a pick, never to «عوض کردن» (ADR 0034 point 17) |
 | `SearchField`, `Pager` | A long list's search box and its pages |
+| `TabLinks` | A page's tabs, each a link with its own address, so a reload, a bookmark and the back button open the same tab: the catalog's lists, the reports (ADR 0043 point 12). The page sends an unknown tab to its first one |
 | `ListSkeleton`, `LoadError` | A list still loading; a list that did not load, with «تلاش دوباره» |
 | `ConfirmDialog` | The question before a step its person cannot take back from the panel: removing an IBAN, switching off one's own login number. Says what happens and to which record; its button says what it does; «انصراف» has the focus (ADR 0030). `confirmVariant="primary"` when the step records something rather than takes it away: the summary before money is recorded (ADR 0039 point 27) |
 | `FormDialog` | A small form in a dialog, where an inset one cannot stand because the data table draws each row twice: taking an entry of an account back (ADR 0039 point 29). Stays open while it is saved, so its refusal is seen; `initialFocus` is its first field |
@@ -215,7 +216,8 @@ in the page:
   order's page, ADR 0035; `screens/work-order.spec.ts`, moving, cancelling and credits on it, ADR 0036
   and ADR 0041; `screens/slip.spec.ts`, the printed slip, ADR 0003; `screens/account.spec.ts`, a
   contractor's account, ADR 0039; `screens/statement.spec.ts`, the printed statement and receipt, ADR
-  0040); `npm run screens` runs them with the pictures. A list's rows
+  0040; `screens/reports.spec.ts`, the reports' tabs and the home page's late work orders, ADR 0043);
+  `npm run screens` runs them with the pictures. A list's rows
   are in the page twice (the table and the cards): find one by its role, or filter its text on
   the visible copy. A new entry form gets a keyboard test: its fields reached by Enter,
   nothing sent before the Enter on its button. Logic without a page stays in Vitest.
