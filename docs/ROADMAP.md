@@ -64,18 +64,18 @@ developer runs and maintains it. Phases wait for these.
 
 | # | Task | Needed by |
 |---|---|---|
-| O.1 | Register `yalfan.ir` (IRNIC handle in the owner's name) and `yalfan.com`. Both are free today and anyone can take them | Now |
+| O.1 | Register `yalfan.ir` (IRNIC handle in the owner's name) and `yalfan.com`. **Done 1405/09/16:** both registered. The panel and the API live only under `yalfan.ir`; `yalfan.com` holds the brand for now (docs/ARCHITECTURE.md 13, with the reason) | Now |
 | O.2 | Write down the real production stages and which contractors do which stage. **Stages answered 1405/09/01** (cutting, sewing, packing; ADR 0018). Which contractor does which stage is ticked per contractor by the operator (1.3, ADR 0019); the owner gives the list when the contractors are entered | Phase 1 |
 | O.3 | Decide how contractors are paid (per bag, per stage, mixed) and list today's rates. **How, answered 1405/09/02:** by the piece (کنترات), per model and stage (ADR 0021). Today's rates are still to be listed; the operator enters them in the 1.6 screens | Phase 2 |
 | O.4 | Buy a simple laptop or PC for the office operator; hire or name the operator. **1405/09/04:** until then the developer does the operator's work himself, including the check of 1.6. **Added 1405/09/06 (ADR 0032):** and a printer for the office: which one, and which paper, A4, A5 or an 80 mm receipt roll; needed before 2.9, whose work order slip is laid out for that paper. **Answered 1405/09/11:** the printer takes A4 and A5, no 80 mm roll; the slip uses A5 (2.9d) | Phase 3 |
 | O.5 | Collect from the paper books: each contractor's balance, work still out with contractors | Phase 3 |
-| O.6 | Buy a server (ParsPack or another provider) in the developer's name: Iranian VPS, 2 cores, 4 GB, ~80 GB SSD, upgradable to 4 cores and 8 GB for Phase 11. Criteria in docs/ARCHITECTURE.md 13.1; confirmed in task 3.1 | Phase 3 |
+| O.6 | Buy a server (ParsPack or another provider) in the developer's name: Iranian VPS, 2 cores, 4 GB, ~80 GB SSD, upgradable to 4 cores and 8 GB for Phase 11. Criteria in docs/ARCHITECTURE.md 13.1; confirmed in task 3.1. **Provider decided 1405/09/16: ParsPack**, because the developer already has an account there and has bought from it before; prices were not compared, by his choice. **Done 1405/09/16:** bought and hardened by the developer (2 vCPU, 3.8 GiB, 58 GB, Ubuntu 26.04 LTS; docs/server.md). The disk is under the planned 80 GB, enough until Phase 11 raises the plan | Phase 3 |
 | O.7 | Buy the attendance device **only after** task 4.0 names the model | Phase 4 |
 | O.8 | Decide shift hours, allowed lateness, overtime and leave rules | Phase 4 |
 | O.9 | Decide how each in-house worker is paid (fixed, piecework, mixed). **Answered 1405/09/02: a day wage** (روزمزد) | Phase 5 |
 | O.9b | Open a separate bank account used only for payouts; documents for a bank or provider contract if 15.0 says go | Phase 15 |
 | O.10 | List materials and count the stock on hand; write the material recipe of each model | Phase 6 |
-| O.11 | An SMS provider account and a **service line** (خط خدماتی) with a login-code template, in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store | Phase 3 (task 3.0) |
+| O.11 | An SMS provider account and a **service line** (خط خدماتی) with a login-code template, in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store. **Provider decided 1405/09/16: Kavenegar**, because the developer used it on another project and knows its API and the service line's process; there the service line took about two weeks to be activated, so it is started now, well before 3.0 needs it | Phase 3 (task 3.0) |
 | O.12 | Photograph the products properly | Phase 11 |
 | O.12b | Brand identity for the store: logo, colours and typeface by a graphic designer, not by the developer (added 1405/09/04). Why: the store is the brand's face, and code cannot make up for a weak visual identity. Start well before Phase 11, alongside the photography. **Received 1405/09/06:** the logo, the business card and the hang tag (olive green, cream, a thin gold line, a serif Latin wordmark); the panel took the olive and the cream (1.7b, ADR 0029). Still needed: the logo's own files (SVG, or PNG with a transparent background) for the panel's mark, the browser icon and the store, since the pictures sent are photos of prints. The hang tag reads «یافان» for «یلفان» twice, told to the developer | Phase 11 |
 | O.13 | Apply for eNamad and a payment gateway in the owner's name (slow; start early in Phase 11) | Phase 12 |
@@ -656,7 +656,7 @@ Goal: the workshop really uses Phases 1–2.
 Open questions: O.4, O.5, O.6, O.11; server in Iran, size and provider; panel address
 (`panel.yalfan.ir`).
 
-- **3.0 SMS provider (moved from 10.1 on 1405/08/27).** Adapter for the chosen provider behind
+- **3.0 SMS provider (moved from 10.1 on 1405/08/27).** Adapter for Kavenegar (chosen 1405/09/16, O.11) behind
   `ISmsSender`, the login-code template on the service line, delivery status recorded. Staff
   cannot log in without it (ADR 0012). *Done when:* a real login code reaches a real phone and
   the log provider is no longer configured outside Development. Added 1405/09/04: until then
@@ -690,6 +690,9 @@ Open questions: O.4, O.5, O.6, O.11; server in Iran, size and provider; panel ad
     sit on the developer's machine and in its logs.
 - **3.2 Server setup.** Hardening, firewall, non-root deploy user, written runbook.
   *Done when:* a second person could repeat the setup from the document.
+  Partly done 1405/09/16 by the developer (docs/server.md): non-root user, key-only SSH, ufw,
+  fail2ban, daily security updates, swap. Left: Docker, the root key removed, a first snapshot,
+  and the page rewritten as numbered steps.
 - **3.3 Backups.** Nightly dump, copy off the server, a tested restore. *Done when:* a restore
   into an empty database is done and timed.
 - **3.4 Opening balances.** Screen and import for each contractor's balance and work still out,

@@ -18,6 +18,7 @@ works alone; the workshop owner is his brother and is treated as a client.
 - Architecture decisions, once written: docs/adr/
 - How panel screens are built (colours, sizes, shared parts): docs/design/UI.md
 - CI (GitHub Actions; build and every test on each push): .github/workflows/ci.yml
+- The production server as set up, and its runbook: docs/server.md (no address or secrets in it)
 
 ## How to answer the developer
 - Reply in Persian.
