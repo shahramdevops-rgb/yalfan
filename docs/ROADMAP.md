@@ -75,7 +75,7 @@ developer runs and maintains it. Phases wait for these.
 | O.9 | Decide how each in-house worker is paid (fixed, piecework, mixed). **Answered 1405/09/02: a day wage** (روزمزد) | Phase 5 |
 | O.9b | Open a separate bank account used only for payouts; documents for a bank or provider contract if 15.0 says go | Phase 15 |
 | O.10 | List materials and count the stock on hand; write the material recipe of each model | Phase 6 |
-| O.11 | An SMS provider account and a **service line** (خط خدماتی) with a login-code template, in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store. **1405/09/17:** a service line that sends the application's own text, with no provider template (pattern). The provider is Kavenegar or another, not final yet; Kavenegar is the likely one, because the developer used it on another project and knows its API and the service line's process. There the service line took about two weeks to be activated, so it is started now, well before 3.0 needs it. Before buying, ask the provider whether free text on the service line reaches numbers on the blacklist, because every login depends on it | Phase 3 (task 3.0) |
+| O.11 | An SMS provider account and a **service line** (خط خدماتی) with a login-code template, in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store. **1405/09/17:** a service line that sends the application's own text, with no provider template (pattern). The provider is Kavenegar or another, not final yet; Kavenegar is the likely one, because the developer used it on another project and knows its API and the service line's process. There the service line took about two weeks to be activated; this one takes about 20 days, so it is started now. **Answered 1405/09/17:** any text can be sent, within the provider's content rules, which the developer brings before 3.0; once the line is a service line it reaches every number, the blacklist included | Phase 3 (task 3.0) |
 | O.12 | Photograph the products properly | Phase 11 |
 | O.12b | Brand identity for the store: logo, colours and typeface by a graphic designer, not by the developer (added 1405/09/04). Why: the store is the brand's face, and code cannot make up for a weak visual identity. Start well before Phase 11, alongside the photography. **Received 1405/09/06:** the logo, the business card and the hang tag (olive green, cream, a thin gold line, a serif Latin wordmark); the panel took the olive and the cream (1.7b, ADR 0029). Still needed: the logo's own files (SVG, or PNG with a transparent background) for the panel's mark, the browser icon and the store, since the pictures sent are photos of prints. The hang tag reads «یافان» for «یلفان» twice, told to the developer | Phase 11 |
 | O.13 | Apply for eNamad and a payment gateway in the owner's name (slow; start early in Phase 11) | Phase 12 |
@@ -655,6 +655,13 @@ Goal: the workshop really uses Phases 1–2.
 
 Open questions: O.4, O.5, O.11. Settled 1405/09/16 and 1405/09/17: the server (O.6, ParsPack,
 docs/server.md) and the panel's address, `panel.yalfan.ir`.
+
+**Order changed 1405/09/17: 3.1, 3.2 and 3.3 come before 3.0**, and 3.0 is taken as soon as the
+service line is active. Why: the line takes about 20 days to be activated (O.11), 3.0 cannot be
+finished without it, and the other three do not need it. Go-live (3.5) still waits for 3.0.
+For 3.1's plan: the API refuses to start outside Development and Testing without a real SMS
+provider (`SmsOptions`, ADR 0012), so the plan must say how the stack runs in Production on the
+server before 3.0, without weakening that refusal.
 
 - **3.0 SMS provider (moved from 10.1 on 1405/08/27).** Adapter for the chosen provider (O.11; likely Kavenegar) behind
   `ISmsSender`, the login-code template on the service line, delivery status recorded. Staff
