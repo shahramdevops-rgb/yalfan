@@ -1,0 +1,137 @@
+# ADR 0008 — Deployment: the API behind the reverse proxy, two database roles, and where the store is served from
+
+- Status: accepted (the deployment); the store's place is decided in 11.2
+- Date: 2026-12-08 (1405/09/17)
+- Written in: roadmap task 3.1 (points 1 to 15); 3.1b and 3.1c add the images, the proxy and the
+  server
+- Builds on: ADR 0011 (error responses, request logging), ADR 0012 (SMS login, the limits per
+  number, the log provider refused outside Development), ADR 0013 (the append-only audit),
+  ADR 0019 (the IBAN key), docs/ARCHITECTURE.md 13 and docs/server.md (the server as bought)
+
+## Context
+
+Task 3.1 asked for production images, a production compose, a reverse proxy with HTTPS and secrets
+outside the repository, with the check: the stack runs from images on a clean machine, and from
+outside the security headers are on every response, plain HTTP redirects to HTTPS, a burst of login
+requests from one IP is refused, and the API's database user cannot drop a table. A checklist of
+1405/09/02 added forwarded headers before a per-IP limit, two database users, `AllowedHosts` and
+fresh keys. The roadmap also asked how the stack runs in Production before the SMS adapter (3.0),
+since the log provider is refused there (ADR 0012).
+
+When the plan was made, `yalfan.ir` had no name servers in public DNS yet (IRNIC had not activated
+it), so nothing could be proven from outside on the real domain. The developer accepted the plan
+on 1405/09/17 («تأیید است، شروع کن»), changed the login limits to five codes and ten tries
+(«اونم بشه ۵ کد و ۱۰ ورود»), and replaced the plan's answer to the SMS question (point 2).
+
+## Decision
+
+### The task
+
+1. **Split before building into three tasks.** 3.1 is the API's side, proven by integration
+   tests; 3.1b the images and the stack, proven on a clean machine with Caddy's own certificate on
+   `localhost` and in CI; 3.1c the server: Docker, fresh keys, the first deploy, the real
+   certificate and the checks from outside. Why: each diff and each review stays small, and the
+   inactive domain holds back only 3.1c.
+2. **No SMS change in 3.1.** The plan proposed an `Off` provider so the server could run before
+   3.0; the developer chose instead that 3.0 no longer waits for the service line: the adapter is
+   built against a mock of the provider's API, and at the end he gives the API key and a real send
+   is tested. Each message gets an on/off switch, as in his gym project, except the login code,
+   always on: switched off, nobody, the owner included, could log in to switch it back. The login
+   code is the only message for now. Order: 3.1, 3.0, 3.1b, 3.1c. Why 3.1 needs nothing: its tests
+   use the test sender, and only 3.1c runs Production, by then with 3.0's adapter.
+3. **The server holds test data only** until the developer says real data is going on
+   (1405/09/17): it may be wiped and redeployed freely, and no step of 3.1b to 3.3 waits for a
+   backup. 3.3 must be finished before real data goes on.
+
+### The database
+
+4. **Two roles.** The table owner (the database container's own user, `yalfan`) runs migrations
+   and nothing else; the running API connects as `yalfan_app`, which may read, insert, update and
+   delete rows and take sequence numbers, and holds nothing else: no TRUNCATE, no schema change,
+   no rights on `__EFMigrationsHistory`, which it never reads. Why: the owner of `audit_entries` can
+   drop its append-only trigger (ADR 0013), so while the API connected as the owner, a bug or a
+   break-in could still erase the audit. A refused statement is `42501`, before any trigger.
+5. **The rights are granted by a migration** (`GrantApplicationRole`), with default privileges
+   for what later migrations make, and only where the role exists. The deployed database creates
+   the role with its password on its first start, before any migration (3.1b), and so do the
+   tests; Development keeps one user for everything and the migration does nothing there. Why a
+   migration and not an SQL file beside the compose: it is versioned with the schema and runs by
+   the same path everywhere (tests, the server, a database restored and migrated); why default
+   privileges: a table added next year is open to the API without anyone remembering a grant, and
+   a test proves it (a table made by the owner afterwards takes inserts, updates and deletes from
+   the role).
+6. **Migrations are a step of their own: `dotnet Yalfan.Api.dll migrate`**, run with the table
+   owner's connection string; it applies pending migrations and exits without starting the API,
+   so it needs no other key. In the compose (3.1b) it is a one-shot service the API waits for. Why
+   not an EF migrations bundle: it is another build and another image to ship over a slow link,
+   while this is the same image and the same code Development runs on every start.
+7. **`Database:MigrateOnStartup` is refused outside Development and Testing**: on, it means the
+   running API holds the owner's password.
+8. **The API refuses to start outside Development as a role that could change the schema**: a
+   superuser, the owner of its database, or the owner of a table in `public`, or a member of any of
+   them. The database owner counts because it holds the `public` schema and could drop it with
+   everything in it; a member counts because it holds the role's power by inheritance or with
+   `SET ROLE` (found by the review of 3.1). Why a
+   check: the rule that the running API never holds the owner's password then does not depend on
+   someone remembering it, as the log provider's refusal does not (ADR 0012). Cost: one query at
+   start; an API whose database is down at start does not start, as it already did not when owner
+   accounts are configured.
+9. **The tests run on a database set up like the deployed one**: each test class's database is
+   migrated by its owner through the same code as `migrate`, and the API connects as
+   `yalfan_app`, so every integration test also proves the role's rights are enough. A guard in
+   the database (a trigger, a foreign key) is still proven with the owner's connection, because it
+   must stop the owner too. The test container allows 300 connections and the owner's pool is
+   emptied after migrating, because the role cannot use the slots PostgreSQL keeps for superusers.
+
+### Behind the proxy
+
+10. **The API believes the proxy, and only the proxy.** `X-Forwarded-For` and `X-Forwarded-Proto`
+    are read from one hop, and only from the networks in `Proxy:KnownNetworks` (CIDR; the default
+    trust of the loopback address is dropped). Outside Development and Testing the list must not be
+    empty, and an invalid entry stops the start everywhere. Why first in the pipeline and before the
+    limit: until then every request seems to come from the proxy, so a limit per IP would block
+    everyone at once and the logged IP would be useless. Caddy replaces any `X-Forwarded-For` a
+    client sends, so a client cannot choose the IP it is counted under; a client that reaches the
+    API from anywhere else cannot either, which a test proves. The compose network between Caddy and
+    the API gets a fixed subnet for this (3.1b).
+11. **A limit per client IP on login**: five code requests (`/panel/auth/otp`) and ten code tries
+    (`/panel/auth/login`) in a sliding window of ten minutes in ten steps, counted apart. Why these
+    numbers: the developer's (the plan proposed six and twelve); five staff share the office's one
+    IP, and a machine trying many numbers gets at most thirty paid SMS an hour instead of no limit.
+    It adds to the limits per number (ADR 0012), which stop one number being tried many times. An
+    IPv6 client is counted by its /64, which one connection usually holds whole. `/refresh`,
+    `/logout` and `/me` are not limited: every open tab renews itself on its own, and a refresh token
+    cannot be guessed. A refusal is a 429 with the code `request.too_many` and `Retry-After` of the
+    whole window, because a sliding window cannot tell when its next permit frees; the panel says
+    «ده دقیقه صبر کنید». Why sliding and not fixed: a fixed window lets twice the limit through
+    across its edge. The limiter measures intervals with its own monotonic timer, not `IClock`:
+    there is no business time in it. Development allows 100 and 200, for the developer's own checks
+    from one machine; the tests' API allows a million, because the test server gives a request no
+    IP, and the limit's own tests set five and ten with an IP per request.
+12. **A refusal and a wrong code are warnings with the IP** («Too many login requests to … from …»,
+    «A wrong login code was sent from …»), not the number, which is personal data (ADR 0011); an
+    unknown number gets the same answer as a wrong code, so it is logged the same.
+13. **`AllowedHosts` must name the panel's domain outside Development and Testing**; `*` stops the
+    start. A request with another `Host` gets a bare 400 from ASP.NET Core's host filtering, which
+    runs before the error pipeline; nobody using the panel ever gets it. The compose sets the value,
+    and its health check sends that `Host` (3.1b).
+
+### Left to 3.1b and 3.1c
+
+14. Inputs already decided (docs/ARCHITECTURE.md 13, docs/server.md): images built on the
+    developer's machine and shipped with `docker save` / `docker load`, because Docker Hub and
+    GitHub can drop from an Iranian data centre; only Caddy publishes ports, because Docker bypasses
+    ufw; the database on a network the proxy cannot reach; the security headers and HTTPS in Caddy,
+    one place for the panel's files and the API; keys made new for the server.
+15. **Where the store is served from** stays open until Phase 11 (11.2): the panel and the API stay
+    on the Iranian server, under `yalfan.ir`.
+
+## Consequences
+
+- A forgotten setting stops the API instead of running it unsafely: migrations on start, the
+  owner's connection, no proxy network, `AllowedHosts: *`, each with a message naming the setting.
+- The deployed database needs the role before its first migration; the init script of 3.1b makes
+  it. A database created without it gets no grants and the API fails on its first query, loudly.
+- Development is unchanged: one user, migrations on start, no proxy, higher login limits.
+- The `migrate` command's three lines in `Program.cs` are not run by a test until 3.1b's stack runs
+  it; the migration they call is run by every test class.

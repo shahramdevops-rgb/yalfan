@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Options;
 using Yalfan.Infrastructure;
 using Yalfan.Infrastructure.Identity;
+using Yalfan.Infrastructure.Persistence;
 using Yalfan.Infrastructure.Persistence.Encryption;
 using Yalfan.Infrastructure.Sms;
 
@@ -54,6 +55,29 @@ public sealed class StartupGuardTests(ApiFactory factory) : IClassFixture<ApiFac
         using var services = Infrastructure(environment, new() { ["Sms:Provider"] = SmsProviders.Log });
 
         Assert.Equal(SmsProviders.Log, services.GetRequiredService<IOptions<SmsOptions>>().Value.Provider);
+    }
+
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    public void Migrations_on_start_are_refused_outside_development_and_testing(string environment)
+    {
+        // They would need the table owner's password in the running API (ADR 0008).
+        using var services = Infrastructure(environment, new() { ["Database:MigrateOnStartup"] = "true" });
+
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => services.GetRequiredService<IOptions<DatabaseOptions>>().Value);
+        Assert.Contains("Database:MigrateOnStartup is allowed only in Development and Testing", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Testing")]
+    public void Migrations_on_start_are_allowed_in_development_and_testing(string environment)
+    {
+        using var services = Infrastructure(environment, new() { ["Database:MigrateOnStartup"] = "true" });
+
+        Assert.True(services.GetRequiredService<IOptions<DatabaseOptions>>().Value.MigrateOnStartup);
     }
 
     [Fact]

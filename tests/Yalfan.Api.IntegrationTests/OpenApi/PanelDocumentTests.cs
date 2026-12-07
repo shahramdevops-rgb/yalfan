@@ -60,6 +60,9 @@ public sealed class PanelDocumentTests(ApiFactory factory) : IClassFixture<ApiFa
         using var production = factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Production");
+            // Production also needs the panel's domain and the proxy's network (ADR 0008).
+            builder.UseSetting("AllowedHosts", "localhost");
+            builder.UseSetting("Proxy:KnownNetworks:0", "172.29.88.0/24");
             // The log SMS provider stops the start outside Development and Testing (ADR 0012).
             // This test is about the OpenAPI route, so that guard is lifted here only.
             builder.ConfigureTestServices(services => services.RemoveAll<IValidateOptions<SmsOptions>>());

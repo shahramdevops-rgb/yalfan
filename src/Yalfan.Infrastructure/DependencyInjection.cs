@@ -68,7 +68,9 @@ public static class DependencyInjection
         services.TryAddScoped<ICurrentUser, NoCurrentUser>();
 
         services.AddOptions<DatabaseOptions>()
-            .Bind(configuration.GetSection(DatabaseOptions.SectionName));
+            .Bind(configuration.GetSection(DatabaseOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<DatabaseOptions>, DatabaseOptionsValidator>();
 
         // IBANs are stored encrypted (ADR 0019); without a usable key the API refuses to start.
         services.AddOptions<EncryptionOptions>()
@@ -81,8 +83,10 @@ public static class DependencyInjection
         services.AddSingleton(_ => new IbanCipher(
             configuration.GetSection(EncryptionOptions.SectionName).Get<EncryptionOptions>() ?? new EncryptionOptions()));
 
-        // Hosted services start in registration order: the schema first, then the first owner.
+        // Hosted services start in registration order: the schema first, then the check that the
+        // API cannot change it (ADR 0008), then the first owner.
         services.AddHostedService<DatabaseMigrator>();
+        services.AddHostedService<DatabaseUserGuard>();
         services.AddHostedService<OwnerSeeder>();
 
         services.AddHealthChecks()

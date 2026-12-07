@@ -132,7 +132,10 @@ Run from the repository root. Keep this section up to date when commands change.
   from `dotnet user-secrets`, see README)
 - Add a migration: `dotnet ef migrations add <Name> --project src/Yalfan.Infrastructure
   --startup-project src/Yalfan.Api --output-dir Persistence/Migrations` (`dotnet tool restore`
-  once). Development applies pending migrations when the API starts
+  once). Development applies pending migrations when the API starts; elsewhere they are a step of
+  their own, `dotnet Yalfan.Api.dll migrate` with the table owner's connection string, and the
+  running API connects as `yalfan_app` (ADR 0008). A new table needs no grant: the migration
+  `GrantApplicationRole` set default privileges
 - Database: PostgreSQL on `127.0.0.1:5433`, database and user `yalfan`
 - Add a package: `dotnet add <project> package <name>`, then check `Directory.Packages.props`:
   Microsoft packages must stay on `10.0.x` (the command offers 11.x by default). The command

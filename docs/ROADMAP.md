@@ -22,7 +22,9 @@ to 30; 2.10b split from it). **2.10b done 1405/09/13** (settling, ADR 0040 point
 from it). **2.10c done 1405/09/14** (the settlement's receipt and the printed statement, ADR 0040 points 31
 to 38). **2.11 done 1405/09/15** (the contractors' reports, the API, ADR 0043; 2.11b split from it).
 **2.11b done 1405/09/15** (the reports' screens and the late work orders on the home page, ADR 0043
-points 11 to 19). Phase 2's tasks are all done. **Next: 3.0** (Phase 3's open questions first).
+points 11 to 19). Phase 2's tasks are all done. **3.1 done 1405/09/17** (the API behind the proxy,
+two database roles, ADR 0008; 3.1b and 3.1c split from it). **Next: 3.0** (the SMS adapter against a
+mock; it no longer waits for the service line).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -663,6 +665,16 @@ For 3.1's plan: the API refuses to start outside Development and Testing without
 provider (`SmsOptions`, ADR 0012), so the plan must say how the stack runs in Production on the
 server before 3.0, without weakening that refusal.
 
+**Changed again 1405/09/17, when 3.1 was planned (ADR 0008 points 1 to 3): 3.1, 3.0, 3.1b, 3.1c,
+then 3.2 and 3.3.** 3.0 no longer waits for the line: the adapter is built against a mock of the
+provider's API, and at the end the developer gives the API key and a real send is tested
+(«میتونیم با Mock درست کنیم … در نهایت یه api از من میگیری»). So the refusal above stays as it
+is: 3.1 needs no SMS change, and only 3.1c runs Production, by then with 3.0's adapter.
+**Until the developer says real data goes on the server, it holds test data only** («فعلا هیچ داده
+واقعی روی سرور نمیبریم»): it is wiped and redeployed freely, and no step waits for a backup. Why:
+anything put there now is a trial and is entered again. 3.3 must be finished before real data goes
+on, on the day the developer names.
+
 - **3.0 SMS provider (moved from 10.1 on 1405/08/27).** Adapter for the chosen provider (O.11; likely Kavenegar) behind
   `ISmsSender`, the login-code template on the service line, delivery status recorded. Staff
   cannot log in without it (ADR 0012). *Done when:* a real login code reaches a real phone and
@@ -671,39 +683,56 @@ server before 3.0, without weakening that refusal.
   outbox, so with it the page shows nothing, and the route never exists outside Development.
   Added 1405/09/17: no provider template is used (O.11), so the message's text lives in the
   application, not in the provider's panel; changing it then needs no one's approval.
-- **3.1 Production images.** Dockerfiles, production compose, reverse proxy with HTTPS, secrets
-  outside the repository. ADR on deployment. *Done when:* the stack runs from images on a clean
-  machine, and from outside: the security headers are on every response, plain HTTP redirects to
-  HTTPS, a burst of login requests from one IP is refused, and the API's database user cannot
-  drop a table.
-  Added 1405/09/02, after the project was checked against a generic security checklist. Each item
-  needs the proxy, the domain or the production database, which is why it waits for this task:
-  - **Security headers and HTTPS in Caddy:** HTTP redirects to HTTPS, HSTS,
-    `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`, `Referrer-Policy`, and a
-    Content-Security-Policy for the panel. Why in the proxy: one place covers both the panel's
-    static files and the API. None of them exists today and no other task names them.
-  - **Forwarded headers, then a per-IP rate limit on `/panel/auth/*`** (the ASP.NET Core rate
-    limiter), and a wrong login code logged as a warning with the IP. Why in this order: until
-    the API trusts the proxy's `X-Forwarded-For`, every request seems to come from the proxy, so
-    a per-IP limit would block everyone at once and the logged IP would be useless. The
-    per-number code limits (ADR 0012) stay; this adds a limit on one machine trying many numbers.
-  - **Two database users:** the table owner runs migrations only; the API connects as a user
-    that can read and write rows but cannot change the schema. Why: the owner of `audit_entries`
-    can drop its append-only trigger (ADR 0013), so while the API connects as the owner, a bug or
-    a break-in can still erase the audit. The running API therefore does not hold the owner's
-    password (see the migration note in docs/ARCHITECTURE.md).
-  - **`AllowedHosts`** set to the real domains instead of `*`, so a request with a forged `Host`
-    header is refused.
-  - **Fresh production keys:** the JWT signing key, the IBAN key and the database passwords are
-    made new for the server, never copied from a development `.env`, because development keys
-    sit on the developer's machine and in its logs.
+  Added 1405/09/17 (while 3.1 was planned, ADR 0008 point 2): it does not wait for the service
+  line. The adapter is built and tested against a mock of the provider's API; at the end the
+  developer gives the API key and a real send is tested. **Every message has an on/off switch**, as
+  in the developer's gym project, so one can be held back for a while («هر پیامکی دکمه خاموش و روشن
+  داشته باشه»), **except the login code, always on** («کد ورود تنها چیزیه ک خاموشو روشن نمیشه»):
+  switched off, nobody, the owner included, could log in to switch it back. For now the login code
+  is the only message («فعلاً فقط کد ورود»); later ones (10.1) join with their switches. Where the
+  switches live and who may turn them is asked in 3.0's plan.
+- **3.1 Production images.** Split on 1405/09/17, before building, into three tasks (ADR 0008
+  point 1), so each diff and each review stays small and the inactive domain (`yalfan.ir` had no
+  name servers yet) holds back only the last one.
+  - **3.1 The API behind the proxy.** Done 1405/09/17 (ADR 0008): the `migrate` command, two
+    database roles (`yalfan_app` granted by a migration; every integration test runs as it), the API
+    refusing to start as an owner or a member of one, with migrations on start, without a proxy network or with
+    `AllowedHosts: *` outside Development; forwarded headers only from the proxy; five codes and ten
+    tries per IP in ten minutes (the developer's numbers), 429 `request.too_many`; a wrong code
+    logged with the IP. Left open: the `migrate` command itself runs first in 3.1b's stack.
+  - **3.1b Images and the stack.** Dockerfiles, a database image whose first start creates
+    `yalfan_app` with its password before any migration, the production compose (a one-shot
+    `migrate` service before the API, only Caddy publishing ports, the database on a network the
+    proxy cannot reach, a fixed subnet for the Caddy–API network that `Proxy:KnownNetworks` names,
+    `AllowedHosts` and a health check sending that `Host`), the Caddyfile, a production `.env`
+    template, the script that ships images with `docker save` / `docker load`, and a CI job that
+    runs the whole stack from its images. Carried over from 3.1:
+    - **Security headers and HTTPS in Caddy:** HTTP redirects to HTTPS, HSTS,
+      `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`, `Referrer-Policy`, and a
+      Content-Security-Policy for the panel. Why in the proxy: one place covers both the panel's
+      static files and the API. None of them exists today and no other task names them.
+    *Done when:* the stack runs from its images on a clean machine (CI, and the developer's machine
+    on `localhost` with Caddy's own certificate), and there the security headers are on every
+    response, plain HTTP redirects to HTTPS, a burst of login requests from one IP is refused, and
+    `yalfan_app` cannot drop a table.
+  - **3.1c On the server.** Docker (from 3.2's list, because this task cannot run without it), the
+    application's directory and `.env`, the first deploy with 3.0's adapter, the real certificate
+    for `panel.yalfan.ir`. Carried over from 3.1:
+    - **Fresh production keys:** the JWT signing key, the IBAN key and the database passwords are
+      made new for the server, never copied from a development `.env`, because development keys
+      sit on the developer's machine and in its logs.
+    *Done when:* from outside, on `panel.yalfan.ir`: the security headers are on every response,
+    plain HTTP redirects to HTTPS, a burst of login requests from one IP is refused, and on the
+    server `yalfan_app` cannot drop a table. Waits for `yalfan.ir` to be active (O.1) and for 3.0.
 - **3.2 Server setup.** Hardening, firewall, non-root deploy user, written runbook.
   *Done when:* a second person could repeat the setup from the document.
   Partly done 1405/09/16 by the developer (docs/server.md): non-root user, key-only SSH, ufw,
-  fail2ban, daily security updates, swap. Left: Docker, the root key removed, a first snapshot,
-  and the page rewritten as numbered steps.
+  fail2ban, daily security updates, swap. Left: the root key removed, a first snapshot, and the
+  page rewritten as numbered steps; Docker moved to 3.1c on 1405/09/17.
 - **3.3 Backups.** Nightly dump, copy off the server, a tested restore. *Done when:* a restore
-  into an empty database is done and timed.
+  into an empty database is done and timed. Must be finished before real data goes on the server
+  (decided 1405/09/17, above). A dump carries the grants to `yalfan_app`, so the role must exist
+  before the restore (ADR 0008 point 5).
 - **3.4 Opening balances.** Screen and import for each contractor's balance and work still out,
   dated on go-live day. *Done when:* system balances equal the paper books on that day.
 - **3.5 Go-live.** Real models, contractors and rates entered; operator trained; a short Persian

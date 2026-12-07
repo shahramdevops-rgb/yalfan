@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -8,8 +7,8 @@ namespace Yalfan.Infrastructure.Persistence;
 
 /// <summary>
 /// Applies pending migrations before the API starts to accept requests, when
-/// <see cref="DatabaseOptions.MigrateOnStartup"/> is on. A failure stops the start: an API on a
-/// half-migrated schema is worse than an API that is down.
+/// <see cref="DatabaseOptions.MigrateOnStartup"/> is on (Development and Testing only). A
+/// failure stops the start: an API on a half-migrated schema is worse than an API that is down.
 /// </summary>
 internal sealed partial class DatabaseMigrator(
     IServiceScopeFactory scopeFactory,
@@ -24,9 +23,7 @@ internal sealed partial class DatabaseMigrator(
         }
 
         await using var scope = scopeFactory.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        await dbContext.Database.MigrateAsync(cancellationToken);
+        await DatabaseMigration.MigrateAsync(scope.ServiceProvider, cancellationToken);
         LogMigrated(logger);
     }
 

@@ -522,7 +522,8 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   with their phases. Policies: `staff` (every staff role), `owner`, and `owner-or-manager` for a
   step that moves money after the fact, such as correcting a check (ADR 0035). Fine-grained
   permissions on top; `/panel/*` needs a staff role, and a
-  contractor's token can reach only `/contractor/*` and only that contractor's rows.
+  contractor's token can reach only `/contractor/*` and only that contractor's rows. Besides the
+  limits per number, one client IP may ask for five codes and try ten in ten minutes (ADR 0008).
 - **API enums** travel as camelCase names (`"operator"`), never numbers.
 - **A save from a stale page (Q.13, ADR 0034):** a record that holds counts or money carries its
   own `revision`, raised by the Domain on every change and kept by EF as the concurrency token;
@@ -564,11 +565,14 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   - Migrations live in `Infrastructure/Persistence/Migrations` and are created with the pinned
     local tool (`dotnet ef`, version in `dotnet-tools.json`), so everyone generates the same code.
   - `Database:MigrateOnStartup` applies pending migrations before the API accepts requests. It
-    is **off by default** and on only in Development, so starting the API never changes a schema
-    by surprise. How production migrates is decided in task 3.1, within one rule set on
-    1405/09/02: in production the API connects as a database user that cannot change the
-    schema, and migrations run with the table owner's password, which the running API does not
-    hold, because the table owner can drop the audit's append-only trigger (ADR 0013).
+    is **off by default**, on only in Development, and refused outside Development and Testing,
+    so starting the API never changes a schema by surprise. **Production (decided in task 3.1,
+    ADR 0008):** migrations are a step of their own, `dotnet Yalfan.Api.dll migrate`, run with
+    the table owner's password; the running API connects as `yalfan_app`, which reads and writes
+    rows but cannot change the schema, granted by the migration `GrantApplicationRole`, and it
+    refuses to start as a superuser or an owner. Why: the table owner can drop the audit's
+    append-only trigger (ADR 0013). The integration tests run the same way, so each of them also
+    proves the role's rights.
   - `GET /health` answers 200 when the API can reach the database and 503 when it cannot. The
     compose health check and, later, the reverse proxy and the uptime monitor use it.
   - No password is in the repository, not even a development one: docker compose reads `.env`
@@ -637,6 +641,11 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   sites to move to `.ir`. The workshop's office must not stop because of a foreign registrar.
   Whether the store uses `yalfan.com` for foreign buyers is decided in ADR 0008 (Phase 11), with
   `yalfan.ir` kept as its fallback.
+- **Behind the reverse proxy (task 3.1, ADR 0008):** the API reads the client's IP and scheme
+  from `X-Forwarded-*` only when the request comes from `Proxy:KnownNetworks`, answers only for
+  the domains in `AllowedHosts`, and limits login per client IP; outside Development and Testing
+  it does not start without either setting. Images, the proxy and the server come in 3.1b and
+  3.1c.
 - The server was bought and hardened on 1405/09/16; its state is in docs/server.md. Two inputs
   for 3.1 come from it: images are built on the developer's machine and shipped with
   `docker save` / `docker load`, because from an Iranian data centre Docker Hub and GitHub can
@@ -726,7 +735,7 @@ server in the developer's.
 | 0005 | Gregorian UTC storage, localized display | 0.3 |
 | 0006 | Three-language store, Persian-only panels, catalog text in translation rows | 1.1 (written) |
 | 0007 | Attendance device: push protocol and chosen model | 4.0 |
-| 0008 | Deployment topology and where the store is served from | 3.1 / 11.2 |
+| 0008 | Deployment: the API behind the proxy, two database roles; where the store is served from | 3.1 (written) / 11.2 |
 | 0009 | One sales order model for every channel | 8.2 |
 | 0010 | Payouts: provider port, chosen bank or provider, safety rules | 15.0 |
 | 0011 | Request pipeline: handlers, validation, error responses, logging | 0.4 (written) |

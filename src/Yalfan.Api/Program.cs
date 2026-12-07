@@ -9,6 +9,7 @@ using Yalfan.Api.Common.OpenApi;
 using Yalfan.Api.Common.Security;
 using Yalfan.Application;
 using Yalfan.Infrastructure;
+using Yalfan.Infrastructure.Persistence;
 
 // Logs failures that happen before the configured logger exists (bad configuration, a failed
 // migration); without it a crash at start leaves no trace. Replaced once the host is built.
@@ -42,16 +43,34 @@ try
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddErrorHandling();
     builder.Services.AddStaffAuthentication();
+    builder.Services.AddReverseProxy(builder.Configuration);
+    builder.Services.AddLoginRateLimits(builder.Configuration);
     builder.Services.AddEndpointModules(typeof(Program).Assembly);
     builder.Services.AddApiDocuments();
 
     var app = builder.Build();
 
-    // Outermost, so the logged status is the one the caller really received.
+    // `migrate`: applies pending migrations and exits without starting the API. It is the
+    // deployment's own step, run with the table owner's connection string, which the running
+    // API never holds (ADR 0008). Nothing else is checked or started, so it needs no other key.
+    if (args is ["migrate"])
+    {
+        await DatabaseMigration.MigrateAsync(app.Services, CancellationToken.None);
+        Log.Information("Database migrations are up to date.");
+        return 0;
+    }
+
+    // First, so everything after it sees the client's IP and scheme, not the proxy's (ADR 0008).
+    app.UseForwardedHeaders();
+
+    // Outermost of the rest, so the logged status is the one the caller really received.
     app.UseRequestLogging();
     // Before the error handler, so its answers carry the header too (ADR 0025).
     app.UseNoStoreForPanel();
     app.UseErrorHandling();
+
+    // After the error handling, so a refusal gets its ProblemDetails body and code.
+    app.UseRateLimiter();
 
     app.UseAuthentication();
     app.UseAuthorization();

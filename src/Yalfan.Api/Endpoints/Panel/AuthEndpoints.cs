@@ -21,7 +21,7 @@ namespace Yalfan.Api.Endpoints.Panel;
 /// token only in an HttpOnly cookie, which the panel's JavaScript cannot read, so a script
 /// injected into the page cannot steal a seven-day session.
 /// </summary>
-public sealed class AuthEndpoints : IEndpointModule
+public sealed partial class AuthEndpoints : IEndpointModule
 {
     public const string RefreshCookieName = "yalfan_refresh";
     public const string RoutePrefix = "/panel/auth";
@@ -35,15 +35,29 @@ public sealed class AuthEndpoints : IEndpointModule
                 ICommandHandler<RequestLoginCodeCommand, LoginCodeRequested> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(command, cancellationToken)).ToOk())
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting(LoginRateLimits.LoginCode);
 
         auth.MapPost("/login", async Task<Results<Ok<SessionResponse>, ProblemHttpResult>> (
                 LoginCommand command,
                 ICommandHandler<LoginCommand, AuthSession> handler,
                 HttpContext httpContext,
+                ILogger<AuthEndpoints> logger,
                 CancellationToken cancellationToken) =>
-                ToSessionResponse(await handler.Handle(command, cancellationToken), httpContext))
-            .AllowAnonymous();
+            {
+                var result = await handler.Handle(command, cancellationToken);
+
+                // With the IP, so many wrong codes can be traced to where they came from. Not the
+                // number: it is personal data, and an unknown number gets the same answer.
+                if (result.IsFailure && result.Error == IdentityErrors.OtpInvalid)
+                {
+                    LogWrongCode(logger, LoginRateLimits.ClientIp(httpContext));
+                }
+
+                return ToSessionResponse(result, httpContext);
+            })
+            .AllowAnonymous()
+            .RequireRateLimiting(LoginRateLimits.Login);
 
         auth.MapPost("/refresh", async Task<Results<Ok<SessionResponse>, ProblemHttpResult>> (
                 ICommandHandler<RefreshSessionCommand, AuthSession> handler,
@@ -144,6 +158,9 @@ public sealed class AuthEndpoints : IEndpointModule
         Expires = expires,
         IsEssential = true,
     };
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A wrong login code was sent from {ClientIp}")]
+    private static partial void LogWrongCode(ILogger logger, string clientIp);
 }
 
 /// <summary>A started or renewed session as the panel receives it. The refresh token is in the cookie.</summary>

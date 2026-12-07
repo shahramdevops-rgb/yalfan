@@ -992,6 +992,7 @@ const errorMessages: Record<string, string> = {
   'request.unauthenticated': 'زمان ورود شما تمام شده است. دوباره وارد شوید.',
   'request.forbidden': 'اجازهٔ این کار را ندارید.',
   'request.not_found': 'پیدا نشد.',
+  'request.too_many': 'برای ورود بیش از اندازه تلاش شد. ده دقیقه صبر کنید و دوباره امتحان کنید.',
   'server.unexpected': 'خطای پیش‌بینی‌نشده‌ای رخ داد. دوباره امتحان کنید.',
   'network.unreachable': 'ارتباط با سرور برقرار نشد. اینترنت را بررسی کنید و دوباره امتحان کنید.',
   'errors.unknown': 'کار انجام نشد. دوباره امتحان کنید.',

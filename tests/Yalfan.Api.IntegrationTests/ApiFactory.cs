@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
@@ -18,13 +19,16 @@ using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Common.Sms;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Identity;
+using Yalfan.Infrastructure;
 using Yalfan.Infrastructure.Persistence;
 
 namespace Yalfan.Api.IntegrationTests;
 
 /// <summary>
 /// The real API in memory, on its own PostgreSQL database, with a clock the test moves and an
-/// SMS sender the test reads. The "Testing" environment keeps Development settings out.
+/// SMS sender the test reads. The "Testing" environment keeps Development settings out. The
+/// database is set up as the deployed one (ADR 0008): migrated by the table owner, while the API
+/// connects as the application role, so every test also proves that role's rights are enough.
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -50,8 +54,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public CapturingSmsSender Sms { get; } = new();
 
-    /// <summary>This test class's own database, for checks that must go around EF.</summary>
+    /// <summary>
+    /// This test class's own database as the table owner, for checks that must go around EF. A
+    /// guard in the database (a trigger, a foreign key) is proven with it, because it must stop
+    /// the owner too.
+    /// </summary>
     public string ConnectionString => _connectionString;
+
+    /// <summary>The same database as the application role, the way the API connects to it.</summary>
+    public string ApplicationConnectionString => PostgresServer.AsApplication(_connectionString);
 
     /// <summary>A database of its own on the same server, for tests that build their own DbContext.</summary>
     public static async Task<string> CreateDatabaseConnectionStringAsync()
@@ -70,6 +81,34 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             Database = $"yalfan_test_{Guid.NewGuid():N}",
         }.ConnectionString;
+
+        await MigrateAsOwnerAsync(_connectionString);
+    }
+
+    /// <summary>
+    /// Creates and migrates the database as its owner, through the same code as the deployment's
+    /// <c>migrate</c> command (ADR 0008). The application role exists already (PostgresServer), so
+    /// the migrations grant it its rights.
+    /// </summary>
+    internal static async Task MigrateAsOwnerAsync(string ownerConnectionString)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Database"] = ownerConnectionString,
+                ["Encryption:IbanKey"] = IbanKey,
+            })
+            .Build();
+
+        await using var services = new ServiceCollection()
+            .AddLogging()
+            .AddInfrastructure(configuration)
+            .BuildServiceProvider();
+        await DatabaseMigration.MigrateAsync(services, CancellationToken.None);
+
+        // The owner's idle connections would stay open for minutes and take the slots the API needs.
+        await using var owner = new NpgsqlConnection(ownerConnectionString);
+        NpgsqlConnection.ClearPool(owner);
     }
 
     /// <summary>A mobile number no other test uses, so codes and limits never mix.</summary>
@@ -170,8 +209,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("Serilog:MinimumLevel:Default", "Warning");
-        builder.UseSetting("ConnectionStrings:Database", _connectionString);
-        builder.UseSetting("Database:MigrateOnStartup", "true");
+        builder.UseSetting("ConnectionStrings:Database", ApplicationConnectionString);
+        builder.UseSetting("Database:MigrateOnStartup", "false");
+
+        // The test server gives a request no client IP, so every request of a class would count
+        // against one limit; LoginRateLimitTests sets small ones with an IP per request.
+        builder.UseSetting("LoginRateLimits:CodesPerWindow", "1000000");
+        builder.UseSetting("LoginRateLimits:LoginsPerWindow", "1000000");
         builder.UseSetting("Sms:Provider", "Log");
         builder.UseSetting("Jwt:SigningKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)));
         builder.UseSetting("Encryption:IbanKey", IbanKey);

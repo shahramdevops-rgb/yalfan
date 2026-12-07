@@ -2094,3 +2094,78 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     Review: run on `sonnet` (accepted with the plan: nothing is written and no access rule is new). No
     finding; it did not read the specs or run the tests.
     Left open: the owner has not seen the reports; the developer's look at them on his machine.
+
+## Phase 3 — First release
+
+- **3.1 Production images.** Dockerfiles, production compose, reverse proxy with HTTPS, secrets
+  outside the repository. ADR on deployment. *Done when:* the stack runs from images on a clean
+  machine, and from outside: the security headers are on every response, plain HTTP redirects to
+  HTTPS, a burst of login requests from one IP is refused, and the API's database user cannot
+  drop a table.
+  Added 1405/09/02, after the project was checked against a generic security checklist. Each item
+  needs the proxy, the domain or the production database, which is why it waits for this task:
+  - **Security headers and HTTPS in Caddy:** HTTP redirects to HTTPS, HSTS,
+    `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`, `Referrer-Policy`, and a
+    Content-Security-Policy for the panel. Why in the proxy: one place covers both the panel's
+    static files and the API. None of them exists today and no other task names them.
+  - **Forwarded headers, then a per-IP rate limit on `/panel/auth/*`** (the ASP.NET Core rate
+    limiter), and a wrong login code logged as a warning with the IP. Why in this order: until
+    the API trusts the proxy's `X-Forwarded-For`, every request seems to come from the proxy, so
+    a per-IP limit would block everyone at once and the logged IP would be useless. The
+    per-number code limits (ADR 0012) stay; this adds a limit on one machine trying many numbers.
+  - **Two database users:** the table owner runs migrations only; the API connects as a user
+    that can read and write rows but cannot change the schema. Why: the owner of `audit_entries`
+    can drop its append-only trigger (ADR 0013), so while the API connects as the owner, a bug or
+    a break-in can still erase the audit. The running API therefore does not hold the owner's
+    password (see the migration note in docs/ARCHITECTURE.md).
+  - **`AllowedHosts`** set to the real domains instead of `*`, so a request with a forged `Host`
+    header is refused.
+  - **Fresh production keys:** the JWT signing key, the IBAN key and the database passwords are
+    made new for the server, never copied from a development `.env`, because development keys
+    sit on the developer's machine and in its logs.
+  **Split 1405/09/17**, before building, into 3.1 (the API's side), 3.1b (images and the stack) and
+  3.1c (the server), ADR 0008 point 1; the items for Caddy went to 3.1b, the fresh keys to 3.1c.
+  - **3.1 The API behind the proxy.** **Done 1405/09/17** (ADR 0008 points 1 to 15). Decided on the
+    plan («تأیید است، شروع کن»), with the login limits the developer's («اونم بشه ۵ کد و ۱۰ ورود»,
+    the plan said six and twelve) and the plan's `Off` SMS provider replaced by his answer: 3.0 no
+    longer waits for the service line, it is built against a mock, every message gets an on/off
+    switch except the login code (ADR 0008 point 2, the roadmap's 3.0). Also decided at the start:
+    the server holds test data only until he says otherwise (point 3). Delivered:
+      - `dotnet Yalfan.Api.dll migrate`: applies the migrations with the owner's connection string
+        and exits, starting nothing else (`DatabaseMigration`, shared with the Development migrator).
+      - The migration `GrantApplicationRole`: `yalfan_app` gets rows and sequence numbers, default
+        privileges for later tables, nothing on `__EFMigrationsHistory`; only where the role exists.
+      - Start-up guards outside Development: `Database:MigrateOnStartup` refused (also in Staging and
+        Production, allowed in Testing); `DatabaseUserGuard` refuses a superuser, the database's
+        owner, a table's owner, or a member of any of them; `Proxy:KnownNetworks` empty or not CIDR
+        refused (blank entries ignored, as compose passes them); `AllowedHosts: *` refused.
+      - Forwarded headers first in the pipeline, from one hop and only from `Proxy:KnownNetworks`.
+      - The login limits per client IP (`LoginRateLimits`): a sliding ten-minute window in ten steps,
+        `/otp` five and `/login` ten, IPv6 by its /64, the session routes free; 429
+        `request.too_many` with `Retry-After` of the window; «برای ورود بیش از اندازه تلاش شد. ده
+        دقیقه صبر کنید و دوباره امتحان کنید.» in the panel. Development 100 and 200.
+      - Warnings with the IP for a refusal and for a wrong code, never the number.
+      - The tests: each class's database migrated by its owner, the API connected as `yalfan_app`;
+        the container allows 300 connections and the owner's pool is emptied after migrating.
+      - Docs: ADR 0008, docs/ARCHITECTURE.md 12 and 13, CLAUDE.md (the `migrate` command), the
+        roadmap (3.1 split, the order 3.1, 3.0, 3.1b, 3.1c, the decisions above, 3.2 and 3.3 notes).
+    How it was checked: `scripts/check.ps1`, all 8 green (917 .NET tests, 298 panel tests, 192
+    screenshots and behaviour tests). Every integration test ran as `yalfan_app`; the first run
+    without the connection fix failed 61 tests on «remaining connection slots are reserved for roles
+    with the SUPERUSER attribute», the cause recorded in ADR 0008 point 9. New: `DatabaseRoleTests`
+    (eight schema changes refused with 42501, from DROP and TRUNCATE to `DISABLE TRIGGER` and
+    `session_replication_role`; no rights on the migration history; a table made later by the owner
+    open to the role; the API refused as a superuser, a table's owner, the database's owner, a member
+    of a table's owner and a member of a superuser, and started as another role with the same rights
+    as the control); `LoginRateLimitTests` (the sixth code request refused with the code and
+    `Retry-After`, another IP free, the eleventh try refused, the two limits apart, one IPv6 /64 one
+    limit, `X-Forwarded-For` from outside the proxy's network ignored, the session routes free);
+    `ProxySettingsTests` (a forged `Host` refused, Production starting only with the domain and the
+    network, the validators); `StartupGuardTests` (migrations on start). The two warnings were seen in
+    the test log with the address taken from `X-Forwarded-For`.
+    Review: run on `sonnet`, the developer's choice (the plan proposed `opus`). No blocker; two
+    questions. A member of the owner's role or of a superuser passed the guard while holding their
+    power: fixed, the guard checks membership and two tests prove it (ADR 0008 point 8). `migrate`
+    skips the guards and the validators: by design (point 6); run with the application role it fails
+    at its first schema change, loudly.
+    Left open: the `migrate` command's own lines in `Program.cs` run first in 3.1b's stack.
