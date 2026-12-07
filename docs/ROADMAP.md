@@ -737,8 +737,9 @@ off the pay; the pay comes out of the system by itself from attendance and these
 
 Goal: month-end pay for the 20 workers comes out of the system.
 
-Open questions: insurance and legal deductions in or out; pay period (monthly or weekly). O.9 is
-answered: in-house workers are paid a day wage (1405/09/02).
+Open questions: insurance and legal deductions in or out; pay period (monthly or weekly); loans
+to workers paid back from their account (Q.15). O.9 is answered: in-house workers are paid a day
+wage (1405/09/02).
 
 - **5.1 Pay setup.** Per worker: fixed salary, hourly, piecework or mixed; overtime and lateness
   factors, with history. *Done when:* the terms valid on any date can be queried.
@@ -1063,4 +1064,5 @@ are paid today and how (cash, card transfer); who besides the owner may approve.
 | Q.11 | Registered company or individual; which bank | 12.3 / 15.0 |
 | Q.12 | How often and how contractors are paid today. **Answered 1405/09/06:** advances at the owner's discretion; the settlement after the work is checked; never cash, always to the contractor's IBAN | Phase 2 |
 | Q.13 | Two users saving the same record from two open pages: is "the last save wins" accepted (three office users, every change audited), or does each edit carry the row's version so a save from a stale page is refused? Found by the review of 1.6.4 (ADR 0025). **Answered 1405/09/06:** a record holding counts or money refuses a save from a stale page; the Phase 1 lists keep "the last save wins" | Before Phase 2 |
-| Q.14 | A worker's purchases from the workshop charged to his account (said 1405/09/09): who buys (in-house workers, contractors or both), at which price (retail, wholesale, cost), whether it is a sales order whose customer is the worker, and whether in-house workers have an account by then (Phase 5) | Phase 8 |
+| Q.14 | A worker's purchases from the workshop charged to his account (said 1405/09/09, again 1405/09/16): who buys (in-house workers, contractors or both), at which price (retail, wholesale, cost), whether it is a sales order whose customer is the worker, and whether in-house workers have an account by then (Phase 5) | Phase 8 |
+| Q.15 | Loans to a worker, paid back from his account (said 1405/09/16; only noted, nothing decided): who can get one (in-house workers, contractors or both); how it differs from an advance (2.6 for contractors, 5.3 for in-house workers), which comes off the balance at once: paid back in instalments or not, and who sets each instalment; whether an instalment can be skipped in a hard month; what happens to the rest when the worker leaves. Until it is decided, a loan to a contractor can only be typed as an advance | Phase 5 (earlier if contractors get loans) |
