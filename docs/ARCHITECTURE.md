@@ -629,8 +629,9 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   but slow for foreign visitors; a server abroad is the reverse. The likely answer is the backend
   and panels in Iran and the store's pages served from a second place abroad. Decided by an ADR in
   Phase 11, when the store starts.
-- Domains: `yalfan.ir` and `yalfan.com`, registered 1405/09/16 (O.1). **The panel and the API
+- Domains: `yalfan.ir` and `yalfan.com`, bought 1405/09/16 (O.1). **The panel and the API
   live only under `yalfan.ir`; `yalfan.com` only holds the brand for now** (decided 1405/09/16).
+  The panel's address is `panel.yalfan.ir` (decided 1405/09/17).
   Why: in November 2026 the `.com` domains of several Iranian sites registered through a US
   registrar were put on `clientHold` and went dark, and the National Cyberspace Center advised
   sites to move to `.ir`. The workshop's office must not stop because of a foreign registrar.

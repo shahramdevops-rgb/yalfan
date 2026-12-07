@@ -8,6 +8,8 @@ server's defences is a head start for an attacker; it costs nothing to leave out
 ## Machine
 
 - ParsPack, Iranian data centre, in the developer's name (O.6, docs/ARCHITECTURE.md 13.1).
+  Paid for one year from 1405/09/16. The renewal belongs in the developer's calendar, because an
+  expired server stops the office; ask ParsPack before then how a mid-year resize is billed.
 - Ubuntu 26.04 LTS, x86_64. 2 vCPU, 3.8 GiB RAM, 58 GB ext4 root disk.
   The disk is smaller than the planned 80 GB. Enough until Phase 11: business data stays at a
   few GB; product images come with the store, when the plan is raised anyway (13.1).
