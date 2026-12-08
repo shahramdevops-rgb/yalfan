@@ -103,8 +103,9 @@ works alone; the workshop owner is his brother and is treated as a client.
 
 ## Commands
 Run from the repository root. Keep this section up to date when commands change.
-- Check everything CI checks: `./scripts/check.ps1` (`-Only dotnet` or `-Only panel`; the panel
-  includes the screenshots). One line per step with the test counts, and for a failure only its errors, grouped; full logs in
+- Check everything CI checks: `./scripts/check.ps1` (`-Only dotnet`, `-Only panel` or
+  `-Only stack`; the panel includes the screenshots, the stack is the production images run and
+  checked from outside). One line per step with the test counts, and for a failure only its errors, grouped; full logs in
   `artifacts/check/` (ADR 0017). Use it instead of the separate build, test, lint and format
   checks below, so long output stays out of the conversation; read a log only when the summary
   is not enough. It sets up a `subst` drive itself only when the path contains `#` (ADR 0014);
@@ -122,6 +123,12 @@ Run from the repository root. Keep this section up to date when commands change.
   `Encryption:IbanKey` come from user-secrets (the API does not start without either; ADR 0019)
 - Run the stack in Docker: `docker compose up --build --wait` (needs `.env`, copied from
   `.env.example`); health at `http://localhost:8080/health`; stop with `docker compose down`
+- Production images (ADR 0008): `./scripts/build-images.ps1` builds `yalfan/api`, `yalfan/db` and
+  `yalfan/proxy` (Caddy with the panel) tagged with the commit, and refuses uncommitted changes;
+  `-Save` writes the file to ship, `artifacts/images/yalfan-<tag>.tar.gz`. The stack is
+  `deploy/compose.yml` with `deploy/.env.example`. `./scripts/stack-check.ps1` runs it from the
+  images on `https://panel.localhost:8443` and checks it (check.ps1 and CI run it); `-Keep`
+  leaves it running, stopped with `docker compose --project-name yalfan-check down --volumes`
 - CI on GitHub, after the developer pushes: `gh run list --limit 5`, and
   `gh run view <id> --log-failed` for a red run's errors (`gh` installed 1405/09/06; if the shell
   does not find it, `C:\Program Files\GitHub CLI\gh.exe`). Read only: never push, open a pull

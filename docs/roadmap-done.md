@@ -2169,6 +2169,85 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     skips the guards and the validators: by design (point 6); run with the application role it fails
     at its first schema change, loudly.
     Left open: the `migrate` command's own lines in `Program.cs` run first in 3.1b's stack.
+  - **3.1b Images and the stack.** Dockerfiles, a database image whose first start creates
+    `yalfan_app` with its password before any migration, the production compose (a one-shot
+    `migrate` service before the API, only Caddy publishing ports, the database on a network the
+    proxy cannot reach, a fixed subnet for the Caddy–API network that `Proxy:KnownNetworks` names,
+    `AllowedHosts` and a health check sending that `Host`), the Caddyfile, a production `.env`
+    template, the script that ships images with `docker save` / `docker load`, and a CI job that
+    runs the whole stack from its images. Carried over from 3.1:
+    - **Security headers and HTTPS in Caddy:** HTTP redirects to HTTPS, HSTS,
+      `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`, `Referrer-Policy`, and a
+      Content-Security-Policy for the panel. Why in the proxy: one place covers both the panel's
+      static files and the API. None of them exists today and no other task names them.
+    *Done when:* the stack runs from its images on a clean machine (CI, and the developer's machine
+    on `localhost` with Caddy's own certificate), and there the security headers are on every
+    response, plain HTTP redirects to HTTPS, a burst of login requests from one IP is refused, and
+    `yalfan_app` cannot drop a table.
+    **Done 1405/09/17** (ADR 0008 points 16 to 23). Decided on the plan («انجام بده»), with two changes
+    to the text above: the host is `panel.localhost`, not `localhost`, because HSTS on `localhost`
+    would force the developer's Vite and API onto https in Chrome; and the ship script's remote half
+    (copy over ssh, `docker load`, `up` on the server) moved to 3.1c, because it cannot run before
+    the server has Docker. Delivered:
+      - `scripts/build-images.ps1`: `yalfan/api`, `yalfan/db`, `yalfan/proxy` for `linux/amd64`,
+        tagged with the commit (refused on a tree with uncommitted changes unless `-Tag`), the commit
+        as a label; `-Save` pulls the bases fresh and writes `artifacts/images/yalfan-<tag>.tar.gz`
+        (281 MB for the three, base layers included).
+      - `deploy/db`: PostgreSQL 18 and `create-app-role.sh`, which creates `yalfan_app` on the first
+        start with the password read by psql's `\getenv`.
+      - `deploy/proxy`: the panel built with Node 24 inside Caddy's image, its own dockerignore, the
+        Caddyfile validated while building: `/panel/*` to the API, the panel with `index.html` for
+        client routes, the five headers on every response (Caddy's own errors through
+        `handle_errors`), compression only for the panel's files, a year's cache for built files and
+        none for `index.html`, the admin endpoint off.
+      - `deploy/compose.yml` and `deploy/.env.example`: the one-shot `migrate` as the owner, the API
+        as `yalfan_app`, an internal `data` network, the `proxy` subnet written once for the network
+        and `Proxy:KnownNetworks`, `PANEL_HOST` for every place the host is named, only Caddy
+        publishing, logs limited, restart on reboot, no new privileges, no capabilities and read-only
+        filesystems for the API, the migrate step and Caddy, GSS encryption off in the connection
+        strings.
+      - `scripts/stack-check.ps1` (24 checks, 25 with `-Ship`) and `web/panel/scripts/stack-browser.mjs`;
+        the `stack` step of `check.ps1` (`-Only stack`, last in a full run); CI's `stack` job with
+        `-Ship`.
+      - Docs: ADR 0008 points 16 to 23, docs/ARCHITECTURE.md 13, CLAUDE.md and README (the commands),
+        docs/server.md (the published ports), the comments of the API's Dockerfile and the
+        development compose, the roadmap (3.1c's new items).
+    How it was checked: `scripts/check.ps1`, all 9 green (952 .NET tests, 298 panel tests, 192
+    screenshots and behaviour tests, 24 stack checks); `stack-check.ps1 -Ship` 25 of 25, from the
+    shipped file after removing the images (both after the review's fixes; before them, 20 and 21
+    of 21). The first run passed 18 of 20 and found two things:
+    Caddy's own 404 for a missing file had no security headers (fixed with `handle_errors`, which
+    also covers a 502 while the API is down), and the API answers an unknown `/panel/` route 401 to
+    a caller who is not logged in, as it should, so the check uses its validation 400 instead. Its
+    log showed three more, fixed: the error check missed Serilog's `[18:32:00 ERR]` form; Npgsql
+    tried GSS encryption and the runtime image could not load `libgssapi_krb5` (an error at every
+    start); Caddy tried to install its root into the container. Seen and kept: EF Core's failed read
+    of `__EFMigrationsHistory` on a new database (the check allows exactly that one), the
+    DataProtection in-memory warning (nothing uses it, ADR 0008 point 21). By hand on the running
+    stack: the API reaches `api.kavenegar.com:443` and the database cannot even resolve it; the API
+    runs as uid 1654 on a read-only filesystem with no capabilities and no owner's password in its
+    environment; the login page as Chrome rendered it (stylesheet, Vazirmatn, no refusal).
+    Review (`reviewer` on opus, approved «اجرا کن»; secrets, the networks, the headers and the
+    role found sound), six findings, all acted on:
+      1. Nothing stopped compose from pulling: `yalfan/api` is Docker Hub's `yalfan` namespace, not
+         the workshop's, so an image missing on the server would have been fetched from a stranger
+         and given the keys. `pull_policy: never` on every service, and a check that each has it.
+      2. The database's health check asked over the socket, which the image's temporary first-start
+         server already answers, so the migrate step (no retry) could be refused on a slow disk.
+         It asks over TCP now, in the development compose too.
+      3. The limit checks would pass even if the API believed no proxy and counted every visitor as
+         Caddy. New check: a login sent from the proxy's network naming another client gets the
+         wrong-code answer, not a 429. Shown by hand: with `Proxy:KnownNetworks` set to another
+         subnet the burst still ended in a 429 as before, and the new check got a 429 (fails);
+         with the right subnet, a 401 (passes).
+      4. ADR 0008 claimed the browser step catches an injected style anywhere; it sees only the
+         login page. The text says so, with what is left open.
+      5. Caddy ran as root (the base image's default). It runs as its own uid 10001 with no
+         capability, binding 80 and 443 through `ip_unprivileged_port_start`; a check that neither
+         Caddy nor the API runs as root.
+      6. "Never part of the SQL text" was wrong: the statement psql sends carries the password, and
+         PostgreSQL logs a failing one. The session turns `log_min_error_statement` off; the
+         wording is corrected.
 - **3.0 SMS provider (moved from 10.1 on 1405/08/27).** Adapter for the chosen provider (O.11; likely Kavenegar) behind
   `ISmsSender`, the login-code template on the service line, delivery status recorded. Staff
   cannot log in without it (ADR 0012). *Done when:* a real login code reaches a real phone and

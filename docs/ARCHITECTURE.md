@@ -646,8 +646,17 @@ A future `Assistant` module would call existing handlers. It needs no change to 
 - **Behind the reverse proxy (task 3.1, ADR 0008):** the API reads the client's IP and scheme
   from `X-Forwarded-*` only when the request comes from `Proxy:KnownNetworks`, answers only for
   the domains in `AllowedHosts`, and limits login per client IP; outside Development and Testing
-  it does not start without either setting. Images, the proxy and the server come in 3.1b and
-  3.1c.
+  it does not start without either setting.
+- **The images and the stack (task 3.1b, ADR 0008 points 16 to 23):** three images tagged with the
+  commit, `yalfan/api`, `yalfan/db` (creates `yalfan_app` on its first start) and `yalfan/proxy`
+  (Caddy with the built panel), shipped as one file made by `docker save`. `deploy/compose.yml`
+  runs a one-shot migrate step as the table owner before the API; the database sits on an internal
+  network Caddy is not on; only Caddy publishes ports; no image is ever pulled (`pull_policy:
+  never`); Caddy and the API run as users of their own, not root; Caddy adds HTTPS, HSTS,
+  `nosniff`, a strict Content-Security-Policy and `frame-ancestors 'none'` on every response.
+  `scripts/stack-check.ps1`
+  runs the stack from its images and checks all of it from outside, in `check.ps1` and in CI. The
+  server itself comes in 3.1c.
 - The server was bought and hardened on 1405/09/16; its state is in docs/server.md. Two inputs
   for 3.1 come from it: images are built on the developer's machine and shipped with
   `docker save` / `docker load`, because from an Iranian data centre Docker Hub and GitHub can

@@ -4,7 +4,9 @@
 
 .DESCRIPTION
     The steps of .github/workflows/ci.yml for .NET and the panel: format, lint, build, tests and
-    the panel's screenshots and behaviour tests (ADR 0028, ADR 0030).
+    the panel's screenshots and behaviour tests (ADR 0028, ADR 0030); and the production stack,
+    built from its images and checked from outside (scripts/stack-check.ps1, ADR 0008), which CI
+    also saves to the shipped file and loads back first.
     Each step's full output goes to artifacts/check/<step>.log. The console gets one line per
     step with the test counts, and for a failed step only what is needed to fix it: compiler
     messages once each, failed tests grouped by their error. Why (ADR 0017): one failing test run
@@ -17,7 +19,7 @@
     reads a file without a byte order mark in the ANSI code page.
 
 .PARAMETER Only
-    dotnet or panel to run one side; both by default.
+    dotnet, panel or stack to run one part; all three by default.
 
 .EXAMPLE
     ./scripts/check.ps1
@@ -27,7 +29,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('all', 'dotnet', 'panel')]
+    [ValidateSet('all', 'dotnet', 'panel', 'stack')]
     [string]$Only = 'all'
 )
 
@@ -342,14 +344,37 @@ function Invoke-PanelChecks {
     }
 }
 
+function Invoke-StackChecks {
+    # The production stack from its images, checked from outside (ADR 0008). In a PowerShell of
+    # its own, the same one running this script, because it prints docker's progress on stderr.
+    if (-not (Test-Docker)) {
+        Write-Step -Status FAIL -Name 'stack' -Note 'Docker is not running' `
+            -Details @('The stack is built and run in Docker. Start Docker Desktop and run again.')
+        return
+    }
+    $shell = (Get-Process -Id $PID).Path
+    $stack = Invoke-Logged -Name 'stack' -Directory $repoRoot -Command $shell `
+        -Arguments @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'stack-check.ps1'))
+    $passed = @($stack.Lines | Where-Object { $_ -match '^ok\s' }).Count
+    $failed = @($stack.Lines | Where-Object { $_ -match '^FAIL\s' })
+    if ($stack.ExitCode -eq 0) { Write-Step -Status PASS -Name 'stack' -Run $stack -Note "$passed checks passed" }
+    elseif ($failed.Count -gt 0) {
+        Write-Step -Status FAIL -Name 'stack' -Run $stack -Note "$passed passed, $($failed.Count) failed" `
+            -Details ($failed + @("the services' logs: artifacts\check\stack-compose.log"))
+    }
+    else { Write-Step -Status FAIL -Name 'stack' -Run $stack -Details (Get-Shortened $stack.Lines) }
+}
+
 # Tools print UTF-8; read it as such so Persian test names stay readable in the logs.
 $originalEncoding = [Console]::OutputEncoding
 try { [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false) } catch { Write-Verbose 'No console to set.' }
 try {
     New-Item -ItemType Directory -Path $logDir -Force | Out-Null
     Get-ChildItem -LiteralPath $logDir -Filter '*.log' | Remove-Item -Force
-    if ($Only -ne 'panel') { Invoke-DotnetChecks }
-    if ($Only -ne 'dotnet') { Invoke-PanelChecks }
+    if ($Only -in 'all', 'dotnet') { Invoke-DotnetChecks }
+    if ($Only -in 'all', 'panel') { Invoke-PanelChecks }
+    # Last: its browser check uses the panel's packages, which the panel steps install.
+    if ($Only -in 'all', 'stack') { Invoke-StackChecks }
 }
 finally {
     try { [Console]::OutputEncoding = $originalEncoding } catch { Write-Verbose 'No console to reset.' }

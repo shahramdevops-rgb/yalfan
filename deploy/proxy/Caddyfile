@@ -1,0 +1,63 @@
+# The reverse proxy (ADR 0008, ADR 0014): HTTPS, the security headers on every response, the
+# panel's files, and /panel/* forwarded to the API, so the panel and the API share one origin.
+# One site, named by PANEL_HOST: panel.yalfan.ir on the server, with a Let's Encrypt
+# certificate; panel.localhost in the local and CI checks, with Caddy's own certificate.
+# Plain HTTP is redirected to HTTPS by Caddy itself.
+{
+	# Nothing reconfigures the proxy while it runs; its configuration is part of the image.
+	admin off
+	# A container has no trust store worth writing to; the checks read the local root instead.
+	skip_install_trust
+}
+
+# Why each one: ADR 0008, the images and the stack.
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+}
+
+{$PANEL_HOST} {
+	# On every response, the API's included.
+	import security_headers
+
+	# Caddy writes its own errors (a missing file, 502 while the API is down) outside the routes
+	# below, so they get the headers here.
+	handle_errors {
+		import security_headers
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+
+	# The API. Not compressed: a compressed answer that carries a token next to text a caller
+	# chose can give the token away by its length (BREACH), and the API's answers are small.
+	# Caddy replaces any X-Forwarded-For the client sent; the API believes it only from this
+	# network (Proxy:KnownNetworks). /health is not forwarded: only the stack's own check needs it.
+	handle /panel/* {
+		reverse_proxy api:8080
+	}
+
+	# Built files have their content's hash in the name, so a browser keeps them for a year. A
+	# missing one is a 404, not index.html, which a tab left open on an older version would
+	# otherwise try to run as a script.
+	handle /assets/* {
+		root * /srv/panel
+		encode zstd gzip
+		@file file
+		header @file Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Everything else is the panel: a client-side route gets index.html, never cached, so the
+	# next deploy reaches every browser on its next visit.
+	handle {
+		root * /srv/panel
+		encode zstd gzip
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

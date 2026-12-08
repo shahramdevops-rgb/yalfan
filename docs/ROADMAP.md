@@ -25,7 +25,8 @@ to 38). **2.11 done 1405/09/15** (the contractors' reports, the API, ADR 0043; 2
 points 11 to 19). Phase 2's tasks are all done. **3.1 done 1405/09/17** (the API behind the proxy,
 two database roles, ADR 0008; 3.1b and 3.1c split from it). **3.0 done 1405/09/17** (the SMS adapter
 against a stand-in for Kavenegar, ADR 0044; 3.0b split from it: the real send, once the service line
-is active). **Next: 3.1b** (images and the stack).
+is active). **3.1b done 1405/09/17** (the images, the stack and the proxy, ADR 0008 points 16 to
+23). **Next: 3.1c** (on the server).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -705,24 +706,22 @@ on, on the day the developer names.
     `AllowedHosts: *` outside Development; forwarded headers only from the proxy; five codes and ten
     tries per IP in ten minutes (the developer's numbers), 429 `request.too_many`; a wrong code
     logged with the IP. Left open: the `migrate` command itself runs first in 3.1b's stack.
-  - **3.1b Images and the stack.** Dockerfiles, a database image whose first start creates
-    `yalfan_app` with its password before any migration, the production compose (a one-shot
-    `migrate` service before the API, only Caddy publishing ports, the database on a network the
-    proxy cannot reach, a fixed subnet for the Caddy–API network that `Proxy:KnownNetworks` names,
-    `AllowedHosts` and a health check sending that `Host`), the Caddyfile, a production `.env`
-    template, the script that ships images with `docker save` / `docker load`, and a CI job that
-    runs the whole stack from its images. Carried over from 3.1:
-    - **Security headers and HTTPS in Caddy:** HTTP redirects to HTTPS, HSTS,
-      `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`, `Referrer-Policy`, and a
-      Content-Security-Policy for the panel. Why in the proxy: one place covers both the panel's
-      static files and the API. None of them exists today and no other task names them.
-    *Done when:* the stack runs from its images on a clean machine (CI, and the developer's machine
-    on `localhost` with Caddy's own certificate), and there the security headers are on every
-    response, plain HTTP redirects to HTTPS, a burst of login requests from one IP is refused, and
-    `yalfan_app` cannot drop a table.
+  - **3.1b Images and the stack.** Done 1405/09/17 (ADR 0008 points 16 to 23; report in
+    docs/roadmap-done.md): three images tagged with the commit and one shipped file,
+    `deploy/compose.yml` and its `.env.example`, the Caddyfile with the security headers, and
+    `scripts/stack-check.ps1`, run by `check.ps1` and by CI's `stack` job from the shipped file.
+    Moved to 3.1c: copying the file to the server and starting it there.
   - **3.1c On the server.** Docker (from 3.2's list, because this task cannot run without it), the
-    application's directory and `.env`, the first deploy with 3.0's adapter, the real certificate
-    for `panel.yalfan.ir`. Carried over from 3.1:
+    application's directory and `.env` (from `deploy/.env.example`), the first deploy with 3.0's
+    adapter, the real certificate for `panel.yalfan.ir`. Carried over from 3.1b (ADR 0008 point 23):
+    - **The ship script's remote half:** copy the file made by `build-images.ps1 -Save`, with
+      `compose.yml`, over ssh (the server's address from the developer's ssh config, never the
+      repository), `docker load` and `docker compose up -d --wait` there, skipping an image the
+      server already holds. Moved from 3.1b because it cannot run before the server has Docker.
+    - **The client's real IP over IPv4 and over IPv6:** the API's log must show each request's own
+      address; over IPv6 Docker's own proxy may show the network's gateway instead, which would put
+      every IPv6 visitor under one login limit. If so, the `proxy` network gets IPv6.
+    Carried over from 3.1:
     - **Fresh production keys:** the JWT signing key, the IBAN key and the database passwords are
       made new for the server, never copied from a development `.env`, because development keys
       sit on the developer's machine and in its logs.

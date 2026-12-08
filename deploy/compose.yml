@@ -1,0 +1,182 @@
+# The production stack (ADR 0008): the database, a one-shot migrate step, the API, and Caddy with
+# the panel's files. It runs from images built by scripts/build-images.ps1 and shipped as a file,
+# never from source: the server has no source and no build tools, and Docker Hub can drop from an
+# Iranian data centre. Settings come from .env next to this file (template: .env.example here).
+# The development stack is ../docker-compose.yml.
+#
+#   docker compose up -d --wait        start, or move to the images named by YALFAN_TAG
+#   docker compose logs -f api         the API's log
+#
+# Only the proxy publishes ports, because a port Docker publishes is open whatever ufw says.
+
+name: yalfan
+
+# The network between Caddy and the API. Written once: the network takes it as its subnet and the
+# API as the only place it believes X-Forwarded-For from (Proxy:KnownNetworks), so the two cannot
+# drift apart and leave the API seeing every visitor as the proxy. Outside the ranges Docker hands
+# out by itself (172.17-31.x, 192.168.x), so no other network can take it first.
+x-proxy-subnet: &proxy-subnet 10.201.88.0/24
+
+# Docker keeps a container's log without limit unless told; the server's disk is 58 GB.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+# Every service has pull_policy: never. A name like yalfan/api means Docker Hub's "yalfan"
+# namespace, which is not the workshop's: if an image were missing on the server (a mistyped
+# tag, a pruned rollback, a load that did not finish), compose would otherwise fetch whatever
+# stranger's image has that name and hand it the keys and the database. A missing image must
+# stop the deploy instead (ADR 0008 point 18).
+
+services:
+  db:
+    image: yalfan/db:${YALFAN_TAG:?Set YALFAN_TAG in .env to the tag build-images.ps1 printed}
+    pull_policy: never
+    environment:
+      POSTGRES_DB: yalfan
+      # The table owner. Only this service and the migrate step get its password.
+      POSTGRES_USER: yalfan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      # Read by the image's first start to create yalfan_app, the API's role (deploy/db).
+      YALFAN_APP_PASSWORD: ${YALFAN_APP_PASSWORD:?Set YALFAN_APP_PASSWORD in .env}
+    volumes:
+      # PostgreSQL 18 images keep their data under /var/lib/postgresql, not /var/lib/postgresql/data.
+      - db-data:/var/lib/postgresql
+    networks: [data]
+    healthcheck:
+      # Over TCP, as the API connects. On its first start the image runs a temporary server on
+      # the socket only, to create the database and yalfan_app; asked through the socket, the
+      # check would pass then, and the migrate step, which does not retry, would be refused.
+      test: ["CMD-SHELL", "pg_isready --host=127.0.0.1 --username=yalfan --dbname=yalfan"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    # Keeps its capabilities: the image's entrypoint changes the data folder's owner and then
+    # drops to the postgres user.
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  # Applies pending migrations as the table owner and exits; the API starts only after it
+  # succeeded, and never holds the owner's password (ADR 0008 point 6).
+  migrate:
+    image: yalfan/api:${YALFAN_TAG}
+    pull_policy: never
+    command: ["migrate"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Database: Host=db;Port=5432;Database=yalfan;Username=yalfan;Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  api:
+    image: yalfan/api:${YALFAN_TAG}
+    pull_policy: never
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # yalfan_app reads and writes rows and owns nothing; the API refuses to start as an owner.
+      # No Kerberos: by default Npgsql tries GSS encryption first, which the runtime image cannot
+      # load (it logs an error at every start), and the database takes passwords only.
+      ConnectionStrings__Database: Host=db;Port=5432;Database=yalfan;Username=yalfan_app;Password=${YALFAN_APP_PASSWORD};GSS Encryption Mode=Disable
+      # Any other Host gets a bare 400 (ADR 0008 point 13).
+      AllowedHosts: ${PANEL_HOST:?Set PANEL_HOST in .env}
+      Proxy__KnownNetworks__0: *proxy-subnet
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
+      # Losing it loses every stored IBAN: keep a copy off the server, apart from the backups.
+      Encryption__IbanKey: ${IBAN_ENCRYPTION_KEY:?Set IBAN_ENCRYPTION_KEY in .env}
+      Sms__Provider: Kavenegar
+      Sms__PanelHost: ${PANEL_HOST}
+      Sms__Kavenegar__ApiKey: ${KAVENEGAR_API_KEY:?Set KAVENEGAR_API_KEY in .env}
+      Sms__Kavenegar__Sender: ${KAVENEGAR_SENDER:-}
+      # Owner accounts (ADR 0026), as in the development stack; see .env.example.
+      Identity__Owners__0__FullName: ${OWNER_FULL_NAME:-}
+      Identity__Owners__0__MobileNumbers__0: ${OWNER_MOBILE:-}
+      Identity__Owners__0__MobileNumbers__1: ${OWNER_MOBILE_2:-}
+      Identity__Owners__0__MobileNumbers__2: ${OWNER_MOBILE_3:-}
+      Identity__Owners__1__FullName: ${DEVELOPER_FULL_NAME:-}
+      Identity__Owners__1__MobileNumbers__0: ${DEVELOPER_MOBILE:-}
+      Identity__Owners__1__MobileNumbers__1: ${DEVELOPER_MOBILE_2:-}
+    # The database's network and the proxy's; only the second leads out, for the SMS provider.
+    networks: [data, proxy]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # The runtime image has no curl or wget, so bash opens the socket itself. The Host is the
+      # panel's, because AllowedHosts refuses any other.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          && printf 'GET /health HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$$AllowedHosts" >&3
+          && grep -q '^HTTP/1.1 200' <&3
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  proxy:
+    image: yalfan/proxy:${YALFAN_TAG}
+    pull_policy: never
+    environment:
+      PANEL_HOST: ${PANEL_HOST}
+    ports:
+      # 80 for the redirect to HTTPS and Let's Encrypt's check; 443 over TCP, and UDP for HTTP/3.
+      # The checks publish elsewhere, on this machine only (scripts/stack-check.ps1).
+      - "${HTTP_PUBLISH:-80}:80"
+      - "${HTTPS_PUBLISH:-443}:443"
+      - "${HTTPS_PUBLISH:-443}:443/udp"
+    volumes:
+      # Certificates and their keys; losing them only means asking Let's Encrypt again.
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [proxy]
+    depends_on:
+      # For the order only: without the API the panel's files are still served, its calls get 502.
+      - api
+    restart: unless-stopped
+    # Caddy runs as its own user (deploy/proxy/Dockerfile) with no capability at all; this lets
+    # that user bind 80 and 443 inside the container. Docker sets it by default since 20.10;
+    # written here so the stack does not depend on an engine default.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+networks:
+  # No way out and no proxy: the database and the migrate step never need the internet, and
+  # Caddy is not on this network, so it cannot even resolve the database's name.
+  data:
+    internal: true
+  proxy:
+    ipam:
+      config:
+        - subnet: *proxy-subnet
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

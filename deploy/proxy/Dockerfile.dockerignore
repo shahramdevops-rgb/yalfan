@@ -1,0 +1,10 @@
+# What the proxy image is built from (deploy/proxy/Dockerfile). Docker reads this file instead
+# of the repository's .dockerignore, which leaves web/ out for the API's image.
+*
+!deploy/proxy/Caddyfile
+!web/panel
+web/panel/node_modules
+web/panel/dist
+web/panel/screens/__screenshots__
+web/panel/test-results
+web/panel/playwright-report

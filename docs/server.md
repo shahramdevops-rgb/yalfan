@@ -37,7 +37,8 @@ server's defences is a head start for an attacker; it costs nothing to leave out
 - **Docker bypasses ufw.** A port a container publishes is public whatever ufw says. Only the
   reverse proxy publishes ports (80, 443); PostgreSQL and the API get no `ports:` (or bind to
   `127.0.0.1`). The development `docker-compose.yml` publishes the database on `127.0.0.1`; the
-  production compose of 3.1 must not publish it at all.
+  production compose (`deploy/compose.yml`, 3.1b) publishes only the proxy's ports, and its stack
+  check fails if another service publishes one.
 - fail2ban: `sshd` jail, `backend = systemd`, `maxretry 5`, `findtime 10m`, `bantime 1h` with
   `bantime.increment`; `/etc/fail2ban/jail.local`. Unban with
   `sudo fail2ban-client set sshd unbanip <ip>`.

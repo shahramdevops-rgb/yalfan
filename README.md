@@ -27,7 +27,7 @@ Or run every check CI runs, for .NET and the panel, with one line per step and o
 of a failed step (full logs in `artifacts/check/`; ADR 0017):
 
 ```
-./scripts/check.ps1             # -Only dotnet or -Only panel for one side
+./scripts/check.ps1             # -Only dotnet, -Only panel or -Only stack for one part
 ```
 
 CI (GitHub Actions, [.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the same build and
@@ -43,6 +43,16 @@ curl http://localhost:8080/health
 
 Logs: the console, and in Development also Seq at http://localhost:5342 (no login; bound to this
 machine only).
+
+The production stack (ADR 0008) runs from images, never from source: `deploy/compose.yml` with
+its `deploy/.env.example`, the database, a one-shot migrate step, the API, and Caddy with the
+panel's files.
+
+```
+./scripts/build-images.ps1 -Save   # yalfan/api, yalfan/db, yalfan/proxy tagged with the commit, and the file to ship
+./scripts/stack-check.ps1 -Keep    # runs the stack from them on https://panel.localhost:8443 and checks it
+docker compose --project-name yalfan-check down --volumes
+```
 
 Log in (there are no passwords; ADR 0012). In Development no SMS is sent: the code is written to
 the API log and Seq as `SMS not sent (development log provider) … {"code": "123456"}`.

@@ -1,0 +1,37 @@
+# The reverse proxy with the panel's files (ADR 0008): Caddy serves the built panel and forwards
+# /panel/* to the API. Built from the repository root by scripts/build-images.ps1:
+#   docker build -f deploy/proxy/Dockerfile .
+# What the build may see is listed in Dockerfile.dockerignore next to this file.
+
+FROM node:24-slim AS panel
+WORKDIR /panel
+
+# Packages first, so their layer is reused until package-lock.json changes.
+COPY web/panel/package.json web/panel/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+# Generates the API types from openapi/panel.json, type-checks and bundles, as CI does.
+COPY web/panel/ ./
+RUN npm run build
+
+FROM caddy:2
+
+COPY deploy/proxy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=panel /panel/dist /srv/panel
+
+# A mistake in the Caddyfile fails the build here instead of the first start on the server. The
+# check runs with throwaway data folders, removed in the same step, so no key it makes stays in
+# the image.
+RUN PANEL_HOST=panel.example.com XDG_DATA_HOME=/tmp/validate/data XDG_CONFIG_HOME=/tmp/validate/config \
+        caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile \
+    && rm -rf /tmp/validate
+
+# Caddy is the only process facing the internet and holds the TLS keys, so it does not run as
+# root (the base image does): a break-out of the container would land as root on the host. The
+# uid is one no account on the server has. Binding 80 and 443 needs no capability: Docker lets an
+# unprivileged user bind ports below 1024 inside a container (compose.yml says so explicitly).
+# /data and /config are given to it here, so the volumes Docker makes from them are its own.
+RUN addgroup -S -g 10001 caddy \
+    && adduser -S -D -H -u 10001 -G caddy -s /sbin/nologin caddy \
+    && chown -R caddy:caddy /data /config
+USER caddy

@@ -1,0 +1,347 @@
+<#
+.SYNOPSIS
+    Runs the production stack from its images on this machine and checks it from outside.
+
+.DESCRIPTION
+    Task 3.1b's "done when" as a script (ADR 0008), run by check.ps1 (its "stack" step) and by
+    CI's stack job:
+      - builds the three images with build-images.ps1, tagged "check";
+      - with -Ship, saves them to the file that goes to the server, removes them and loads that
+        file back, so the stack runs from exactly what is shipped (CI does this every push);
+      - starts deploy/compose.yml as the project yalfan-check, with secrets made fresh for the run,
+        the host name panel.localhost, and the proxy on 127.0.0.1 only;
+      - checks it from outside, through the published ports, with curl trusting Caddy's own root
+        certificate, so TLS is really verified; then from inside, the database's guards;
+      - stops it and removes its volumes and secrets, unless -Keep.
+    One line per check, "ok" or "FAIL"; the exit code is 1 when any failed, and then the services'
+    logs are in artifacts/check/stack-compose.log.
+
+    Why panel.localhost and not localhost: a browser keeps HSTS per host for every port, so after
+    https://localhost it would force every local development server (Vite on 5173, the API on
+    5080) onto https. Chrome and curl send *.localhost to this machine all the same.
+
+    The SMS key is a placeholder: nobody can log in to this stack, and no check needs to. The burst
+    of logins uses code tries, not code requests, so nothing is sent to the SMS provider.
+
+    Works in Windows PowerShell 5.1 and PowerShell 7. Keep this file ASCII.
+
+.PARAMETER Ship
+    Save the images to the shipped file, remove them and load the file back before starting.
+
+.PARAMETER Keep
+    Leave the stack running for a look at https://panel.localhost:<HttpsPort>/.
+
+.EXAMPLE
+    ./scripts/stack-check.ps1 -Keep
+#>
+[CmdletBinding()]
+param(
+    [switch]$Ship,
+    [switch]$Keep,
+    [int]$HttpPort = 8480,
+    [int]$HttpsPort = 8443
+)
+
+Set-StrictMode -Version 3.0
+$ErrorActionPreference = 'Stop'
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$checkDir = Join-Path $repoRoot 'artifacts\check'
+$workDir = Join-Path $checkDir 'stack'
+$composeFile = Join-Path $repoRoot 'deploy\compose.yml'
+$envFile = Join-Path $workDir 'stack.env'
+$rootCertificate = Join-Path $workDir 'caddy-root.crt'
+$project = 'yalfan-check'
+$panelHost = 'panel.localhost'
+$tag = 'check'
+$images = @("yalfan/api:$tag", "yalfan/db:$tag", "yalfan/proxy:$tag")
+$onWindows = $env:OS -eq 'Windows_NT'
+$curl = if ($onWindows) { 'curl.exe' } else { 'curl' }
+$results = [System.Collections.Generic.List[bool]]::new()
+
+function Invoke-Native {
+    # Runs a command and returns its exit code and everything it printed, stderr included.
+    param([string]$Command, [string[]]$Arguments)
+    $ErrorActionPreference = 'Continue'
+    $output = @(& $Command @Arguments 2>&1 | ForEach-Object {
+            if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { [string]$_ }
+        })
+    [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = ($output -join "`n") }
+}
+
+function Invoke-Compose([string[]]$Arguments) {
+    Invoke-Native docker (@('compose', '--project-name', $project, '--file', $composeFile, '--env-file', $envFile) + $Arguments)
+}
+
+function Add-Result([string]$Name, [bool]$Passed, [string]$Detail) {
+    $results.Add($Passed)
+    if ($Passed) { Write-Host "ok    $Name" }
+    else { Write-Host "FAIL  $Name`: $($Detail -replace '\s*\n\s*', ' | ')" }
+}
+
+function New-Secret([int]$Bytes, [switch]$Hex) {
+    $buffer = New-Object byte[] $Bytes
+    $random = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $random.GetBytes($buffer) } finally { $random.Dispose() }
+    if ($Hex) { return ([BitConverter]::ToString($buffer) -replace '-', '').ToLowerInvariant() }
+    return [Convert]::ToBase64String($buffer)
+}
+
+function Invoke-Http {
+    # One request through the published ports; returns the status, the headers (lower-case names)
+    # and the body. curl verifies the certificate against Caddy's root.
+    param([string]$Url, [string]$Method = 'GET', [string]$Body, [hashtable]$Headers = @{})
+    $headerFile = Join-Path $workDir 'response-headers.txt'
+    $bodyFile = Join-Path $workDir 'response-body.txt'
+    foreach ($file in $headerFile, $bodyFile) { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file } }
+    $arguments = @('--silent', '--show-error', '--max-time', '15', '--request', $Method,
+        '--resolve', "${panelHost}:${HttpsPort}:127.0.0.1", '--resolve', "${panelHost}:${HttpPort}:127.0.0.1",
+        '--cacert', $rootCertificate, '--dump-header', $headerFile, '--output', $bodyFile, '--write-out', '%{http_code}')
+    # Windows' curl asks Schannel for a revocation check, which a local root cannot answer.
+    if ($onWindows) { $arguments += '--ssl-no-revoke' }
+    foreach ($name in $Headers.Keys) { $arguments += @('--header', "${name}: $($Headers[$name])") }
+    if ($Body) {
+        $request = Join-Path $workDir 'request-body.json'
+        [IO.File]::WriteAllText($request, $Body)
+        $arguments += @('--header', 'Content-Type: application/json', '--data-binary', "@$request")
+    }
+    $run = Invoke-Native $curl ($arguments + $Url)
+    $response = [pscustomobject]@{ Status = 0; Headers = @{}; Body = ''; Error = '' }
+    if ($run.ExitCode -ne 0) {
+        $response.Error = "curl failed ($($run.ExitCode)): $($run.Output)"
+        return $response
+    }
+    $response.Status = [int]($run.Output.Trim())
+    foreach ($line in [IO.File]::ReadAllLines($headerFile)) {
+        if ($line -match '^([A-Za-z0-9-]+):\s*(.*)$') { $response.Headers[$Matches[1].ToLowerInvariant()] = $Matches[2].Trim() }
+    }
+    if (Test-Path -LiteralPath $bodyFile) { $response.Body = [IO.File]::ReadAllText($bodyFile) }
+    return $response
+}
+
+function Test-SecurityHeaders {
+    # The proxy's headers (deploy/proxy/Caddyfile) on one response, and the API's own no-store
+    # on its answers (ADR 0025), which the proxy must leave alone.
+    param([string]$Path, [int]$Expected, [string]$Method = 'GET', [string]$Body)
+    $response = Invoke-Http "https://${panelHost}:$HttpsPort$Path" -Method $Method -Body $Body
+    $name = "$Method $Path answers $Expected with the security headers"
+    if ($response.Error) { Add-Result $name $false $response.Error; return $response }
+    $h = $response.Headers
+    $missing = [System.Collections.Generic.List[string]]::new()
+    if ($response.Status -ne $Expected) { $missing.Add("status $($response.Status)") }
+    $hsts = if ($h.ContainsKey('strict-transport-security')) { $h['strict-transport-security'] } else { '' }
+    if ($hsts -notmatch 'max-age=(\d+)' -or [long]$Matches[1] -lt 31536000) { $missing.Add("Strict-Transport-Security '$hsts'") }
+    if ($h['x-content-type-options'] -ne 'nosniff') { $missing.Add('X-Content-Type-Options') }
+    if ($h['referrer-policy'] -ne 'no-referrer') { $missing.Add('Referrer-Policy') }
+    $csp = if ($h.ContainsKey('content-security-policy')) { $h['content-security-policy'] } else { '' }
+    foreach ($directive in "default-src 'self'", "script-src 'self'", "style-src 'self'", "frame-ancestors 'none'") {
+        if (-not $csp.Contains($directive)) { $missing.Add("Content-Security-Policy without $directive") }
+    }
+    if ($h.ContainsKey('server')) { $missing.Add("Server: $($h['server'])") }
+    if ($Path.StartsWith('/panel/') -and $h['cache-control'] -ne 'no-store') { $missing.Add("Cache-Control '$($h['cache-control'])'") }
+    Add-Result $name ($missing.Count -eq 0) ($missing -join ', ')
+    return $response
+}
+
+function Invoke-Checks {
+    # The migrate step ran as the table owner and exited cleanly; the API waited for it.
+    $states = (Invoke-Compose @('ps', '--all', '--format', '{{.Service}} {{.ExitCode}}')).Output -split "`n"
+    $migrate = @($states | Where-Object { $_ -match '^migrate ' })
+    Add-Result 'the migrate step ran and exited 0' ($migrate.Count -eq 1 -and $migrate[0] -eq 'migrate 0') ($states -join ', ')
+
+    # Only the proxy publishes a port: Docker opens a published port whatever ufw says. A port
+    # the image only exposes is listed with 0.
+    $ports = (Invoke-Compose @('ps', '--format', '{{.Service}}={{range .Publishers}} {{.PublishedPort}}{{end}}')).Output -split "`n"
+    $publishing = @($ports | Where-Object { $_ -match '=.*\b[1-9]' } | ForEach-Object { ($_ -split '=')[0] })
+    Add-Result 'only the proxy publishes ports' ($publishing.Count -eq 1 -and $publishing[0] -eq 'proxy') ($ports -join ', ')
+
+    # No service may fetch its image: yalfan/... names a Docker Hub namespace that is not the
+    # workshop's, so a missing image must stop the deploy (compose.yml). The configuration holds
+    # the secrets, so only the counts are printed.
+    $services = @((Invoke-Compose @('config', '--services')).Output -split "`n" | Where-Object { $_.Trim() })
+    $never = [regex]::Matches((Invoke-Compose @('config')).Output, '(?m)^\s+pull_policy: never\s*$').Count
+    Add-Result 'no service pulls its image from a registry' ($services.Count -gt 0 -and $never -eq $services.Count) (
+        "$never of $($services.Count) services have pull_policy: never")
+
+    # Caddy, the only process facing the internet, and the API run as users of their own.
+    foreach ($service in 'proxy', 'api') {
+        $id = Invoke-Compose @('exec', '-T', $service, 'id', '-u')
+        Add-Result "$service does not run as root" ($id.ExitCode -eq 0 -and $id.Output.Trim() -match '^[1-9]\d*$') $id.Output
+    }
+
+    # The headers on every kind of response: the panel, a built file, a client-side route, a
+    # missing built file (an error Caddy writes itself), the API's refusal of a caller who is not
+    # logged in, and its validation error. The last asks for a code for a malformed number, so
+    # nothing is sent; it counts against the code requests' limit, not the code tries' below.
+    $index = Test-SecurityHeaders '/' 200
+    $asset = [regex]::Match($index.Body, '/assets/[^"]+\.js').Value
+    if ($asset) {
+        $built = Test-SecurityHeaders $asset 200
+        Add-Result 'a built file is cached for a year' ([string]$built.Headers['cache-control'] -match 'immutable') ([string]$built.Headers['cache-control'])
+    }
+    else { Add-Result 'index.html names a built script' $false $index.Body }
+    $route = Test-SecurityHeaders '/contractors' 200
+    Add-Result 'a client-side route gets the panel, never cached' (
+        $route.Body -match '<div id="root">' -and $route.Headers['cache-control'] -eq 'no-cache') ([string]$route.Headers['cache-control'])
+    Test-SecurityHeaders '/assets/missing-00000000.js' 404 | Out-Null
+    Test-SecurityHeaders '/panel/auth/me' 401 | Out-Null
+    Test-SecurityHeaders '/panel/auth/otp' 400 -Method POST -Body '{"mobileNumber":"123"}' | Out-Null
+
+    # Plain HTTP is redirected to HTTPS, path and query kept.
+    $plain = Invoke-Http "http://${panelHost}:$HttpPort/contractors?page=2"
+    $location = if ($plain.Headers.ContainsKey('location')) { $plain.Headers['location'] } else { '' }
+    Add-Result 'plain HTTP redirects to HTTPS' (
+        @(301, 308) -contains $plain.Status -and $location -eq "https://$panelHost/contractors?page=2") "$($plain.Status) '$location' $($plain.Error)"
+
+    # A burst of logins from one IP: ten code tries pass the limit (each one refused as a wrong
+    # code), the eleventh is a 429; and a client cannot get counted under another IP by sending
+    # X-Forwarded-For itself, because Caddy replaces it.
+    $statuses = @(1..10 | ForEach-Object {
+            (Invoke-Http "https://${panelHost}:$HttpsPort/panel/auth/login" -Method POST `
+                -Body ('{{"mobileNumber":"0912000{0:D4}","code":"000000"}}' -f (100 + $_))).Status
+        })
+    $within = @($statuses | Where-Object { $_ -ge 400 -and $_ -lt 500 -and $_ -ne 429 }).Count -eq 10
+    $refused = Invoke-Http "https://${panelHost}:$HttpsPort/panel/auth/login" -Method POST -Body '{"mobileNumber":"09120000111","code":"000000"}'
+    Add-Result 'a burst of logins from one IP is refused after ten tries' (
+        $within -and $refused.Status -eq 429 -and $refused.Body -match '"request\.too_many"' -and $refused.Headers.ContainsKey('retry-after')) (
+        "tries: $($statuses -join ' '); then $($refused.Status) $($refused.Body)")
+    $spoofed = Invoke-Http "https://${panelHost}:$HttpsPort/panel/auth/login" -Method POST `
+        -Body '{"mobileNumber":"09120000112","code":"000000"}' -Headers @{ 'X-Forwarded-For' = '203.0.113.7' }
+    Add-Result 'a client cannot choose its IP with X-Forwarded-For' ($spoofed.Status -eq 429) "$($spoofed.Status) $($spoofed.Body)"
+
+    # The two above pass just as well if the API does not believe Caddy at all, counting every
+    # visitor as the proxy, so that one stranger's ten tries lock the whole office out. So: a
+    # login sent to the API from inside the proxy's network, naming another client, is counted
+    # under that client and gets through to the wrong-code answer. Were Proxy:KnownNetworks wrong,
+    # it would be counted under the proxy's own address, spent above, and refused with a 429.
+    # The body goes in base64, because Windows PowerShell mangles a native argument's double quotes.
+    $login = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes('{"mobileNumber":"09120000113","code":"000000"}'))
+    $direct = Invoke-Compose @('exec', '-T', 'proxy', 'sh', '-c', (
+            "echo $login | base64 -d > /tmp/login.json && wget -q -S -O /dev/null -T 5 " +
+            "--header 'Host: $panelHost' --header 'Content-Type: application/json' --header 'X-Forwarded-For: 198.51.100.9' " +
+            "--post-file /tmp/login.json http://api:8080/panel/auth/login"))
+    Add-Result 'the API counts logins by the client IP Caddy forwards' (
+        $direct.Output -match 'HTTP/1\.1 4\d\d' -and $direct.Output -notmatch 'HTTP/1\.1 429') $direct.Output
+
+    # The API's role owns nothing, so it cannot drop the audit (ADR 0008 point 4).
+    $drop = Invoke-Compose @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--username', 'yalfan_app', '--dbname', 'yalfan',
+        '-v', 'ON_ERROR_STOP=1', '--command', 'DROP TABLE audit_entries')
+    Add-Result 'yalfan_app cannot drop a table' ($drop.ExitCode -ne 0 -and $drop.Output -match 'must be owner of table audit_entries') $drop.Output
+
+    # The proxy is not on the database's network: it cannot even resolve its name.
+    $reach = Invoke-Compose @('exec', '-T', 'proxy', 'wget', '-q', '-T', '3', '-O', '/dev/null', 'http://db:5432/')
+    Add-Result 'the proxy cannot reach the database' ($reach.ExitCode -ne 0 -and $reach.Output -match 'bad address') $reach.Output
+
+    # The panel in a browser, under the proxy's Content-Security-Policy.
+    $playwright = Join-Path $repoRoot 'web\panel\node_modules\@playwright\test'
+    if (Test-Path -LiteralPath $playwright) {
+        $browser = Invoke-Native node @((Join-Path $repoRoot 'web\panel\scripts\stack-browser.mjs'), "https://${panelHost}:$HttpsPort/")
+        Add-Result 'the panel comes up in Chrome under its Content-Security-Policy' ($browser.ExitCode -eq 0) $browser.Output
+    }
+    else { Add-Result 'the panel comes up in Chrome under its Content-Security-Policy' $false 'needs npm ci in web/panel' }
+
+    # Nothing above may have made the API or the migrate step log an error.
+    $errors = @(@(Get-LoggedErrors 'migrate') + @(Get-LoggedErrors 'api') | Select-Object -First 5)
+    Add-Result 'the API and the migrate step logged no error' ($errors.Count -eq 0) ($errors -join "`n")
+}
+
+function Get-LoggedErrors([string]$Service) {
+    # Serilog's errors ("[18:32:00 ERR] ...") and a native library's ("Error: ...") in one service's
+    # log. One is expected: on a new database EF Core reads __EFMigrationsHistory before it has
+    # made it, and logs that failed query as an error before going on.
+    $lines = @((Invoke-Compose @('logs', '--no-color', '--no-log-prefix', $Service)).Output -split "`n")
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -notmatch '^(\[\d{2}:\d{2}:\d{2} (ERR|FTL)\]|Error: |Unhandled exception)') { continue }
+        $next = if ($i + 1 -lt $lines.Count) { $lines[($i + 1)..([Math]::Min($i + 3, $lines.Count - 1))] -join ' ' } else { '' }
+        if ($Service -eq 'migrate' -and $lines[$i] -match 'Failed executing DbCommand' -and $next -match 'FROM "__EFMigrationsHistory"') { continue }
+        "${Service}: $($lines[$i])"
+    }
+}
+
+if (-not (Get-Command docker -ErrorAction SilentlyContinue) -or (Invoke-Native docker @('info', '--format', '{{.ServerVersion}}')).ExitCode -ne 0) {
+    Add-Result 'Docker is running' $false 'start Docker and run again'
+    exit 1
+}
+
+New-Item -ItemType Directory -Path $workDir -Force | Out-Null
+$composeLog = Join-Path $checkDir 'stack-compose.log'
+if (Test-Path -LiteralPath $composeLog) { Remove-Item -LiteralPath $composeLog }
+
+# Fresh secrets for every run, never a development key; deleted with the stack.
+$settings = @(
+    "YALFAN_TAG=$tag",
+    "PANEL_HOST=$panelHost",
+    "POSTGRES_PASSWORD=$(New-Secret 24 -Hex)",
+    "YALFAN_APP_PASSWORD=$(New-Secret 24 -Hex)",
+    "JWT_SIGNING_KEY=$(New-Secret 48)",
+    "IBAN_ENCRYPTION_KEY=$(New-Secret 32)",
+    'KAVENEGAR_API_KEY=stack-check-placeholder-not-a-key',
+    # An owner account, so the API's start writes to the database as yalfan_app.
+    'OWNER_FULL_NAME=Stack Check',
+    'OWNER_MOBILE=09120000001',
+    "HTTP_PUBLISH=127.0.0.1:$HttpPort",
+    "HTTPS_PUBLISH=127.0.0.1:$HttpsPort"
+)
+[IO.File]::WriteAllLines($envFile, [string[]]$settings, [Text.UTF8Encoding]::new($false))
+
+$started = $false
+try {
+    # A stack left by an earlier run with -Keep, or by one that was stopped half way.
+    Invoke-Compose @('down', '--volumes', '--remove-orphans') | Out-Null
+
+    $built = $true
+    try { & (Join-Path $PSScriptRoot 'build-images.ps1') -Tag $tag -Save:$Ship }
+    catch { $built = $false; $buildError = $_.Exception.Message }
+    Add-Result 'the three images build' $built $(if (-not $built) { $buildError })
+
+    if ($built -and $Ship) {
+        $file = Join-Path $repoRoot "artifacts\images\yalfan-$tag.tar.gz"
+        $removed = Invoke-Native docker (@('image', 'rm') + $images)
+        $loaded = Invoke-Native docker @('load', '--input', $file)
+        Remove-Item -LiteralPath $file
+        $built = $removed.ExitCode -eq 0 -and $loaded.ExitCode -eq 0
+        Add-Result 'the shipped file loads on its own' $built "$($removed.Output) $($loaded.Output)"
+    }
+
+    if ($built) {
+        $up = Invoke-Compose @('up', '--detach', '--wait', '--wait-timeout', '240')
+        $started = $true
+        Add-Result 'the stack starts from its images and turns healthy' ($up.ExitCode -eq 0) $up.Output
+    }
+    if ($started -and $up.ExitCode -eq 0) {
+        # Caddy makes its local root when it starts; give it a moment. Read with cat, because
+        # `compose cp` could take a Windows drive letter for a container's name.
+        $root = $null
+        for ($i = 0; $i -lt 20; $i++) {
+            $root = Invoke-Compose @('exec', '-T', 'proxy', 'cat', '/data/caddy/pki/authorities/local/root.crt')
+            if ($root.ExitCode -eq 0 -and $root.Output -match 'BEGIN CERTIFICATE') { break }
+            Start-Sleep -Seconds 1
+        }
+        $issued = $root.ExitCode -eq 0 -and $root.Output -match 'BEGIN CERTIFICATE'
+        Add-Result "Caddy made its own root for $panelHost" $issued $root.Output
+        if ($issued) {
+            [IO.File]::WriteAllText($rootCertificate, $root.Output.Trim() + "`n")
+            Invoke-Checks
+        }
+    }
+}
+finally {
+    $failed = $results -contains $false
+    if ($started -and $failed) {
+        [IO.File]::WriteAllText($composeLog, (Invoke-Compose @('logs', '--no-color', '--timestamps')).Output)
+        Write-Host "The services' logs: artifacts\check\stack-compose.log"
+    }
+    if ($Keep -and $started) {
+        Write-Host "The stack is running: https://${panelHost}:$HttpsPort/ (Caddy's own certificate, so the browser warns)."
+        Write-Host "Stop it with: docker compose --project-name $project down --volumes"
+    }
+    else {
+        Invoke-Compose @('down', '--volumes', '--remove-orphans') | Out-Null
+        foreach ($file in $envFile, $rootCertificate) { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file } }
+    }
+}
+
+$passed = @($results | Where-Object { $_ }).Count
+Write-Host "$passed of $($results.Count) stack checks passed."
+if ($results -contains $false) { exit 1 }
+exit 0

@@ -1,6 +1,6 @@
 # Local development stack: PostgreSQL, the API and Seq (log viewer).
 # First time: copy `.env.example` to `.env`. Then: docker compose up --build
-# The production stack is a separate file, written in roadmap task 3.1.
+# The production stack is deploy/compose.yml, run from images (ADR 0008).
 
 name: yalfan
 
@@ -18,7 +18,8 @@ services:
       # PostgreSQL 18 images keep their data under /var/lib/postgresql, not /var/lib/postgresql/data.
       - db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready --username=yalfan --dbname=yalfan"]
+      # Over TCP: on a first start the image's temporary server listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready --host=127.0.0.1 --username=yalfan --dbname=yalfan"]
       interval: 5s
       timeout: 3s
       retries: 10

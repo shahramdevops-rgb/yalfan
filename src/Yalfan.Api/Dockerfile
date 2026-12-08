@@ -1,6 +1,9 @@
-# Build context is the repository root:
+# The API's image, for the development stack (docker-compose.yml) and for production, where
+# scripts/build-images.ps1 builds it as yalfan/api and deploy/compose.yml runs it twice: once as
+# the migrate step, then as the API (ADR 0008). Build context is the repository root:
 #   docker build -f src/Yalfan.Api/Dockerfile .
-# This image is for local development. Production hardening is roadmap task 3.1.
+# A new project under src/ must be added to the restore step below; the stack check
+# (scripts/stack-check.ps1) fails until it is.
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /source

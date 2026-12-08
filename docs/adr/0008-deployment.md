@@ -2,8 +2,8 @@
 
 - Status: accepted (the deployment); the store's place is decided in 11.2
 - Date: 2026-12-08 (1405/09/17)
-- Written in: roadmap task 3.1 (points 1 to 15); 3.1b and 3.1c add the images, the proxy and the
-  server
+- Written in: roadmap task 3.1 (points 1 to 15), 3.1b (points 16 to 23, the images, the stack and
+  the proxy); 3.1c adds the server
 - Builds on: ADR 0011 (error responses, request logging), ADR 0012 (SMS login, the limits per
   number, the log provider refused outside Development), ADR 0013 (the append-only audit),
   ADR 0019 (the IBAN key), docs/ARCHITECTURE.md 13 and docs/server.md (the server as bought)
@@ -126,6 +126,152 @@ on 1405/09/17 («تأیید است، شروع کن»), changed the login limits 
 15. **Where the store is served from** stays open until Phase 11 (11.2): the panel and the API stay
     on the Iranian server, under `yalfan.ir`.
 
+### The images and the stack (3.1b)
+
+The developer accepted the plan on 1405/09/17 («انجام بده»), with its two changes to the roadmap's
+text: the host name `panel.localhost` (point 22) and the copy to the server moved to 3.1c
+(point 18).
+
+16. **Three images with one tag, the commit:** `yalfan/api` (the API's Dockerfile, run as the
+    migrate step and as the API), `yalfan/db` (PostgreSQL 18 that creates `yalfan_app`, point 17)
+    and `yalfan/proxy` (Caddy with the built panel), built by `scripts/build-images.ps1` for
+    `linux/amd64`, which refuses a tree with uncommitted changes unless another tag is named. Why
+    the commit: the tag in the server's `.env` says exactly what runs, each image also carries it
+    as its `org.opencontainers.image.revision` label, and rolling back is naming the previous tag.
+    Why `yalfan/` and not `yalfan-`: compose names the development stack's own image `yalfan-api`.
+    Why the panel inside the proxy's image: only Caddy serves it and the Content-Security-Policy is
+    written for it, so they change together, and there is one image fewer to build and ship. The
+    Caddyfile is validated while the image is built, so a mistake fails there, not on the server.
+17. **The database image's first start creates `yalfan_app`** (`deploy/db/create-app-role.sh`),
+    from `YALFAN_APP_PASSWORD`, which psql reads from the environment itself (`\getenv`) and
+    quotes, so the password is in neither the script nor a command line, which any process list
+    would show. The statement psql sends does carry it, and PostgreSQL logs a failing statement,
+    so that session turns `log_min_error_statement` off: a failure logs no password (found by the
+    review). Why in the image and not a script mounted beside the compose:
+    the server then holds only the images, `compose.yml` and `.env`. It runs only on an empty data
+    directory, before the migrate step (point 5); a later change of the password is an `ALTER ROLE`
+    as well.
+18. **The shipped file:** `build-images.ps1 -Save` pulls the base images fresh, for their security
+    fixes, and writes the three images with `docker save`, gzipped, to
+    `artifacts/images/yalfan-<tag>.tar.gz`. The base images' layers are inside, so the server
+    pulls nothing (point 14). Every service in the compose has `pull_policy: never`, because
+    `yalfan/api` means Docker Hub's `yalfan` namespace, which is not the workshop's: an image
+    missing on the server (a mistyped tag, a pruned rollback, a load cut short) would otherwise be
+    fetched from whoever owns that name and handed the keys and the database; now the deploy stops
+    (found by the review). No provenance attestation is built: only a registry reads it, and it
+    makes the file bigger. **The copy to the server, `docker load` and `up` there move to 3.1c**:
+    they cannot run before the server has Docker, and a script never run here would be committed
+    unproven. CI proves the file itself (point 22).
+19. **The stack (`deploy/compose.yml`):**
+    - the one-shot `migrate` service runs as the table owner, and the API starts only after it
+      succeeded, with `yalfan_app`'s password alone. The database counts as healthy only when it
+      answers over TCP: on its first start the image runs a temporary server on the socket alone
+      while it creates `yalfan_app`, a check through the socket passed then, and the migrate step,
+      which does not retry, was refused (found by the review; the development compose had the
+      same check and was fixed with it);
+    - two networks. `data` is internal: it has no way out, and Caddy is not on it, so the proxy
+      cannot even resolve the database's name. `proxy` joins Caddy and the API; its subnet,
+      `10.201.88.0/24`, is written once (a YAML anchor) and read by both the network and
+      `Proxy:KnownNetworks`, so the two cannot drift apart and leave the API seeing every visitor
+      as the proxy. It lies outside the ranges Docker hands out by itself (172.17-31.x,
+      192.168.x), so no other network takes it first. Only the API is on both, and only `proxy`
+      leads out, for the SMS provider;
+    - only Caddy publishes ports: 80, 443 and 443/udp for HTTP/3;
+    - one variable, `PANEL_HOST`, names Caddy's site, `AllowedHosts`, `Sms:PanelHost` and the
+      `Host` the API's health check sends;
+    - each service keeps at most five log files of 10 MB, because Docker keeps a container's log
+      without limit and the server's disk is 58 GB;
+    - `restart: unless-stopped`, because the server's security updates sometimes need a reboot.
+      After one, Docker restarts the containers without compose's order; an API that comes up
+      before its database fails its start and is restarted until it succeeds;
+    - `no-new-privileges` on every service. The API, the migrate step and Caddy also run with no
+      capabilities and a read-only filesystem with `/tmp` in memory, so a break-in finds less to
+      use. The database keeps its capabilities, because the image's entrypoint changes its data
+      folder's owner and then drops to `postgres`;
+    - no process that faces a request runs as root: the API as its image's user (1654), Caddy as
+      its own (10001, made in `deploy/proxy/Dockerfile`; the base image runs it as root). Caddy is
+      the only process facing the internet and holds the TLS keys, and without a user namespace a
+      break-out of the container lands as the same user on the host; the uid is one no account on
+      the server has. It binds 80 and 443 with no capability, because Docker lets any user bind
+      ports below 1024 inside a container (`net.ipv4.ip_unprivileged_port_start`, written in the
+      compose so it does not rest on the engine's default). Raised by the review and decided
+      before the first deploy, while the server has no volume whose files root owns;
+    - Npgsql's GSS encryption is off (`GSS Encryption Mode=Disable`): by default it tries Kerberos
+      first, which the runtime image cannot load (an error at every start), and the database takes
+      passwords only.
+20. **Caddy (`deploy/proxy/Caddyfile`):**
+    - `/panel/*` goes to the API, everything else to the panel's files, a client-side route getting
+      `index.html` (ADR 0014). `/health` is not forwarded: only the stack's own health check needs
+      it; the uptime monitor decides when it comes;
+    - on every HTTPS response, the API's and Caddy's own errors included (`handle_errors`, found by
+      the stack check: a missing file's 404 had none): `Strict-Transport-Security:
+      max-age=31536000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `Referrer-Policy:
+      no-referrer` (the panel links nowhere outside), the `Server` header removed, and
+      `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src
+      'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none';
+      form-action 'self'; frame-ancestors 'none'`. Why so strict: the built panel has no inline
+      script or style and no outside script, font or address (checked 1405/09/17), and React sets
+      `style` props through the DOM, which the policy allows. `data:` only for images, because Vite
+      inlines a file under 4 KB and an image runs no code. A library that injects `<style>` or an
+      inline script would be blocked. The stack check's browser step shows it only on the login
+      page, since nobody can log in to the check's stack; on a page behind the login it shows
+      only on the server. The screens' run visits every page but does not send the policy, which
+      would then be written in two places that can drift apart; making it send it is left open.
+      Until then, whoever adds a library that draws its own UI (a date picker, a chart, a toast)
+      checks it under the policy (corrected by the review);
+    - compression only for the panel's files: a compressed answer that carries a token next to text
+      a caller chose can give the token away by its length (BREACH), and the API's answers are
+      small;
+    - built files (`/assets/`, with their content's hash in the name) are cached for a year;
+      `index.html` and the rest are `no-cache`, so a deploy reaches every browser on its next
+      visit; a missing built file is a 404, not `index.html`, which an old tab would try to run as
+      a script;
+    - the admin endpoint is off, because the configuration is part of the image, and the local
+      root is not installed into the container's trust store.
+21. **The API's DataProtection keys stay in memory.** ASP.NET Core sets DataProtection up by
+    itself and warns at start that its keys are kept in memory, since the filesystem is read-only.
+    Nothing in the API uses it (no cookie authentication, no antiforgery; the refresh cookie holds
+    a random token), so a restart loses nothing. A feature that starts using it must give it a key
+    store first.
+22. **The checks (`scripts/stack-check.ps1`)** run the stack as the project `yalfan-check` with
+    secrets made fresh and deleted afterwards, the proxy on `127.0.0.1:8480` and `8443` only, an
+    owner account (so the API's start writes as `yalfan_app`), and a placeholder SMS key: nobody can
+    log in, and no check needs to. The host is `panel.localhost`, not `localhost`, because a browser
+    keeps HSTS per host for every port, and after `https://localhost` it would force the
+    developer's Vite (5173) and API (5080) onto https; Chrome and curl send `*.localhost` to the
+    machine all the same, and Caddy makes its own certificate for it. Checked:
+    - from outside, with curl trusting Caddy's own root, so TLS is verified: the headers on the
+      panel, a built file, a client-side route, a missing file, the API's 401 and its validation
+      400, the API's `Cache-Control: no-store` left alone (ADR 0025); plain HTTP redirected to HTTPS
+      with the path and query; ten code tries pass the limit and the eleventh is a 429
+      `request.too_many` with `Retry-After`, and so is one sent with a forged `X-Forwarded-For`.
+      Code tries and a malformed number are used, so nothing reaches the SMS provider;
+    - from inside: a login sent to the API from the proxy's network with another client in
+      `X-Forwarded-For` gets through to the wrong-code answer, which proves the API believes
+      Caddy (the two limit checks above pass just as well when it believes no one and counts
+      every visitor as the proxy; found by the review); `yalfan_app` cannot
+      `DROP TABLE audit_entries`; the proxy cannot resolve `db`; only the proxy publishes a port;
+      every service has `pull_policy: never`; Caddy and the API do not run as root; the migrate
+      step exited 0 (the first run of the `migrate`
+      command, left open by 3.1); neither it nor the API logged an error, except EF Core's own
+      failed read of `__EFMigrationsHistory` on a new database, which it logs before making the
+      table;
+    - in Chrome, with the panel's Playwright: the login page comes up with its stylesheet and
+      Vazirmatn, and the browser refuses nothing.
+    `check.ps1` runs it last (`-Only stack`), and CI's `stack` job runs it with `-Ship`: on a clean
+    machine, from the shipped file, after removing the images it was made from.
+23. **Left to 3.1c:**
+    - the copy to the server, `docker load` and `up` there (point 18);
+    - the client's real IP over IPv6. Port publishing keeps a client's IPv4 address, but if the
+      server has IPv6, Docker's own proxy carries those connections, and the API would see all of
+      them as the network's gateway and limit them together. Check the logged IP of a request over
+      each, and give the `proxy` network IPv6 if needed;
+    - the SMS key, as left open in the roadmap;
+    - the first real certificate proves Let's Encrypt reaches the server from abroad. With HSTS a
+      browser refuses an expired certificate with no way past the warning; Caddy renews 30 days
+      ahead and keeps retrying, so only a cut of the international internet longer than that could
+      stop the panel.
+
 ## Consequences
 
 - A forgotten setting stops the API instead of running it unsafely: migrations on start, the
@@ -134,4 +280,8 @@ on 1405/09/17 («تأیید است، شروع کن»), changed the login limits 
   it. A database created without it gets no grants and the API fails on its first query, loudly.
 - Development is unchanged: one user, migrations on start, no proxy, higher login limits.
 - The `migrate` command's three lines in `Program.cs` are not run by a test until 3.1b's stack runs
-  it; the migration they call is run by every test class.
+  it; the migration they call is run by every test class. Since 3.1b the stack check runs them on
+  every full local check and every push.
+- A new project under `src/` must be added to the API's Dockerfile restore step; the stack check
+  fails until it is.
+- A full local check takes a few minutes longer, for the images and the stack (3.1b).
