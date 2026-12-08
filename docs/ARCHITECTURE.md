@@ -636,8 +636,8 @@ A future `Assistant` module would call existing handlers. It needs no change to 
 - Domains: `yalfan.ir` and `yalfan.com`, bought 1405/09/16 (O.1). **The panel and the API
   live only under `yalfan.ir`; `yalfan.com` only holds the brand for now** (decided 1405/09/16).
   The panel's address is `panel.yalfan.ir` (decided 1405/09/17). `yalfan.ir` became active on
-  1405/09/17, for now under the developer's IRNIC handle; it moves to the owner's before eNamad
-  (O.1, with the reason).
+  1405/09/17. Both domains are for now in the developer's name; they move to the owner's before
+  eNamad (O.1, with the reason).
   Why: in November 2026 the `.com` domains of several Iranian sites registered through a US
   registrar were put on `clientHold` and went dark, and the National Cyberspace Center advised
   sites to move to `.ir`. The workshop's office must not stop because of a foreign registrar.
@@ -724,7 +724,7 @@ the developer's machine first, as for the gym); Seq in production (console logs,
 **Around the server:** backups off the server are mandatory because the data is financial: the
 office laptop (O.4) pulls the newest nightly dump and copies it to a flash drive, as at the gym.
 HTTPS certificates are free and automatic. Domains and the SMS panel are in the owner's name, the
-server in the developer's (`yalfan.ir` is in the developer's name until it is moved, O.1).
+server in the developer's (both domains are in the developer's name until they are moved, O.1).
 
 ## 14. Planned ADRs
 
