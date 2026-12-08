@@ -63,10 +63,16 @@ supplies what is needed: identity documents, decisions, information from the pap
 for purchases. Ownership: the **domains and the SMS panel are in the owner's name**, because they
 are the brand's assets and must stay his; the **server is in the developer's name**, because the
 developer runs and maintains it. Phases wait for these.
+**Exception, for now (1405/09/17):** `yalfan.ir` is registered under the developer's IRNIC handle.
+The developer and the owner move it to the owner's handle together the next time they meet, and
+before eNamad is applied for (O.13). Why: the domain is the brand's asset, as above, and eNamad is
+applied for in the owner's name, so the domain's holder must be him by then («که برای کار های
+اینماد هم مشکلی پیش نیاد»). Why together: the owner is not technical and needs his own IRNIC handle
+first.
 
 | # | Task | Needed by |
 |---|---|---|
-| O.1 | Register `yalfan.ir` (IRNIC handle in the owner's name) and `yalfan.com`. **Bought 1405/09/16:** `yalfan.com` is active; `yalfan.ir` was bought through ParsPack and is being activated by IRNIC (1405/09/17). The panel and the API live only under `yalfan.ir`, at `panel.yalfan.ir` (decided 1405/09/17); `yalfan.com` holds the brand for now (docs/ARCHITECTURE.md 13, with the reason) | Now |
+| O.1 | Register `yalfan.ir` (IRNIC handle in the owner's name) and `yalfan.com`. **Bought 1405/09/16:** `yalfan.com` is active; `yalfan.ir` was bought through ParsPack. **`yalfan.ir` active 1405/09/17**, for now under the developer's IRNIC handle; still open: moving it to the owner's handle when they meet, before O.13 (the exception above). The panel and the API live only under `yalfan.ir`, at `panel.yalfan.ir` (decided 1405/09/17); `yalfan.com` holds the brand for now (docs/ARCHITECTURE.md 13, with the reason) | Now |
 | O.2 | Write down the real production stages and which contractors do which stage. **Stages answered 1405/09/01** (cutting, sewing, packing; ADR 0018). Which contractor does which stage is ticked per contractor by the operator (1.3, ADR 0019); the owner gives the list when the contractors are entered | Phase 1 |
 | O.3 | Decide how contractors are paid (per bag, per stage, mixed) and list today's rates. **How, answered 1405/09/02:** by the piece (کنترات), per model and stage (ADR 0021). Today's rates are still to be listed; the operator enters them in the 1.6 screens | Phase 2 |
 | O.4 | Buy a simple laptop or PC for the office operator; hire or name the operator. **1405/09/04:** until then the developer does the operator's work himself, including the check of 1.6. **Added 1405/09/06 (ADR 0032):** and a printer for the office: which one, and which paper, A4, A5 or an 80 mm receipt roll; needed before 2.9, whose work order slip is laid out for that paper. **Answered 1405/09/11:** the printer takes A4 and A5, no 80 mm roll; the slip uses A5 (2.9d) | Phase 3 |
@@ -80,7 +86,7 @@ developer runs and maintains it. Phases wait for these.
 | O.11 | An SMS provider account and a **service line** (خط خدماتی) with a login-code template, in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store. **1405/09/17:** a service line that sends the application's own text, with no provider template (pattern). The provider is Kavenegar or another, not final yet; Kavenegar is the likely one, because the developer used it on another project and knows its API and the service line's process. There the service line took about two weeks to be activated; this one takes about 20 days, so it is started now. **Answered 1405/09/17:** any text can be sent, within the provider's content rules, which the developer brings before 3.0; once the line is a service line it reaches every number, the blacklist included | Phase 3 (task 3.0) |
 | O.12 | Photograph the products properly | Phase 11 |
 | O.12b | Brand identity for the store: logo, colours and typeface by a graphic designer, not by the developer (added 1405/09/04). Why: the store is the brand's face, and code cannot make up for a weak visual identity. Start well before Phase 11, alongside the photography. **Received 1405/09/06:** the logo, the business card and the hang tag (olive green, cream, a thin gold line, a serif Latin wordmark); the panel took the olive and the cream (1.7b, ADR 0029). Still needed: the logo's own files (SVG, or PNG with a transparent background) for the panel's mark, the browser icon and the store, since the pictures sent are photos of prints. The hang tag reads «یافان» for «یلفان» twice, told to the developer | Phase 11 |
-| O.13 | Apply for eNamad and a payment gateway in the owner's name (slow; start early in Phase 11) | Phase 12 |
+| O.13 | Apply for eNamad and a payment gateway in the owner's name (slow; start early in Phase 11). First: `yalfan.ir` moved to the owner's IRNIC handle (O.1), because the application is in his name | Phase 12 |
 | O.14 | Choose shipping: post or courier for retail, freight for wholesale, and who pays | Phase 12 |
 | O.15 | Give the developer the SIM of his owner account, and keep the owner's own two numbers on two separate phones (ADR 0026). The numbers go only into the server's `.env`, never into the repository | Phase 3 |
 
@@ -723,7 +729,8 @@ on, on the day the developer names.
       sit on the developer's machine and in its logs.
     *Done when:* from outside, on `panel.yalfan.ir`: the security headers are on every response,
     plain HTTP redirects to HTTPS, a burst of login requests from one IP is refused, and on the
-    server `yalfan_app` cannot drop a table. Waits for `yalfan.ir` to be active (O.1) and for 3.0.
+    server `yalfan_app` cannot drop a table. Waits for 3.0 (`yalfan.ir` is active since 1405/09/17,
+    O.1).
 - **3.2 Server setup.** Hardening, firewall, non-root deploy user, written runbook.
   *Done when:* a second person could repeat the setup from the document.
   Partly done 1405/09/16 by the developer (docs/server.md): non-root user, key-only SSH, ufw,
