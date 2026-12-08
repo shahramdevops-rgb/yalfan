@@ -260,7 +260,7 @@ text: the host name `panel.localhost` (point 22) and the copy to the server move
       Vazirmatn, and the browser refuses nothing.
     `check.ps1` runs it last (`-Only stack`), and CI's `stack` job runs it with `-Ship`: on a clean
     machine, from the shipped file, after removing the images it was made from.
-23. **Left to 3.1c:**
+23. **Left to 3.1c** (done there, points 24 to 31):
     - the copy to the server, `docker load` and `up` there (point 18);
     - the client's real IP over IPv6. Port publishing keeps a client's IPv4 address, but if the
       server has IPv6, Docker's own proxy carries those connections, and the API would see all of
@@ -271,6 +271,93 @@ text: the host name `panel.localhost` (point 22) and the copy to the server move
       browser refuses an expired certificate with no way past the warning; Caddy renews 30 days
       ahead and keeps retrying, so only a cut of the international internet longer than that could
       stop the panel.
+
+### The server (3.1c)
+
+The developer accepted the plan on 1405/09/18 with one change, the log provider until Kavenegar's
+key (point 27), set up the DNS in ParsPack's panel step by step, installed Docker himself (sudo asks
+for his password), and opened access through an ssh agent on his machine.
+
+24. **The ship script's remote half, `scripts/deploy.ps1`.** The tag is the commit (a tree with
+    uncommitted changes is refused unless `-Tag` names another); if the server already holds the
+    three images with that tag, nothing is uploaded; otherwise the file made by `build-images.ps1
+    -Save` is copied, its SHA-256 compared there, loaded and deleted. `compose.yml` is copied every
+    time, as it is in the commit the tag names, so a rollback gets the compose its images were
+    made with (found by the review); `.env` never, and a rollback runs the old images with today's
+    `.env`, so a setting they refuse stops them (before 3.1c, `SMS_PROVIDER=Log`). The tag is written into the server's `.env`, so a `docker compose up` by
+    hand later runs the same images instead of quietly going back to the last ones; then `up -d
+    --wait`, the services' state, and a note when the server waits for a reboot. Rolling back is the
+    same command with the previous tag. The server is named only as a host in the developer's
+    `~/.ssh/config` (`yalfan`), never by its address, because the repository is on GitHub.
+    **The copy resumes where it broke off** (sftp `reput`, up to 30 breaks), because the first
+    copy, from the developer's home connection at about 2 Mbit/s up, was reset after 141 of 295 MB
+    and nine minutes; one that starts again from nothing could fail the same way every time. The
+    name it travels under carries the start of its hash, so a copy is only ever resumed onto the
+    same file. sftp in batch mode cannot ask for a passphrase, so the key must be in an agent.
+    "Skipping an image the server already holds" is taken for the three images of one tag, not
+    layer by layer: the revision label makes all three new at every commit, and the one file is
+    what CI proves. A whole file takes about 20 minutes to upload from the office's kind of
+    connection, which is what roadmap task 3.1d (sending only the layers the server lacks) is for.
+25. **The application's directory and its `.env`.** `/opt/yalfan`, owned by `yalfan`, mode 750,
+    holds `compose.yml` and `.env`, mode 600. The `.env` was written on the server by a script sent
+    over ssh, every password and key made there by `openssl rand`, never printed, never on the
+    developer's machine or in this conversation: the fresh keys item carried over from 3.1. The
+    owner accounts' lines were copied from the developer's own `.env` without being shown, because
+    they hold real numbers, which live only in the two `.env` files and user-secrets. A copy of
+    `IBAN_ENCRYPTION_KEY` off the server is owed before real data goes on (losing it loses every
+    stored IBAN); until then the server holds test data only (point 3).
+26. **Docker from Ubuntu's packages** (`docker.io` 29.1.3, `docker-compose-v2` 2.40.3), not Docker's
+    repository as docs/server.md had planned: `download.docker.com` answered the server with `403`
+    on 1405/09/18, since Docker refuses Iranian addresses. Ubuntu's packages come through the
+    provider's mirror and get their security fixes with the daily unattended upgrades. The
+    developer ran the root steps (the install, `yalfan` into the `docker` group, the directory);
+    nothing after needs sudo, and no passwordless sudo was set up even for a while, because a
+    forgotten one gives root to whoever reaches the account.
+27. **Until Kavenegar's key, the login code goes to the API's log, until a date** (ADR 0044 point
+    16): `SMS_PROVIDER=Log` and `SMS_LOG_UNTIL` in the server's `.env`. The compose reads
+    `SMS_PROVIDER` with `Kavenegar` as its default, so every `.env` without the line, the checks'
+    included, runs as before, and no longer requires `KAVENEGAR_API_KEY` itself: the API refuses
+    Kavenegar without its key and Log without its date, so the guard stays in one place.
+28. **DNS in ParsPack's CDN service, on its free plan, with the CDN switched off on every record**
+    (docs/server.md, DNS). ParsPack keeps DNS records only there; the plans differ in what the CDN
+    does, none of which the panel uses. Off, because behind the CDN ParsPack would end TLS and see
+    login codes and tokens in clear, and every visitor would reach the API from the CDN's address,
+    so one stranger's ten wrong tries would refuse the whole office (point 11); the panel is small
+    and browsers cache its files. Records: `panel` A and, because ParsPack refuses a zone without
+    one, `@` A, both to the server, TTL 5 minutes while it is new; no `www`, no wildcard. The
+    domain's name servers were moved to the pair ParsPack gave this zone; it answered from abroad
+    about 15 minutes later. Whether the store goes behind a CDN is decided in Phase 11.
+29. **IPv6: the server has no public IPv6 address** (checked 1405/09/18), so the panel has no AAAA
+    record and no visitor arrives over IPv6; point 23's IPv6 item has nothing to check. If the
+    provider adds one, the AAAA waits until the API is seen logging an IPv6 visitor's own address
+    (the `proxy` network may need IPv6 for that), because Let's Encrypt prefers IPv6 when an AAAA
+    exists and an unproven path would also stop renewals.
+30. **The checks on the server: `stack-check.ps1 -Server yalfan`**, the same checks as 3.1b rather
+    than a second copy that could drift from them: from outside against `https://panel.yalfan.ir`
+    with its real certificate checked by the machine's own trust store, over IPv4; from inside
+    through ssh. Nothing is built, started or stopped. Four more are the server's own: the
+    certificate is publicly trusted with at least 20 days left (Caddy renews at 30, so fewer means
+    renewal is failing); the API logs this machine's own address, compared with the address the
+    server sees its ssh connection come from, so no outside service is asked; the server listens
+    on nothing but 22, 80 and 443 beyond its loopback addresses; and the bare domain gets no
+    panel. The open ports are judged by the server's own sockets (`ss`), because the first run
+    found that from the developer's home every TCP connection seems to open, even to 192.0.2.1,
+    which no machine has: a box on the way answers the handshake itself, so all six closed ports
+    looked open. The probe from outside still runs, but only where a connection to 192.0.2.1
+    does not open. The services' logs never come to the developer's machine whole, because while the log
+    provider is on they hold login codes: the error lines and the lines with an address are
+    picked out on the server with `grep` (found by the review), and on a failure the script says
+    where to read the rest. **The check that `yalfan_app` cannot drop `audit_entries` runs inside a
+    transaction that is rolled back** (found by the review, its one blocker): on the server it
+    meets the real database, and were the guard ever broken, the check must not be what deletes
+    the audit. The burst of logins leaves the checking
+    machine refused for ten minutes, harmless while nobody else logs in there.
+31. **The certificate came from Let's Encrypt on the first start**, through the `tls-alpn-01`
+    challenge on 443, validated from several places abroad within seconds (1405/09/18): the server
+    is reachable from outside Iran, which point 23 left to prove. Caddy renews it 30 days ahead by
+    itself. The bare domain gets Caddy's own redirect to HTTPS, which names Caddy in a `Server`
+    header, and then a refused handshake; left so, because a catch-all site to hide the name would
+    sit beside the automatic redirects for no gain.
 
 ## Consequences
 

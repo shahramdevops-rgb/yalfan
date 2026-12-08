@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-08 (1405/09/17)
 - Written in: roadmap task 3.0 (the adapter against a stand-in for Kavenegar's API); the real
-  send is task 3.0b
+  send is task 3.0b; 3.1c adds point 16 (the log provider on the server until the key comes)
 - Builds on: ADR 0012 (staff log in with an SMS code; the log provider; the same answer for every
   number), ADR 0026 (codes, waits and limits per number), ADR 0008 point 2 (3.0 no longer waits
   for the service line)
@@ -123,7 +123,8 @@ The plan was answered on 1405/09/17: no key yet, as the line is not active («ا
     `Sms:PanelHost` (a host name, no scheme or port, short enough for the login code to stay one
     SMS: 17 characters at most with today's words, checked by wording a code with it; found in the
     review); `Sms:Kavenegar:Sender` is Latin digits or empty. Without them the API does not start, because no login code could go out and nobody
-    could log in to fix it. The log provider stays refused outside Development and Testing.
+    could log in to fix it. The log provider stays refused outside Development and Testing, except
+    on the server until a set date (point 16).
     Kavenegar is allowed in Development too, for 3.0b's send from the developer's machine
     (user-secrets). On the server they are `Sms__Provider`, `Sms__PanelHost`,
     `Sms__Kavenegar__ApiKey` and `Sms__Kavenegar__Sender`, which 3.1b's production `.env` template
@@ -141,6 +142,34 @@ The plan was answered on 1405/09/17: no key yet, as the line is not active («ا
     kind of message, changed only by the people allowed, in the audit; the login code has no row
     and the code refuses one. **Who may turn them is asked again in 10.1's plan**; the 3.0 plan
     proposed the owner only, and it was not answered.
+
+### The log provider on the server, until the key comes (3.1c)
+
+16. **On the server the login code may go to the API's log instead of a phone, until a set date at
+    most 30 days ahead.** `Sms:Provider` `Log` is allowed outside Development and Testing only with
+    `Sms:LogUntil`, a time that must lie in the future and at most 30 days ahead when the API
+    starts; without it, or past it, or further, the API does not start. From that instant the
+    provider also writes no code and fails every send, so the door closes while the API keeps
+    running too: the login answers as for a code not sent (point 10), with a failed row in
+    `sent_sms` whose reason is `closed`, and an error in the log naming the setting. Every reader of
+    the settings takes the copy checked at start (`IOptionsMonitor`): `IOptions` keeps its own,
+    checked again on its first read, so a first code asked for after the date would have thrown
+    a 500 instead (found by the review of 3.1c). The code is
+    read with `docker compose logs api` on the server. The number is written as its last four
+    digits only, there and in Development (ADR 0011: the number is personal data), and the outbox
+    the Development page reads stays empty outside Development and Testing, so even a route mapped
+    by mistake shows nothing; the route itself exists only in Development (ADR 0012).
+    Why: 3.1c deploys before the key exists (Consequences), and the developer wanted to log in on
+    the server and test before Kavenegar answers («نمیشه یه رمز بذاریم که فعلا خودمون وارد بشیم
+    و بخایم تست هایی رو انجام بدیم تا کاوه نگار جواب بده»). A password was proposed by him and
+    not taken: it would be a second way in beside the SMS code, new code built only to be removed,
+    and left open in production if forgotten. The code in the log opens nothing new, because
+    whoever can read the server's Docker logs already holds root there (docs/server.md), and the
+    login tested is the real one but for the send: the codes, the waits and limits per number, the
+    limit per IP, the tokens. Why the date: a stopgap that is not removed by itself is a door
+    left open the day real data goes on; 30 days covers the expected wait for the line (about 20
+    days, O.11) and can be renewed only by someone editing the server's `.env` on purpose.
+    Accepted by the developer on 1405/09/18 («اره همونجور که گفتی روی لاگ سرور باشه»).
 
 ### Tested
 
@@ -175,3 +204,5 @@ no account gets no SMS and no row.
   carries the key in its path and must be redacted (found in the review).
 - 3.1c deploys before the key exists: its plan chooses between waiting for 3.0b and running the
   server with a key that cannot send, under which nobody can log in there (found in the review).
+  Answered in 3.1c by neither: point 16. When the key comes (3.0b), the server's `.env` loses
+  `SMS_PROVIDER` and `SMS_LOG_UNTIL` and gains the key; nothing else changes.

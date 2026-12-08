@@ -117,7 +117,9 @@ Decided by the developer on 1405/08/27.
   send is recorded in `sent_sms` without its text; a code the provider does not take gets the same
   answer as one it does.
 - `Sms:Provider` has no default. The log provider is refused outside Development and Testing,
-  because a login code in a production log lets anyone who reads the log log in.
+  because a login code in a production log lets anyone who reads the log log in. **Changed by ADR
+  0044 point 16 (task 3.1c):** allowed on the server until `Sms:LogUntil`, at most 30 days ahead,
+  until Kavenegar's key comes; the number is logged as its last four digits only.
 - **The Development login page shows the code at its top** (asked by the developer on
   1405/09/04, until the SMS provider is connected in task 3.0: «کد رو بذار بالای صفحه فعلا»).
   The log provider keeps the last message per number (`ISmsOutbox`), and

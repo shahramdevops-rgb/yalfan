@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Yalfan.Application.Catalog;
 using Yalfan.Application.Common;
@@ -121,8 +122,9 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<SmsOptions>, SmsOptionsValidator>();
 
-        // The validator allows the log provider only in Development and Testing. It keeps what it
-        // would have sent: the Development login page reads that outbox (ADR 0012).
+        // The validator allows the log provider in Development and Testing, and on the server only
+        // until Sms:LogUntil (ADR 0044 point 16). It keeps what it would have sent: the Development
+        // login page reads that outbox (ADR 0012), and nothing outside Development and Testing can.
         services.AddSingleton<LoggingSmsSender>();
 
         // Kavenegar's API key is part of every request's address, and the client factory's own
@@ -137,14 +139,26 @@ public static class DependencyInjection
         // The provider is chosen when it is first asked for, not here, because tests set
         // Sms:Provider after the services are registered. Reading the options validates them,
         // so an unknown provider or the log provider in production never falls through to Log.
+        // Everything reads them through IOptionsMonitor, whose copy is the one ValidateOnStart
+        // checked: IOptions keeps a copy of its own, validated again on its first read, which
+        // after Sms:LogUntil would throw at the first login instead of answering "closed"
+        // (found by the review of 3.1c).
         services.AddTransient<ISmsSender>(provider => UsesKavenegar(provider)
             ? provider.GetRequiredService<KavenegarSmsSender>()
             : provider.GetRequiredService<LoggingSmsSender>());
-        services.AddTransient<ISmsOutbox>(provider => UsesKavenegar(provider)
+        services.AddTransient<ISmsOutbox>(provider => UsesKavenegar(provider) || !InDevelopmentOrTesting(provider)
             ? EmptySmsOutbox.Instance
             : provider.GetRequiredService<LoggingSmsSender>());
     }
 
     private static bool UsesKavenegar(IServiceProvider provider) =>
-        provider.GetRequiredService<IOptions<SmsOptions>>().Value.Provider == SmsProviders.Kavenegar;
+        provider.GetRequiredService<IOptionsMonitor<SmsOptions>>().CurrentValue.Provider == SmsProviders.Kavenegar;
+
+    // The route that shows the kept code exists only in Development; with the log provider on the
+    // server the outbox stays empty all the same, so a route mapped by mistake would show nothing.
+    private static bool InDevelopmentOrTesting(IServiceProvider provider)
+    {
+        var environment = provider.GetRequiredService<IHostEnvironment>();
+        return environment.IsDevelopment() || environment.IsEnvironment("Testing");
+    }
 }

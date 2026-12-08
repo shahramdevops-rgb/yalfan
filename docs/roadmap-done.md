@@ -2248,6 +2248,90 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
       6. "Never part of the SQL text" was wrong: the statement psql sends carries the password, and
          PostgreSQL logs a failing one. The session turns `log_min_error_statement` off; the
          wording is corrected.
+  - **3.1c On the server.** Docker (from 3.2's list, because this task cannot run without it), the
+    application's directory and `.env` (from `deploy/.env.example`), the first deploy with 3.0's
+    adapter, the real certificate for `panel.yalfan.ir`. Carried over from 3.1b (ADR 0008 point 23):
+    - **The ship script's remote half:** copy the file made by `build-images.ps1 -Save`, with
+      `compose.yml`, over ssh (the server's address from the developer's ssh config, never the
+      repository), `docker load` and `docker compose up -d --wait` there, skipping an image the
+      server already holds. Moved from 3.1b because it cannot run before the server has Docker.
+    - **The client's real IP over IPv4 and over IPv6:** the API's log must show each request's own
+      address; over IPv6 Docker's own proxy may show the network's gateway instead, which would put
+      every IPv6 visitor under one login limit. If so, the `proxy` network gets IPv6.
+    Carried over from 3.1:
+    - **Fresh production keys:** the JWT signing key, the IBAN key and the database passwords are
+      made new for the server, never copied from a development `.env`, because development keys
+      sit on the developer's machine and in its logs.
+    *Done when:* from outside, on `panel.yalfan.ir`: the security headers are on every response,
+    plain HTTP redirects to HTTPS, a burst of login requests from one IP is refused, and on the
+    server `yalfan_app` cannot drop a table. Waits for 3.0 (`yalfan.ir` is active since 1405/09/17,
+    O.1). **Open for its plan** (ADR 0044, found in 3.0's review): in Production the API starts
+    only with Kavenegar and its key, which comes with 3.0b; so either 3.1c waits for 3.0b, or the
+    server runs with a key that cannot send, under which nobody can log in there; none of the
+    checks above needs a login.
+    **Done 1405/09/18** (ADR 0008 points 24 to 31, ADR 0044 point 16; 3.1d split from it). Decided
+    on the plan, with one change to the text above: neither waiting for 3.0b nor a key that cannot
+    send. The developer asked for a way to log in before Kavenegar answers («نمیشه یه رمز بذاریم
+    که فعلا خودمون وارد بشیم»); a password was not taken (a second way in, built to be removed);
+    instead the login code goes to the API's log on the server until a date at most 30 days ahead
+    («اره همونجور که گفتی روی لاگ سرور باشه»). The DNS was set up with the developer in ParsPack's
+    panel step by step; he installed Docker and opened access through an ssh agent. Delivered:
+      - The log provider outside Development only with `Sms:LogUntil` (future, at most 30 days
+        ahead at start); from that instant it writes no code and fails every send with `closed`,
+        without a restart; the number logged as its last four digits; the outbox empty outside
+        Development and Testing; every reader takes the options validated at start.
+      - `deploy/compose.yml` and `.env.example`: `SMS_PROVIDER` (default `Kavenegar`) and
+        `SMS_LOG_UNTIL`; the key no longer required by compose, since the API refuses Kavenegar
+        without it.
+      - `scripts/deploy.ps1`: the tag's images uploaded only when the server lacks them, resumable
+        sftp (`reput`) under a name carrying the file's hash, SHA-256 compared, `docker load`, the
+        tag written into `.env`, the commit's own `compose.yml`, `up -d --wait`, a reboot note.
+      - `scripts/stack-check.ps1 -Server yalfan`: the 3.1b checks against `https://panel.yalfan.ir`
+        (real certificate, IPv4) and over ssh, plus the certificate's trust and days left, the
+        logged client IP against the ssh client's, the server's listening sockets, and the bare
+        domain getting no panel; logs filtered on the server.
+      - On the server: Docker 29.1.3 and Compose 2.40.3 from Ubuntu's packages (Docker's own
+        repository answers Iranian addresses with 403); `/opt/yalfan` (750) with `compose.yml` and
+        an `.env` (600) whose keys were made there by `openssl rand` and never left it, the owner
+        accounts' lines copied from the developer's `.env`; `SMS_PROVIDER=Log` until
+        2027-01-07. DNS in ParsPack's CDN service, free plan, CDN off on every record: `panel` and
+        `@` A, TTL 5 minutes, no AAAA (the server has no IPv6 address), name servers
+        `sunshine`/`peninsula.parspack.net`. The Let's Encrypt certificate on the first start.
+      - Docs: ADR 0008 points 24 to 31, ADR 0044 point 16, ADR 0012 (a pointer to it),
+        docs/server.md (DNS, Docker, the application; still to do), docs/ARCHITECTURE.md 13,
+        CLAUDE.md (the server's commands and the agent), the roadmap (3.1d).
+    How it was checked: `scripts/check.ps1`, all 9 green (962 .NET tests, 298 panel tests, 192
+    screenshots and behaviour tests, 24 stack checks), after the review's fixes as before them.
+    On the server, the stack built from the working tree as the tag `try1`: `stack-check.ps1
+    -Server yalfan` 25 of 25, so the "done when" holds from outside: the headers on every
+    response, HTTP redirected to HTTPS, the eleventh login try from one IP refused (and not
+    avoided with a forged `X-Forwarded-For`), `yalfan_app` refused the DROP; and the API logs the
+    visitor's own address, the certificate is trusted with 89 days left, only 22, 80 and 443
+    listen. The first run passed 25 of 26: all six closed ports looked open, because from the
+    developer's home every TCP connection opens, even to 192.0.2.1; the ports are judged by the
+    server's own sockets since. Found on the way: plain DNS from the developer's home is
+    intercepted (checked through Cloudflare over HTTPS instead); the first upload was reset after
+    141 of 295 MB, nine minutes in, about 2 Mbit/s (hence the resumable copy, and 3.1d). The
+    commit's own images are deployed after the commit, and their check is recorded with them.
+    Review (`reviewer` on opus, approved «درسته اجرا کن با همین opus»), eight findings, all acted
+    on:
+      1. Blocker: in `-Server` mode the check sent `DROP TABLE audit_entries` to the real
+         database; had the guard ever broken, the check would have deleted the audit. It runs in
+         a transaction that is rolled back now.
+      2. `ValidateOnStart` checks the `IOptionsMonitor` copy, while the senders read `IOptions`,
+         a copy built and validated again on its first read: a first code asked for after the
+         date would have been a 500, not `closed`. Every reader takes the monitor's copy; a test
+         starts before the date and sends first after it (it fails on the old code, checked).
+      3. `-PanelHost` reached a shell on the server unchecked; it must be a host name now.
+      4. Appending `YALFAN_TAG` to an `.env` without a final newline would have glued it onto the
+         last value; a newline is added first.
+      5. The checks fetched the API's whole log over ssh, login codes included, though only error
+         and address lines were used; those are picked out on the server now.
+      6. A rollback copied today's `compose.yml` with old images; the script sends the compose of
+         the commit the tag names, and the docs say a rollback runs today's `.env`.
+      7. No test for an empty `Sms:LogUntil`, which compose sends when the line is unset; added.
+      8. ADR 0012 still said the log provider is refused outside Development; it points to ADR
+         0044 point 16 now.
 - **3.0 SMS provider (moved from 10.1 on 1405/08/27).** Adapter for the chosen provider (O.11; likely Kavenegar) behind
   `ISmsSender`, the login-code template on the service line, delivery status recorded. Staff
   cannot log in without it (ADR 0012). *Done when:* a real login code reaches a real phone and

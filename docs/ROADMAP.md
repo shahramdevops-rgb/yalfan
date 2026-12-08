@@ -26,7 +26,8 @@ points 11 to 19). Phase 2's tasks are all done. **3.1 done 1405/09/17** (the API
 two database roles, ADR 0008; 3.1b and 3.1c split from it). **3.0 done 1405/09/17** (the SMS adapter
 against a stand-in for Kavenegar, ADR 0044; 3.0b split from it: the real send, once the service line
 is active). **3.1b done 1405/09/17** (the images, the stack and the proxy, ADR 0008 points 16 to
-23). **Next: 3.1c** (on the server).
+23). **3.1c done 1405/09/18** (on the server, ADR 0008 points 24 to 31, ADR 0044 point 16; 3.1d
+split from it). **Next: 3.1d** (only the missing layers shipped), then 3.2 and 3.3.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -711,27 +712,19 @@ on, on the day the developer names.
     `deploy/compose.yml` and its `.env.example`, the Caddyfile with the security headers, and
     `scripts/stack-check.ps1`, run by `check.ps1` and by CI's `stack` job from the shipped file.
     Moved to 3.1c: copying the file to the server and starting it there.
-  - **3.1c On the server.** Docker (from 3.2's list, because this task cannot run without it), the
-    application's directory and `.env` (from `deploy/.env.example`), the first deploy with 3.0's
-    adapter, the real certificate for `panel.yalfan.ir`. Carried over from 3.1b (ADR 0008 point 23):
-    - **The ship script's remote half:** copy the file made by `build-images.ps1 -Save`, with
-      `compose.yml`, over ssh (the server's address from the developer's ssh config, never the
-      repository), `docker load` and `docker compose up -d --wait` there, skipping an image the
-      server already holds. Moved from 3.1b because it cannot run before the server has Docker.
-    - **The client's real IP over IPv4 and over IPv6:** the API's log must show each request's own
-      address; over IPv6 Docker's own proxy may show the network's gateway instead, which would put
-      every IPv6 visitor under one login limit. If so, the `proxy` network gets IPv6.
-    Carried over from 3.1:
-    - **Fresh production keys:** the JWT signing key, the IBAN key and the database passwords are
-      made new for the server, never copied from a development `.env`, because development keys
-      sit on the developer's machine and in its logs.
-    *Done when:* from outside, on `panel.yalfan.ir`: the security headers are on every response,
-    plain HTTP redirects to HTTPS, a burst of login requests from one IP is refused, and on the
-    server `yalfan_app` cannot drop a table. Waits for 3.0 (`yalfan.ir` is active since 1405/09/17,
-    O.1). **Open for its plan** (ADR 0044, found in 3.0's review): in Production the API starts
-    only with Kavenegar and its key, which comes with 3.0b; so either 3.1c waits for 3.0b, or the
-    server runs with a key that cannot send, under which nobody can log in there; none of the
-    checks above needs a login.
+  - **3.1c On the server.** Done 1405/09/18 (ADR 0008 points 24 to 31, ADR 0044 point 16; report in
+    docs/roadmap-done.md): `panel.yalfan.ir` runs from `/opt/yalfan` with a Let's Encrypt
+    certificate, deployed by `scripts/deploy.ps1` and checked by `scripts/stack-check.ps1 -Server
+    yalfan`; login codes go to the API's log there until 2027-01-07 (Kavenegar's key, 3.0b).
+    Still open: a copy of `IBAN_ENCRYPTION_KEY` off the server before real data goes on; the DNS
+    TTL raised to an hour once the server is settled (docs/server.md).
+  - **3.1d Ship only the layers the server lacks.** Split from 3.1c on 1405/09/18 (ADR 0008 point
+    24): every deploy uploads all three images, 295 MB, about 20 minutes from the developer's home
+    connection, which also drops long uploads; yet most releases change only the API's and the
+    panel's layers, and the base images (PostgreSQL, .NET, Caddy) rarely. `deploy.ps1` asks the
+    server which layers it already holds and sends only the rest; the server still loads exactly
+    what the commit's images contain, and pulls nothing. *Done when:* a deploy that changes only the
+    API uploads a few tens of MB, and `stack-check.ps1 -Server yalfan` passes after it.
 - **3.2 Server setup.** Hardening, firewall, non-root deploy user, written runbook.
   *Done when:* a second person could repeat the setup from the document.
   Partly done 1405/09/16 by the developer (docs/server.md): non-root user, key-only SSH, ufw,

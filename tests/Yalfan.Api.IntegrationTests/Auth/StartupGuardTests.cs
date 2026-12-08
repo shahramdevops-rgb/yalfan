@@ -1,9 +1,11 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using Yalfan.Infrastructure;
 using Yalfan.Infrastructure.Identity;
 using Yalfan.Infrastructure.Persistence;
@@ -38,13 +40,53 @@ public sealed class StartupGuardTests(ApiFactory factory) : IClassFixture<ApiFac
     [Theory]
     [InlineData("Production")]
     [InlineData("Staging")]
-    public void The_log_sms_provider_is_refused_outside_development_and_testing(string environment)
+    public void The_log_sms_provider_is_refused_outside_development_and_testing_without_an_end_date(string environment)
     {
         using var services = Infrastructure(environment, new() { ["Sms:Provider"] = SmsProviders.Log });
 
         var exception = Assert.Throws<OptionsValidationException>(
             () => services.GetRequiredService<IOptions<SmsOptions>>().Value);
-        Assert.Contains("only in Development and Testing", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("needs Sms:LogUntil", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_log_sms_provider_is_refused_on_the_server_with_an_empty_end_date()
+    {
+        // What compose sends when SMS_LOG_UNTIL is not set in the server's .env.
+        using var services = Infrastructure("Production", new()
+        {
+            ["Sms:Provider"] = SmsProviders.Log,
+            ["Sms:LogUntil"] = string.Empty,
+        });
+
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => services.GetRequiredService<IOptions<SmsOptions>>().Value);
+        Assert.Contains("needs Sms:LogUntil", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(30 * 24 * 60)]
+    public void On_the_server_the_log_sms_provider_is_allowed_until_an_end_date_at_most_30_days_ahead(int minutesAhead)
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 9, 8, 0, 0, TimeSpan.Zero));
+        using var services = Infrastructure("Production", LogUntil(time.GetUtcNow().AddMinutes(minutesAhead)), time);
+
+        Assert.Equal(SmsProviders.Log, services.GetRequiredService<IOptions<SmsOptions>>().Value.Provider);
+    }
+
+    [Theory]
+    [InlineData(0, "has passed")]
+    [InlineData(-24 * 60, "has passed")]
+    [InlineData((30 * 24 * 60) + 1, "more than 30 days ahead")]
+    public void On_the_server_the_log_sms_provider_is_refused_with_an_end_date_passed_or_too_far(int minutesAhead, string reason)
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 9, 8, 0, 0, TimeSpan.Zero));
+        using var services = Infrastructure("Production", LogUntil(time.GetUtcNow().AddMinutes(minutesAhead)), time);
+
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => services.GetRequiredService<IOptions<SmsOptions>>().Value);
+        Assert.Contains(reason, exception.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -188,12 +230,24 @@ public sealed class StartupGuardTests(ApiFactory factory) : IClassFixture<ApiFac
         return settings;
     }
 
-    private static ServiceProvider Infrastructure(string environment, Dictionary<string, string?> settings)
+    private static Dictionary<string, string?> LogUntil(DateTimeOffset until) => new()
+    {
+        ["Sms:Provider"] = SmsProviders.Log,
+        ["Sms:PanelHost"] = "panel.yalfan.ir",
+        ["Sms:LogUntil"] = until.ToString("O", CultureInfo.InvariantCulture),
+    };
+
+    private static ServiceProvider Infrastructure(string environment, Dictionary<string, string?> settings, TimeProvider? time = null)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = environment });
+        if (time is not null)
+        {
+            services.AddSingleton(time);
+        }
+
         services.AddInfrastructure(configuration);
         return services.BuildServiceProvider();
     }

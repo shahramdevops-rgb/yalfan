@@ -94,9 +94,12 @@ services:
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
       # Losing it loses every stored IBAN: keep a copy off the server, apart from the backups.
       Encryption__IbanKey: ${IBAN_ENCRYPTION_KEY:?Set IBAN_ENCRYPTION_KEY in .env}
-      Sms__Provider: Kavenegar
+      # Kavenegar, or Log with an end date at most 30 days ahead until its key comes (ADR 0044
+      # point 16). The API itself refuses Kavenegar without a key and Log without the date.
+      Sms__Provider: ${SMS_PROVIDER:-Kavenegar}
+      Sms__LogUntil: ${SMS_LOG_UNTIL:-}
       Sms__PanelHost: ${PANEL_HOST}
-      Sms__Kavenegar__ApiKey: ${KAVENEGAR_API_KEY:?Set KAVENEGAR_API_KEY in .env}
+      Sms__Kavenegar__ApiKey: ${KAVENEGAR_API_KEY:-}
       Sms__Kavenegar__Sender: ${KAVENEGAR_SENDER:-}
       # Owner accounts (ADR 0026), as in the development stack; see .env.example.
       Identity__Owners__0__FullName: ${OWNER_FULL_NAME:-}

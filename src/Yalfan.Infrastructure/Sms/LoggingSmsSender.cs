@@ -11,12 +11,14 @@ namespace Yalfan.Infrastructure.Sms;
 /// Development stand-in for an SMS provider: the message, worded as a real provider would send
 /// it, login code included, goes to the log (console and Seq) instead of a phone, and the last
 /// one per number and kind is kept, so the panel can show the login code on its page in
-/// Development (ADR 0012). <see cref="SmsOptionsValidator"/> keeps it out of production.
+/// Development (ADR 0012). <see cref="SmsOptionsValidator"/> keeps it out of production, except on
+/// the server until <see cref="SmsOptions.LogUntil"/>; from that instant it writes no code and
+/// fails every send, so the door closes even while the API keeps running (ADR 0044 point 16).
 /// </summary>
 internal sealed partial class LoggingSmsSender(
     ILogger<LoggingSmsSender> logger,
     IClock clock,
-    IOptions<SmsOptions> options) : ISmsSender, ISmsOutbox
+    IOptionsMonitor<SmsOptions> options) : ISmsSender, ISmsOutbox
 {
     public const string Name = SmsProviders.Log;
 
@@ -26,8 +28,15 @@ internal sealed partial class LoggingSmsSender(
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        var text = SmsTexts.For(message, options.Value.PanelHost ?? "localhost");
-        LogMessage(logger, message.To.Value, message.Kind, text);
+        var settings = options.CurrentValue;
+        if (settings.LogUntil is { } until && clock.UtcNow >= until)
+        {
+            LogClosed(logger, message.Kind, until);
+            return Task.FromResult(SmsReceipt.Failed(Name, "closed"));
+        }
+
+        var text = SmsTexts.For(message, settings.PanelHost ?? "localhost");
+        LogMessage(logger, Masked(message.To), message.Kind, text);
         _kept[(message.To.Value, message.Kind)] = new KeptSms(message, clock.UtcNow);
         return Task.FromResult(SmsReceipt.Accepted(Name, null));
     }
@@ -35,9 +44,18 @@ internal sealed partial class LoggingSmsSender(
     public KeptSms? Last(MobileNumber to, string kind) =>
         _kept.TryGetValue((to.Value, kind), out var kept) ? kept : null;
 
+    // The last four digits tell the people logging in apart; the whole number is personal data,
+    // which stays out of the log (ADR 0011), on the server too.
+    private static string Masked(MobileNumber mobile) =>
+        string.Concat("*******", mobile.Value.AsSpan(mobile.Value.Length - 4));
+
     [LoggerMessage(Level = LogLevel.Warning,
-        Message = "SMS not sent (development log provider) to {Mobile}, {Kind}:\n{Text}")]
+        Message = "SMS not sent (log provider) to {Mobile}, {Kind}:\n{Text}")]
     private static partial void LogMessage(ILogger logger, string mobile, string kind, string text);
+
+    [LoggerMessage(Level = LogLevel.Error,
+        Message = "SMS {Kind} not written: the log provider closed at {Until:O} (Sms:LogUntil). Set Sms:Provider to Kavenegar with its key (ADR 0044).")]
+    private static partial void LogClosed(ILogger logger, string kind, DateTimeOffset until);
 }
 
 /// <summary>The outbox with a real provider: it keeps nothing, so the Development login page shows nothing (ADR 0044).</summary>

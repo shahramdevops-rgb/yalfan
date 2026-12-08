@@ -31,15 +31,37 @@
 .PARAMETER Keep
     Leave the stack running for a look at https://panel.localhost:<HttpsPort>/.
 
+.PARAMETER Server
+    Check the stack deployed on the server instead (task 3.1c, ADR 0008 point 27): the host name in
+    ~/.ssh/config. Nothing is built, started or stopped. The checks from outside go to
+    https://<PanelHost> with its real certificate, verified against this machine's trust store;
+    the checks from inside run through ssh, in the application's directory. Four more are the
+    server's own: the certificate is publicly trusted and not about to expire, the API logs each
+    visitor's own IPv4 address, only ports 22, 80 and 443 answer from outside, and a host name
+    other than the panel's gets nothing. The burst of logins leaves this machine's IP refused for
+    ten minutes, which costs nothing while nobody else logs in there.
+
+.PARAMETER PanelHost
+    With -Server: the panel's host name; panel.yalfan.ir by default.
+
+.PARAMETER Directory
+    With -Server: the application's directory on the server; /opt/yalfan by default.
+
 .EXAMPLE
     ./scripts/stack-check.ps1 -Keep
+
+.EXAMPLE
+    ./scripts/stack-check.ps1 -Server yalfan
 #>
 [CmdletBinding()]
 param(
     [switch]$Ship,
     [switch]$Keep,
     [int]$HttpPort = 8480,
-    [int]$HttpsPort = 8443
+    [int]$HttpsPort = 8443,
+    [string]$Server,
+    [string]$PanelHost = 'panel.yalfan.ir',
+    [string]$Directory = '/opt/yalfan'
 )
 
 Set-StrictMode -Version 3.0
@@ -52,7 +74,16 @@ $composeFile = Join-Path $repoRoot 'deploy\compose.yml'
 $envFile = Join-Path $workDir 'stack.env'
 $rootCertificate = Join-Path $workDir 'caddy-root.crt'
 $project = 'yalfan-check'
-$panelHost = 'panel.localhost'
+$remote = [bool]$Server
+if ($remote -and $Server -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "-Server must be a host name from ~/.ssh/config, not '$Server'." }
+if ($remote -and $Directory -notmatch '^/[A-Za-z0-9._/-]+$') { throw "-Directory must be an absolute path of plain characters, not '$Directory'." }
+# The host is written into a shell script run on the server, so it too keeps to a plain shape.
+if ($remote -and $PanelHost -notmatch '^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$') {
+    throw "-PanelHost must be a host name, not '$PanelHost'."
+}
+$panelHost = if ($remote) { $PanelHost } else { 'panel.localhost' }
+$httpsBase = if ($remote) { "https://$panelHost" } else { "https://${panelHost}:$HttpsPort" }
+$httpBase = if ($remote) { "http://$panelHost" } else { "http://${panelHost}:$HttpPort" }
 $tag = 'check'
 $images = @("yalfan/api:$tag", "yalfan/db:$tag", "yalfan/proxy:$tag")
 $onWindows = $env:OS -eq 'Windows_NT'
@@ -69,7 +100,19 @@ function Invoke-Native {
     [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = ($output -join "`n") }
 }
 
+function Invoke-Server([string]$Command) {
+    # One command in a shell on the server. It travels in base64, because Windows PowerShell
+    # mangles the double quotes of a native command's arguments.
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Command))
+    Invoke-Native ssh @('-o', 'BatchMode=yes', $Server, "echo $encoded | base64 -d | bash")
+}
+
 function Invoke-Compose([string[]]$Arguments) {
+    if ($remote) {
+        # Each argument single-quoted for the server's shell, so a format or a script stays one word.
+        $words = @($Arguments | ForEach-Object { "'" + $_.Replace("'", "'\''") + "'" })
+        return Invoke-Server "cd $Directory && docker compose $($words -join ' ')"
+    }
     Invoke-Native docker (@('compose', '--project-name', $project, '--file', $composeFile, '--env-file', $envFile) + $Arguments)
 }
 
@@ -89,16 +132,25 @@ function New-Secret([int]$Bytes, [switch]$Hex) {
 
 function Invoke-Http {
     # One request through the published ports; returns the status, the headers (lower-case names)
-    # and the body. curl verifies the certificate against Caddy's root.
+    # and the body. curl verifies the certificate against Caddy's root, or on the server against
+    # this machine's trust store, over IPv4, so the address the API logs can be compared.
     param([string]$Url, [string]$Method = 'GET', [string]$Body, [hashtable]$Headers = @{})
     $headerFile = Join-Path $workDir 'response-headers.txt'
     $bodyFile = Join-Path $workDir 'response-body.txt'
     foreach ($file in $headerFile, $bodyFile) { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file } }
     $arguments = @('--silent', '--show-error', '--max-time', '15', '--request', $Method,
-        '--resolve', "${panelHost}:${HttpsPort}:127.0.0.1", '--resolve', "${panelHost}:${HttpPort}:127.0.0.1",
-        '--cacert', $rootCertificate, '--dump-header', $headerFile, '--output', $bodyFile, '--write-out', '%{http_code}')
-    # Windows' curl asks Schannel for a revocation check, which a local root cannot answer.
-    if ($onWindows) { $arguments += '--ssl-no-revoke' }
+        '--dump-header', $headerFile, '--output', $bodyFile, '--write-out', '%{http_code}')
+    if ($remote) {
+        $arguments += '--ipv4'
+        # Schannel checks revocation; a list it cannot fetch from here is not a broken certificate.
+        if ($onWindows) { $arguments += '--ssl-revoke-best-effort' }
+    }
+    else {
+        $arguments += @('--resolve', "${panelHost}:${HttpsPort}:127.0.0.1", '--resolve', "${panelHost}:${HttpPort}:127.0.0.1",
+            '--cacert', $rootCertificate)
+        # Windows' curl asks Schannel for a revocation check, which a local root cannot answer.
+        if ($onWindows) { $arguments += '--ssl-no-revoke' }
+    }
     foreach ($name in $Headers.Keys) { $arguments += @('--header', "${name}: $($Headers[$name])") }
     if ($Body) {
         $request = Join-Path $workDir 'request-body.json'
@@ -123,7 +175,7 @@ function Test-SecurityHeaders {
     # The proxy's headers (deploy/proxy/Caddyfile) on one response, and the API's own no-store
     # on its answers (ADR 0025), which the proxy must leave alone.
     param([string]$Path, [int]$Expected, [string]$Method = 'GET', [string]$Body)
-    $response = Invoke-Http "https://${panelHost}:$HttpsPort$Path" -Method $Method -Body $Body
+    $response = Invoke-Http "$httpsBase$Path" -Method $Method -Body $Body
     $name = "$Method $Path answers $Expected with the security headers"
     if ($response.Error) { Add-Result $name $false $response.Error; return $response }
     $h = $response.Headers
@@ -159,7 +211,11 @@ function Invoke-Checks {
     # workshop's, so a missing image must stop the deploy (compose.yml). The configuration holds
     # the secrets, so only the counts are printed.
     $services = @((Invoke-Compose @('config', '--services')).Output -split "`n" | Where-Object { $_.Trim() })
-    $never = [regex]::Matches((Invoke-Compose @('config')).Output, '(?m)^\s+pull_policy: never\s*$').Count
+    $never = if ($remote) {
+        # Counted there: the server's configuration holds its real keys, which stay on it.
+        [int]((Invoke-Server "cd $Directory && docker compose config | grep -cE '^\s+pull_policy: never\s*$'").Output.Trim())
+    }
+    else { [regex]::Matches((Invoke-Compose @('config')).Output, '(?m)^\s+pull_policy: never\s*$').Count }
     Add-Result 'no service pulls its image from a registry' ($services.Count -gt 0 -and $never -eq $services.Count) (
         "$never of $($services.Count) services have pull_policy: never")
 
@@ -188,7 +244,7 @@ function Invoke-Checks {
     Test-SecurityHeaders '/panel/auth/otp' 400 -Method POST -Body '{"mobileNumber":"123"}' | Out-Null
 
     # Plain HTTP is redirected to HTTPS, path and query kept.
-    $plain = Invoke-Http "http://${panelHost}:$HttpPort/contractors?page=2"
+    $plain = Invoke-Http "$httpBase/contractors?page=2"
     $location = if ($plain.Headers.ContainsKey('location')) { $plain.Headers['location'] } else { '' }
     Add-Result 'plain HTTP redirects to HTTPS' (
         @(301, 308) -contains $plain.Status -and $location -eq "https://$panelHost/contractors?page=2") "$($plain.Status) '$location' $($plain.Error)"
@@ -197,15 +253,15 @@ function Invoke-Checks {
     # code), the eleventh is a 429; and a client cannot get counted under another IP by sending
     # X-Forwarded-For itself, because Caddy replaces it.
     $statuses = @(1..10 | ForEach-Object {
-            (Invoke-Http "https://${panelHost}:$HttpsPort/panel/auth/login" -Method POST `
+            (Invoke-Http "$httpsBase/panel/auth/login" -Method POST `
                 -Body ('{{"mobileNumber":"0912000{0:D4}","code":"000000"}}' -f (100 + $_))).Status
         })
     $within = @($statuses | Where-Object { $_ -ge 400 -and $_ -lt 500 -and $_ -ne 429 }).Count -eq 10
-    $refused = Invoke-Http "https://${panelHost}:$HttpsPort/panel/auth/login" -Method POST -Body '{"mobileNumber":"09120000111","code":"000000"}'
+    $refused = Invoke-Http "$httpsBase/panel/auth/login" -Method POST -Body '{"mobileNumber":"09120000111","code":"000000"}'
     Add-Result 'a burst of logins from one IP is refused after ten tries' (
         $within -and $refused.Status -eq 429 -and $refused.Body -match '"request\.too_many"' -and $refused.Headers.ContainsKey('retry-after')) (
         "tries: $($statuses -join ' '); then $($refused.Status) $($refused.Body)")
-    $spoofed = Invoke-Http "https://${panelHost}:$HttpsPort/panel/auth/login" -Method POST `
+    $spoofed = Invoke-Http "$httpsBase/panel/auth/login" -Method POST `
         -Body '{"mobileNumber":"09120000112","code":"000000"}' -Headers @{ 'X-Forwarded-For' = '203.0.113.7' }
     Add-Result 'a client cannot choose its IP with X-Forwarded-For' ($spoofed.Status -eq 429) "$($spoofed.Status) $($spoofed.Body)"
 
@@ -223,9 +279,12 @@ function Invoke-Checks {
     Add-Result 'the API counts logins by the client IP Caddy forwards' (
         $direct.Output -match 'HTTP/1\.1 4\d\d' -and $direct.Output -notmatch 'HTTP/1\.1 429') $direct.Output
 
-    # The API's role owns nothing, so it cannot drop the audit (ADR 0008 point 4).
+    # The API's role owns nothing, so it cannot drop the audit (ADR 0008 point 4). Inside a
+    # transaction that is rolled back, because on the server this runs against the real database:
+    # were the guard ever broken, the check must not be what deletes the audit (found by the
+    # review of 3.1c).
     $drop = Invoke-Compose @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--username', 'yalfan_app', '--dbname', 'yalfan',
-        '-v', 'ON_ERROR_STOP=1', '--command', 'DROP TABLE audit_entries')
+        '-v', 'ON_ERROR_STOP=1', '--command', 'BEGIN; DROP TABLE audit_entries; ROLLBACK;')
     Add-Result 'yalfan_app cannot drop a table' ($drop.ExitCode -ne 0 -and $drop.Output -match 'must be owner of table audit_entries') $drop.Output
 
     # The proxy is not on the database's network: it cannot even resolve its name.
@@ -235,7 +294,7 @@ function Invoke-Checks {
     # The panel in a browser, under the proxy's Content-Security-Policy.
     $playwright = Join-Path $repoRoot 'web\panel\node_modules\@playwright\test'
     if (Test-Path -LiteralPath $playwright) {
-        $browser = Invoke-Native node @((Join-Path $repoRoot 'web\panel\scripts\stack-browser.mjs'), "https://${panelHost}:$HttpsPort/")
+        $browser = Invoke-Native node @((Join-Path $repoRoot 'web\panel\scripts\stack-browser.mjs'), "$httpsBase/")
         Add-Result 'the panel comes up in Chrome under its Content-Security-Policy' ($browser.ExitCode -eq 0) $browser.Output
     }
     else { Add-Result 'the panel comes up in Chrome under its Content-Security-Policy' $false 'needs npm ci in web/panel' }
@@ -249,13 +308,119 @@ function Get-LoggedErrors([string]$Service) {
     # Serilog's errors ("[18:32:00 ERR] ...") and a native library's ("Error: ...") in one service's
     # log. One is expected: on a new database EF Core reads __EFMigrationsHistory before it has
     # made it, and logs that failed query as an error before going on.
-    $lines = @((Invoke-Compose @('logs', '--no-color', '--no-log-prefix', $Service)).Output -split "`n")
+    # On the server only the error lines come back, with the next three for the migrate step's
+    # exception: while the log provider is on, the API's log holds login codes, which stay there.
+    $pattern = '^(\[[0-9:]{8} (ERR|FTL)\]|Error: |Unhandled exception)'
+    $lines = if ($remote) {
+        $context = if ($Service -eq 'migrate') { '-A3 ' } else { '' }
+        @((Invoke-Server "cd $Directory && docker compose logs --no-color --no-log-prefix $Service | grep -E $context'$pattern' || true").Output -split "`n")
+    }
+    else { @((Invoke-Compose @('logs', '--no-color', '--no-log-prefix', $Service)).Output -split "`n") }
     for ($i = 0; $i -lt $lines.Count; $i++) {
         if ($lines[$i] -notmatch '^(\[\d{2}:\d{2}:\d{2} (ERR|FTL)\]|Error: |Unhandled exception)') { continue }
         $next = if ($i + 1 -lt $lines.Count) { $lines[($i + 1)..([Math]::Min($i + 3, $lines.Count - 1))] -join ' ' } else { '' }
         if ($Service -eq 'migrate' -and $lines[$i] -match 'Failed executing DbCommand' -and $next -match 'FROM "__EFMigrationsHistory"') { continue }
         "${Service}: $($lines[$i])"
     }
+}
+
+function Test-Port([string]$HostName, [int]$Port) {
+    # Whether a TCP connection opens within four seconds; a port ufw drops just times out.
+    $client = New-Object Net.Sockets.TcpClient
+    try { return ($client.ConnectAsync($HostName, $Port).Wait(4000) -and $client.Connected) }
+    catch { return $false }
+    finally { $client.Dispose() }
+}
+
+function Invoke-ServerChecks {
+    # The certificate Let's Encrypt issued, checked by this machine's own trust store, and far
+    # enough from expiry: Caddy renews 30 days ahead, so fewer than 20 days left means renewal is
+    # failing, and with HSTS an expired certificate locks every browser out with no way past it.
+    $client = New-Object Net.Sockets.TcpClient
+    try {
+        if (-not $client.ConnectAsync($panelHost, 443).Wait(10000)) { throw "no connection to ${panelHost}:443" }
+        $tls = New-Object Net.Security.SslStream($client.GetStream(), $false)
+        try {
+            $tls.AuthenticateAsClient($panelHost)
+            $certificate = New-Object Security.Cryptography.X509Certificates.X509Certificate2($tls.RemoteCertificate)
+            $daysLeft = [int][Math]::Floor(($certificate.NotAfter.ToUniversalTime() - [DateTime]::UtcNow).TotalDays)
+            $issuer = $certificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $true)
+            Add-Result "the certificate is publicly trusted ($issuer, $daysLeft days left)" ($daysLeft -ge 20) "$daysLeft days left: is Caddy renewing?"
+        }
+        finally { $tls.Dispose() }
+    }
+    catch { Add-Result 'the certificate is publicly trusted' $false $_.Exception.Message }
+    finally { $client.Dispose() }
+
+    # The API logs each visitor's own address, not Docker's gateway or the proxy (ADR 0008 point
+    # 23): the burst's tries above were logged with the address they came from, which must be the
+    # one the server sees this machine's ssh connection come from. The inside check's made-up
+    # client, 198.51.100.9, is left out.
+    $seen = (Invoke-Server 'echo "${SSH_CLIENT%% *}"').Output.Trim()
+    # Only the two lines that carry an address come back (codes stay on the server, as above).
+    $logged = (Invoke-Server ("cd $Directory && docker compose logs --no-color --no-log-prefix --since 10m api | " +
+            "grep -E 'wrong login code was sent from|Too many login requests to' || true")).Output
+    $addresses = @([regex]::Matches($logged, '(?:wrong login code was sent|Too many login requests to \S+) from "?([0-9A-Fa-f:.]+?)"?(?:;|\s|$)') |
+            ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -ne '198.51.100.9' } | Select-Object -Unique)
+    Add-Result "the API logs this machine's own IPv4 address" ($seen -and $addresses.Count -eq 1 -and $addresses[0] -eq $seen) (
+        "logged: $($addresses -join ', '); the server sees this machine as '$seen'")
+
+    # IPv6 is checked once the panel has an AAAA record; until then no visitor reaches it over IPv6.
+    $inet6 = (Invoke-Server 'ip -6 addr show scope global | grep -c inet6 || true').Output.Trim()
+    Write-Host "note  the server has $inet6 public IPv6 address(es); the panel has no AAAA record, so IPv6 waits for one (ADR 0008)"
+
+    # Only ssh, HTTP and HTTPS are open to the world. Docker opens a published port whatever ufw
+    # says, so the database, the API, Docker's own API and Caddy's admin must not be. Decided by
+    # the server's own listening sockets, beyond its loopback addresses, because that does not
+    # depend on the network the check runs from.
+    $sockets = @((Invoke-Server "ss -Htln | awk '{print `$4}'").Output -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $public = @($sockets | Where-Object { $_ -notmatch '^(127\.|\[::1\]|\[::ffff:127\.)' } |
+            ForEach-Object { ($_ -split ':')[-1] } | Select-Object -Unique | Sort-Object { [int]$_ })
+    $extra = @($public | Where-Object { @('22', '80', '443') -notcontains $_ })
+    Add-Result 'the server listens only on 22, 80 and 443 beyond itself' ($extra.Count -eq 0 -and $public.Count -gt 0) (
+        "listening on: $($public -join ', ')")
+
+    # And from outside, unless this network fakes connections: from some, every TCP connection
+    # seems to open, a box on the way answering for any address (seen 1405/09/18 from the
+    # developer's home, even for 192.0.2.1, which no machine has), and a probe proves nothing.
+    if (Test-Port '192.0.2.1' 5432) {
+        Write-Host 'note  this network opens every TCP connection, even to 192.0.2.1, so ports are not probed from here'
+    }
+    else {
+        $open = @(22, 80, 443 | Where-Object { -not (Test-Port $panelHost $_) })
+        Add-Result 'ports 22, 80 and 443 answer from outside' ($open.Count -eq 0) "closed: $($open -join ', ')"
+        $exposed = @(5432, 5433, 8080, 2375, 2376, 2019 | Where-Object { Test-Port $panelHost $_ })
+        Add-Result 'no other port answers from outside (5432, 5433, 8080, 2375, 2376, 2019)' ($exposed.Count -eq 0) "open: $($exposed -join ', ')"
+    }
+
+    # Another name for the same server (the bare domain points here too) gets no panel: Caddy has
+    # no certificate for it, and over plain HTTP no page and no redirect into the panel.
+    $otherHost = $panelHost -replace '^[^.]+\.', ''
+    $secure = Invoke-Http "https://$otherHost/"
+    $plain = Invoke-Http "http://$otherHost/"
+    $location = if ($plain.Headers.ContainsKey('location')) { $plain.Headers['location'] } else { '' }
+    Add-Result "$otherHost gets no panel" (
+        $secure.Status -eq 0 -and $plain.Body -notmatch '<div id="root">' -and $location -notmatch [regex]::Escape($panelHost)) (
+        "https: $($secure.Status) $($secure.Error); http: $($plain.Status) '$location'")
+}
+
+if ($remote) {
+    New-Item -ItemType Directory -Path $workDir -Force | Out-Null
+    $reach = Invoke-Server "cd $Directory && docker compose version"
+    if ($reach.ExitCode -ne 0) {
+        Add-Result "ssh reaches $Server and Docker answers in $Directory" $false $reach.Output
+        exit 1
+    }
+    Invoke-Checks
+    Invoke-ServerChecks
+    $passed = @($results | Where-Object { $_ }).Count
+    Write-Host "$passed of $($results.Count) server checks passed."
+    if ($results -contains $false) {
+        # Not copied here: while the log provider is on, the API's log holds login codes.
+        Write-Host "The services' logs stay on the server: ssh $Server, then cd $Directory && docker compose logs --tail 200"
+        exit 1
+    }
+    exit 0
 }
 
 if (-not (Get-Command docker -ErrorAction SilentlyContinue) -or (Invoke-Native docker @('info', '--format', '{{.ServerVersion}}')).ExitCode -ne 0) {

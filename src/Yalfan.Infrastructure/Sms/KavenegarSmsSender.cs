@@ -16,7 +16,7 @@ namespace Yalfan.Infrastructure.Sms;
 /// </summary>
 internal sealed partial class KavenegarSmsSender(
     HttpClient http,
-    IOptions<SmsOptions> options,
+    IOptionsMonitor<SmsOptions> options,
     ILogger<KavenegarSmsSender> logger) : ISmsSender
 {
     public const string Name = SmsProviders.Kavenegar;
@@ -33,7 +33,7 @@ internal sealed partial class KavenegarSmsSender(
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        var settings = options.Value;
+        var settings = options.CurrentValue;
         var fields = new List<KeyValuePair<string, string>>
         {
             new("receptor", message.To.Value),

@@ -51,16 +51,106 @@ server's defences is a head start for an attacker; it costs nothing to leave out
   (`/etc/sysctl.d/99-swappiness.conf`). Why: RAM is the binding limit (13.1); a spike should mean
   slowness, not the OOM killer stopping PostgreSQL.
 
+## DNS
+
+Set up on 1405/09/18 (task 3.1c) in ParsPack's panel. The zone lives in ParsPack's **CDN service,
+on the free plan**, because that is where ParsPack keeps DNS records; the domain page itself has
+only the name servers. `yalfan.ir` is delegated (in ParsPack's domain page, which forwards to
+IRNIC) to the two name servers the CDN gave this zone: `sunshine.parspack.net` and
+`peninsula.parspack.net`. Each zone gets its own pair (the gym's are different); `ns1` to
+`ns4.parspack.co` are ParsPack's hosting DNS and know nothing of this zone.
+
+Records, all with the CDN switch **off** («فقط DNS»), TTL 5 minutes while the server is new:
+- `panel` A, the server's IPv4: the panel and the API.
+- `@` A, the same address: ParsPack refuses a zone without one. Caddy answers only for `panel`,
+  so the bare domain gets no certificate and no page (checked by `stack-check.ps1 -Server`).
+- No AAAA: an IPv6 address is added only after the API is proven to log IPv6 visitors' own
+  addresses (ADR 0008 point 23); Let's Encrypt prefers IPv6 when an AAAA exists, so an unproven
+  path would also stop the certificate. No `www`, no wildcard: nothing lives there, and a
+  forgotten wildcard sends every made-up name to the server.
+
+**The CDN switch stays off on every record.** Behind the CDN, ParsPack would end TLS and see the
+login codes and tokens in clear, and every visitor would reach the API with the CDN's address, so
+one stranger's ten wrong tries would lock the whole office out of login. The panel is small and
+its files are cached by browsers; whether the store goes behind a CDN is decided in Phase 11.
+
+Checking DNS from the developer's home connection: **plain DNS queries there are intercepted** by
+the provider, even one addressed to `a.nic.ir` came back from a cache. Ask Cloudflare over HTTPS
+instead (Google's DNS over HTTPS does not answer from there):
+`curl -s -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=panel.yalfan.ir&type=A'`.
+Its `Comment` field names a failing name server when there is one.
+
+## Docker
+
+Installed in task 3.1c, by the developer in his own ssh session, because sudo asks for his
+password and no step of the deploy needs root afterwards.
+
+**From Ubuntu's own packages, `docker.io` and `docker-compose-v2`, through the provider's apt
+mirror; not from Docker's repository.** `download.docker.com` answered the server with
+`403` on 1405/09/18 (Docker's servers refuse Iranian addresses), so the plan written before, Docker's
+repository for its newer engine, could not be followed. Ubuntu's packages also get their security
+fixes through the daily unattended upgrades, from the same mirror. Docker Hub is out of reach the
+same way, which changes nothing: the server never pulls an image (ADR 0008 point 18).
+
+```
+sudo apt-get update
+sudo apt-get upgrade -y
+sudo apt-get install -y docker.io docker-compose-v2
+docker --version && docker compose version
+sudo usermod -aG docker yalfan
+sudo install -d -o yalfan -g yalfan -m 750 /opt/yalfan
+```
+
+then log out and in again, for the group, and reboot first if `/var/run/reboot-required` exists.
+**The `docker` group is equivalent to root**: only `yalfan` is in it. `/opt/yalfan` holds
+`compose.yml` (copied by every deploy) and `.env`; mode 750, so no other account on the machine
+can list it.
+
+## The application
+
+First deployed on 1405/09/18 (task 3.1c, ADR 0008 points 24 to 31). Everything below runs from
+the developer's machine, in the repository, with the key in an ssh agent (CLAUDE.md, The server);
+nothing needs sudo.
+
+- **The settings, `/opt/yalfan/.env`, mode 600.** Written once on the server by a script sent over
+  ssh: every password and key made there with `openssl rand`, never printed and never copied off.
+  The owner accounts' lines were copied from the developer's own `.env`. To change a value, edit
+  it there and run `docker compose up -d` in `/opt/yalfan`. Two passwords are also inside the
+  database and change only with an `ALTER ROLE` as well (`deploy/.env.example`). A copy of
+  `IBAN_ENCRYPTION_KEY` off the server is owed before real data goes on.
+- **Deploy:** `./scripts/deploy.ps1` (the commit's images; `-Tag` another). It uploads the file
+  only when the server lacks that tag's images, resumes the copy where it breaks off, and writes
+  the tag into `.env`. The first copy took about 20 minutes over two tries from a home connection
+  (295 MB at roughly 2 Mbit/s up, reset once halfway).
+- **Roll back:** `./scripts/deploy.ps1 -Tag <the previous tag>`; the server keeps the old images,
+  and the script sends the compose file of that commit. The old images run with today's `.env`,
+  so a setting they refuse stops them (a release older than 3.1c refuses `SMS_PROVIDER=Log`). A
+  migration is not rolled back by this: a release whose migration changed the schema needs a
+  restore instead (3.3).
+- **Check:** `./scripts/stack-check.ps1 -Server yalfan`. From the developer's home every TCP
+  connection seems to open, even to an address no machine has, so the open ports are judged by
+  the server's own listening sockets there.
+- **Logging in before Kavenegar's key** (ADR 0044 point 16): `.env` has `SMS_PROVIDER=Log` and
+  `SMS_LOG_UNTIL` (2027-01-07 for the first deploy); ask for a code on the panel, then read it with
+  `docker compose logs --since 5m api | grep -A3 "SMS not sent"` in `/opt/yalfan`. When the key
+  comes: delete those two lines, set `KAVENEGAR_API_KEY` (and `KAVENEGAR_SENDER`), and run
+  `docker compose up -d`.
+- **The certificate:** Let's Encrypt, obtained by Caddy on the first start through the
+  `tls-alpn-01` challenge on 443, validated from several places abroad within seconds; Caddy renews
+  it 30 days ahead by itself. The bare domain `yalfan.ir` gets Caddy's redirect to HTTPS and then a
+  refused TLS handshake: no certificate and no page.
+- **Logs:** `docker compose logs api` (or `proxy`, `db`, `migrate`) in `/opt/yalfan`; five files
+  of 10 MB per service are kept.
+
 ## Still to do
 
 - Remove the key from `/root/.ssh/authorized_keys`. It is inert while root login is off, but if a
   later change turned root login back on, that key would give root with no sudo password.
 - Take a provider snapshot of this clean state in the ParsPack panel, and again before each risky
   change.
-- Docker, from Docker's own apt repository (`download.docker.com`, `resolute` channel), not
-  Ubuntu's `docker.io`, so the `docker compose` v2 plugin comes with it; then
-  `usermod -aG docker yalfan`. The `docker` group is equivalent to root.
-- Domain and DNS, reverse proxy and TLS, the application's directory, secrets, backups (3.1, 3.3).
+- Backups (3.3), before real data goes on.
+- Raise the DNS records' TTL from 5 minutes to an hour once the server has run a few weeks
+  unchanged: a short TTL only helps while records may still be wrong.
 - Rewrite this page as numbered steps a second person can repeat (3.2's "done when").
 
 ## Lessons from the developer's other server at ParsPack

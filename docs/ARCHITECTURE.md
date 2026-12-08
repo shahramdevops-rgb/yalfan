@@ -655,8 +655,12 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   never`); Caddy and the API run as users of their own, not root; Caddy adds HTTPS, HSTS,
   `nosniff`, a strict Content-Security-Policy and `frame-ancestors 'none'` on every response.
   `scripts/stack-check.ps1`
-  runs the stack from its images and checks all of it from outside, in `check.ps1` and in CI. The
-  server itself comes in 3.1c.
+  runs the stack from its images and checks all of it from outside, in `check.ps1` and in CI.
+- **On the server (task 3.1c, ADR 0008 points 24 to 31):** `panel.yalfan.ir` runs since
+  1405/09/18 from `/opt/yalfan` (its `compose.yml` and an `.env` whose keys were made there),
+  deployed by `scripts/deploy.ps1` and checked by `scripts/stack-check.ps1 -Server yalfan`, with a
+  Let's Encrypt certificate. DNS is ParsPack's, with its CDN off on every record. Until Kavenegar's
+  key, login codes go to the API's log there until a set date (ADR 0044 point 16).
 - The server was bought and hardened on 1405/09/16; its state is in docs/server.md. Two inputs
   for 3.1 come from it: images are built on the developer's machine and shipped with
   `docker save` / `docker load`, because from an Iranian data centre Docker Hub and GitHub can

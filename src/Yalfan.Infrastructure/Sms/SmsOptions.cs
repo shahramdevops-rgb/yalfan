@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Yalfan.Application.Common;
 using Yalfan.Application.Common.Sms;
 using Yalfan.Domain.Common;
 
@@ -18,6 +19,15 @@ public sealed class SmsOptions
     /// provider uses <c>localhost</c> when it is not set.
     /// </summary>
     public string? PanelHost { get; set; }
+
+    /// <summary>
+    /// Outside Development and Testing, the log provider is allowed only until this instant, which
+    /// must lie at most <see cref="SmsOptionsValidator.LogAtMost"/> ahead when the API starts. Then
+    /// the provider writes no more codes, and the API does not start with it again. For the server
+    /// before the SMS line is active (ADR 0044 point 16): whoever can read the server's log
+    /// already holds the server, and the end date closes the door even if nobody remembers it.
+    /// </summary>
+    public DateTimeOffset? LogUntil { get; set; }
 
     public KavenegarOptions Kavenegar { get; set; } = new();
 }
@@ -42,13 +52,17 @@ public static class SmsProviders
 
 /// <summary>
 /// Stops the start when no provider is set or it is not known; when the log provider is chosen
-/// outside Development and Testing, because a login code in a production log lets anyone who
-/// reads the log log in; and when Kavenegar lacks its key or the panel's host, because then no
-/// login code could be sent and nobody could log in (ADR 0012, ADR 0044). Kavenegar is allowed in
-/// Development too, for the real send from the developer's machine (task 3.0b).
+/// outside Development and Testing without an end date at most 30 days ahead, because a login code
+/// in a production log lets anyone who reads the log log in; and when Kavenegar lacks its key or
+/// the panel's host, because then no login code could be sent and nobody could log in (ADR 0012,
+/// ADR 0044). Kavenegar is allowed in Development too, for the real send from the developer's
+/// machine (task 3.0b).
 /// </summary>
-internal sealed class SmsOptionsValidator(IHostEnvironment environment) : IValidateOptions<SmsOptions>
+internal sealed class SmsOptionsValidator(IHostEnvironment environment, IClock clock) : IValidateOptions<SmsOptions>
 {
+    /// <summary>How far ahead <see cref="SmsOptions.LogUntil"/> may lie when the API starts.</summary>
+    public static readonly TimeSpan LogAtMost = TimeSpan.FromDays(30);
+
     public ValidateOptionsResult Validate(string? name, SmsOptions options)
     {
         if (string.IsNullOrWhiteSpace(options.Provider))
@@ -58,17 +72,32 @@ internal sealed class SmsOptionsValidator(IHostEnvironment environment) : IValid
 
         return options.Provider switch
         {
-            SmsProviders.Log => ValidateLog(),
+            SmsProviders.Log => ValidateLog(options),
             SmsProviders.Kavenegar => ValidateKavenegar(options),
             _ => ValidateOptionsResult.Fail($"Sms:Provider \"{options.Provider}\" is not known."),
         };
     }
 
-    private ValidateOptionsResult ValidateLog() =>
-        environment.IsDevelopment() || environment.IsEnvironment("Testing")
-            ? ValidateOptionsResult.Success
-            : ValidateOptionsResult.Fail(
-                "The Log SMS provider writes login codes to the log; it is allowed only in Development and Testing.");
+    private ValidateOptionsResult ValidateLog(SmsOptions options)
+    {
+        if (environment.IsDevelopment() || environment.IsEnvironment("Testing"))
+        {
+            return ValidateOptionsResult.Success;
+        }
+
+        var now = clock.UtcNow;
+        return options.LogUntil switch
+        {
+            null => ValidateOptionsResult.Fail(
+                "The Log SMS provider writes login codes to the log. Outside Development and Testing it needs "
+                + "Sms:LogUntil, a time at most 30 days ahead, until Kavenegar's key is set (ADR 0044)."),
+            var until when until <= now => ValidateOptionsResult.Fail(
+                $"Sms:LogUntil ({until:O}) has passed, so the Log SMS provider is closed: set Sms:Provider to Kavenegar with its key (ADR 0044)."),
+            var until when until > now + LogAtMost => ValidateOptionsResult.Fail(
+                $"Sms:LogUntil ({until:O}) is more than 30 days ahead; the Log SMS provider is a stopgap until Kavenegar's key is set (ADR 0044)."),
+            _ => ValidateOptionsResult.Success,
+        };
+    }
 
     private static ValidateOptionsResult ValidateKavenegar(SmsOptions options)
     {
