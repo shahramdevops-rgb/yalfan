@@ -23,8 +23,9 @@ from it). **2.10c done 1405/09/14** (the settlement's receipt and the printed st
 to 38). **2.11 done 1405/09/15** (the contractors' reports, the API, ADR 0043; 2.11b split from it).
 **2.11b done 1405/09/15** (the reports' screens and the late work orders on the home page, ADR 0043
 points 11 to 19). Phase 2's tasks are all done. **3.1 done 1405/09/17** (the API behind the proxy,
-two database roles, ADR 0008; 3.1b and 3.1c split from it). **Next: 3.0** (the SMS adapter against a
-mock; it no longer waits for the service line).
+two database roles, ADR 0008; 3.1b and 3.1c split from it). **3.0 done 1405/09/17** (the SMS adapter
+against a stand-in for Kavenegar, ADR 0044; 3.0b split from it: the real send, once the service line
+is active). **Next: 3.1b** (images and the stack).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -84,7 +85,7 @@ its holder is changed where it was bought.
 | O.9 | Decide how each in-house worker is paid (fixed, piecework, mixed). **Answered 1405/09/02: a day wage** (روزمزد) | Phase 5 |
 | O.9b | Open a separate bank account used only for payouts; documents for a bank or provider contract if 15.0 says go | Phase 15 |
 | O.10 | List materials and count the stock on hand; write the material recipe of each model | Phase 6 |
-| O.11 | An SMS provider account and a **service line** (خط خدماتی) with a login-code template, in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store. **1405/09/17:** a service line that sends the application's own text, with no provider template (pattern). The provider is Kavenegar or another, not final yet; Kavenegar is the likely one, because the developer used it on another project and knows its API and the service line's process. There the service line took about two weeks to be activated; this one takes about 20 days, so it is started now. **Answered 1405/09/17:** any text can be sent, within the provider's content rules, which the developer brings before 3.0; once the line is a service line it reaches every number, the blacklist included | Phase 3 (task 3.0) |
+| O.11 | An SMS provider account and a **service line** (خط خدماتی), in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store. **1405/09/17:** a service line that sends the application's own text, with no provider template (pattern). The provider is Kavenegar or another, not final yet; Kavenegar is the likely one, because the developer used it on another project and knows its API and the service line's process. There the service line took about two weeks to be activated; this one takes about 20 days, so it is started now. **Answered 1405/09/17:** any text can be sent, within the provider's content rules, which the developer brings before 3.0; once the line is a service line it reaches every number, the blacklist included. **1405/09/17:** every message ends with «لغو11», which the rules require; the adapter is built (3.0, ADR 0044) and the real send waits for the line and its API key (3.0b) | Phase 3 (task 3.0b) |
 | O.12 | Photograph the products properly | Phase 11 |
 | O.12b | Brand identity for the store: logo, colours and typeface by a graphic designer, not by the developer (added 1405/09/04). Why: the store is the brand's face, and code cannot make up for a weak visual identity. Start well before Phase 11, alongside the photography. **Received 1405/09/06:** the logo, the business card and the hang tag (olive green, cream, a thin gold line, a serif Latin wordmark); the panel took the olive and the cream (1.7b, ADR 0029). Still needed: the logo's own files (SVG, or PNG with a transparent background) for the panel's mark, the browser icon and the store, since the pictures sent are photos of prints. The hang tag reads «یافان» for «یلفان» twice, told to the developer | Phase 11 |
 | O.13 | Apply for eNamad and a payment gateway in the owner's name (slow; start early in Phase 11). First: both domains moved to the owner's name (O.1), because the application is in his name | Phase 12 |
@@ -682,22 +683,19 @@ is: 3.1 needs no SMS change, and only 3.1c runs Production, by then with 3.0's a
 anything put there now is a trial and is entered again. 3.3 must be finished before real data goes
 on, on the day the developer names.
 
-- **3.0 SMS provider (moved from 10.1 on 1405/08/27).** Adapter for the chosen provider (O.11; likely Kavenegar) behind
-  `ISmsSender`, the login-code template on the service line, delivery status recorded. Staff
-  cannot log in without it (ADR 0012). *Done when:* a real login code reaches a real phone and
-  the log provider is no longer configured outside Development. Added 1405/09/04: until then
-  the Development login page shows the code at its top (ADR 0012); the real adapter has no
-  outbox, so with it the page shows nothing, and the route never exists outside Development.
-  Added 1405/09/17: no provider template is used (O.11), so the message's text lives in the
-  application, not in the provider's panel; changing it then needs no one's approval.
-  Added 1405/09/17 (while 3.1 was planned, ADR 0008 point 2): it does not wait for the service
-  line. The adapter is built and tested against a mock of the provider's API; at the end the
-  developer gives the API key and a real send is tested. **Every message has an on/off switch**, as
-  in the developer's gym project, so one can be held back for a while («هر پیامکی دکمه خاموش و روشن
-  داشته باشه»), **except the login code, always on** («کد ورود تنها چیزیه ک خاموشو روشن نمیشه»):
-  switched off, nobody, the owner included, could log in to switch it back. For now the login code
-  is the only message («فعلاً فقط کد ورود»); later ones (10.1) join with their switches. Where the
-  switches live and who may turn them is asked in 3.0's plan.
+- **3.0 SMS provider.** Done 1405/09/17 (ADR 0044; report in docs/roadmap-done.md): the
+  Kavenegar adapter against a stand-in for its API, the words in the application with «لغو11»
+  last and one SMS each, every send recorded in `sent_sms` without its text, a code not sent
+  answered as one sent, the key kept out of the logs. Moved to 10.1: the delivery status and the
+  on/off switches (who may turn them is asked there).
+  - **3.0b The real send.** Split from 3.0 on 1405/09/17 (ADR 0044 point 1), because the API key
+    comes only once the service line is active (O.11). The key in user-secrets (`Sms:Provider`
+    `Kavenegar`, `Sms:PanelHost`, `Sms:Kavenegar:ApiKey`, `Sms:Kavenegar:Sender`), a first try in
+    Kavenegar's debug mode (sends nothing, charges nothing), then a real login code to a real
+    phone. Checked there (ADR 0044, Consequences): what the phone offers with «لغو11» after the
+    host line; that `sms/send` takes a form POST; whether replying `11` stops the codes; afterwards
+    the key limited to the server's IP, if Kavenegar's panel allows it. *Done when:* a real login
+    code reaches a real phone from the developer's machine; on the server, 3.1c sets Kavenegar.
 - **3.1 Production images.** Split on 1405/09/17, before building, into three tasks (ADR 0008
   point 1), so each diff and each review stays small and the inactive domain (`yalfan.ir` had no
   name servers yet) holds back only the last one.
@@ -731,7 +729,10 @@ on, on the day the developer names.
     *Done when:* from outside, on `panel.yalfan.ir`: the security headers are on every response,
     plain HTTP redirects to HTTPS, a burst of login requests from one IP is refused, and on the
     server `yalfan_app` cannot drop a table. Waits for 3.0 (`yalfan.ir` is active since 1405/09/17,
-    O.1).
+    O.1). **Open for its plan** (ADR 0044, found in 3.0's review): in Production the API starts
+    only with Kavenegar and its key, which comes with 3.0b; so either 3.1c waits for 3.0b, or the
+    server runs with a key that cannot send, under which nobody can log in there; none of the
+    checks above needs a login.
 - **3.2 Server setup.** Hardening, firewall, non-root deploy user, written runbook.
   *Done when:* a second person could repeat the setup from the document.
   Partly done 1405/09/16 by the developer (docs/server.md): non-root user, key-only SSH, ufw,
@@ -903,8 +904,15 @@ their own panel inside the store (Phase 13), also installable, also phone + SMS 
 
 Open questions: O.11; which events send an SMS; who pays for SMS volume.
 
-- **10.1 SMS sending.** The adapter itself moved to 3.0. What is left: more templates (work
-  accepted, payment made), a queue so a slow provider never blocks a request. *Done when:* a
+- **10.1 SMS sending.** The adapter itself moved to 3.0 (ADR 0044). What is left: more kinds of
+  message (work accepted, payment made), each worded in `SmsTexts` within one SMS and ending with
+  «لغو11», a queue so a slow provider never blocks a request. Moved from 3.0 (ADR 0044 points 12
+  and 15): each message's delivery status fetched onto its `sent_sms` row (Kavenegar keeps it 48
+  hours by message id), and the on/off switches, a row per kind, the login code never; who may
+  turn them is asked in the plan (3.0's plan proposed the owner only; not answered). Also from
+  3.0's review: the login code goes through the queue too, answered before sending, so a staff
+  number's answer no longer takes longer than a stranger's (ADR 0044 point 10); and whether
+  `sent_sms` stays out of the audit once business notices are in it (ADR 0013). *Done when:* a
   notice is queued, delivered and its status recorded.
 - **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*
   brute-force and resend-flood tests fail safely. The flow and its limits exist since 0.5

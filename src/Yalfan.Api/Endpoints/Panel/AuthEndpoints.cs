@@ -102,8 +102,8 @@ public sealed partial class AuthEndpoints : IEndpointModule
     }
 
     /// <summary>
-    /// Until the SMS provider is connected (task 3.0), the Development panel shows the login code
-    /// on its page instead of sending the developer to the log. The route exists only in
+    /// With the log provider, the Development panel shows the login code on its page instead of
+    /// sending the developer to the log. The route exists only in
     /// Development, where the API listens on this machine only, and it answers only while the
     /// code is still valid; it is left out of the OpenAPI contract (ADR 0012). A POST, so the
     /// mobile stays out of the address and the request log, as for <c>/otp</c>.
@@ -114,10 +114,10 @@ public sealed partial class AuthEndpoints : IEndpointModule
                 HttpContext httpContext,
                 IClock clock) =>
             {
-                // A real provider has no outbox: then there is nothing to show.
-                var outbox = httpContext.RequestServices.GetService<ISmsOutbox>();
+                // With a real provider the outbox is empty: then there is nothing to show (ADR 0044).
+                var outbox = httpContext.RequestServices.GetRequiredService<ISmsOutbox>();
                 var mobile = MobileNumber.Create(request.MobileNumber);
-                var kept = outbox is not null && mobile.IsSuccess ? outbox.Last(mobile.Value, SmsTemplates.LoginCode) : null;
+                var kept = mobile.IsSuccess ? outbox.Last(mobile.Value, SmsKinds.LoginCode) : null;
 
                 return kept is not null && clock.UtcNow - kept.SentAt < OtpCode.Lifetime
                     ? TypedResults.Ok(new DevelopmentLoginCode(kept.Message.Values["code"]))

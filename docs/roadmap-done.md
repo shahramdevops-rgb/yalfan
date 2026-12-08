@@ -2169,3 +2169,64 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     skips the guards and the validators: by design (point 6); run with the application role it fails
     at its first schema change, loudly.
     Left open: the `migrate` command's own lines in `Program.cs` run first in 3.1b's stack.
+- **3.0 SMS provider (moved from 10.1 on 1405/08/27).** Adapter for the chosen provider (O.11; likely Kavenegar) behind
+  `ISmsSender`, the login-code template on the service line, delivery status recorded. Staff
+  cannot log in without it (ADR 0012). *Done when:* a real login code reaches a real phone and
+  the log provider is no longer configured outside Development. Added 1405/09/04: until then
+  the Development login page shows the code at its top (ADR 0012); the real adapter has no
+  outbox, so with it the page shows nothing, and the route never exists outside Development.
+  Added 1405/09/17: no provider template is used (O.11), so the message's text lives in the
+  application, not in the provider's panel; changing it then needs no one's approval.
+  Added 1405/09/17 (while 3.1 was planned, ADR 0008 point 2): it does not wait for the service
+  line. The adapter is built and tested against a mock of the provider's API; at the end the
+  developer gives the API key and a real send is tested. **Every message has an on/off switch**, as
+  in the developer's gym project, so one can be held back for a while («هر پیامکی دکمه خاموش و روشن
+  داشته باشه»), **except the login code, always on** («کد ورود تنها چیزیه ک خاموشو روشن نمیشه»):
+  switched off, nobody, the owner included, could log in to switch it back. For now the login code
+  is the only message («فعلاً فقط کد ورود»); later ones (10.1) join with their switches. Where the
+  switches live and who may turn them is asked in 3.0's plan.
+  **Split 1405/09/17**, before building, into 3.0 (everything a stand-in for Kavenegar's API proves)
+  and 3.0b (the real send), ADR 0044 point 1, because the API key comes only with the active line
+  («الان کلید رو ندارم»).
+  **Done 1405/09/17** (ADR 0044). The developer gave the login text («کد ورود یلفان اون عدد جلوش
+  رو پاک کن و همون پایینیه کافیه») and the rule that «لغو11» ends every message («واجبه باید در
+  انتهای تمام پیام ها نوشته بشه»). Not answered, built as the plan proposed and recorded: no switch
+  yet, who may turn them asked in 10.1 (point 15); the delivery status moved to 10.1 (point 12).
+    - Application: `SmsMessage` carries a kind (`SmsKinds`, was `SmsTemplates`); `ISmsSender`
+      returns an `SmsReceipt` (accepted with the provider's id, or failed with a reason) instead of
+      throwing; `RequestLoginCode` records every send, not cancelled with the request, and keeps
+      the stranger's answer when the provider does not take the code.
+    - Domain: `SentSms` (Notifications), never changed; table `sent_sms` (migration `AddSentSms`)
+      with a check constraint on the outcome, out of the audit (ADR 0013 amended).
+    - Infrastructure: `KavenegarSmsSender` (POST `sms/send` with a form body, ten seconds, no
+      retry, the client factory's logging removed, each refusal logged with its meaning);
+      `SmsTexts` (the words, «لغو11» added after every kind); `SmsOptions` with `PanelHost` and
+      `Kavenegar` (key, line), validated, the host short enough for one SMS; the provider chosen
+      from the validated options; `EmptySmsOutbox` with Kavenegar; `Microsoft.Extensions.Http`.
+  How it was checked: `scripts/check.ps1`, all 8 green (952 .NET tests, 298 panel tests, 192
+  screenshots and behaviour tests; OpenAPI and screenshots unchanged). New, 35: 6 Domain tests of
+  `SentSms`; `KavenegarSmsSenderTests` (12: the request with the key in the path, the number, the
+  line and the whole text; no line when none is set; 403, 418, 501 and 409 with their meanings;
+  an answer that is not Kavenegar's; a character set that cannot be read; an unreachable host; a
+  provider that never answers; neither the key nor the code in any log line of any category,
+  scopes included; the outbox empty with Kavenegar); `SmsTextsTests` (3: one SMS and «لغو11» last
+  for every kind, the login text exactly with the code on one line); `StartupGuardTests` (10:
+  Kavenegar allowed in Production and Development, refused without its key, with spaces in it,
+  without the host, with a scheme, a port or a host too long for one SMS, with a line in Persian
+  digits; an unknown provider refused); `LoginCodeSmsTests` (4: a sent code recorded with the
+  provider's id and no text; a failure answered as a stranger and recorded; the send not
+  cancellable by the request; no row for a number with no account).
+  Review: run on `opus`, the session's proposal, accepted by the developer. No blocker; seven
+  findings, all answered. Fixed: the send and its record are no longer cancelled with the request,
+  so a dropped connection cannot lose the row of an SMS already paid for (point 11, a test); a body
+  in an unreadable character set is a failure, not a 500 only staff numbers could get (point 10, a
+  test); a panel host too long for one SMS stops the start (point 13, a test); the log capture
+  keeps scopes, which Serilog writes onto every event; ADR 0013's list of tables out of the audit
+  names `sent_sms`; this report, which the roadmap pointed to before it was written. Recorded:
+  a staff number's answer still takes longer than a stranger's, accepted until 10.1's queue sends
+  after answering (point 10, with the reason); 3.1c's plan chooses between waiting for 3.0b's key
+  and a server with a key that cannot send; a future tracing exporter must redact the key from
+  `url.full`.
+  Left open: 3.0b (the real send, with what the phone offers with «لغو11» last, the form POST, a
+  reply of `11`, and the key limited to the server's IP); 10.1 (the queue, the delivery status, the
+  switches).

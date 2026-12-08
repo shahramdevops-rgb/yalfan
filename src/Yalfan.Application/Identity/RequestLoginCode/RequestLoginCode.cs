@@ -10,6 +10,7 @@ using Yalfan.Application.Common.Validation;
 using Yalfan.Application.Identity.Sessions;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Identity;
+using Yalfan.Domain.Notifications;
 
 namespace Yalfan.Application.Identity.RequestLoginCode;
 
@@ -31,7 +32,10 @@ public sealed class RequestLoginCodeValidator : AbstractValidator<RequestLoginCo
 /// a switched-off number, or one that asked too often, gets the same answer and no SMS: the
 /// endpoint must not reveal which numbers belong to staff, and must not send SMS at the
 /// workshop's cost on a stranger's request. The wait and the hourly limit count per number
-/// (ADR 0026), so codes asked on a stolen phone do not block the owner's other phone.
+/// (ADR 0026), so codes asked on a stolen phone do not block the owner's other phone. Every send
+/// is recorded, and a provider that does not take the message changes nothing in the answer
+/// either (ADR 0044): only staff numbers get an SMS, so only they could fail, and a different
+/// answer would show which numbers belong to staff.
 /// </summary>
 internal sealed partial class RequestLoginCodeHandler(
     IAppDbContext db,
@@ -72,9 +76,20 @@ internal sealed partial class RequestLoginCodeHandler(
         db.OtpCodes.Add(OtpCode.Issue(user.Id, mobile, code, now));
         await db.SaveChangesAsync(cancellationToken);
 
-        await sms.SendAsync(
-            new SmsMessage(mobile, SmsTemplates.LoginCode, new Dictionary<string, string> { ["code"] = code }),
-            cancellationToken);
+        // Not cancelled with the request: once Kavenegar has the message it is sent and paid for,
+        // so a dropped connection must not lose its record (ADR 0044 point 11). The provider's own
+        // timeout bounds the wait.
+        var message = new SmsMessage(mobile, SmsKinds.LoginCode, new Dictionary<string, string> { ["code"] = code });
+        var receipt = await sms.SendAsync(message, CancellationToken.None);
+        if (!receipt.IsAccepted)
+        {
+            LogNotSent(logger, user.Id, receipt.Provider, receipt.Failure);
+        }
+
+        db.SentSms.Add(receipt.IsAccepted
+            ? SentSms.Accepted(mobile, message.Kind, receipt.Provider, receipt.ProviderMessageId, clock.UtcNow)
+            : SentSms.Failed(mobile, message.Kind, receipt.Provider, receipt.Failure!, clock.UtcNow));
+        await db.SaveChangesAsync(CancellationToken.None);
 
         return Answer;
     }
@@ -84,4 +99,7 @@ internal sealed partial class RequestLoginCodeHandler(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Login code refused for user {UserId}: asked too often")]
     private static partial void LogThrottled(ILogger logger, Guid userId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Login code for user {UserId} not sent: {Provider} answered {Failure}")]
+    private static partial void LogNotSent(ILogger logger, Guid userId, string provider, string? failure);
 }

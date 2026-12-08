@@ -4,6 +4,7 @@ using Yalfan.Domain.Audit;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Identity;
 using Yalfan.Domain.Ledger;
+using Yalfan.Domain.Notifications;
 using Yalfan.Domain.Parties;
 using Yalfan.Domain.Production;
 using Yalfan.Infrastructure.Catalog;
@@ -48,6 +49,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
     public DbSet<BankTransfer> BankTransfers => Set<BankTransfer>();
 
     public DbSet<Settlement> Settlements => Set<Settlement>();
+
+    public DbSet<SentSms> SentSms => Set<SentSms>();
 
     /// <summary>Written only by the audit interceptor; read by a history screen later (1.6).</summary>
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();

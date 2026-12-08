@@ -111,9 +111,11 @@ Decided by the developer on 1405/08/27.
 
 ### SMS provider
 
-- `ISmsSender` (Application) takes a template name and values, the way Iranian providers send
-  service messages. Until the real adapter exists, `LoggingSmsSender` writes the message, code
-  included, to the log (console and Seq).
+- `ISmsSender` (Application) takes a kind of message and values. `LoggingSmsSender` writes the
+  message, code included, to the log (console and Seq). **Changed by ADR 0044 (task 3.0):** no
+  provider template; the words live in the application; the real adapter is Kavenegar's; every
+  send is recorded in `sent_sms` without its text; a code the provider does not take gets the same
+  answer as one it does.
 - `Sms:Provider` has no default. The log provider is refused outside Development and Testing,
   because a login code in a production log lets anyone who reads the log log in.
 - **The Development login page shows the code at its top** (asked by the developer on
@@ -122,7 +124,7 @@ Decided by the developer on 1405/08/27.
   `POST /panel/auth/dev/otp` returns the code while it is still valid. Why it stays safe: the
   route is mapped only in Development, where the API, Seq and the database listen on this
   machine only, so it shows nothing that the log did not already show; it is left out of the
-  OpenAPI contract; a real provider has no outbox; and the panel calls it only when
+  OpenAPI contract; with a real provider the outbox is empty (ADR 0044); and the panel calls it only when
   `import.meta.env.DEV` is true, so a production build does not contain the call. A POST, so the
   mobile stays out of the address and the request log. Tested: the code shown logs in, nothing
   is shown for an expired code or a number that got none, and the route does not exist in

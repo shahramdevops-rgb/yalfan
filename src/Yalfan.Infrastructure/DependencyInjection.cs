@@ -121,11 +121,30 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<SmsOptions>, SmsOptionsValidator>();
 
-        // The only provider until the real adapter is added before go-live; the validator
-        // allows it only in Development and Testing. The same instance is the outbox the
-        // Development login page reads its code from (ADR 0012).
+        // The validator allows the log provider only in Development and Testing. It keeps what it
+        // would have sent: the Development login page reads that outbox (ADR 0012).
         services.AddSingleton<LoggingSmsSender>();
-        services.AddSingleton<ISmsSender>(provider => provider.GetRequiredService<LoggingSmsSender>());
-        services.AddSingleton<ISmsOutbox>(provider => provider.GetRequiredService<LoggingSmsSender>());
+
+        // Kavenegar's API key is part of every request's address, and the client factory's own
+        // logging writes the address: removed, so the key never reaches a log (ADR 0044).
+        services.AddHttpClient<KavenegarSmsSender>(client =>
+            {
+                client.BaseAddress = KavenegarSmsSender.BaseAddress;
+                client.Timeout = KavenegarSmsSender.Timeout;
+            })
+            .RemoveAllLoggers();
+
+        // The provider is chosen when it is first asked for, not here, because tests set
+        // Sms:Provider after the services are registered. Reading the options validates them,
+        // so an unknown provider or the log provider in production never falls through to Log.
+        services.AddTransient<ISmsSender>(provider => UsesKavenegar(provider)
+            ? provider.GetRequiredService<KavenegarSmsSender>()
+            : provider.GetRequiredService<LoggingSmsSender>());
+        services.AddTransient<ISmsOutbox>(provider => UsesKavenegar(provider)
+            ? EmptySmsOutbox.Instance
+            : provider.GetRequiredService<LoggingSmsSender>());
     }
+
+    private static bool UsesKavenegar(IServiceProvider provider) =>
+        provider.GetRequiredService<IOptions<SmsOptions>>().Value.Provider == SmsProviders.Kavenegar;
 }

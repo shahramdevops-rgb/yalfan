@@ -59,6 +59,44 @@ public sealed class StartupGuardTests(ApiFactory factory) : IClassFixture<ApiFac
 
     [Theory]
     [InlineData("Production")]
+    [InlineData("Development")]
+    public void Kavenegar_with_its_key_and_the_panels_host_is_allowed(string environment)
+    {
+        using var services = Infrastructure(environment, Kavenegar([]));
+
+        Assert.Equal(SmsProviders.Kavenegar, services.GetRequiredService<IOptions<SmsOptions>>().Value.Provider);
+    }
+
+    [Theory]
+    [InlineData("Sms:Kavenegar:ApiKey", "", "Sms:Kavenegar:ApiKey is not set")]
+    [InlineData("Sms:Kavenegar:ApiKey", "two words", "Sms:Kavenegar:ApiKey is not set")]
+    [InlineData("Sms:PanelHost", "", "Sms:PanelHost must be the panel's host name")]
+    [InlineData("Sms:PanelHost", "https://panel.yalfan.ir", "Sms:PanelHost must be the panel's host name")]
+    [InlineData("Sms:PanelHost", "panel.yalfan.ir:443", "Sms:PanelHost must be the panel's host name")]
+    [InlineData("Sms:PanelHost", "panel.yalfan.co.ir", "the login code would not fit in one SMS")]
+    [InlineData("Sms:Kavenegar:Sender", "۲۰۰۰۶۶۰۱۱۰", "Sms:Kavenegar:Sender must be the line's number")]
+    public void Kavenegar_without_what_it_needs_is_refused(string setting, string value, string message)
+    {
+        // Without them no login code could go out, and nobody could log in to fix it.
+        using var services = Infrastructure("Production", Kavenegar(new() { [setting] = value }));
+
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => services.GetRequiredService<IOptions<SmsOptions>>().Value);
+        Assert.Contains(message, exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_unknown_sms_provider_is_refused()
+    {
+        using var services = Infrastructure("Production", new() { ["Sms:Provider"] = "kavenegar" });
+
+        var exception = Assert.Throws<OptionsValidationException>(
+            () => services.GetRequiredService<IOptions<SmsOptions>>().Value);
+        Assert.Contains("is not known", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Production")]
     [InlineData("Staging")]
     public void Migrations_on_start_are_refused_outside_development_and_testing(string environment)
     {
@@ -131,6 +169,23 @@ public sealed class StartupGuardTests(ApiFactory factory) : IClassFixture<ApiFac
         using var services = Infrastructure("Development", new() { ["Encryption:IbanKey"] = key });
 
         Assert.Equal(key, services.GetRequiredService<IOptions<EncryptionOptions>>().Value.IbanKey);
+    }
+
+    private static Dictionary<string, string?> Kavenegar(Dictionary<string, string?> overrides)
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            ["Sms:Provider"] = SmsProviders.Kavenegar,
+            ["Sms:PanelHost"] = "panel.yalfan.ir",
+            ["Sms:Kavenegar:ApiKey"] = "a-key",
+            ["Sms:Kavenegar:Sender"] = "2000660110",
+        };
+        foreach (var (key, value) in overrides)
+        {
+            settings[key] = value;
+        }
+
+        return settings;
     }
 
     private static ServiceProvider Infrastructure(string environment, Dictionary<string, string?> settings)

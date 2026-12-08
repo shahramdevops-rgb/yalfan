@@ -3,6 +3,7 @@ using Yalfan.Domain.Audit;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Identity;
 using Yalfan.Domain.Ledger;
+using Yalfan.Domain.Notifications;
 using Yalfan.Domain.Parties;
 using Yalfan.Domain.Production;
 
@@ -58,6 +59,9 @@ public interface IAppDbContext
 
     /// <summary>Settlements: a contractor's finished work orders closed under one number (ADR 0040).</summary>
     DbSet<Settlement> Settlements { get; }
+
+    /// <summary>Every SMS handed to the provider and what it said, never the text (ADR 0044).</summary>
+    DbSet<SentSms> SentSms { get; }
 
     /// <summary>
     /// The audit, to read only: not a DbSet, so a use case can neither add nor change an entry

@@ -592,6 +592,64 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Notifications.SentSms", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Failure")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("failure");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("MobileNumber")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("mobile_number");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("outcome");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("ProviderMessageId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("provider_message_id");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sent_sms");
+
+                    b.HasIndex("MobileNumber", "SentAt")
+                        .HasDatabaseName("ix_sent_sms_mobile_number_sent_at");
+
+                    b.ToTable("sent_sms", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sent_sms_outcome", "(outcome = 'Accepted' AND failure IS NULL) OR (outcome = 'Failed' AND failure IS NOT NULL AND provider_message_id IS NULL)");
+                        });
+
+                    b.HasAnnotation("Yalfan:Audit:Excluded", true);
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Parties.Contractor", b =>
                 {
                     b.Property<Guid>("Id")

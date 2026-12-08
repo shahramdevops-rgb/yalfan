@@ -133,7 +133,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Payroll** | PayPeriod, Payslip, Advance | Reads Attendance and Production, writes to Ledger |
 | **Payouts** | PayeeBankAccount, PayoutAccount, PayoutBatch, PayoutItem | Pays workers and contractors through a bank or provider. See 7.5 |
 | **Sales** | SalesOrder, OrderLine, Proforma, Shipment, Return | One order model for every channel. See 7.4 |
-| **Notifications** | SmsTemplate, SmsMessage | OTP, settlement notices, order status |
+| **Notifications** | SentSms | OTP, settlement notices, order status. Every SMS handed to the provider is a `SentSms` row, never its text; the words live in the application, not as provider templates, and every message ends with «لغو11» (ADR 0044). The queue, the delivery status and the on/off switches come in 10.1 |
 | **Reports** | Read-only queries, no entities | Dashboard, cost and profit per model, contractor statements. The contractors' reports (ADR 0043): owed per contractor, the two sides apart; work orders with pieces still out, the late ones first; good, rework and rejected pieces over all time, the shares taken of the pieces finished. Every staff role reads them; added up from the ledger and the work orders, nothing stored |
 | **Audit** | AuditEntry | Who changed what, when, old and new value |
 
@@ -533,7 +533,7 @@ A future `Assistant` module would call existing handlers. It needs no change to 
 - **Audit (decided in task 0.6, ADR 0013):** every create, change and reversal records user,
   time, trace id, old and new value. An EF interceptor writes the entry in the same save as the
   change; the table is append-only (a trigger refuses UPDATE, DELETE, TRUNCATE). Security
-  records (login codes, session tokens) are excluded; secrets such as IBANs are recorded as
+  records (login codes, session tokens) and the record of sent SMS (ADR 0044) are excluded; secrets such as IBANs are recorded as
   "changed" without values, only whether there was one (ADR 0027). `ExecuteUpdate`,
   `ExecuteDelete` and raw SQL writes are build errors because they skip the audit. The owner
   reads the change history of a model, a contractor and a worker in the panel (1.6.6, ADR 0027):
@@ -773,3 +773,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0041 | Credits: an underpaid work order made right in the account by an entry of its own naming it, by the owner or the manager; the work order and its settlement unchanged | 2.7b, 2.9c (written) |
 | 0042 | Production progress: read with the order from its work orders, "sewn" the fewest good pieces over the outside parts; the cut and ready counts typed on the order by a route of their own; the progress card and the page's saves in one line | 2.8, 2.8b (written) |
 | 0043 | Contractor reports: owed per contractor, never netted; work not returned, the late ones first by the order progress's rule; rework and rejected shares of the pieces finished, over all time | 2.11 (written) |
+| 0044 | SMS through Kavenegar: the application's own words with «لغو11» last, one SMS each; every send recorded without its text; a code not sent answered as one sent; the key kept out of the logs | 3.0 (written) |
