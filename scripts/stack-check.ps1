@@ -35,11 +35,16 @@
     Check the stack deployed on the server instead (task 3.1c, ADR 0008 point 27): the host name in
     ~/.ssh/config. Nothing is built, started or stopped. The checks from outside go to
     https://<PanelHost> with its real certificate, verified against this machine's trust store;
-    the checks from inside run through ssh, in the application's directory. Four more are the
+    the checks from inside run through ssh, in the application's directory. More are the
     server's own: the certificate is publicly trusted and not about to expire, the API logs each
-    visitor's own IPv4 address, only ports 22, 80 and 443 answer from outside, and a host name
-    other than the panel's gets nothing. The burst of logins leaves this machine's IP refused for
-    ten minutes, which costs nothing while nobody else logs in there.
+    visitor's own IPv4 address, the server listens only on 22, 80 and 443 (probed from outside
+    too, unless this network opens even a closed port of the server, 47811), and a host name
+    other than the panel's gets nothing. And six read the machine as yalfan, without sudo (task
+    3.2, ADR 0008 point 42): ssh takes keys only; fail2ban, ufw and apt's daily timers run and
+    start on boot; the ssh jail and the daily updates are configured; swap; the application's
+    directory and .env modes; only yalfan logs in and sits in docker and sudo. The burst of
+    logins leaves this machine's IP refused for ten minutes, which costs nothing while nobody
+    else logs in there; a second run within them fails that check.
 
 .PARAMETER PanelHost
     With -Server: the panel's host name; panel.yalfan.ir by default.
@@ -91,12 +96,16 @@ $curl = if ($onWindows) { 'curl.exe' } else { 'curl' }
 $results = [System.Collections.Generic.List[bool]]::new()
 
 function Invoke-Native {
-    # Runs a command and returns its exit code and everything it printed, stderr included.
-    param([string]$Command, [string[]]$Arguments)
+    # Runs a command and returns its exit code and everything it printed, stderr included. Input,
+    # when given, goes to its standard input one line each; keep it ASCII, because Windows
+    # PowerShell sends it in ASCII.
+    param([string]$Command, [string[]]$Arguments, [string[]]$InputLines)
     $ErrorActionPreference = 'Continue'
-    $output = @(& $Command @Arguments 2>&1 | ForEach-Object {
-            if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { [string]$_ }
-        })
+    $format = {
+        if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { [string]$_ }
+    }
+    $output = if ($InputLines) { @($InputLines | & $Command @Arguments 2>&1 | ForEach-Object $format) }
+    else { @(& $Command @Arguments 2>&1 | ForEach-Object $format) }
     [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = ($output -join "`n") }
 }
 
@@ -120,14 +129,6 @@ function Add-Result([string]$Name, [bool]$Passed, [string]$Detail) {
     $results.Add($Passed)
     if ($Passed) { Write-Host "ok    $Name" }
     else { Write-Host "FAIL  $Name`: $($Detail -replace '\s*\n\s*', ' | ')" }
-}
-
-function New-Secret([int]$Bytes, [switch]$Hex) {
-    $buffer = New-Object byte[] $Bytes
-    $random = [Security.Cryptography.RandomNumberGenerator]::Create()
-    try { $random.GetBytes($buffer) } finally { $random.Dispose() }
-    if ($Hex) { return ([BitConverter]::ToString($buffer) -replace '-', '').ToLowerInvariant() }
-    return [Convert]::ToBase64String($buffer)
 }
 
 function Invoke-Http {
@@ -385,9 +386,13 @@ function Invoke-ServerChecks {
 
     # And from outside, unless this network fakes connections: from some, every TCP connection
     # seems to open, a box on the way answering for any address (seen 1405/09/18 from the
-    # developer's home, even for 192.0.2.1, which no machine has), and a probe proves nothing.
-    if (Test-Port '192.0.2.1' 5432) {
-        Write-Host 'note  this network opens every TCP connection, even to 192.0.2.1, so ports are not probed from here'
+    # developer's home), and a probe proves nothing. The control is a port nothing on the server
+    # listens on, by the sockets above, on the server itself: 192.0.2.1 was the control until
+    # 3.2, when the same network faked the server's ports but not that unrouted address.
+    # Were it ever to listen, the check of the sockets above fails first.
+    $control = 47811
+    if (Test-Port $panelHost $control) {
+        Write-Host "note  this network opens every TCP connection, even to the server's closed port $control, so ports are not probed from here"
     }
     else {
         $open = @(22, 80, 443 | Where-Object { -not (Test-Port $panelHost $_) })
@@ -407,6 +412,66 @@ function Invoke-ServerChecks {
         "https: $($secure.Status) $($secure.Error); http: $($plain.Status) '$location'")
 }
 
+function Invoke-HostChecks {
+    # The machine's own setup (docs/server.md, part 1; ADR 0008 point 42), so that a change made by
+    # hand or by an update shows at the next check instead of waiting to be found. Read as yalfan,
+    # without sudo; what only root can read (ufw's rules, root's key and password, sshd -T) is the
+    # runbook's own check, done by hand in step 15.
+
+    # ssh takes keys only. Read from this connection's own handshake: the server names the methods
+    # it would take after the client's first, empty try, so no failed login is made for fail2ban
+    # to count against this machine.
+    $handshake = Invoke-Native ssh @('-v', '-o', 'BatchMode=yes', $Server, 'true')
+    $offered = [regex]::Match($handshake.Output, 'Authentications that can continue: (\S+)')
+    Add-Result 'ssh takes keys only, no password' ($offered.Success -and $offered.Groups[1].Value -eq 'publickey') (
+        "offered: $(if ($offered.Success) { $offered.Groups[1].Value } else { 'nothing seen' })")
+
+    $facts = @{}
+    # One line per fact; the directory is a plain path (checked above), so it is written in.
+    $probe = @'
+echo "active=$(systemctl is-active fail2ban ufw apt-daily.timer apt-daily-upgrade.timer | paste -sd,)"
+echo "enabled=$(systemctl is-enabled fail2ban ufw apt-daily.timer apt-daily-upgrade.timer | paste -sd,)"
+echo "ufw=$(sed -n 's/^ENABLED=//p' /etc/ufw/ufw.conf)"
+echo "jail=$(fail2ban-client -d 2>/dev/null | grep -c "'add', 'sshd'")"
+echo "upgrades=$(apt-config dump APT::Periodic::Unattended-Upgrade | sed -n 's/.*"\(.*\)";/\1/p')"
+echo "swap=$(swapon --show=NAME --noheadings | paste -sd,)"
+echo "swappiness=$(cat /proc/sys/vm/swappiness)"
+echo "directory=$(stat -c '%a %U' APPDIR)"
+echo "env=$(stat -c '%a %U' APPDIR/.env)"
+echo "docker=$(getent group docker | cut -d: -f4)"
+echo "sudo=$(getent group sudo | cut -d: -f4)"
+echo "logins=$(getent passwd | awk -F: '$7 !~ /(nologin|false|sync)$/ {print $1}' | sort | paste -sd,)"
+echo "reboot=$(test -e /var/run/reboot-required && echo yes || echo no)"
+'@ -replace 'APPDIR', $Directory
+    foreach ($line in (Invoke-Server $probe).Output -split "`n") {
+        if ($line -match '^([a-z]+)=(.*)$') { $facts[$Matches[1]] = $Matches[2].Trim() }
+    }
+    function Get-Fact([string]$Name) { if ($facts.ContainsKey($Name)) { $facts[$Name] } else { '' } }
+
+    # The daily install is started by apt's two timers; unattended-upgrades.service is only the
+    # helper that lets an install finish at shutdown, so it proves nothing (found by the review).
+    Add-Result "fail2ban, ufw and apt's daily timers run, and start on boot" (
+        (Get-Fact 'active') -eq 'active,active,active,active' -and (Get-Fact 'enabled') -eq 'enabled,enabled,enabled,enabled' -and
+        (Get-Fact 'ufw') -eq 'yes') (
+        "fail2ban, ufw, apt-daily.timer, apt-daily-upgrade.timer active: $(Get-Fact 'active'); enabled: $(Get-Fact 'enabled'); ufw.conf ENABLED=$(Get-Fact 'ufw')")
+    # Read from the configuration (fail2ban-client -d): that the jail runs needs root, step 15.
+    Add-Result "fail2ban's ssh jail is configured, and security updates are set to install daily" (
+        (Get-Fact 'jail') -eq '1' -and (Get-Fact 'upgrades') -eq '1') (
+        "sshd jail: $(Get-Fact 'jail'); APT::Periodic::Unattended-Upgrade: $(Get-Fact 'upgrades')")
+    Add-Result 'the swap file is on, with swappiness 10' ((Get-Fact 'swap') -eq '/swapfile' -and (Get-Fact 'swappiness') -eq '10') (
+        "swap: $(Get-Fact 'swap'); swappiness: $(Get-Fact 'swappiness')")
+    Add-Result "$Directory is 750 and its .env 600, both yalfan's" (
+        (Get-Fact 'directory') -eq '750 yalfan' -and (Get-Fact 'env') -eq '600 yalfan') (
+        "directory: $(Get-Fact 'directory'); .env: $(Get-Fact 'env')")
+    # Each of these is root by another name, so each holds yalfan alone.
+    Add-Result 'only yalfan can log in, and only yalfan is in docker and sudo' (
+        (Get-Fact 'logins') -eq 'root,yalfan' -and (Get-Fact 'docker') -eq 'yalfan' -and (Get-Fact 'sudo') -eq 'yalfan') (
+        "accounts with a shell: $(Get-Fact 'logins'); docker: $(Get-Fact 'docker'); sudo: $(Get-Fact 'sudo')")
+    if ((Get-Fact 'reboot') -eq 'yes') {
+        Write-Host 'note  the server waits for a reboot after its security updates; reboot it at a quiet hour (docs/server.md)'
+    }
+}
+
 if ($remote) {
     New-Item -ItemType Directory -Path $workDir -Force | Out-Null
     $reach = Invoke-Server "cd $Directory && docker compose version"
@@ -416,6 +481,7 @@ if ($remote) {
     }
     Invoke-Checks
     Invoke-ServerChecks
+    Invoke-HostChecks
     $passed = @($results | Where-Object { $_ }).Count
     Write-Host "$passed of $($results.Count) server checks passed."
     if ($results -contains $false) {
@@ -435,14 +501,21 @@ New-Item -ItemType Directory -Path $workDir -Force | Out-Null
 $composeLog = Join-Path $checkDir 'stack-compose.log'
 if (Test-Path -LiteralPath $composeLog) { Remove-Item -LiteralPath $composeLog }
 
-# Fresh secrets for every run, never a development key; deleted with the stack.
-$settings = @(
+# A stack left running by -Keep, or by a run stopped half way, is stopped with its own .env
+# first, because deploy/new-env.sh never replaces one.
+if (Test-Path -LiteralPath $envFile) {
+    Invoke-Compose @('down', '--volumes', '--remove-orphans') | Out-Null
+    Remove-Item -LiteralPath $envFile
+}
+
+# The .env is made by deploy/new-env.sh, the script that makes the server's (docs/server.md, step
+# 13), so every push proves it still fills what the compose needs: fresh secrets every run, never
+# a development key, deleted with the stack. It runs in the database image's base, which has bash
+# and coreutils as the server does, and on Linux as this machine's user, so the file stays
+# readable here. These lines replace the example's.
+$overrides = @(
     "YALFAN_TAG=$tag",
     "PANEL_HOST=$panelHost",
-    "POSTGRES_PASSWORD=$(New-Secret 24 -Hex)",
-    "YALFAN_APP_PASSWORD=$(New-Secret 24 -Hex)",
-    "JWT_SIGNING_KEY=$(New-Secret 48)",
-    "IBAN_ENCRYPTION_KEY=$(New-Secret 32)",
     'KAVENEGAR_API_KEY=stack-check-placeholder-not-a-key',
     # An owner account, so the API's start writes to the database as yalfan_app.
     'OWNER_FULL_NAME=Stack Check',
@@ -450,7 +523,38 @@ $settings = @(
     "HTTP_PUBLISH=127.0.0.1:$HttpPort",
     "HTTPS_PUBLISH=127.0.0.1:$HttpsPort"
 )
-[IO.File]::WriteAllLines($envFile, [string[]]$settings, [Text.UTF8Encoding]::new($false))
+$baseImage = (Select-String -LiteralPath (Join-Path $repoRoot 'deploy\db\Dockerfile') -Pattern '^FROM\s+(\S+)').Matches[0].Groups[1].Value
+$runAs = if ($onWindows) { @() } else { @('--user', "$((& id -u | Out-String).Trim()):$((& id -g | Out-String).Trim())") }
+$newEnv = @('run', '--rm', '-i', '--network', 'none', '--entrypoint', 'bash') + $runAs + @(
+    '--volume', "$(Join-Path $repoRoot 'deploy'):/deploy:ro", '--volume', "${workDir}:/out",
+    $baseImage, '/deploy/new-env.sh', '/deploy/.env.example', '/out/stack.env')
+$made = Invoke-Native docker $newEnv $overrides
+$written = @{}
+if ($made.ExitCode -eq 0 -and (Test-Path -LiteralPath $envFile)) {
+    foreach ($line in [IO.File]::ReadAllLines($envFile)) {
+        if ($line -match '^([A-Z][A-Z0-9_]*)=(.*)$') { $written[$Matches[1]] = $Matches[2] }
+    }
+}
+$lengths = @{ POSTGRES_PASSWORD = 48; YALFAN_APP_PASSWORD = 48; JWT_SIGNING_KEY = 64; IBAN_ENCRYPTION_KEY = 44 }
+$wrong = @($lengths.Keys | Where-Object { -not $written.ContainsKey($_) -or $written[$_].Length -ne $lengths[$_] })
+$wrong += @($overrides | Where-Object { $_ -match '^([A-Z0-9_]+)=(.*)$' -and $written[$Matches[1]] -cne $Matches[2] } |
+        ForEach-Object { ($_ -split '=')[0] })
+# The mode is read on Linux, so CI checks it on every push; Windows has no such mode to read.
+$mode = if ($onWindows) { 'not checked on Windows' } elseif (Test-Path -LiteralPath $envFile) { (& stat -c '%a' $envFile | Out-String).Trim() } else { 'none' }
+$modeName = if ($onWindows) { 'its mode not checked on Windows' } else { 'mode 600' }
+Add-Result "deploy/new-env.sh writes the .env: fresh secrets, the given lines, $modeName" (
+    $made.ExitCode -eq 0 -and $wrong.Count -eq 0 -and ($onWindows -or $mode -eq '600')) (
+    "exit $($made.ExitCode), wrong or missing: $($wrong -join ', '), mode $mode; $($made.Output)")
+if ($results -contains $false) {
+    Write-Host "0 of 1 stack checks passed."
+    exit 1
+}
+
+# And it never replaces one: the server's holds the passwords its database knows.
+$before = (Get-FileHash -LiteralPath $envFile).Hash
+$again = Invoke-Native docker $newEnv $overrides
+Add-Result 'deploy/new-env.sh refuses to replace an existing .env' (
+    $again.ExitCode -ne 0 -and (Get-FileHash -LiteralPath $envFile).Hash -eq $before) "exit $($again.ExitCode): $($again.Output)"
 
 $started = $false
 try {

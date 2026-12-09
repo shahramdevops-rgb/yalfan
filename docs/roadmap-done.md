@@ -2466,3 +2466,69 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Left open: 3.0b (the real send, with what the phone offers with «لغو11» last, the form POST, a
   reply of `11`, and the key limited to the server's IP); 10.1 (the queue, the delivery status, the
   switches).
+- **3.2 Server setup.** Hardening, firewall, non-root deploy user, written runbook.
+  *Done when:* a second person could repeat the setup from the document.
+  Partly done 1405/09/16 by the developer (docs/server.md): non-root user, key-only SSH, ufw,
+  fail2ban, daily security updates, swap. Left: the root key removed, a first snapshot, and the
+  page rewritten as numbered steps; Docker moved to 3.1c on 1405/09/17.
+  **Done 1405/09/18** (ADR 0008 points 40 to 44). The developer accepted the plan («بقیه رو هم
+  اوکی میتونی انجام بدی») without the snapshot («اسنپ شات نمیگیرم خیلی هزینه اش زیاده»; point
+  44), and ran the root steps himself. Delivered:
+    - docs/server.md rewritten as a runbook: part 1, fifteen numbered steps from buying the server
+      to the checks, each ending with a check; part 2, running it (deploy, rollback, settings,
+      Kavenegar's key, reboots, an unban, locked out of ssh, the certificate, renewal); part 3,
+      why it is so. The scripts that reach the server run from Git Bash, where `ssh` reaches the
+      agent.
+    - `deploy/new-env.sh` and `scripts/new-env.ps1`: the server's `.env` from
+      `deploy/.env.example`, its four secrets made on the server, the owner accounts copied from
+      the developer's `.env` on ssh's standard input, an existing `.env` never replaced (point 41).
+      The local stack check makes its `.env` with the same script on every push, and checks the
+      refusal to replace it.
+    - `stack-check.ps1 -Server` reads the machine too, without sudo (point 42): ssh offers only
+      keys, fail2ban, ufw and the security updates run and start on boot, the sshd jail and the
+      daily upgrade, swap, `/opt/yalfan` and `.env` modes, no login account but root and yalfan,
+      yalfan alone in `docker` and `sudo`. The control for faked connections is a closed port on
+      the server, no longer 192.0.2.1.
+    - On the server, by the developer: root's password locked and root's key removed (point 43;
+      `passwd -S root` had shown `P`, the password ParsPack set). His Google account, through
+      which he reaches ParsPack's panel, has 2-Step Verification on.
+    - Docs: ADR 0008 points 40 to 44, docs/server.md, deploy/.env.example, docs/ARCHITECTURE.md
+      13, CLAUDE.md (the server's commands), the roadmap.
+  How it was checked: `scripts/check.ps1`, all 9 green (962 .NET tests, 298 panel tests, 192
+  screenshots and behaviour tests, 26 stack checks, the two new ones making and refusing the
+  `.env`), before the review's fixes and after them. `deploy/new-env.sh` in the database image's
+  base: the lengths, mode 600, the rest of the file equal to the example, a BOM and CRLF on its
+  input, the refusals (an existing file, a key the example lacks, a secret given, a line that is
+  not KEY=value, an example without a secret), two runs giving different keys. On the server,
+  read without sudo: `jail.local`, `20auto-upgrades`, the swap and sshd files match the steps
+  (step 8 corrected to the server's own `jail.local`); by the developer with sudo: root `L`,
+  `/root/.ssh` empty, `sshd -T`, `ufw status verbose`, fail2ban and the timers active.
+  `scripts/new-env.ps1` into a temporary directory on the server: the four lengths, mode 600, the
+  owner lines byte for byte equal to the developer's `.env` (Persian names included), the
+  temporary directory gone; the same under a UTF-8 console; `/opt/yalfan/.env` refused with its
+  hash unchanged; a missing directory named. `stack-check.ps1 -Server yalfan`: the six host checks
+  green on every run; the stack's checks green across the runs. Two kinds of red, neither from
+  this task: the login burst after an earlier run (the ten minutes of its limit), and once the
+  panel's 667 kB script timing out at 15 s from the developer's home connection (2.8 to 7.7 s
+  when timed right after; the timeout left as it is, by the developer's choice). Found on the
+  way: the home network faked connections to the server's closed ports but not to 192.0.2.1 (the
+  control moved to a closed port of the server); Git's `ssh.exe` garbles a command of about
+  9,000 characters (the script and example moved to standard input); an agent started from the
+  assistant's shell answered it alone (the developer starts his own; CLAUDE.md says so).
+  Review (`reviewer` on opus, approved «بکن»), five findings, all acted on:
+    1. The security-updates check read `unattended-upgrades.service`, which is only the shutdown
+       helper; a disabled `apt-daily-upgrade.timer` would have passed. The check and step 9 read
+       the two apt timers now (both active and enabled on the server).
+    2. Under a UTF-8 console, Windows PowerShell writes a byte order mark into the child's input,
+       which would shift the byte counts and stop new-env (safely). Confirmed with `od`; the
+       console's input encoding is UTF-8 without a mark while ssh starts, tried on the server.
+    3. The fail2ban check reads the configuration, not the running jail: renamed "configured",
+       and ADR 0008 point 42 says step 15's `sudo fail2ban-client status sshd` proves it runs.
+    4. Two stale texts: `stack-check.ps1`'s help for `-Server` (now names the host checks and the
+       control port), and ADR 0008 point 27 (the check's `.env` now writes
+       `SMS_PROVIDER=Kavenegar` out, so the compose default is no longer what it exercises).
+    5. On Windows the mode-600 check read nothing yet said "mode 600"; it says "not checked on
+       Windows" there now, and CI's Linux run checks it.
+  Left open: the steps have not been run from nothing (first on the next server); the DNS TTL
+  raised to an hour once the server is settled; the copy of `IBAN_ENCRYPTION_KEY` off the server
+  (3.3).

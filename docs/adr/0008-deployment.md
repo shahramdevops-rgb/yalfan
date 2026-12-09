@@ -316,8 +316,9 @@ for his password), and opened access through an ssh agent on his machine.
     forgotten one gives root to whoever reaches the account.
 27. **Until Kavenegar's key, the login code goes to the API's log, until a date** (ADR 0044 point
     16): `SMS_PROVIDER=Log` and `SMS_LOG_UNTIL` in the server's `.env`. The compose reads
-    `SMS_PROVIDER` with `Kavenegar` as its default, so every `.env` without the line, the checks'
-    included, runs as before, and no longer requires `KAVENEGAR_API_KEY` itself: the API refuses
+    `SMS_PROVIDER` with `Kavenegar` as its default, so every `.env` without the line runs as before
+    (the checks' too, until 3.2 made theirs from the example, which writes `SMS_PROVIDER=Kavenegar`
+    out; point 41), and no longer requires `KAVENEGAR_API_KEY` itself: the API refuses
     Kavenegar without its key and Log without its date, so the guard stays in one place.
 28. **DNS in ParsPack's CDN service, on its free plan, with the CDN switched off on every record**
     (docs/server.md, DNS). ParsPack keeps DNS records only there; the plans differ in what the CDN
@@ -438,6 +439,72 @@ to it, not what leaves it; the plan bought by mistake is a cloud server, which d
     Locally first: the partial file rebuilt with GNU tar into exactly the files of the whole one,
     `docker load` took it, and two runs gave the same bytes. Not run on the server: `-Full`,
     whose upload is the whole file; its server half is the same rebuild without the blobs lent.
+
+### The server's runbook (3.2)
+
+The developer accepted the plan on 1405/09/18 («بقیه رو هم اوکی میتونی انجام بدی»), without the
+snapshot (point 44).
+
+40. **docs/server.md is a runbook of numbered steps, each ending with a check**, from buying the
+    server to the checks of the running stack, then how to run it, then why it is so. A second
+    person must know at each step whether it worked, not only what to type. The steps were checked
+    against the running server, read by the developer with sudo and by the check without it;
+    the server was not reinstalled to follow them from nothing, because the setup had just been
+    done and doing it again costs the developer about two hours. So the first full run of the
+    steps from nothing is the next server's, and anything found then is fixed in the document.
+41. **The server's `.env` is made by `deploy/new-env.sh`**, run on the server by
+    `scripts/new-env.ps1`. 3.1c's script was not kept, so the one step that makes the server's
+    keys could not be repeated from the document. It copies `deploy/.env.example` line by line,
+    makes the four secrets from `/dev/urandom` (bash and coreutils only, the same lengths as
+    before), takes `KEY=value` lines on its standard input for the rest (the owner accounts, the
+    host, the SMS settings), refuses a key the example lacks and a secret given from outside, and
+    never replaces an existing `.env` (a second one would hold passwords the database does not
+    know and an IBAN key that cannot read the stored IBANs). Everything travels on ssh's standard
+    input, as UTF-8: the script and the example, taken by their byte counts into a temporary
+    directory, then the given lines; so the owner accounts are not in the server's process list,
+    and the command stays short and without quotes, because Git's `ssh.exe` (the one that reaches
+    the agent, from Git Bash) garbled a command of about 9,000 characters, where 5,000 passed, and
+    takes quotes out of it (found 1405/09/18, on the first try with both files inside the
+    command). Tried on the server into a temporary directory: the lengths, mode 600, the owner
+    lines byte for byte equal to the developer's, the refusal to touch `/opt/yalfan/.env` (its hash
+    unchanged), a missing directory named. Windows PowerShell writes a byte order mark into a
+    child's input when the console is in UTF-8, which would shift every count; the console's input
+    encoding is UTF-8 without a mark while ssh starts (found by the review, seen with `od`, and
+    tried on the server under a UTF-8 console). **The local stack check makes its own `.env` with the
+    same script** on every push, in the database image's base, and checks the lengths, the lines
+    given, mode 600 and the refusal to replace: a script run once a year rots, and this way a
+    setting the compose starts to need fails CI the same day instead of the next server's setup.
+42. **`stack-check.ps1 -Server` reads the machine too**, as yalfan, without sudo: ssh offers only
+    `publickey` (read from the check's own `ssh -v` handshake, the methods the server names after
+    the client's first, empty try, so no failed login is made for fail2ban to count); fail2ban,
+    ufw, `apt-daily.timer` and `apt-daily-upgrade.timer` active and enabled (the timers start the
+    daily install; `unattended-upgrades.service` is only the shutdown helper, so checking it, as
+    first written, proved nothing: found by the review), ufw's own switch on, the sshd jail
+    configured (`fail2ban-client -d` reads the configuration; that the jail runs needs root, so
+    step 15 checks it by hand), the daily upgrade set; the swap file and swappiness 10; `/opt/yalfan` 750 and `.env` 600, both
+    yalfan's; no account but root and yalfan with a login shell, and yalfan alone in `docker` and
+    `sudo`, each of them root by another name; a note when a reboot is waiting. A change made by
+    hand or by an update then shows at the next check. What only root can read (ufw's rules,
+    root's key and password, `sshd -T`) stays a check by hand in the runbook's last step. All six
+    passed on the server on 1405/09/18. **The control for faked connections is now a closed port
+    on the server itself** (47811), not 192.0.2.1 (point 30): that day the developer's home
+    network opened connections to the server's six closed ports but not to the unrouted address,
+    so the probe from outside failed although the server's sockets showed only 22, 80 and 443.
+    **The scripts that reach the server run from Git Bash** (`powershell -NoProfile -File`), where
+    `ssh` is Git's and reaches the agent; Windows' own `ssh`, in a PowerShell window, cannot.
+43. **Root has neither a key nor a password** (found while planning: `passwd -S root` showed `P`,
+    the password ParsPack set on 2026-12-07, and the setup key was still in
+    `/root/.ssh/authorized_keys`). Root over ssh was already refused, but the panel's console
+    takes root's password past every ssh setting, and the key would have given root without the
+    sudo password had root login ever been turned back on. Root is now reached only through
+    `yalfan` and its password, also from the console. The ParsPack account, which can open the
+    console or reinstall the server, is reached through the developer's Google account, so that
+    account has 2-Step Verification on (the developer, 1405/09/18). Both removals were done by the
+    developer the same day: `passwd -S root` shows `L` and `/root/.ssh` is empty.
+44. **No provider snapshot for now** (the developer, 1405/09/18: «اسنپ شات نمیگیرم خیلی هزینه اش
+    زیاده»). The server holds test data only (point 3), the way back from a broken server is the
+    runbook, and with real data the backups of 3.3. Asked again after go-live, if a real need
+    appears.
 
 ## Consequences
 

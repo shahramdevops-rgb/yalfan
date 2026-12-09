@@ -1,178 +1,468 @@
 # Production server
 
-The server as it was set up on 1405/09/16 (2026-12-07), and the start of the runbook that task
-3.2 completes. Its address, the sudo password and the SSH key are not in the repository: they
-live with the developer. Why: the repository may be shared, and an address next to a map of the
-server's defences is a head start for an attacker; it costs nothing to leave out.
+The runbook of the production server: how to set one up from nothing (part 1), how to run it
+(part 2), and why it is the way it is (part 3). Written as numbered steps in task 3.2
+(1405/09/18), so that a second person can repeat the setup; the server running today was set up
+on 1405/09/16 (2026-12-07) and checked against these steps.
 
-## Machine
+Its address, the sudo password and the SSH key are not in the repository: they live with the
+developer. Why: the repository may be shared, and an address next to a map of the server's
+defences is a head start for an attacker; it costs nothing to leave out. The scripts name the
+server only as the host `yalfan` in the developer's `~/.ssh/config`.
 
-- ParsPack, Iranian data centre, in the developer's name (O.6, docs/ARCHITECTURE.md 13.1).
-  Paid for one year from 1405/09/16. The renewal belongs in the developer's calendar, because an
-  expired server stops the office; ask ParsPack before then how a mid-year resize is billed.
-- Ubuntu 26.04 LTS, x86_64. 2 vCPU, 3.8 GiB RAM, 58 GB ext4 root disk.
-  The disk is smaller than the planned 80 GB. Enough until Phase 11: business data stays at a
-  few GB; product images come with the store, when the plan is raised anyway (13.1).
-- **Traffic is capped at 2 GB a day** (told by ParsPack's support, 1405/09/18): the plan bought
-  is a cloud server, by mistake, and the cap is its only difference from a VPS; support says it
-  counts only the uploads to the server, not what leaves it (the developer had asked). So a deploy
-  sends only the layers the server lacks (3.1d), a few MB, where a whole file was 295 MB; a backup
-  copied off the server (3.3) costs nothing of it, while a dump uploaded for a restore does.
-- apt uses the provider's mirror. Fully upgraded on the day of setup.
-- Host timezone `Asia/Tehran`, NTP synchronised (provider default). It affects only the host's
-  own logs and timers: the application stores UTC and never reads the server's zone (ADR 0005),
-  so it is not to be "fixed".
+Where each command runs:
+- **Here:** the developer's Windows machine, in the repository, **in Git Bash**, in the window
+  where the agent of step 4 was started and `SSH_AUTH_SOCK` set. The scripts are PowerShell,
+  started from there as `powershell -NoProfile -File scripts/<name>.ps1`, so that their `ssh` is
+  Git's, which reaches that agent; from a PowerShell window `ssh` is Windows' own, which cannot,
+  and the first ssh stops with `Permission denied (publickey)`. Git Bash rewrites an argument that
+  starts with `/` into a Windows path, so a `-Directory /...` needs `MSYS_NO_PATHCONV=1` in front;
+  the defaults need nothing.
+- **Server:** an ssh session as `yalfan` (`ssh yalfan`). `sudo` asks for **yalfan's own password**
+  (not the key's passphrase) with `[sudo: authenticate] Password:`; nothing shows while it is
+  typed. Ubuntu 26.04's sudo is sudo-rs, hence the unusual prompt.
+- **Panel:** ParsPack's web panel.
 
-## Access
+## Part 1 — Setting up a server from nothing
 
-- Login user `yalfan`, member of `sudo`; sudo asks for the user's password (the developer has it).
-- SSH is key-only; the key is on the developer's Windows PC, protected by a passphrase.
-- `/etc/ssh/sshd_config.d/00-hardening.conf`: `PermitRootLogin no`, `PasswordAuthentication no`,
-  `KbdInteractiveAuthentication no`, `PubkeyAuthentication yes`. Named `00-` because sshd keeps
-  the first value it reads, so it wins over the image's own drop-ins. Verified with `sshd -T`; a
-  root login is refused.
+Before starting: the ParsPack account; this repository with the developer's own `.env`, whose
+owner accounts' lines (`OWNER_*`, `DEVELOPER_*`) step 13 copies; Docker Desktop; Git for Windows
+(Git Bash and its OpenSSH). Each step ends with a **Check**; do not go on while it fails.
 
-## Security
+### 1. Buy the server (Panel)
 
-- ufw: deny incoming, allow outgoing, routed disabled. Open: `22/tcp`, `80/tcp`, `443` (tcp and
-  udp, for HTTP/3), IPv4 and IPv6. Checked from the developer's machine on the day of setup: 22
-  connects; 80 and 443 are refused by the server itself (nothing listens yet), so the provider
-  does not filter them from inside Iran. Reachability from abroad, which Let's Encrypt needs, is
-  proven only when the first certificate is issued (3.1).
-- **Docker bypasses ufw.** A port a container publishes is public whatever ufw says. Only the
-  reverse proxy publishes ports (80, 443); PostgreSQL and the API get no `ports:` (or bind to
-  `127.0.0.1`). The development `docker-compose.yml` publishes the database on `127.0.0.1`; the
-  production compose (`deploy/compose.yml`, 3.1b) publishes only the proxy's ports, and its stack
-  check fails if another service publishes one.
-- fail2ban: `sshd` jail, `backend = systemd`, `maxretry 5`, `findtime 10m`, `bantime 1h` with
-  `bantime.increment`; `/etc/fail2ban/jail.local`. Unban with
-  `sudo fail2ban-client set sshd unbanip <ip>`.
-- unattended-upgrades: daily security updates. Automatic reboot is off, so each deploy checks
-  `/var/run/reboot-required` and reboots at a quiet hour if it exists.
+ParsPack, Iranian data centre, in the developer's name (O.6, docs/ARCHITECTURE.md 13.1): Ubuntu
+26.04 LTS, x86_64, 2 vCPU, 4 GB RAM. Paid by the year (part 3, The machine). Note the IPv4
+address and the root password ParsPack gives; the password is locked in step 6.
 
-## Memory
+**Check:** the panel shows the server running, with the IPv4 address.
 
-- 2 GB `/swapfile` (mode 600, in `/etc/fstab`), `vm.swappiness=10`
-  (`/etc/sysctl.d/99-swappiness.conf`). Why: RAM is the binding limit (13.1); a spike should mean
-  slowness, not the OOM killer stopping PostgreSQL.
+### 2. First login and updates (Server, as root)
 
-## DNS
+Log in with the address and the root password from step 1 (`ssh root@<address>`, or the panel's
+console if root over ssh is refused). Keep this session open until step 6.
 
-Set up on 1405/09/18 (task 3.1c) in ParsPack's panel. The zone lives in ParsPack's **CDN service,
-on the free plan**, because that is where ParsPack keeps DNS records; the domain page itself has
-only the name servers. `yalfan.ir` is delegated (in ParsPack's domain page, which forwards to
-IRNIC) to the two name servers the CDN gave this zone: `sunshine.parspack.net` and
-`peninsula.parspack.net`. Each zone gets its own pair (the gym's are different); `ns1` to
-`ns4.parspack.co` are ParsPack's hosting DNS and know nothing of this zone.
+```
+apt-get update && apt-get upgrade -y
+timedatectl set-timezone Asia/Tehran
+test -e /var/run/reboot-required && reboot
+```
 
-Records, all with the CDN switch **off** («فقط DNS»), TTL 5 minutes while the server is new:
-- `panel` A, the server's IPv4: the panel and the API.
-- `@` A, the same address: ParsPack refuses a zone without one. Caddy answers only for `panel`,
-  so the bare domain gets no certificate and no page (checked by `stack-check.ps1 -Server`).
-- No AAAA: an IPv6 address is added only after the API is proven to log IPv6 visitors' own
-  addresses (ADR 0008 point 23); Let's Encrypt prefers IPv6 when an AAAA exists, so an unproven
-  path would also stop the certificate. No `www`, no wildcard: nothing lives there, and a
-  forgotten wildcard sends every made-up name to the server.
+**Check:** `timedatectl` shows `Time zone: Asia/Tehran` and `System clock synchronized: yes`.
+apt uses the provider's mirror, which is what makes the updates work from inside Iran.
 
-**The CDN switch stays off on every record.** Behind the CDN, ParsPack would end TLS and see the
-login codes and tokens in clear, and every visitor would reach the API with the CDN's address, so
-one stranger's ten wrong tries would lock the whole office out of login. The panel is small and
-its files are cached by browsers; whether the store goes behind a CDN is decided in Phase 11.
+### 3. The user `yalfan` (Server, as root)
 
-Checking DNS from the developer's home connection: **plain DNS queries there are intercepted** by
-the provider, even one addressed to `a.nic.ir` came back from a cache. Ask Cloudflare over HTTPS
-instead (Google's DNS over HTTPS does not answer from there):
-`curl -s -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=panel.yalfan.ir&type=A'`.
-Its `Comment` field names a failing name server when there is one.
+```
+adduser yalfan
+usermod -aG sudo yalfan
+```
 
-## Docker
+`adduser` asks for yalfan's password: long and random, kept in the developer's password manager.
+After step 6 it is the only way to root, from ssh (sudo) or from the panel's console.
 
-Installed in task 3.1c, by the developer in his own ssh session, because sudo asks for his
-password and no step of the deploy needs root afterwards.
+**Check:** `id yalfan` lists the group `sudo`.
 
-**From Ubuntu's own packages, `docker.io` and `docker-compose-v2`, through the provider's apt
-mirror; not from Docker's repository.** `download.docker.com` answered the server with
-`403` on 1405/09/18 (Docker's servers refuse Iranian addresses), so the plan written before, Docker's
-repository for its newer engine, could not be followed. Ubuntu's packages also get their security
-fixes through the daily unattended upgrades, from the same mirror. Docker Hub is out of reach the
-same way, which changes nothing: the server never pulls an image (ADR 0008 point 18).
+### 4. The SSH key (Here, in Git Bash; then Server, as root)
+
+Here, a key with a passphrase, and the host name the scripts use:
+
+```
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_yalfan -C yalfan-server
+cat ~/.ssh/id_ed25519_yalfan.pub
+```
+
+and in `~/.ssh/config` (the address only here, never in the repository):
+
+```
+Host yalfan
+    HostName <the server's IPv4 address>
+    User yalfan
+    IdentityFile ~/.ssh/id_ed25519_yalfan
+    IdentitiesOnly yes
+```
+
+On the server, in the root session, with the line `cat` printed:
+
+```
+install -d -m 700 -o yalfan -g yalfan /home/yalfan/.ssh
+echo '<the line from id_ed25519_yalfan.pub>' > /home/yalfan/.ssh/authorized_keys
+chown yalfan:yalfan /home/yalfan/.ssh/authorized_keys
+chmod 600 /home/yalfan/.ssh/authorized_keys
+```
+
+The deploy and the checks run ssh and sftp in batch mode, which cannot ask for a passphrase, so
+the key goes into an agent, here in Git Bash, once per working session (four hours). Start it in
+your own Git Bash window, not from a tool or another program's shell: on 1405/09/18 an agent
+started from an assistant's shell answered that shell alone.
+
+```
+ssh-agent -a ~/.ssh/yalfan-agent.sock -t 4h
+SSH_AUTH_SOCK=~/.ssh/yalfan-agent.sock ssh-add ~/.ssh/id_ed25519_yalfan
+export SSH_AUTH_SOCK=~/.ssh/yalfan-agent.sock
+```
+
+If `ssh-agent` says `Address already in use`, an earlier agent left its socket behind:
+`rm ~/.ssh/yalfan-agent.sock` and run the three lines again.
+
+**Check:** here, `ssh yalfan id` answers without a password and lists `sudo`, and
+`powershell -NoProfile -Command 'ssh-add -l'` lists the key too (the scripts' view of the agent).
+
+### 5. SSH: keys only, no root (Server, as yalfan)
+
+In a second window, as `yalfan`; the root session of step 2 stays open until the check passes, so
+a mistake here cannot lock you out.
+
+```
+sudo tee /etc/ssh/sshd_config.d/00-hardening.conf > /dev/null <<'EOF'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+EOF
+sudo sshd -t && sudo systemctl restart ssh
+```
+
+**Check:**
+`sudo sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication) '`
+prints the three lines with `no`, and here a new `ssh yalfan id` still works.
+
+### 6. Root's key and password (Server, as yalfan)
+
+```
+sudo rm -f /root/.ssh/authorized_keys
+sudo passwd -l root
+```
+
+**Check:** `sudo passwd -S root` starts with `root L` (locked; `P` would mean a password), and
+`sudo ls -A /root/.ssh` prints nothing. Close the root session now.
+
+### 7. The firewall (Server)
+
+Port 22 is allowed before the firewall is turned on, so the session stays up.
+
+```
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow 22/tcp
+sudo ufw allow 80/tcp
+sudo ufw allow 443
+sudo ufw --force enable
+```
+
+`443` without `/tcp` opens UDP too, for HTTP/3.
+
+**Check:** `sudo ufw status verbose` shows `Status: active`, `deny (incoming), allow (outgoing)`,
+and the six lines `22/tcp`, `80/tcp`, `443`, each also `(v6)`, `ALLOW IN Anywhere`. The routed
+policy reads `deny (routed)` once Docker is installed (step 11), which turns forwarding on.
+
+### 8. fail2ban (Server)
+
+```
+sudo apt-get install -y fail2ban
+sudo tee /etc/fail2ban/jail.local > /dev/null <<'EOF'
+[DEFAULT]
+backend  = systemd
+bantime  = 1h
+findtime = 10m
+maxretry = 5
+bantime.increment = true
+
+[sshd]
+enabled = true
+EOF
+sudo systemctl enable fail2ban
+sudo systemctl restart fail2ban
+```
+
+**Check:** `sudo fail2ban-client status sshd` shows the jail, with `Currently banned` and the
+journal as its source.
+
+### 9. Security updates (Server)
+
+```
+sudo apt-get install -y unattended-upgrades
+sudo tee /etc/apt/apt.conf.d/20auto-upgrades > /dev/null <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+EOF
+```
+
+Automatic reboot stays off (Ubuntu's default): part 2 says when to reboot.
+
+**Check:** `apt-config dump APT::Periodic::Unattended-Upgrade` prints `"1"`, and
+`systemctl is-active apt-daily.timer apt-daily-upgrade.timer` prints `active` twice: those two
+timers start the daily install (`unattended-upgrades.service` is only the helper that lets an
+install finish at shutdown).
+
+### 10. Swap (Server)
+
+```
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swappiness.conf
+sudo sysctl --system > /dev/null
+```
+
+**Check:** `swapon --show` lists `/swapfile` of 2G, and `cat /proc/sys/vm/swappiness` prints `10`.
+
+### 11. Docker and the application's directory (Server)
+
+From Ubuntu's own packages, through the provider's mirror (part 3, Docker, for why not Docker's):
 
 ```
 sudo apt-get update
-sudo apt-get upgrade -y
 sudo apt-get install -y docker.io docker-compose-v2
-docker --version && docker compose version
 sudo usermod -aG docker yalfan
 sudo install -d -o yalfan -g yalfan -m 750 /opt/yalfan
 ```
 
-then log out and in again, for the group, and reboot first if `/var/run/reboot-required` exists.
-**The `docker` group is equivalent to root**: only `yalfan` is in it. `/opt/yalfan` holds
-`compose.yml` (copied by every deploy) and `.env`; mode 750, so no other account on the machine
-can list it.
+Then log out and in again, for the group, and reboot first if `/var/run/reboot-required` exists.
 
-## The application
+**Check:** as yalfan, without sudo, `docker compose version` answers, and
+`stat -c '%a %U' /opt/yalfan` prints `750 yalfan`.
 
-First deployed on 1405/09/18 (task 3.1c, ADR 0008 points 24 to 31). Everything below runs from
-the developer's machine, in the repository, with the key in an ssh agent (CLAUDE.md, The server);
-nothing needs sudo.
+### 12. DNS (Panel)
 
-- **The settings, `/opt/yalfan/.env`, mode 600.** Written once on the server by a script sent over
-  ssh: every password and key made there with `openssl rand`, never printed and never copied off.
-  The owner accounts' lines were copied from the developer's own `.env`. To change a value, edit
-  it there and run `docker compose up -d` in `/opt/yalfan`. Two passwords are also inside the
-  database and change only with an `ALTER ROLE` as well (`deploy/.env.example`). A copy of
-  `IBAN_ENCRYPTION_KEY` off the server is owed before real data goes on.
+The zone lives in ParsPack's **CDN service, on the free plan**, because that is where ParsPack
+keeps DNS records; the domain's page has only the name servers. Part 3 (DNS) says why each choice.
+1. In the CDN service, add the zone `yalfan.ir` and note the two name servers it gives (today
+   `sunshine.parspack.net` and `peninsula.parspack.net`; each zone gets its own pair, and `ns1` to
+   `ns4.parspack.co` know nothing of it).
+2. Records, every one with the CDN switch **off** («فقط DNS»), TTL 5 minutes while the server is
+   new: `panel` A to the server's IPv4, and `@` A to the same address. No AAAA, no `www`, no
+   wildcard.
+3. On the domain's page (it forwards to IRNIC), set the domain's name servers to that pair.
+
+**Check:** here, through Cloudflare over HTTPS (plain DNS from the developer's home is
+intercepted):
+`curl -s -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=panel.yalfan.ir&type=A'`
+answers with the server's address. Its `Comment` field names a failing name server when there is
+one. It took about 15 minutes the first time.
+
+### 13. The settings (Here)
+
+```
+powershell -NoProfile -File scripts/new-env.ps1 -SmsLogUntil <a UTC time at most 30 days ahead, such as 2027-01-07T00:00:00Z>
+```
+
+It writes `/opt/yalfan/.env` on the server from `deploy/.env.example`: the database passwords and
+the keys are made there and never leave it; the owner accounts' lines come from this machine's
+`.env` without being shown; `-SmsLogUntil` writes login codes to the API's log until Kavenegar's
+key comes (part 2). It never replaces an existing `.env` (ADR 0008 point 41). Once Kavenegar's key
+exists, leave `-SmsLogUntil` out and put the key in as part 2 says.
+
+**Check:** it prints `wrote /opt/yalfan/.env (mode 600)` with the names it filled, and
+`ssh yalfan "stat -c '%a %U' /opt/yalfan/.env"` prints `600 yalfan`.
+
+### 14. The first deploy (Here)
+
+```
+powershell -NoProfile -File scripts/deploy.ps1
+```
+
+With nothing on the server to lend, the whole file travels: about 281 MiB, roughly 20 minutes from
+a home connection, a seventh of the day's 2 GB upload cap. A copy that breaks off resumes. On its
+first start Caddy gets the Let's Encrypt certificate for `panel.yalfan.ir` within seconds.
+
+**Check:** it ends with every service up, and `https://panel.yalfan.ir` opens the login page.
+
+### 15. The checks (Here, then Server)
+
+```
+powershell -NoProfile -File scripts/stack-check.ps1 -Server yalfan
+```
+
+**Check:** every line `ok`. Besides the stack's own checks, it reads the machine as yalfan:
+ssh offers keys only, fail2ban, ufw and apt's daily timers run and start on boot, the ssh jail
+and the daily updates are configured, swap is on, `/opt/yalfan` is 750 and `.env` 600, no account
+but `root` and `yalfan` has a login shell, and only `yalfan` sits in the `docker` and `sudo`
+groups. A download of the panel's 667 kB script can time out (15 s) on a slow connection: run the
+check again after ten minutes rather than reading it as a fault. The burst of logins in it leaves
+this machine refused by the panel's login for ten minutes, so a second run within ten minutes
+fails that one check: wait the ten minutes, not less, since each run's tries start them again.
+
+What needs root is checked by hand on the server; the expected answers are in steps 5 to 8:
+
+```
+sudo passwd -S root
+sudo ls -A /root/.ssh
+sudo sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication) '
+sudo ufw status verbose
+sudo fail2ban-client status sshd
+```
+
+The server is set up. No provider snapshot is taken (part 3, Snapshots).
+
+## Part 2 — Running it
+
+Everything here runs from the developer's machine, in Git Bash with the key in the agent (step
+4); a script written `./scripts/<name>.ps1` below runs as
+`powershell -NoProfile -File scripts/<name>.ps1`. Nothing needs sudo except a reboot and an unban.
+
 - **Deploy:** `./scripts/deploy.ps1` (the commit's images; `-Tag` another). When the server lacks
   that tag's images, it sends only the layers the release running there does not hold (3.1d, ADR
   0008 points 32 to 39); the server rebuilds the whole file from its own images, checks every
   layer against its SHA-256 and loads it. The copy resumes where it breaks off, and the tag is
   written into `.env`. `-Full` sends the whole file, the way out if lending fails on the server.
-  The first copy, whole, took about 20 minutes over two tries from a home connection (295 MB at
-  roughly 2 Mbit/s up, reset once halfway). The stage `/opt/yalfan/load` exists only during a
-  deploy; the compose arrives as `compose.yml.new` and replaces `compose.yml` only once the images
-  are loaded, so after a failed deploy `compose.yml` and `.env` still name the running release.
+  The stage `/opt/yalfan/load` exists only during a deploy; the compose arrives as
+  `compose.yml.new` and replaces `compose.yml` only once the images are loaded, so after a failed
+  deploy `compose.yml` and `.env` still name the running release.
 - **Roll back:** `./scripts/deploy.ps1 -Tag <the previous tag>`; the server keeps the old images,
   and the script sends the compose file of that commit. If the server has lost them and this
   machine has no file for that tag, the script stops: check out that commit, run
   `./scripts/build-images.ps1 -Save` there (the file stays in `artifacts/images`), come back, and
-  deploy `-Tag` it again. The old images run with today's `.env`,
-  so a setting they refuse stops them (a release older than 3.1c refuses `SMS_PROVIDER=Log`). A
-  migration is not rolled back by this: a release whose migration changed the schema needs a
-  restore instead (3.3).
-- **Check:** `./scripts/stack-check.ps1 -Server yalfan`. From the developer's home every TCP
-  connection seems to open, even to an address no machine has, so the open ports are judged by
-  the server's own listening sockets there.
+  deploy `-Tag` it again. The old images run with today's `.env`, so a setting they refuse stops
+  them (a release older than 3.1c refuses `SMS_PROVIDER=Log`). A migration is not rolled back by
+  this: a release whose migration changed the schema needs a restore instead (3.3).
+- **Check:** `./scripts/stack-check.ps1 -Server yalfan`, after every deploy and after any change
+  made on the server by hand. From the developer's home every TCP connection seems to open, even
+  to an address no machine has, so the open ports are judged by the server's own listening
+  sockets there.
+- **Change a setting:** on the server, `nano /opt/yalfan/.env`, then `docker compose up -d` in
+  `/opt/yalfan`. The two database passwords are also inside the database and change only with an
+  `ALTER ROLE` as well (`deploy/.env.example`); `IBAN_ENCRYPTION_KEY` never changes, since only it
+  reads the stored IBANs.
 - **Logging in before Kavenegar's key** (ADR 0044 point 16): `.env` has `SMS_PROVIDER=Log` and
-  `SMS_LOG_UNTIL` (2027-01-07 for the first deploy); ask for a code on the panel, then read it with
-  `docker compose logs --since 5m api | grep -A3 "SMS not sent"` in `/opt/yalfan`. When the key
-  comes: delete those two lines, set `KAVENEGAR_API_KEY` (and `KAVENEGAR_SENDER`), and run
-  `docker compose up -d`.
-- **The certificate:** Let's Encrypt, obtained by Caddy on the first start through the
-  `tls-alpn-01` challenge on 443, validated from several places abroad within seconds; Caddy renews
-  it 30 days ahead by itself. The bare domain `yalfan.ir` gets Caddy's redirect to HTTPS and then a
-  refused TLS handshake: no certificate and no page.
+  `SMS_LOG_UNTIL` (2027-01-07 for the server running today); ask for a code on the panel, then on
+  the server read it with `docker compose logs --since 5m api | grep -A3 "SMS not sent"` in
+  `/opt/yalfan`.
+- **When Kavenegar's key comes:** in the server's `.env`, set `SMS_PROVIDER=Kavenegar`, empty
+  `SMS_LOG_UNTIL`, fill `KAVENEGAR_API_KEY` (and `KAVENEGAR_SENDER`), then `docker compose up -d`.
+  The key is typed only there.
+- **Reboot after security updates:** the deploy and the checks say when
+  `/var/run/reboot-required` exists; on the server, at a quiet hour, `sudo reboot`. The stack
+  starts by itself (`restart: unless-stopped`); run the check afterwards.
+- **Banned by fail2ban** (five failed ssh logins in ten minutes, banned for an hour and longer
+  each time): from another connection, or the panel's console, `sudo fail2ban-client set sshd
+  unbanip <ip>`.
+- **Locked out of ssh:** the panel's console, logged in as `yalfan` with its password (root's is
+  locked, step 6). Fix what broke from there, never by turning password login back on, and run
+  the check once ssh works again.
+- **The certificate:** Caddy renews it 30 days ahead by itself; the check fails with fewer than 20
+  days left. The bare domain `yalfan.ir` gets Caddy's redirect to HTTPS and then a refused TLS
+  handshake: no certificate and no page.
 - **Logs:** `docker compose logs api` (or `proxy`, `db`, `migrate`) in `/opt/yalfan`; five files
-  of 10 MB per service are kept.
+  of 10 MB per service are kept. While the log provider is on they hold login codes, so they stay
+  on the server.
+- **Renewal:** the server is paid until about 1406/09/16; the renewal belongs in the developer's
+  calendar, because an expired server stops the office. Ask ParsPack before then how a mid-year
+  resize is billed.
 
-## Still to do
+## Part 3 — Why it is so
 
-- Remove the key from `/root/.ssh/authorized_keys`. It is inert while root login is off, but if a
-  later change turned root login back on, that key would give root with no sudo password.
-- Take a provider snapshot of this clean state in the ParsPack panel, and again before each risky
-  change.
-- Backups (3.3), before real data goes on.
-- Raise the DNS records' TTL from 5 minutes to an hour once the server has run a few weeks
-  unchanged: a short TTL only helps while records may still be wrong.
-- Rewrite this page as numbered steps a second person can repeat (3.2's "done when").
+### The machine
 
-## Lessons from the developer's other server at ParsPack
+- 2 vCPU, 3.8 GiB RAM usable, 58 GB ext4 root disk. The disk is smaller than the planned 80 GB.
+  Enough until Phase 11: business data stays at a few GB; product images come with the store,
+  when the plan is raised anyway (13.1).
+- Paid for one year from 1405/09/16: a fixed plan, not pay-per-use, so an empty wallet cannot stop
+  it.
+- **Traffic is capped at 2 GB a day** (told by ParsPack's support, 1405/09/18): the plan bought
+  is a cloud server, by mistake, and the cap is its only difference from a VPS; support says it
+  counts only the uploads to the server, not what leaves it (the developer had asked). So a deploy
+  sends only the layers the server lacks (3.1d), a few MB, where a whole file was 295 MB; a backup
+  copied off the server (3.3) costs nothing of it, while a dump uploaded for a restore does.
+- Host timezone `Asia/Tehran`. It affects only the host's own logs and timers: the application
+  stores UTC and never reads the server's zone (ADR 0005), so it is not to be "fixed".
+
+### Access
+
+- **The ParsPack account is the master key.** Whoever is logged into the panel can open the
+  server's console, reinstall it or copy its disk. The developer reaches the panel through his
+  Google account, which has 2-Step Verification on (confirmed by the developer on 1405/09/18).
+- **`00-hardening.conf` is named `00-`** because sshd keeps the first value it reads for each
+  setting, so it wins over the image's own drop-ins (such as `50-cloud-init.conf`).
+- **Root has neither a key nor a password** (step 6, done 1405/09/18 in task 3.2; until then
+  root still had ParsPack's password and the setup key). Root over ssh was already refused; the
+  key would have given root without the sudo password had a later change turned root login back
+  on, and the password opened the panel's console as root, past every ssh setting. Root is
+  reached only through `yalfan` and its password, so that password is kept safe.
+- **The `docker` group is equivalent to root**, like `sudo`: only `yalfan` is in either, and the
+  check fails if anyone else is.
+- No passwordless sudo, even for a while: a forgotten one gives root to whoever reaches the
+  account. So the steps that need root are the developer's, typed in his own session.
+
+### The firewall and Docker
+
+- **Docker bypasses ufw.** A port a container publishes is public whatever ufw says. Only the
+  reverse proxy publishes ports (80, 443); PostgreSQL and the API get no `ports:`. The production
+  compose publishes only the proxy's ports, the local stack check fails if another service
+  publishes one, and the server check fails if anything but 22, 80 and 443 listens beyond the
+  loopback addresses.
+- 80 and 443 were proven reachable from abroad when Let's Encrypt validated the first certificate
+  (1405/09/18).
+
+### fail2ban, updates, swap
+
+- fail2ban reads sshd's log from the journal (`backend = systemd`); five failures in ten minutes
+  ban for an hour, longer for a repeat (`bantime.increment`). Keys only already stops guessing; it
+  keeps the noise and the log small.
+- Security updates install daily, from the provider's mirror; automatic reboot is off, because a
+  reboot in working hours stops the office. The deploy and the check say when one is waiting.
+- 2 GB swap with `swappiness=10`: RAM is the binding limit (13.1); a spike should mean slowness,
+  not the OOM killer stopping PostgreSQL.
+
+### DNS
+
+- `@` exists only because ParsPack refuses a zone without one. Caddy answers only for `panel`, so
+  the bare domain gets no certificate and no page (checked by `stack-check.ps1 -Server`).
+- No AAAA: the server has no public IPv6 address (1405/09/18). If it gets one, the AAAA waits
+  until the API is proven to log IPv6 visitors' own addresses (ADR 0008 points 23 and 29); Let's
+  Encrypt prefers IPv6 when an AAAA exists, so an unproven path would also stop the certificate.
+  No `www`, no wildcard: nothing lives there, and a forgotten wildcard sends every made-up name to
+  the server.
+- **The CDN switch stays off on every record.** Behind the CDN, ParsPack would end TLS and see
+  the login codes and tokens in clear, and every visitor would reach the API with the CDN's
+  address, so one stranger's ten wrong tries would lock the whole office out of login. The panel
+  is small and its files are cached by browsers; whether the store goes behind a CDN is decided in
+  Phase 11.
+- TTL 5 minutes only while records may still be wrong; raised to an hour once the server has run
+  a few weeks unchanged.
+
+### Docker from Ubuntu's packages
+
+`docker.io` and `docker-compose-v2` from Ubuntu, through the provider's mirror; not Docker's own
+repository: `download.docker.com` answered the server with `403` on 1405/09/18 (Docker refuses
+Iranian addresses). Ubuntu's packages also get their security fixes through the daily updates.
+Docker Hub is out of reach the same way, which changes nothing: the server never pulls an image
+(ADR 0008 point 18).
+
+### The settings
+
+`deploy/new-env.sh` makes every password and key on the server from `/dev/urandom`; nothing is
+printed or copied off, and the development keys are never reused, because they sit on the
+developer's machine and in its logs. The script fills `deploy/.env.example` line by line, so a
+setting added there reaches a new server, and the local stack check makes its own `.env` with the
+same script on every push, so CI proves it still fills what the compose needs (ADR 0008 point 41).
+The server running today got its `.env` from an earlier script of 3.1c, with the same keys and
+formats. A copy of `IBAN_ENCRYPTION_KEY` off the server, not next to the backups, is owed before
+real data goes on (3.3): losing it loses every stored IBAN.
+
+### Snapshots
+
+**No provider snapshot is taken for now** (decided by the developer on 1405/09/18, task 3.2):
+ParsPack charges too much for them, and the server holds test data only until the developer says
+otherwise. Until then the way back from a broken server is this runbook; once real data is on it,
+the backups of 3.3. Whether a snapshot is worth its price is asked again after go-live, if a real
+need appears.
+
+### Lessons from the developer's other server at ParsPack
 
 - From an Iranian data centre, international access (Docker Hub, GitHub, foreign APIs) can drop
   during national internet disruptions. A deploy must not depend on it: images are built on the
-  developer's machine and shipped with `docker save` / `docker load` (an input for 3.1).
-- For an `.ir` domain, the nameservers recorded at IRNIC must be the ones actually serving the
-  zone. Check DNS only through public resolvers (`1.1.1.1`, `8.8.8.8`); asking the nameservers
-  directly from a home connection gave misleading answers.
+  developer's machine and shipped with `docker save` / `docker load`.
+- For an `.ir` domain, the name servers recorded at IRNIC must be the ones actually serving the
+  zone. Check DNS only through a public resolver over HTTPS; asking the name servers directly
+  from a home connection gave misleading answers.
 - Keep any CDN proxy off unless the API is configured to trust it, or every visitor shows up with
-  the CDN's IP (the forwarded-headers item of 3.1).
+  the CDN's IP.
+
+## Still to do
+
+- Backups (3.3), with the copy of `IBAN_ENCRYPTION_KEY` off the server, before real data goes on.
+- Raise the DNS records' TTL from 5 minutes to an hour once the server has run a few weeks
+  unchanged.

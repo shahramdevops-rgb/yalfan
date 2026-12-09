@@ -661,7 +661,9 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   deployed by `scripts/deploy.ps1` and checked by `scripts/stack-check.ps1 -Server yalfan`, with a
   Let's Encrypt certificate. DNS is ParsPack's, with its CDN off on every record. Until Kavenegar's
   key, login codes go to the API's log there until a set date (ADR 0044 point 16).
-- The server was bought and hardened on 1405/09/16; its state is in docs/server.md. Two inputs
+- The server was bought and hardened on 1405/09/16. docs/server.md is its runbook since 3.2
+  (ADR 0008 points 40 to 44): numbered steps from nothing, each with a check, then how to run it
+  and why it is so; the server check reads the machine's own setup too. Two inputs
   for 3.1 come from it: images are built on the developer's machine and shipped with
   `docker save` / `docker load`, because from an Iranian data centre Docker Hub and GitHub can
   drop during national disruptions; and only the reverse proxy publishes ports, because Docker

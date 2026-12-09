@@ -28,7 +28,7 @@ against a stand-in for Kavenegar, ADR 0044; 3.0b split from it: the real send, o
 is active). **3.1b done 1405/09/17** (the images, the stack and the proxy, ADR 0008 points 16 to
 23). **3.1c done 1405/09/18** (on the server, ADR 0008 points 24 to 31, ADR 0044 point 16; 3.1d
 split from it). **3.1d done 1405/09/18** (only the layers the server lacks shipped, ADR 0008 points
-32 to 39). **Next: 3.2**, then 3.3.
+32 to 39). **3.2 done 1405/09/18** (the server's runbook, ADR 0008 points 40 to 44). **Next: 3.3.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -724,11 +724,13 @@ on, on the day the developer names.
     rest travel (4 MB for a change to the API, where the whole file is 281 MiB); it rebuilds the
     whole file and checks every blob against its SHA-256 before `docker load`; `-Full` sends the
     whole file; a rollback no longer builds today's tree under an old tag.
-- **3.2 Server setup.** Hardening, firewall, non-root deploy user, written runbook.
-  *Done when:* a second person could repeat the setup from the document.
-  Partly done 1405/09/16 by the developer (docs/server.md): non-root user, key-only SSH, ufw,
-  fail2ban, daily security updates, swap. Left: the root key removed, a first snapshot, and the
-  page rewritten as numbered steps; Docker moved to 3.1c on 1405/09/17.
+- **3.2 Server setup.** Done 1405/09/18 (ADR 0008 points 40 to 44; report in
+  docs/roadmap-done.md): docs/server.md is a runbook of fifteen numbered steps, each with a check;
+  the server's `.env` made by `deploy/new-env.sh` (the stack check proves it every push); the
+  server check reads the machine's own setup; root's key and password removed. No snapshot, by
+  the developer's choice (cost), asked again after go-live. Still open: the steps have not been
+  run from nothing (first on the next server); the DNS TTL raised to an hour once the server is
+  settled.
 - **3.3 Backups.** Nightly dump, copy off the server, a tested restore. *Done when:* a restore
   into an empty database is done and timed. Must be finished before real data goes on the server
   (decided 1405/09/17, above). A dump carries the grants to `yalfan_app`, so the role must exist
