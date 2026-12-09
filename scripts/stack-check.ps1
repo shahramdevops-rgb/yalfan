@@ -311,11 +311,14 @@ function Get-LoggedErrors([string]$Service) {
     # On the server only the error lines come back, with the next three for the migrate step's
     # exception: while the log provider is on, the API's log holds login codes, which stay there.
     $pattern = '^(\[[0-9:]{8} (ERR|FTL)\]|Error: |Unhandled exception)'
-    $lines = if ($remote) {
-        $context = if ($Service -eq 'migrate') { '-A3 ' } else { '' }
-        @((Invoke-Server "cd $Directory && docker compose logs --no-color --no-log-prefix $Service | grep -E $context'$pattern' || true").Output -split "`n")
-    }
-    else { @((Invoke-Compose @('logs', '--no-color', '--no-log-prefix', $Service)).Output -split "`n") }
+    # The outer @() keeps one line an array: an if hands a one-line result on as a bare string,
+    # and Windows PowerShell's strict mode refuses .Count on that (seen when the server's log
+    # had no error line at all).
+    $lines = @(if ($remote) {
+            $context = if ($Service -eq 'migrate') { '-A3 ' } else { '' }
+            (Invoke-Server "cd $Directory && docker compose logs --no-color --no-log-prefix $Service | grep -E $context'$pattern' || true").Output -split "`n"
+        }
+        else { (Invoke-Compose @('logs', '--no-color', '--no-log-prefix', $Service)).Output -split "`n" })
     for ($i = 0; $i -lt $lines.Count; $i++) {
         if ($lines[$i] -notmatch '^(\[\d{2}:\d{2}:\d{2} (ERR|FTL)\]|Error: |Unhandled exception)') { continue }
         $next = if ($i + 1 -lt $lines.Count) { $lines[($i + 1)..([Math]::Min($i + 3, $lines.Count - 1))] -join ' ' } else { '' }

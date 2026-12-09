@@ -2311,8 +2311,13 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     developer's home every TCP connection opens, even to 192.0.2.1; the ports are judged by the
     server's own sockets since. Found on the way: plain DNS from the developer's home is
     intercepted (checked through Cloudflare over HTTPS instead); the first upload was reset after
-    141 of 295 MB, nine minutes in, about 2 Mbit/s (hence the resumable copy, and 3.1d). The
-    commit's own images are deployed after the commit, and their check is recorded with them.
+    141 of 295 MB, nine minutes in, about 2 Mbit/s (hence the resumable copy, and 3.1d).
+    After the commit, `deploy.ps1` shipped its images (`bdc0527802e8`, 281 MB) in one go and
+    started them; `stack-check.ps1 -Server yalfan` then stopped after the shared checks: since
+    the review's finding 5, the server sends back only error lines, none here, and Windows
+    PowerShell's strict mode refuses `.Count` on a single empty line. Fixed in the follow-up
+    commit (the images do not hold the scripts, so the deployed tag stands); run again after the
+    login limiter's ten minutes, 25 of 25 on the commit's images, the local stack 24 of 24.
     Review (`reviewer` on opus, approved «درسته اجرا کن با همین opus»), eight findings, all acted
     on:
       1. Blocker: in `-Server` mode the check sent `DROP TABLE audit_entries` to the real
