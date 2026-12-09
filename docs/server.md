@@ -13,6 +13,11 @@ server's defences is a head start for an attacker; it costs nothing to leave out
 - Ubuntu 26.04 LTS, x86_64. 2 vCPU, 3.8 GiB RAM, 58 GB ext4 root disk.
   The disk is smaller than the planned 80 GB. Enough until Phase 11: business data stays at a
   few GB; product images come with the store, when the plan is raised anyway (13.1).
+- **Traffic is capped at 2 GB a day** (told by ParsPack's support, 1405/09/18): the plan bought
+  is a cloud server, by mistake, and the cap is its only difference from a VPS; support says it
+  counts the uploads to the server. So a deploy sends only the layers the server lacks (3.1d), a
+  few MB, where a whole file was 295 MB. Still to ask: whether what leaves the server counts too,
+  before 3.3 copies backups off it.
 - apt uses the provider's mirror. Fully upgraded on the day of setup.
 - Host timezone `Asia/Tehran`, NTP synchronised (provider default). It affects only the host's
   own logs and timers: the application stores UTC and never reads the server's zone (ADR 0005),
@@ -118,12 +123,20 @@ nothing needs sudo.
   it there and run `docker compose up -d` in `/opt/yalfan`. Two passwords are also inside the
   database and change only with an `ALTER ROLE` as well (`deploy/.env.example`). A copy of
   `IBAN_ENCRYPTION_KEY` off the server is owed before real data goes on.
-- **Deploy:** `./scripts/deploy.ps1` (the commit's images; `-Tag` another). It uploads the file
-  only when the server lacks that tag's images, resumes the copy where it breaks off, and writes
-  the tag into `.env`. The first copy took about 20 minutes over two tries from a home connection
-  (295 MB at roughly 2 Mbit/s up, reset once halfway).
+- **Deploy:** `./scripts/deploy.ps1` (the commit's images; `-Tag` another). When the server lacks
+  that tag's images, it sends only the layers the release running there does not hold (3.1d, ADR
+  0008 points 32 to 39); the server rebuilds the whole file from its own images, checks every
+  layer against its SHA-256 and loads it. The copy resumes where it breaks off, and the tag is
+  written into `.env`. `-Full` sends the whole file, the way out if lending fails on the server.
+  The first copy, whole, took about 20 minutes over two tries from a home connection (295 MB at
+  roughly 2 Mbit/s up, reset once halfway). The stage `/opt/yalfan/load` exists only during a
+  deploy; the compose arrives as `compose.yml.new` and replaces `compose.yml` only once the images
+  are loaded, so after a failed deploy `compose.yml` and `.env` still name the running release.
 - **Roll back:** `./scripts/deploy.ps1 -Tag <the previous tag>`; the server keeps the old images,
-  and the script sends the compose file of that commit. The old images run with today's `.env`,
+  and the script sends the compose file of that commit. If the server has lost them and this
+  machine has no file for that tag, the script stops: check out that commit, run
+  `./scripts/build-images.ps1 -Save` there (the file stays in `artifacts/images`), come back, and
+  deploy `-Tag` it again. The old images run with today's `.env`,
   so a setting they refuse stops them (a release older than 3.1c refuses `SMS_PROVIDER=Log`). A
   migration is not rolled back by this: a release whose migration changed the schema needs a
   restore instead (3.3).

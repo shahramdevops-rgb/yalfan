@@ -129,8 +129,9 @@ Run from the repository root. Keep this section up to date when commands change.
   `deploy/compose.yml` with `deploy/.env.example`. `./scripts/stack-check.ps1` runs it from the
   images on `https://panel.localhost:8443` and checks it (check.ps1 and CI run it); `-Keep`
   leaves it running, stopped with `docker compose --project-name yalfan-check down --volumes`
-- The server (ADR 0008 points 24 to 30; docs/server.md): `./scripts/deploy.ps1` ships the commit's
-  images and starts them (`-Tag <previous>` rolls back), resuming a copy that breaks off;
+- The server (ADR 0008 points 24 to 39; docs/server.md): `./scripts/deploy.ps1` ships the commit's
+  images and starts them (`-Tag <previous>` rolls back), sending only the layers the server lacks
+  (`-Full` sends the whole file; uploads are capped at 2 GB a day), resuming a copy that breaks off;
   `./scripts/stack-check.ps1 -Server yalfan` checks it from outside and, over ssh, from inside.
   The server is the host `yalfan` in `~/.ssh/config`, never its address in the repository; its key
   has a passphrase, so both need an ssh agent: the developer starts one in Git Bash with

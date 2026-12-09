@@ -2337,6 +2337,74 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
       7. No test for an empty `Sms:LogUntil`, which compose sends when the line is unset; added.
       8. ADR 0012 still said the log provider is refused outside Development; it points to ADR
          0044 point 16 now.
+  - **3.1d Ship only the layers the server lacks.** Split from 3.1c on 1405/09/18 (ADR 0008 point
+    24): every deploy uploads all three images, 295 MB, about 20 minutes from the developer's home
+    connection, which also drops long uploads; yet most releases change only the API's and the
+    panel's layers, and the base images (PostgreSQL, .NET, Caddy) rarely. `deploy.ps1` asks the
+    server which layers it already holds and sends only the rest; the server still loads exactly
+    what the commit's images contain, and pulls nothing. *Done when:* a deploy that changes only the
+    API uploads a few tens of MB, and `stack-check.ps1 -Server yalfan` passes after it.
+    **Done 1405/09/18** (ADR 0008 points 32 to 39). The developer accepted the plan («اره انجام
+    بده») after asking for it in two lines («ببینیم چه چیزی تغییر کرده و دقیقا همون رو بفرستیم»:
+    yes, by layer, not by file), and brought a reason of his own: ParsPack caps the server's
+    traffic at 2 GB a day, counting the uploads to it (docs/server.md, O.6). Measured before
+    building, read-only: both ends run Docker's containerd image store; the server's own `docker
+    save` of the running release gave exactly the 35 blob names of the file shipped from here, in
+    about 10 s; between two builds a day apart, 10 of 35 blobs differed, 4.6 MB of 295. Delivered:
+      - `scripts/deploy.ps1`: the survey names the release the server runs (the tag in `.env`,
+        the only line read) and lists its blobs; `New-PartialFile` writes every entry of the
+        shipped file but those blobs, headers and contents byte for byte, plus `yalfan-blobs.txt`,
+        gzipped by .NET so the same input gives the same bytes (Windows' `tar.exe` warns on every
+        entry and rewrites the headers); on the server the whole file is rebuilt in
+        `/opt/yalfan/load` (700, removed on every exit) from what was sent and the running
+        release's own `docker save`, must hold exactly the listed blobs, every blob is checked
+        against its SHA-256, and only then `docker load`; nothing that runs is touched before.
+        With nothing to lend, the whole file travels; `-Full` sends it without asking; a copy left
+        by an abandoned deploy is removed after the next successful one.
+      - Fixed on the way (found while planning): with neither the server nor this machine holding
+        a tag's images, the script built the working tree under that tag, so a rollback could have
+        run today's code under an old commit's name; it builds only HEAD's clean commit or a tag
+        that is no commit, and otherwise says how to build the old commit.
+      - Docs: ADR 0008 points 32 to 39 (and point 24's pointer), docs/server.md (the traffic cap,
+        deploy and rollback), CLAUDE.md (the deploy command), the roadmap (O.6, 3.3's question
+        about the cap).
+    How it was checked: locally, a partial file of `bdc0527802e8` against `try1`'s blobs (10 of 35
+    sent, 4.33 MB, 1.5 s in Windows PowerShell 5.1; PowerShell 7 is not installed here), rebuilt
+    with GNU tar 1.35 into exactly the files of the whole one, every blob matching its name,
+    `index.json` identical, `docker load` taking it, and two runs giving the same bytes. On the
+    server: a build with one comment added to the API, `try-3.1d`, deployed over `bdc0527802e8`:
+    the server lent 28 of 35 blobs, 4 MB travelled where the whole file is 281 MiB, copied in
+    under a minute, loaded and started; `stack-check.ps1 -Server yalfan` 25 of 25. The comment
+    was removed before the commit. `-Tag 2e6b093`, held neither there nor here, stopped with the
+    message before building anything. Not run on the server: `-Full` (a whole upload).
+    Review (`reviewer` on opus, approved with the plan), no blocker ("no path where `docker load`
+    gets content other than what `docker save` wrote locally"); six findings, all acted on:
+      1. `compose.yml` was copied over the running one before the new checks, so a failed check
+         left the new compose beside the old tag in `.env`, for the next `docker compose up` by
+         hand; it travels as `compose.yml.new` and moves into place only once the images are
+         loaded, just before `.env` changes.
+      2. A hash-shaped tag git does not know (a mistyped rollback) was built from the working tree
+         as "a tag that is no commit"; it is refused now.
+      3. The partial path stopped reading at the archive's end, so the gzip CRC was never checked
+         and a corrupted local file's `index.json` could pass; the file is read to its end now,
+         only zeros after the archive.
+      4. The cleanup removed every `yalfan-*.tar.gz` in `/opt/yalfan`; only the names a deploy gives
+         its copies now.
+      5. A failure to list the running release's blobs ended in an unreadable ssh error; the
+         survey answers `lend-failed` and the script names `-Full` (not sent unasked, because of
+         the daily cap).
+      6. Docs: the help named points 32 to 38; sizes are labelled MiB in the scripts, as divided.
+    Also taken from it: the shape checks before the remote shell are case-sensitive and anchored
+    with `\z`, which a trailing newline cannot pass.
+    After the fixes: the partial file came out with the same bytes as before; a copy with its gzip
+    CRC altered was refused; `-Tag deadbeef1234` was refused before building; a second trial,
+    `try-3.1d-b`, from the clean tree over `try-3.1d`: 32 of 35 blobs lent, 4 MiB sent,
+    `compose.yml.new` moved into place, the cleanup removed a planted
+    `yalfan-old-0123456789ab.tar.gz` and kept `yalfan-keep.tar.gz` (removed by hand afterwards);
+    `stack-check.ps1 -Server yalfan` 25 of 25. `scripts/check.ps1`: all 9 green before the review
+    (962 .NET tests, 298 panel tests, 192 screenshots and behaviour tests, 24 stack checks), and
+    the stack step again after it (24 of 24), the only step that runs a changed script
+    (`build-images.ps1`, a label).
 - **3.0 SMS provider (moved from 10.1 on 1405/08/27).** Adapter for the chosen provider (O.11; likely Kavenegar) behind
   `ISmsSender`, the login-code template on the service line, delivery status recorded. Staff
   cannot log in without it (ADR 0012). *Done when:* a real login code reaches a real phone and

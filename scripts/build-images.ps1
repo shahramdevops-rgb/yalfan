@@ -93,7 +93,7 @@ try {
         Remove-Item -LiteralPath $tar
 
         $megabytes = [Math]::Round((Get-Item -LiteralPath $file).Length / 1MB)
-        Write-Host "Saved $file ($megabytes MB). On the server: docker load -i $(Split-Path -Leaf $file), then YALFAN_TAG=$Tag in .env."
+        Write-Host "Saved $file ($megabytes MiB). On the server: docker load -i $(Split-Path -Leaf $file), then YALFAN_TAG=$Tag in .env."
     }
 }
 finally {

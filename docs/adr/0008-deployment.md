@@ -3,7 +3,8 @@
 - Status: accepted (the deployment); the store's place is decided in 11.2
 - Date: 2026-12-08 (1405/09/17)
 - Written in: roadmap task 3.1 (points 1 to 15), 3.1b (points 16 to 23, the images, the stack and
-  the proxy); 3.1c adds the server
+  the proxy), 3.1c (points 24 to 31, the server), 3.1d (points 32 to 39, only the missing layers
+  shipped)
 - Builds on: ADR 0011 (error responses, request logging), ADR 0012 (SMS login, the limits per
   number, the log provider refused outside Development), ADR 0013 (the append-only audit),
   ADR 0019 (the IBAN key), docs/ARCHITECTURE.md 13 and docs/server.md (the server as bought)
@@ -297,7 +298,7 @@ for his password), and opened access through an ssh agent on his machine.
     "Skipping an image the server already holds" is taken for the three images of one tag, not
     layer by layer: the revision label makes all three new at every commit, and the one file is
     what CI proves. A whole file takes about 20 minutes to upload from the office's kind of
-    connection, which is what roadmap task 3.1d (sending only the layers the server lacks) is for.
+    connection; since 3.1d only the layers the server lacks travel (points 32 to 39).
 25. **The application's directory and its `.env`.** `/opt/yalfan`, owned by `yalfan`, mode 750,
     holds `compose.yml` and `.env`, mode 600. The `.env` was written on the server by a script sent
     over ssh, every password and key made there by `openssl rand`, never printed, never on the
@@ -358,6 +359,85 @@ for his password), and opened access through an ssh agent on his machine.
     itself. The bare domain gets Caddy's own redirect to HTTPS, which names Caddy in a `Server`
     header, and then a refused handshake; left so, because a catch-all site to hide the name would
     sit beside the automatic redirects for no gain.
+
+### Only the missing layers (3.1d)
+
+The developer accepted the plan on 1405/09/18 («اره انجام بده») and added a reason of his own:
+ParsPack caps the server's traffic at 2 GB a day, which its support says counts the uploads to
+it; the plan bought by mistake is a cloud server, which differs from a VPS only in that cap
+(docs/server.md). A whole file was 295 MB, about a seventh of a day's allowance.
+
+32. **Only the blobs the server lacks travel, and the server rebuilds the whole file.** `docker
+    save` writes an OCI layout: `index.json`, `manifest.json`, `oci-layout` and
+    `blobs/sha256/<digest>`, each blob named by its own SHA-256. The survey lists the blobs of the
+    release the server runs (the tag in its `.env`, the only line read from it), from `docker save`
+    of its three images through `tar -t`: about 10 s, nothing written. From the shipped file,
+    `deploy.ps1` writes a partial file with every entry but those blobs, plus `yalfan-blobs.txt`,
+    the list of every blob of the whole file. On the server the blobs not sent are taken from
+    `docker save` of the running release, the rebuilt folder must hold exactly the listed blobs,
+    every blob is checked against its name, and the whole archive goes to `docker load`. Why the
+    running release alone: the next one is built on top of it, and one release bounds the server's
+    work; a blob that only an older release holds travels again, a few MB.
+33. **Why the whole file is rebuilt rather than the partial one loaded.** Both ends run Docker's
+    containerd image store (checked 1405/09/18: 29.7.2 here, 29.1.3 there), whose `docker load`
+    would probably accept an index whose missing blobs its content store already holds; but that
+    is containerd's inner behaviour, written nowhere. Rebuilt, the server loads the very file CI's
+    stack check proves (point 22), for about half a minute of the server's own disk.
+34. **What it saves, measured before building:** between two builds a day apart (`try1` and
+    `bdc0527802e8`), 10 of 35 blobs differed, 4.6 MB of 295; the API's own layer is 4.3 MB. The
+    base images' layers keep their digests from build to build, because the containerd store keeps
+    a pulled layer as the registry's compressed blob, and the server's own `docker save` of the
+    running release gave exactly the 35 blob names of the file shipped from here. A base image
+    changed upstream (its security fixes, pulled fresh by `-Save`) sends its new layers, as it
+    should.
+35. **The partial file is written by .NET, not by `tar`.** Windows' `tar.exe` (bsdtar 3.8.9) can
+    copy an archive leaving entries out, but it warns on every entry (docker writes no group name)
+    and writes each header anew. `New-PartialFile` reads the gzipped file, copies each kept entry's
+    header block and content byte for byte, adds the list under a fixed header (mode 0444, owner
+    0, time 0) and gzips with .NET as `build-images.ps1` does, in about 2 s. The same input then
+    gives the same bytes in the same PowerShell edition (5.1 and 7 carry different zlib builds,
+    which costs a fresh upload under a new name, never a wrong file), so a deploy run again after
+    a broken copy resumes it (point 24). `docker save` writes plain ustar entries, files and
+    folders with names under 100 characters; any other entry is refused, pointing to `-Full`. The
+    file is read to its end, only zeros after the archive's end, so .NET checks the gzip trailer's
+    CRC: `index.json` and `manifest.json`, which the server cannot check by their names, are known
+    to be the shipped file's own (found by the review; the whole file was checked by the server's
+    `tar -xz` all along).
+36. **Nothing to lend is the same path.** With no release running, or one whose images are gone,
+    the whole file travels; if either end's image store ever changes, the names stop matching and
+    every blob travels inside the partial file. `-Full` sends the whole file without asking the
+    server for its blobs: the way out if lending ever fails there. A whole file goes through the
+    same rebuild and checks, without the list. If the server cannot list the running release's
+    blobs, the deploy stops and names `-Full`, rather than sending the whole file unasked: it is a
+    seventh of a day's allowance.
+37. **What the server checks before loading:** the file's SHA-256, as before (point 24); every
+    line of the list is 64 hex characters; the lending tag is a plain name; the rebuilt folder
+    holds exactly the listed blobs; every blob's SHA-256 is its name. Each failure stops with a
+    message before `docker load`, and the running release is not touched: the compose travels as
+    `compose.yml.new` and replaces `compose.yml` only once the images are loaded and found, just
+    before the tag in `.env` changes, so the two always name the same release (found by the
+    review: a failed check used to leave the new compose beside the old tag, for the next `docker
+    compose up` by hand). The stage (`/opt/yalfan/load`, mode 700) is removed on every exit, and a
+    copy left by a deploy that was given up on is removed after the next successful one, since
+    nothing else would remove it; only names a deploy gives its copies
+    (`yalfan-<tag>-<12 hex>.tar.gz`), so a file put there by hand stays.
+38. **A rollback no longer builds today's tree under an old name** (found while planning 3.1d).
+    When neither the server nor this machine held a tag's images, `deploy.ps1` built the file from
+    the working tree with that tag, so a rollback to a release the server had lost would have run
+    today's code under the old commit's name. Now it builds only HEAD's commit with nothing
+    changed, or a tag that is no commit (`try1`, from the working tree), and otherwise stops and
+    says how to build the old commit. A tag shaped like a hash that git does not know (a mistyped
+    rollback) is not built either (found by the review), so a trial build needs a name that is no
+    hash. The shape checks on what reaches the remote shell are case-sensitive and anchored at the
+    very end (`\z`), which a trailing newline cannot pass.
+39. **Proven by deploys, not by CI**, which cannot reach the server; CI's stack check still proves
+    the whole file the server rebuilds. On 1405/09/18 a build with one comment added to the API
+    (`try-3.1d`, from the working tree) was deployed over `bdc0527802e8`: the server lent 28 of 35
+    blobs, 4 MB travelled where the whole file is 281 MiB (the 295 MB written above, in millions
+    of bytes), the copy took under a minute, and `stack-check.ps1 -Server yalfan` passed 25 of 25.
+    Locally first: the partial file rebuilt with GNU tar into exactly the files of the whole one,
+    `docker load` took it, and two runs gave the same bytes. Not run on the server: `-Full`,
+    whose upload is the whole file; its server half is the same rebuild without the blobs lent.
 
 ## Consequences
 

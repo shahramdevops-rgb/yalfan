@@ -3,16 +3,24 @@
     Ships the production images to the server and starts them there.
 
 .DESCRIPTION
-    The remote half of shipping (ADR 0008 points 18 and 24):
+    The remote half of shipping (ADR 0008 points 18, 24 and 32 to 39):
       - the tag is the commit, as build-images.ps1 makes it; a tree with uncommitted changes is
         refused unless -Tag names another tag;
       - if the server already holds the three images with that tag, nothing is copied: a deploy
         repeated after a change to .env costs no upload;
-      - otherwise the file made by `build-images.ps1 -Save` (made here first if it is missing) is
-        copied with sftp, resumed where it broke off when the connection drops, its SHA-256
-        compared on the server, loaded with `docker load`, and deleted there; the images stay in
-        Docker. The name it travels under carries the start of its SHA-256, so a copy is only ever
-        resumed onto the same file;
+      - otherwise only the layers the server lacks travel (3.1d). The server names the release it
+        runs (the tag in its .env) and lists the blobs of its images; from the file made by
+        `build-images.ps1 -Save` (made here first if it is missing) a partial file is written with
+        every entry except those blobs, plus the list of every blob of the whole file. On the
+        server the whole file is rebuilt from what was sent and from `docker save` of the running
+        release, every blob is checked against its name (its SHA-256), and the whole file goes to
+        `docker load`, so the server loads exactly what CI proves. With nothing to lend (a first
+        deploy, no release running) or with -Full, the whole file travels as before;
+      - the copy goes with sftp, resumed where it broke off when the connection drops, its SHA-256
+        compared on the server, and deleted there once loaded; the images stay in Docker. The name
+        it travels under carries the start of its SHA-256, so a copy is only ever resumed onto the
+        same file; the partial file comes out byte for byte the same from the same input, so a
+        deploy run again resumes it too;
       - deploy/compose.yml is copied every time, as it is in the commit the tag names, so a
         rollback gets the compose its images were made with, not today's; .env never is: it is
         made on the server, with keys that never leave it (docs/server.md);
@@ -26,11 +34,14 @@
 
     Why resumable: the first deploy, on 1405/09/18, sent 141 of 295 MB in nine minutes from the
     developer's home connection (about 2 Mbit/s up) before the connection was reset; a copy that
-    starts again from nothing could fail the same way every time.
+    starts again from nothing could fail the same way every time. Why only the missing layers: a
+    whole file took about 20 minutes, most releases change only the API's and the panel's layers
+    (a few MB), and the server's uploads are capped at 2 GB a day (docs/server.md).
 
     Rolling back is running it with -Tag set to the previous tag, which the server still holds.
     The old images then run with today's .env, and a setting they refuse stops them: a release
-    older than 3.1c, for one, refuses SMS_PROVIDER=Log.
+    older than 3.1c, for one, refuses SMS_PROVIDER=Log. If neither the server nor this machine
+    holds that tag's images, the script stops rather than build today's tree under the old name.
 
     Works in Windows PowerShell 5.1 and PowerShell 7. Keep this file ASCII.
 
@@ -43,6 +54,10 @@
 .PARAMETER Directory
     The application's directory on the server; /opt/yalfan by default.
 
+.PARAMETER Full
+    Sends the whole file even when the server could lend layers: the way out if lending ever
+    fails on the server.
+
 .EXAMPLE
     ./scripts/deploy.ps1
 #>
@@ -50,7 +65,8 @@
 param(
     [string]$Server = 'yalfan',
     [string]$Tag,
-    [string]$Directory = '/opt/yalfan'
+    [string]$Directory = '/opt/yalfan',
+    [switch]$Full
 )
 
 Set-StrictMode -Version 3.0
@@ -59,8 +75,8 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
 # Every value below reaches a remote shell, so each is held to a plain shape.
-if ($Server -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "-Server must be a host name from ~/.ssh/config, not '$Server'." }
-if ($Directory -notmatch '^/[A-Za-z0-9._/-]+$') { throw "-Directory must be an absolute path of plain characters, not '$Directory'." }
+if ($Server -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*\z') { throw "-Server must be a host name from ~/.ssh/config, not '$Server'." }
+if ($Directory -cnotmatch '^/[A-Za-z0-9._/-]+\z') { throw "-Directory must be an absolute path of plain characters, not '$Directory'." }
 
 function Invoke-Native {
     # Stops on a failed exit code. stderr is left alone: ssh, scp and docker print progress there,
@@ -88,7 +104,7 @@ function Send-Resumable {
                 if ($held -eq $length) { return }
                 if ($held -gt $length) { Invoke-Remote "rm -f `"`$1`"" @($remotePath) | Out-Null; $held = 0 }
                 $command = if ($held -gt 0) { 'reput' } else { 'put' }
-                if ($held -gt 0) { Write-Host "The server holds $([Math]::Round($held / 1MB)) of $([Math]::Round($length / 1MB)) MB; resuming." }
+                if ($held -gt 0) { Write-Host "The server holds $([Math]::Round($held / 1MB)) of $([Math]::Round($length / 1MB)) MiB; resuming." }
                 [IO.File]::WriteAllText($batch, "$command `"$($Local -replace '\\', '/')`" `"$remotePath`"`n")
                 $ErrorActionPreference = 'Continue'
                 & sftp -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -b $batch $Server
@@ -112,40 +128,187 @@ function Invoke-Remote {
     # Windows PowerShell mangles the double quotes of a native command's arguments.
     param([string]$Script, [string[]]$Arguments)
     foreach ($argument in $Arguments) {
-        if ($argument -notmatch '^[A-Za-z0-9._/:=-]*$') { throw "A remote argument has an unexpected character: '$argument'." }
+        if ($argument -cnotmatch '^[A-Za-z0-9._/:=-]*\z') { throw "A remote argument has an unexpected character: '$argument'." }
     }
     $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Script -replace "`r", '')))
     Invoke-Native ssh @($Server, "echo $encoded | base64 -d | bash -s -- $($Arguments -join ' ')")
 }
 
-# What the server holds already: Docker, the directory and its .env, and this tag's images.
+function Copy-Bytes {
+    # Moves Count bytes from one stream to the other, or past them when To is null.
+    param([IO.Stream]$From, [IO.Stream]$To, [long]$Count, [byte[]]$Buffer)
+    while ($Count -gt 0) {
+        $read = $From.Read($Buffer, 0, [int][Math]::Min($Count, [long]$Buffer.Length))
+        if ($read -le 0) { throw 'The image file ends inside an entry.' }
+        if ($To) { $To.Write($Buffer, 0, $read) }
+        $Count -= $read
+    }
+}
+
+function New-TarHeader {
+    # A plain ustar header for one file: mode 0444, owner 0, time 0, so its bytes never change.
+    param([string]$Name, [long]$Size)
+    $header = New-Object byte[] 512
+    $fields = @(
+        @(0, $Name), @(100, '0000444'), @(108, '0000000'), @(116, '0000000'),
+        @(124, [Convert]::ToString($Size, 8).PadLeft(11, '0')), @(136, '00000000000'),
+        @(148, '        '), @(156, '0'), @(257, 'ustar'), @(263, '00'))
+    foreach ($field in $fields) {
+        $bytes = [Text.Encoding]::ASCII.GetBytes($field[1])
+        [Array]::Copy($bytes, 0, $header, $field[0], $bytes.Length)
+    }
+    # The checksum is the sum of the header's bytes with its own field read as spaces.
+    $sum = 0
+    foreach ($byte in $header) { $sum += $byte }
+    $bytes = [Text.Encoding]::ASCII.GetBytes([Convert]::ToString($sum, 8).PadLeft(6, '0'))
+    [Array]::Copy($bytes, 0, $header, 148, 6)
+    $header[154] = 0
+    $header[155] = 32
+    return , $header
+}
+
+function New-PartialFile {
+    # Writes Target from the image file Source: every entry, its header block and content copied
+    # byte for byte, except the blobs in Held, which the server lends; then yalfan-blobs.txt, the
+    # list of every blob in Source, from which the server rebuilds the whole file. Gzipped by .NET
+    # like the image file, so the same input gives the same bytes. docker save writes plain ustar
+    # entries, files and folders only, with short names; anything else is refused, and -Full sends
+    # the whole file instead.
+    param([string]$Source, [string]$Target, [System.Collections.Generic.HashSet[string]]$Held)
+    $blobs = New-Object System.Collections.Generic.List[string]
+    $lent = 0
+    $header = New-Object byte[] 512
+    $buffer = New-Object byte[] 1048576
+    $reader = New-Object IO.Compression.GZipStream([IO.File]::OpenRead($Source), [IO.Compression.CompressionMode]::Decompress)
+    try {
+        $file = [IO.File]::Create($Target)
+        try {
+            $writer = New-Object IO.Compression.GZipStream($file, [IO.Compression.CompressionLevel]::Optimal)
+            try {
+                while ($true) {
+                    $got = 0
+                    while ($got -lt 512) {
+                        $read = $reader.Read($header, $got, 512 - $got)
+                        if ($read -le 0) { throw "$Source ends without the end of its archive." }
+                        $got += $read
+                    }
+                    # The first block of zeros ends the archive. Only zeros may follow it, and the
+                    # rest is read to the end, so .NET checks the gzip trailer's CRC: the entries
+                    # the server does not check by their names (index.json, manifest.json) are
+                    # then known to be the file's own.
+                    if (-not ($header -ne 0)) {
+                        while (($read = $reader.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                            if ($buffer[0..($read - 1)] -ne 0) { throw "$Source has data after the end of its archive." }
+                        }
+                        break
+                    }
+                    $end = [Array]::IndexOf($header, [byte]0, 0, 100)
+                    $name = [Text.Encoding]::ASCII.GetString($header, 0, $(if ($end -lt 0) { 100 } else { $end }))
+                    $type = $header[156]
+                    if ($type -notin 0, 48, 53 -or $header[345] -ne 0 -or ($header[124] -band 0x80)) {
+                        throw "An entry of $Source ($name) is not a plain file or folder; deploy with -Full."
+                    }
+                    $sizeText = [Text.Encoding]::ASCII.GetString($header, 124, 12).Trim([char]0, ' ')
+                    $size = if ($sizeText) { [Convert]::ToInt64($sizeText, 8) } else { [long]0 }
+                    $padded = $size + ((512 - $size % 512) % 512)
+                    $keep = $true
+                    if ($type -ne 53 -and $name -match '^blobs/sha256/([0-9a-f]{64})$') {
+                        $blobs.Add($Matches[1])
+                        if ($Held.Contains($Matches[1])) { $keep = $false; $lent++ }
+                    }
+                    if ($keep) {
+                        $writer.Write($header, 0, 512)
+                        Copy-Bytes $reader $writer $padded $buffer
+                    }
+                    else { Copy-Bytes $reader $null $padded $buffer }
+                }
+                $list = [Text.Encoding]::ASCII.GetBytes((($blobs | ForEach-Object { "$_`n" }) -join ''))
+                $writer.Write((New-TarHeader 'yalfan-blobs.txt' $list.Length), 0, 512)
+                $writer.Write($list, 0, $list.Length)
+                # The list padded to a whole block, then the two blocks of zeros that end an archive.
+                $zeros = New-Object byte[] (((512 - $list.Length % 512) % 512) + 1024)
+                $writer.Write($zeros, 0, $zeros.Length)
+            }
+            finally { $writer.Dispose() }
+        }
+        finally { $file.Dispose() }
+    }
+    finally { $reader.Dispose() }
+    [pscustomobject]@{ Blobs = $blobs.Count; Lent = $lent }
+}
+
+# What the server holds already: Docker, the directory and its .env, and this tag's images. When
+# they are missing and lending is asked for, the release it runs (the tag in .env, the only line
+# read from it) and the blobs of that release's images, which it can lend to the rebuilt file.
 $survey = @'
 set -eu
-tag="$1"; dir="$2"
+tag="$1"; dir="$2"; lend="$3"
 if ! command -v docker >/dev/null; then echo missing-docker; exit 0; fi
 if [ ! -f "$dir/.env" ]; then echo missing-env; exit 0; fi
 if docker image inspect "yalfan/api:$tag" "yalfan/db:$tag" "yalfan/proxy:$tag" >/dev/null 2>&1; then
     echo images-present
-else
-    echo images-missing
+    exit 0
 fi
+echo images-missing
+[ "$lend" = lend ] || exit 0
+from="$(sed -n 's/^YALFAN_TAG=//p' "$dir/.env" | tail -n 1)"
+case "$from" in ''|*[!A-Za-z0-9._-]*) exit 0 ;; esac
+docker image inspect "yalfan/api:$from" "yalfan/db:$from" "yalfan/proxy:$from" >/dev/null 2>&1 || exit 0
+set -o pipefail
+blobs="$(docker save "yalfan/api:$from" "yalfan/db:$from" "yalfan/proxy:$from" \
+    | tar -t | sed -n 's|^blobs/sha256/\([0-9a-f]\{64\}\)$|\1|p')" || { echo "lend-failed $from"; exit 0; }
+echo "lend $from"
+printf '%s\n' "$blobs"
 '@
 
-# Load what was copied, name the tag in .env and start it. Runs only after the survey passed.
+# Load what was copied, put the compose sent beside it, name the tag in .env and start it. Runs
+# only after the survey passed. Until the images are loaded and found, nothing that runs is
+# touched, compose.yml included, so a failure before then leaves the running release as it was.
 $start = @'
-set -eu
-tag="$1"; dir="$2"; file="${3:-}"; sum="${4:-}"
+set -euo pipefail
+export LC_ALL=C
+tag="$1"; dir="$2"; file="${3:-}"; sum="${4:-}"; from="${5:-}"
 cd "$dir"
+stage="$dir/load"
+fail() { echo "$1; nothing was loaded." >&2; exit 4; }
 if [ -n "$file" ]; then
     if ! echo "$sum  $file" | sha256sum --check --quiet; then
         rm -f "$file"
-        echo "The copy on the server does not match the file sent; nothing was loaded." >&2
-        exit 4
+        fail "The copy on the server does not match the file sent"
     fi
-    docker load --input "$file"
+    # The whole file docker save wrote is rebuilt in the stage: what was sent, and the blobs the
+    # running release lends, taken from its own docker save.
+    rm -rf "$stage"
+    mkdir -m 700 "$stage" "$stage/image"
+    trap 'rm -rf "$stage"' EXIT
+    tar -xzf "$file" -C "$stage/image"
     rm -f "$file"
+    if [ -f "$stage/image/yalfan-blobs.txt" ]; then
+        mv "$stage/image/yalfan-blobs.txt" "$stage/blobs.txt"
+        if grep -qvE '^[0-9a-f]{64}$' "$stage/blobs.txt"; then fail "The list of blobs sent is malformed"; fi
+        while read -r blob; do
+            [ -f "$stage/image/blobs/sha256/$blob" ] || echo "blobs/sha256/$blob"
+        done < "$stage/blobs.txt" > "$stage/lent.txt"
+        if [ -s "$stage/lent.txt" ]; then
+            case "$from" in ''|*[!A-Za-z0-9._-]*) fail "Blobs are missing and no release was named to lend them" ;; esac
+            docker save "yalfan/api:$from" "yalfan/db:$from" "yalfan/proxy:$from" \
+                | tar -x -C "$stage/image" -T "$stage/lent.txt" \
+                || fail "The running release $from could not lend the blobs not sent (deploy with -Full)"
+        fi
+        ls "$stage/image/blobs/sha256" | sort | cmp -s - <(sort "$stage/blobs.txt") \
+            || fail "The rebuilt file does not hold exactly the blobs of the one made for $tag"
+    fi
+    # Every blob against its name, which is its SHA-256.
+    (cd "$stage/image/blobs/sha256" && for blob in *; do printf '%s  %s\n' "$blob" "$blob"; done | sha256sum --check --quiet) \
+        || fail "A blob does not match its name"
+    (cd "$stage/image" && tar -c -- *) | docker load
+    rm -rf "$stage"
+    trap - EXIT
 fi
 for image in api db proxy; do docker image inspect "yalfan/$image:$tag" >/dev/null; done
+# The compose of the release being started, sent as compose.yml.new, replaces the running one only
+# now, so compose.yml and the tag in .env always belong to the same release.
+mv -f compose.yml.new compose.yml
 # GNU sed -i keeps the file's mode, so .env stays readable only by its owner.
 if grep -q '^YALFAN_TAG=' .env; then
     sed -i "s/^YALFAN_TAG=.*/YALFAN_TAG=$tag/" .env
@@ -156,12 +319,17 @@ else
 fi
 docker compose up --detach --wait --wait-timeout 300
 docker compose ps --all --format 'table {{.Service}}\t{{.Status}}'
+# A copy left by a deploy that was given up on would otherwise stay on the disk. Only the names a
+# deploy gives its copies (yalfan-<tag>-<12 hex of its SHA-256>.tar.gz), so no other file is lost.
+find "$dir" -maxdepth 1 -type f -regextype posix-extended \
+    -regex '.*/yalfan-[A-Za-z0-9._-]+-[0-9a-f]{12}\.tar\.gz' -delete
 if [ -f /var/run/reboot-required ]; then
     echo "NOTE: the server waits for a reboot after its security updates; reboot it at a quiet hour (docs/server.md)."
 fi
 '@
 
 $compose = $null
+$partial = $null
 Push-Location -LiteralPath $repoRoot
 try {
     $dirty = [bool](& git status --porcelain)
@@ -187,37 +355,76 @@ try {
     else { Write-Host "Note: $Tag is not a commit, so the working tree's compose.yml goes with it." }
 
     Write-Host "Asking $Server what it holds for $Tag..."
-    $answer = (Invoke-Remote $survey @($Tag, $Directory) | Out-String).Trim()
+    $lines = @(Invoke-Remote $survey @($Tag, $Directory, $(if ($Full) { 'whole' } else { 'lend' })) |
+            ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+    $answer = if ($lines.Count -gt 0) { $lines[0] } else { '' }
 
     if ($answer -eq 'missing-docker') { throw "$Server has no Docker yet: install it first (docs/server.md)." }
     if ($answer -eq 'missing-env') { throw "$Server has no $Directory/.env yet: make it first (docs/server.md)." }
-    if ($answer -notin 'images-present', 'images-missing') { throw "Unexpected answer from ${Server}: $answer" }
+    if ($answer -notin 'images-present', 'images-missing') { throw "Unexpected answer from ${Server}: $($lines -join ' ')" }
     if ($answer -eq 'images-present') {
         Write-Host "The server already holds the images tagged $Tag; nothing to upload."
-        Invoke-Native scp @('-q', $compose, "${Server}:$Directory/compose.yml")
+        Invoke-Native scp @('-q', $compose, "${Server}:$Directory/compose.yml.new")
         Invoke-Remote $start @($Tag, $Directory)
     }
     else {
         $file = Join-Path $repoRoot "artifacts\images\yalfan-$Tag.tar.gz"
         if (-not (Test-Path -LiteralPath $file)) {
+            # Made here only from what the tag names: the commit checked out with nothing changed,
+            # or a tag that is no commit (such as "try1"), from the working tree. An older commit's
+            # tag made from today's tree would run today's code under that commit's name, and so
+            # would a hash git does not know (a mistyped rollback), so neither is made.
+            if ($found -and ("$commit".Trim() -ne (& git rev-parse HEAD).Trim() -or $dirty)) {
+                throw "Neither $Server nor this machine holds the images of $Tag. Check out $Tag with nothing changed, run ./scripts/build-images.ps1 -Save, then deploy -Tag $Tag."
+            }
+            if (-not $found -and $Tag -cmatch '^[0-9a-f]{7,40}\z') {
+                throw "$Tag looks like a commit, but git does not know it, and neither $Server nor this machine holds its images. Check the tag; a trial build needs a name that is no hash."
+            }
             Write-Host "Making $file..."
             & (Join-Path $PSScriptRoot 'build-images.ps1') -Tag $Tag -Save
         }
-        $sum = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+        $send = $file
+        $wholeMegabytes = [Math]::Round((Get-Item -LiteralPath $file).Length / 1MB)
+        $from = $null
+        if ($lines.Count -gt 1 -and $lines[1] -cmatch '^lend-failed ') {
+            # Not the whole file instead, unasked: it is a seventh of the server's 2 GB a day.
+            throw "$Server runs $($lines[1].Substring(12)) but could not list its blobs (its error is above). Deploy with -Full to send the whole file ($wholeMegabytes MiB)."
+        }
+        if ($lines.Count -gt 1) {
+            if ($lines[1] -cnotmatch '^lend ([A-Za-z0-9._-]+)\z') { throw "Unexpected answer from ${Server}: $($lines[1])" }
+            $from = $Matches[1]
+            $held = New-Object 'System.Collections.Generic.HashSet[string]'
+            foreach ($line in ($lines | Select-Object -Skip 2)) {
+                if ($line -cnotmatch '^[0-9a-f]{64}\z') { throw "Unexpected answer from ${Server}: $line" }
+                [void]$held.Add($line)
+            }
+            $partial = Join-Path ([IO.Path]::GetTempPath()) "yalfan-$Tag-from-$from.tar.gz"
+            $made = New-PartialFile $file $partial $held
+            Write-Host "$Server runs $from and lends $($made.Lent) of the $($made.Blobs) blobs; the other $($made.Blobs - $made.Lent) travel."
+            $send = $partial
+        }
+        elseif ($Full) { Write-Host 'With -Full the whole file travels.' }
+        else { Write-Host "$Server runs no release it can lend from, so the whole file travels." }
+
+        $sum = (Get-FileHash -LiteralPath $send -Algorithm SHA256).Hash.ToLowerInvariant()
         $name = "yalfan-$Tag-$($sum.Substring(0, 12)).tar.gz"
-        $megabytes = [Math]::Round((Get-Item -LiteralPath $file).Length / 1MB)
-        Write-Host "Copying $(Split-Path -Leaf $file) ($megabytes MB) to $Server as $name..."
+        $megabytes = [Math]::Round((Get-Item -LiteralPath $send).Length / 1MB, 1)
+        Write-Host "Copying $megabytes MiB (the whole file is $wholeMegabytes MiB) to $Server as $name..."
         $watch = [Diagnostics.Stopwatch]::StartNew()
-        Send-Resumable $file $name
+        Send-Resumable $send $name
         Write-Host "Copied in $([Math]::Round($watch.Elapsed.TotalMinutes, 1)) min."
-        Invoke-Native scp @('-q', $compose, "${Server}:$Directory/compose.yml")
-        Invoke-Remote $start @($Tag, $Directory, $name, $sum)
+        Invoke-Native scp @('-q', $compose, "${Server}:$Directory/compose.yml.new")
+        $arguments = @($Tag, $Directory, $name, $sum)
+        if ($from) { $arguments += $from }
+        Invoke-Remote $start $arguments
     }
     Write-Host "Deployed $Tag. Check it from outside: ./scripts/stack-check.ps1 -Server $Server"
 }
 finally {
-    if ($compose -and $compose.StartsWith([IO.Path]::GetTempPath()) -and (Test-Path -LiteralPath $compose)) {
-        Remove-Item -LiteralPath $compose
+    foreach ($temporary in @($compose, $partial)) {
+        if ($temporary -and $temporary.StartsWith([IO.Path]::GetTempPath()) -and (Test-Path -LiteralPath $temporary)) {
+            Remove-Item -LiteralPath $temporary
+        }
     }
     Pop-Location
 }
