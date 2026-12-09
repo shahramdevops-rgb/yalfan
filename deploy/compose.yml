@@ -36,7 +36,7 @@ services:
     pull_policy: never
     environment:
       POSTGRES_DB: yalfan
-      # The table owner. Only this service and the migrate step get its password.
+      # The table owner. Only this service, the migrate step and the backup get its password.
       POSTGRES_USER: yalfan
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       # Read by the image's first start to create yalfan_app, the API's role (deploy/db).
@@ -133,6 +133,42 @@ services:
       start_period: 20s
     restart: unless-stopped
     read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  # One backup and exit (ADR 0045): an encrypted dump and its manifest into BACKUP_DIR, the newest
+  # BACKUP_KEEP kept. Its profile keeps `up` from starting it; the systemd timer yalfan-backup
+  # (deploy/systemd) runs it each night, and by hand it is the same line, run in this directory as
+  # the backups' owner:
+  #   docker compose --profile backup run --rm -T --user "$(id -u):$(id -g)" backup
+  # It connects as the table owner, as the migrate step does, because only the owner reads every
+  # table, the migrations' history included.
+  backup:
+    profiles: [backup]
+    image: yalfan/db:${YALFAN_TAG}
+    pull_policy: never
+    entrypoint: ["/usr/local/bin/yalfan-backup"]
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      # As for the API: the database takes passwords only.
+      PGGSSENCMODE: disable
+      YALFAN_TAG: ${YALFAN_TAG}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      # A missing directory stops the backup instead of Docker making one owned by root, which the
+      # backups' owner could not write (docs/server.md makes it, mode 700).
+      - type: bind
+        source: ${BACKUP_DIR:-./backups}
+        target: /backups
+        bind:
+          create_host_path: false
+    networks: [data]
+    restart: "no"
+    read_only: true
+    # The plaintext dump lives here, in memory, until it is encrypted: never written to a file on
+    # disk (memory can still be swapped out, as the database's own pages can).
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

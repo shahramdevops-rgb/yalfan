@@ -609,6 +609,12 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   The IBAN key (`Encryption:IbanKey`, ADR 0019) is kept off the server as well, but never next
   to the dumps: without it the IBANs in a restored database cannot be read, and with it beside
   the dump the encryption protects nothing. The restore test includes reading an IBAN back.
+  Decided in task 3.3 (ADR 0045): the stack's one-shot `backup` service, from the database image,
+  started at 03:00 by a systemd timer; each dump encrypted with gpg for a key pair whose private
+  half only the developer holds (the server can write a backup, never read one), with a manifest
+  of hashes and rows per table counted from the dump itself; fourteen kept on the server; pulled
+  off it (`scripts/backup-pull.ps1`), never pushed from it; checked by the stack check on every
+  push and by the server check. The restore is 3.3b, the unattended copy off the server 3.3c.
 - **Encrypted columns (decided in task 1.3, ADR 0019):** IBANs are stored with AES-256-GCM and
   a key from configuration, applied to every `Iban` property of the model by type, together with
   the audit's redaction. The API never returns a whole IBAN except to the owner on request.

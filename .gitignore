@@ -6,6 +6,10 @@
 # dotenv files
 .env
 
+# Backups made by the production compose run from the repository (BACKUP_DIR's default, ADR 0045):
+# encrypted, but never committed. The template's Backup*/ below matches this only on Windows.
+deploy/backups/
+
 # User-specific files
 *.rsuser
 *.suo

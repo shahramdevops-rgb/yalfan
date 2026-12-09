@@ -12,7 +12,12 @@
         the host name panel.localhost, and the proxy on 127.0.0.1 only;
       - checks it from outside, through the published ports, with curl trusting Caddy's own root
         certificate, so TLS is really verified; then from inside, the database's guards;
-      - stops it and removes its volumes and secrets, unless -Keep.
+      - checks that the image encrypts for the expected key, then takes two backups the way the
+        server's timer does (task 3.3, ADR 0045), with a key pair made for the run, and opens the
+        newest: its hashes, its tables and the rows it counted, rows that read like the dump's own
+        format included, must match the manifest and the database;
+      - stops it and removes its volumes, secrets and backups, unless -Keep (the backups and their
+        key go even then).
     One line per check, "ok" or "FAIL"; the exit code is 1 when any failed, and then the services'
     logs are in artifacts/check/stack-compose.log.
 
@@ -42,7 +47,10 @@
     other than the panel's gets nothing. And six read the machine as yalfan, without sudo (task
     3.2, ADR 0008 point 42): ssh takes keys only; fail2ban, ufw and apt's daily timers run and
     start on boot; the ssh jail and the daily updates are configured; swap; the application's
-    directory and .env modes; only yalfan logs in and sits in docker and sudo. The burst of
+    directory and .env modes; only yalfan logs in and sits in docker and sudo. And five read the
+    nightly backup (task 3.3, ADR 0045 point 21): the timer and the last run since boot, the
+    installed units against the repository's, the newest backup's age and hash, the key it was made
+    for, and the modes. The burst of
     logins leaves this machine's IP refused for ten minutes, which costs nothing while nobody
     else logs in there; a second run within them fails that check.
 
@@ -305,6 +313,130 @@ function Invoke-Checks {
     Add-Result 'the API and the migrate step logged no error' ($errors.Count -eq 0) ($errors -join "`n")
 }
 
+function ConvertTo-ShellCommand([string]$Script) {
+    # A bash script as one plain argument: in base64, because Windows PowerShell mangles the
+    # double quotes of a native command's arguments.
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Script -replace "`r", '')))
+    "echo $encoded | base64 -d | bash"
+}
+
+function Get-ExpectedBackupKey {
+    # The fingerprint of the key the backups must be encrypted for, kept beside its public half and
+    # changed in the same commit as a new key pair (ADR 0045 point 5).
+    $file = Join-Path $repoRoot 'deploy\db\backup-key.fingerprint'
+    if (-not (Test-Path -LiteralPath $file)) { return '' }
+    ([IO.File]::ReadAllText($file)).Trim()
+}
+
+function Read-Manifest([string]$Path) {
+    $manifest = @{}
+    foreach ($line in [IO.File]::ReadAllLines($Path)) {
+        if ($line -match '^([a-z][A-Za-z0-9._]*)=(.*)$') { $manifest[$Matches[1]] = $Matches[2] }
+    }
+    $manifest
+}
+
+function Invoke-BackupChecks {
+    # The nightly backup (ADR 0045), run the way the server's timer runs it, but with a key pair
+    # made for this run in place of the public key baked into the image, so the check can open what
+    # it wrote. Both halves are deleted with the stack.
+    $backupDir = Join-Path $workDir 'backups'
+    $keyDir = Join-Path $workDir 'backup-key'
+    foreach ($dir in $backupDir, $keyDir) {
+        if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
+        New-Item -ItemType Directory -Path $dir | Out-Null
+    }
+    # The backup writes as the directory's owner, as on the server. Docker Desktop shows a Windows
+    # folder to containers as writable by uid 1000 alone (seen 1405/09/18: root without its
+    # capabilities and any other uid were refused), so that is the owner there.
+    $owner = if ($onWindows) { @('--user', '1000:1000') } else { $runAs }
+
+    # The key baked into the image is the one the developer holds the private half of: one public
+    # key, able to encrypt, whose fingerprint is the expected one. The backups below use the run's
+    # own key, so without this a wrong export, or a test key, would be shipped unseen and every
+    # night's backup made for a key nobody holds (found by the review).
+    $expected = Get-ExpectedBackupKey
+    $baked = Invoke-Native docker @('run', '--rm', '--network', 'none', '--entrypoint', 'gpg', "yalfan/db:$tag",
+        '--batch', '--with-colons', '--show-keys', '/etc/yalfan/backup-key.asc')
+    $bakedKey = [regex]::Match($baked.Output, '(?m)^fpr:{9}([0-9A-F]{40}):').Groups[1].Value
+    $publicOnly = [regex]::Matches($baked.Output, '(?m)^pub:').Count -eq 1 -and $baked.Output -notmatch '(?m)^(sec|ssb):'
+    $encrypts = $baked.Output -match '(?m)^pub:(?:[^:]*:){10}[^:]*E'
+    Add-Result 'the image encrypts for the expected key (deploy/db/backup-key.fingerprint), a public key only' (
+        $baked.ExitCode -eq 0 -and $expected -and $bakedKey -eq $expected -and $publicOnly -and $encrypts) (
+        "baked: '$bakedKey', expected: '$expected', one public key only: $publicOnly, can encrypt: $encrypts")
+
+    # Rows that read like the dump's own format: a newline, a tab, a lone \. and a trailing
+    # backslash inside values, a NULL, and a row that looks like a table's COPY header, so the
+    # rows the backup counts are proven against them on every push (found by the review). The SQL
+    # has no double quote, for Windows PowerShell's sake.
+    $seed = "CREATE TABLE backup_check_rows (a text, b text); INSERT INTO backup_check_rows VALUES " +
+    "(E'two\nlines', E'a\ttab'), (E'\\.', E'ends with \\'), ('COPY public.x (a) FROM stdin;', 'last FROM stdin;'), (NULL, '')"
+    $seeded = Invoke-Compose @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--username', 'yalfan', '--dbname', 'yalfan', '-v', 'ON_ERROR_STOP=1', '--command', $seed)
+    if ($seeded.ExitCode -ne 0) { Add-Result 'rows that read like the dump format are added' $false $seeded.Output; return }
+
+    $makeKey = 'export GNUPGHOME="$(mktemp -d)"; ' +
+    'gpg --batch --quiet --pinentry-mode loopback --passphrase "" --quick-gen-key "Stack check" default default never && ' +
+    'gpg --armor --export > /out/public.asc && ' +
+    'gpg --armor --pinentry-mode loopback --passphrase "" --export-secret-keys > /out/secret.asc'
+    $made = Invoke-Native docker (@('run', '--rm', '--network', 'none', '--entrypoint', 'bash') + $owner +
+        @('--volume', "${keyDir}:/out", "yalfan/db:$tag", '-c', (ConvertTo-ShellCommand $makeKey)))
+    if ($made.ExitCode -ne 0) { Add-Result 'a throwaway key pair for the backup is made' $false $made.Output; return }
+
+    $run = @('--profile', 'backup', 'run', '--rm', '-T') + $owner +
+    @('--volume', "$(Join-Path $keyDir 'public.asc'):/etc/yalfan/backup-key.asc:ro")
+    $first = Invoke-Compose ($run + 'backup')
+    $manifests = @(Get-ChildItem -LiteralPath $backupDir -Filter 'yalfan-*.manifest')
+    $dumps = @(Get-ChildItem -LiteralPath $backupDir -Filter 'yalfan-*.dump.gpg')
+    # The mode is read on Linux, so CI checks it on every push; Windows has no such mode to read.
+    $modes = if ($onWindows) { 'not checked on Windows' }
+    else { (@($manifests + $dumps | ForEach-Object { (& stat -c '%a' $_.FullName | Out-String).Trim() }) | Select-Object -Unique) -join ',' }
+    $modeName = if ($onWindows) { 'its mode not checked on Windows' } else { 'both mode 600' }
+    Add-Result "a backup writes an encrypted dump and its manifest, $modeName" (
+        $first.ExitCode -eq 0 -and $first.Output -match 'backup yalfan-\d{8}T\d{6}Z: ' -and $manifests.Count -eq 1 -and $dumps.Count -eq 1 -and
+        ($onWindows -or $modes -eq '600')) ("exit $($first.ExitCode), $($manifests.Count) manifest(s), $($dumps.Count) dump(s), mode $modes; $($first.Output)")
+    if ($manifests.Count -ne 1) { return }
+
+    # A second one, keeping one: the first is deleted, manifest and dump. Names are by the second,
+    # and starting a container takes longer than that.
+    $second = Invoke-Compose ($run + @('-e', 'BACKUP_KEEP=1', 'backup'))
+    $left = @(Get-ChildItem -LiteralPath $backupDir -Filter 'yalfan-*' | ForEach-Object { $_.Name } | Sort-Object)
+    $newest = [regex]::Match($second.Output, 'backup (yalfan-\d{8}T\d{6}Z): ').Groups[1].Value
+    Add-Result 'a backup keeps only the newest BACKUP_KEEP' (
+        $second.ExitCode -eq 0 -and $newest -and $newest -ne $manifests[0].BaseName -and
+        ($left -join ',') -eq "$newest.dump.gpg,$newest.manifest") ("left: $($left -join ', '); $($second.Output)")
+    if (-not $newest -or -not (Test-Path -LiteralPath (Join-Path $backupDir "$newest.manifest"))) { return }
+
+    # It opens with the private half, and the manifest describes what is inside: the encrypted
+    # file's hash, the plaintext dump's hash, and a dump pg_restore reads.
+    $manifest = Read-Manifest (Join-Path $backupDir "$newest.manifest")
+    $fileSum = (Get-FileHash -LiteralPath (Join-Path $backupDir "$newest.dump.gpg") -Algorithm SHA256).Hash.ToLowerInvariant()
+    $open = 'export GNUPGHOME="$(mktemp -d)"; set -euo pipefail; gpg --batch --quiet --import /key/secret.asc; ' +
+    "gpg --batch --quiet --decrypt /backups/$newest.dump.gpg > /tmp/dump; " +
+    'echo "dump=$(sha256sum /tmp/dump | cut -c1-64)"; echo "tables=$(pg_restore --list /tmp/dump | grep -c " TABLE DATA ")"'
+    $opened = Invoke-Native docker (@('run', '--rm', '--network', 'none', '--entrypoint', 'bash') + $owner + @(
+            '--volume', "${keyDir}:/key:ro", '--volume', "${backupDir}:/backups:ro", "yalfan/db:$tag", '-c', (ConvertTo-ShellCommand $open)))
+    $dumpSum = [regex]::Match($opened.Output, '(?m)^dump=([0-9a-f]{64})').Groups[1].Value
+    $dataTables = [regex]::Match($opened.Output, '(?m)^tables=(\d+)').Groups[1].Value
+    $rowKeys = @($manifest.Keys | Where-Object { $_ -like 'rows.*' })
+    Add-Result 'the backup opens with the private key and matches its manifest' (
+        $opened.ExitCode -eq 0 -and $fileSum -eq $manifest['file.sha256'] -and $dumpSum -eq $manifest['dump.sha256'] -and
+        [int]"0$dataTables" -eq $rowKeys.Count -and $rowKeys.Count -gt 0 -and $manifest['release'] -eq $tag -and $manifest['migration']) (
+        "file $fileSum vs $($manifest['file.sha256']); dump $dumpSum vs $($manifest['dump.sha256']); $dataTables tables vs $($rowKeys.Count) counted; release '$($manifest['release'])', migration '$($manifest['migration'])'; $($opened.Output)")
+
+    # The rows it counted from the dump are the rows the database holds, table by table (nothing
+    # writes to this stack now). One query, without double quotes, for Windows PowerShell's sake.
+    $count = "SELECT n.nspname || '.' || c.relname || '=' || (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', n.nspname, c.relname), false, true, '')))[1]::text " +
+    "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'r' AND n.nspname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1"
+    $live = Invoke-Compose @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--username', 'yalfan', '--dbname', 'yalfan', '-At', '-v', 'ON_ERROR_STOP=1', '--command', $count)
+    $held = @($live.Output -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Sort-Object)
+    $counted = @($rowKeys | ForEach-Object { "$($_.Substring(5))=$($manifest[$_])" } | Sort-Object)
+    # The outer @() keeps an if's result an array, which Windows PowerShell's strict mode needs for .Count.
+    $differ = @(if ($held.Count -eq 0 -or $counted.Count -eq 0) { 'nothing to compare' }
+        else { Compare-Object $held $counted | ForEach-Object { "$($_.InputObject) ($(if ($_.SideIndicator -eq '<=') { 'database' } else { 'manifest' }))" } })
+    Add-Result "the manifest counts each table's rows as the database holds them ($($counted.Count) tables)" (
+        $live.ExitCode -eq 0 -and $held.Count -gt 0 -and $differ.Count -eq 0) ("$($live.Output) differ: $($differ -join ', ')")
+}
+
 function Get-LoggedErrors([string]$Service) {
     # Serilog's errors ("[18:32:00 ERR] ...") and a native library's ("Error: ...") in one service's
     # log. One is expected: on a new database EF Core reads __EFMigrationsHistory before it has
@@ -416,7 +548,7 @@ function Invoke-HostChecks {
     # The machine's own setup (docs/server.md, part 1; ADR 0008 point 42), so that a change made by
     # hand or by an update shows at the next check instead of waiting to be found. Read as yalfan,
     # without sudo; what only root can read (ufw's rules, root's key and password, sshd -T) is the
-    # runbook's own check, done by hand in step 15.
+    # runbook's own check, done by hand in step 16.
 
     # ssh takes keys only. Read from this connection's own handshake: the server names the methods
     # it would take after the client's first, empty try, so no failed login is made for fail2ban
@@ -442,6 +574,20 @@ echo "docker=$(getent group docker | cut -d: -f4)"
 echo "sudo=$(getent group sudo | cut -d: -f4)"
 echo "logins=$(getent passwd | awk -F: '$7 !~ /(nologin|false|sync)$/ {print $1}' | sort | paste -sd,)"
 echo "reboot=$(test -e /var/run/reboot-required && echo yes || echo no)"
+echo "backuptimer=$(systemctl is-active yalfan-backup.timer),$(systemctl is-enabled yalfan-backup.timer 2>/dev/null)"
+echo "backuprun=$(systemctl show --property=Result --value yalfan-backup.service),$(systemctl show --property=ExecMainStatus --value yalfan-backup.service),$(systemctl show --property=ExecMainStartTimestampMonotonic --value yalfan-backup.service)"
+echo "backupunits=$(cat /etc/systemd/system/yalfan-backup.service /etc/systemd/system/yalfan-backup.timer 2>/dev/null | sha256sum | cut -c1-64)"
+echo "backupdir=$(stat -c '%a %U' APPDIR/backups 2>/dev/null)"
+newest="$(find APPDIR/backups -maxdepth 1 -type f -name 'yalfan-*.manifest' -printf '%f\n' 2>/dev/null | sort | tail -n 1)"
+echo "backupnewest=$newest"
+if [ -n "$newest" ]; then
+    dump="APPDIR/backups/${newest%.manifest}.dump.gpg"
+    echo "backupcount=$(find APPDIR/backups -maxdepth 1 -type f -name 'yalfan-*.manifest' | wc -l)"
+    echo "backupage=$(( ($(date +%s) - $(stat -c %Y "APPDIR/backups/$newest")) / 60 ))"
+    echo "backupsum=$(echo "$(sed -n 's/^file\.sha256=//p' "APPDIR/backups/$newest")  $dump" | sha256sum --check --status 2>/dev/null && echo ok || echo bad)"
+    echo "backupkey=$(sed -n 's/^key=//p' "APPDIR/backups/$newest")"
+    echo "backupmodes=$(stat -c '%a %U' "APPDIR/backups/$newest" "$dump" 2>/dev/null | sort -u | paste -sd,)"
+fi
 '@ -replace 'APPDIR', $Directory
     foreach ($line in (Invoke-Server $probe).Output -split "`n") {
         if ($line -match '^([a-z]+)=(.*)$') { $facts[$Matches[1]] = $Matches[2].Trim() }
@@ -454,7 +600,7 @@ echo "reboot=$(test -e /var/run/reboot-required && echo yes || echo no)"
         (Get-Fact 'active') -eq 'active,active,active,active' -and (Get-Fact 'enabled') -eq 'enabled,enabled,enabled,enabled' -and
         (Get-Fact 'ufw') -eq 'yes') (
         "fail2ban, ufw, apt-daily.timer, apt-daily-upgrade.timer active: $(Get-Fact 'active'); enabled: $(Get-Fact 'enabled'); ufw.conf ENABLED=$(Get-Fact 'ufw')")
-    # Read from the configuration (fail2ban-client -d): that the jail runs needs root, step 15.
+    # Read from the configuration (fail2ban-client -d): that the jail runs needs root, step 16.
     Add-Result "fail2ban's ssh jail is configured, and security updates are set to install daily" (
         (Get-Fact 'jail') -eq '1' -and (Get-Fact 'upgrades') -eq '1') (
         "sshd jail: $(Get-Fact 'jail'); APT::Periodic::Unattended-Upgrade: $(Get-Fact 'upgrades')")
@@ -469,6 +615,48 @@ echo "reboot=$(test -e /var/run/reboot-required && echo yes || echo no)"
         "accounts with a shell: $(Get-Fact 'logins'); docker: $(Get-Fact 'docker'); sudo: $(Get-Fact 'sudo')")
     if ((Get-Fact 'reboot') -eq 'yes') {
         Write-Host 'note  the server waits for a reboot after its security updates; reboot it at a quiet hour (docs/server.md)'
+    }
+
+    # The nightly backup (ADR 0045; docs/server.md, step 15). A failed run, a timer turned off, or
+    # a backup that stopped coming shows here, until alerts come with 14.3. The units are copied
+    # by hand with sudo, so a change to them in the repository waits for that copy; the check says
+    # so rather than letting the two drift apart.
+    # systemd answers success,0 for a unit that has not run since boot, so a run that failed before
+    # a reboot would read as a success (found by the review). A unit that has not run since boot
+    # is said so, and the age of the newest backup below speaks for it.
+    $runFacts = @((Get-Fact 'backuprun') -split ',')
+    $ranSinceBoot = $runFacts.Count -eq 3 -and $runFacts[2] -ne '0' -and $runFacts[2] -ne ''
+    $lastRun = if ($ranSinceBoot) { "result $($runFacts[0]), exit status $($runFacts[1])" } else { 'none since boot' }
+    Add-Result "the nightly backup's timer runs and starts on boot, and its last run since boot succeeded" (
+        (Get-Fact 'backuptimer') -eq 'active,enabled' -and $runFacts.Count -eq 3 -and
+        (-not $ranSinceBoot -or ($runFacts[0] -eq 'success' -and $runFacts[1] -eq '0'))) (
+        "yalfan-backup.timer: $(Get-Fact 'backuptimer'); last run: $lastRun (journalctl -q -u yalfan-backup)")
+    if (-not $ranSinceBoot) { Write-Host 'note  the backup has not run since the server booted; the age of the newest backup is the check' }
+    $units = New-Object IO.MemoryStream
+    foreach ($name in 'yalfan-backup.service', 'yalfan-backup.timer') {
+        $bytes = [IO.File]::ReadAllBytes((Join-Path $repoRoot "deploy\systemd\$name"))
+        $units.Write($bytes, 0, $bytes.Length)
+    }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $expected = (-join ($sha.ComputeHash($units.ToArray()) | ForEach-Object { $_.ToString('x2') }))
+    $sha.Dispose()
+    Add-Result "the installed backup units are the repository's (deploy/systemd)" ((Get-Fact 'backupunits') -eq $expected) (
+        'they differ, or are not installed: copy them as docs/server.md, step 15, says')
+    $age = Get-Fact 'backupage'
+    $minutes = 0
+    $dated = [int]::TryParse($age, [ref]$minutes) -and $minutes -ge 0
+    Add-Result 'the newest backup is less than 26 hours old and matches its manifest' (
+        (Get-Fact 'backupnewest') -and $dated -and $minutes -lt 26 * 60 -and (Get-Fact 'backupsum') -eq 'ok') (
+        "newest: '$(Get-Fact 'backupnewest')', $age minutes old, hash $(Get-Fact 'backupsum')")
+    # Each backup names the key it was made for; the expected one is in the repository.
+    $expected = Get-ExpectedBackupKey
+    Add-Result 'the newest backup is encrypted for the expected key (deploy/db/backup-key.fingerprint)' (
+        $expected -and (Get-Fact 'backupkey') -eq $expected) ("newest made for '$(Get-Fact 'backupkey')', expected '$expected'")
+    Add-Result "$Directory/backups is 700 and each backup 600, all yalfan's" (
+        (Get-Fact 'backupdir') -eq '700 yalfan' -and (-not (Get-Fact 'backupnewest') -or (Get-Fact 'backupmodes') -eq '600 yalfan')) (
+        "directory: '$(Get-Fact 'backupdir')'; newest backup's files: '$(Get-Fact 'backupmodes')'")
+    if (Get-Fact 'backupnewest') {
+        Write-Host "note  $(Get-Fact 'backupcount') backup(s) on the server, the newest $(Get-Fact 'backupnewest'); copy them here with ./scripts/backup-pull.ps1"
     }
 }
 
@@ -521,7 +709,9 @@ $overrides = @(
     'OWNER_FULL_NAME=Stack Check',
     'OWNER_MOBILE=09120000001',
     "HTTP_PUBLISH=127.0.0.1:$HttpPort",
-    "HTTPS_PUBLISH=127.0.0.1:$HttpsPort"
+    "HTTPS_PUBLISH=127.0.0.1:$HttpsPort",
+    # Made, filled and deleted by the backup's checks (Invoke-BackupChecks).
+    "BACKUP_DIR=$((Join-Path $workDir 'backups') -replace '\\', '/')"
 )
 $baseImage = (Select-String -LiteralPath (Join-Path $repoRoot 'deploy\db\Dockerfile') -Pattern '^FROM\s+(\S+)').Matches[0].Groups[1].Value
 $runAs = if ($onWindows) { @() } else { @('--user', "$((& id -u | Out-String).Trim()):$((& id -g | Out-String).Trim())") }
@@ -595,6 +785,7 @@ try {
             [IO.File]::WriteAllText($rootCertificate, $root.Output.Trim() + "`n")
             Invoke-Checks
         }
+        Invoke-BackupChecks
     }
 }
 finally {
@@ -610,6 +801,10 @@ finally {
     else {
         Invoke-Compose @('down', '--volumes', '--remove-orphans') | Out-Null
         foreach ($file in $envFile, $rootCertificate) { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file } }
+    }
+    # The backups and the throwaway key that opens them never outlive the run, -Keep or not.
+    foreach ($dir in (Join-Path $workDir 'backups'), (Join-Path $workDir 'backup-key')) {
+        if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
     }
 }
 

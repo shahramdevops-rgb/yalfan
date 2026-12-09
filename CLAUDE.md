@@ -135,6 +135,10 @@ Run from the repository root. Keep this section up to date when commands change.
   `./scripts/stack-check.ps1 -Server yalfan` checks it from outside and, over ssh, from inside,
   the machine's own setup included (docs/server.md is the runbook, numbered steps, 3.2);
   `./scripts/new-env.ps1` makes a new server's `.env` once, its keys made there (never replaces one).
+  Backups (ADR 0045; docs/server.md, step 15 and part 2): made on the server each night at 03:00 by
+  the systemd timer `yalfan-backup`, encrypted for a key only the developer holds;
+  `./scripts/backup-pull.ps1` copies the new ones to `~/yalfan-backups` and checks them (`-Verify`
+  decrypts the newest, so gpg asks the developer for the key's passphrase: his step, not yours).
   The server is the host `yalfan` in `~/.ssh/config`, never its address in the repository; its key
   has a passphrase, so both need an ssh agent: the developer starts one in Git Bash with
   `ssh-agent -a ~/.ssh/yalfan-agent.sock -t 4h` and

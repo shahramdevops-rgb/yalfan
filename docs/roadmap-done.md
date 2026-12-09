@@ -2532,3 +2532,68 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Left open: the steps have not been run from nothing (first on the next server); the DNS TTL
   raised to an hour once the server is settled; the copy of `IBAN_ENCRYPTION_KEY` off the server
   (3.3).
+- **3.3 The nightly backup on the server.** Split from 3.3 Backups on 1405/09/18, before building,
+  with 3.3b (the restore) and 3.3c (the unattended copy off the server); ADR 0045 point 1. A
+  one-shot `backup` service in the compose, from the database image, encrypting with the public
+  key in that image; fourteen kept on the server, each with a manifest; a systemd timer at 03:00
+  Tehran time, catching up a missed night; `scripts/backup-pull.ps1` copies new ones off the
+  server and checks them; the server check fails on a stale or failed backup; the local stack
+  check takes one and opens it with a throwaway key on every push. *Done when:* the first nightly
+  backup is made on the server, pulled here, and its hashes check out after decrypting with the
+  developer's key.
+  **Done 1405/09/18** (ADR 0045). The developer accepted the plan and the encryption («اره بریم
+  برای انجامش»), made the key pair in his own Git Bash (ed25519 with a cv25519 subkey, fingerprint
+  `5370 E728 9FAF 3738 FF92 5DAC 6017 4C80 1B0E 66B7`; its private half and passphrase in his
+  password manager), and ran the root steps. Delivered:
+    - `deploy/db/backup.sh`, baked into the database image as `yalfan-backup`, with the public key
+      (`deploy/db/backup-key.asc`) and its fingerprint beside it (`backup-key.fingerprint`): the
+      dump in `/tmp` (memory), the rows per table counted from the dump itself, gpg for the public
+      key, the dump then the manifest renamed into place, one run at a time, the newest
+      `BACKUP_KEEP` (14) kept. The `backup` service in `deploy/compose.yml`: a profile, the `data`
+      network only, read-only, no capabilities, as the table owner; `BACKUP_DIR` must exist.
+    - `deploy/systemd/yalfan-backup.service` and `.timer` (03:00 Asia/Tehran, `Persistent`), run as
+      yalfan; installed on the server by the developer.
+    - `scripts/backup-pull.ps1`: new backups over sftp under part names, each checked against its
+      manifest and its key, the manifest last; `-Verify` decrypts the newest in memory.
+    - `stack-check.ps1`: five backup checks on every push (the image's key, a backup and its modes,
+      keeping the newest, opening it and its manifest, the rows against the database with seeded
+      rows that read like the dump's format) and five on the server (the timer and the last run
+      since boot, the installed units, the newest backup's age and hash, its key, the modes).
+    - docs/server.md: step 15 Backups (the checks are step 16 now), part 2 Backups (by hand, the
+      pull, a change to the units, a new key pair, rolling back past 3.3), part 3 Backups;
+      docs/ARCHITECTURE.md 12; ADR 0008 point 4 (the backup also uses the owner); CLAUDE.md.
+  Checked: the script on a scratch database with rows holding a newline, a tab, `\.` and a
+  trailing backslash (counts right), pruning, an unwritable directory, the database down (each
+  refused with a message); `scripts/check.ps1`: all 9 steps passed (962 .NET tests, 298 panel
+  tests, 192 screen tests, 31 stack checks). On the server (test data only): a backup by hand in
+  about a second, 104 KB, 32 tables, 59 rows, both files 600 yalfan's; the timer installed and its
+  own run (`yalfan-20261209T184238Z`) in the journal; `backup-pull.ps1` copied it, a second run
+  copied nothing; `-Verify`, run by the developer, opened it with his key and matched its
+  manifest; the fixed build deployed as `try33b-backup` (5 of 38 blobs sent, under 1 MiB);
+  `stack-check.ps1 -Server yalfan`: 36 of 36.
+  Found while building: `COPY --chmod=644` gave the folder it made, `/etc/yalfan`, mode 644, so the
+  backup, which runs as yalfan, could not reach its key (the stack check found it; the folder is
+  made first now); Docker Desktop lets only uid 1000 write to a Windows folder, so the check runs
+  the backup as 1000 there.
+  Review (`reviewer` on opus, approved «بازبینی با opus»), nine findings, all acted on:
+    1. Blocker: `.gitignore`'s template line `Backup*/` ignored `deploy/backup/` on Windows (git
+       ignores case there), so the units would never have been committed. The folder is
+       `deploy/systemd` now, and `deploy/backups/` has an ignore line of its own.
+    2. Nothing checked which key the backups were made for: the fingerprint file, checked by the
+       stack check (the baked key), the server check (the newest manifest) and the pull.
+    3. The private half also sits in the gpg keyring of the developer's machine, beside the pulled
+       copies: recorded in ADR 0045 point 4 (locked by a passphrase kept only in the password
+       manager; never on the office laptop or the flash drive).
+    4. A row reading like a `COPY` header restarted the count: the header is looked for only
+       between tables, and the stack check seeds such rows (without the guard the count reads
+       `public.x 1` for the seeded table's 4 rows, tried).
+    5. systemd says `success,0` for a unit that has not run since boot: the check reads the start
+       timestamp and says "none since boot", leaving it to the age check.
+    6. compose.yml and ADR 0008 point 4 said only the migrate step used the owner: both name the
+       backup now.
+    7. "Never reaches a disk" was too strong with a swap file: "never written to a file on disk".
+    8. Rolling back past 3.3 stops the nightly backup: said in the runbook's rollback.
+    9. `journalctl` as yalfan shows only the backup's own lines: `-q`, and a line saying systemd's
+       own need sudo.
+  Left open: the first 03:00 run, seen by the next server check; the copy off the server is by
+  hand until 3.3c; the copy of `IBAN_ENCRYPTION_KEY` off the server and the restore (3.3b).

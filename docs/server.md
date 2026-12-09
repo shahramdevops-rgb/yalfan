@@ -270,7 +270,40 @@ first start Caddy gets the Let's Encrypt certificate for `panel.yalfan.ir` withi
 
 **Check:** it ends with every service up, and `https://panel.yalfan.ir` opens the login page.
 
-### 15. The checks (Here, then Server)
+### 15. Backups (Here, then Server)
+
+The nightly backup (ADR 0045): the stack's one-shot `backup` service, started at 03:00 by a systemd
+timer. It encrypts for the key pair whose public half is `deploy/db/backup-key.asc`, baked into the
+database image; the private half and its passphrase are in the developer's password manager. A
+new server uses the same key pair, so there is nothing to make here (part 2 says how a new one is
+made, if ever).
+
+Here, the two units from the repository (not secret) go to the server:
+
+```
+scp deploy/systemd/yalfan-backup.service deploy/systemd/yalfan-backup.timer yalfan:/tmp/
+```
+
+On the server, the backups' directory (yalfan's, no sudo), then the units, then a first backup:
+
+```
+install -d -m 700 /opt/yalfan/backups
+sudo install -m 644 -o root -g root /tmp/yalfan-backup.service /tmp/yalfan-backup.timer /etc/systemd/system/
+rm /tmp/yalfan-backup.service /tmp/yalfan-backup.timer
+sudo systemctl daemon-reload
+sudo systemctl enable --now yalfan-backup.timer
+sudo systemctl start yalfan-backup.service
+```
+
+The last line waits until the backup is made, a few seconds.
+
+**Check:** on the server, `systemctl list-timers yalfan-backup.timer` shows the next run at 03:00,
+`journalctl -q -u yalfan-backup -n 3` ends with `backup yalfan-<time>: ... kept`, and
+`ls -l /opt/yalfan/backups` lists that backup's `.dump.gpg` and `.manifest`, both `-rw-------`.
+Here, `./scripts/backup-pull.ps1 -Verify` copies it and ends with `opens with the private key
+and matches its manifest` (gpg asks for the key's passphrase).
+
+### 16. The checks (Here, then Server)
 
 ```
 powershell -NoProfile -File scripts/stack-check.ps1 -Server yalfan
@@ -280,8 +313,11 @@ powershell -NoProfile -File scripts/stack-check.ps1 -Server yalfan
 ssh offers keys only, fail2ban, ufw and apt's daily timers run and start on boot, the ssh jail
 and the daily updates are configured, swap is on, `/opt/yalfan` is 750 and `.env` 600, no account
 but `root` and `yalfan` has a login shell, and only `yalfan` sits in the `docker` and `sudo`
-groups. A download of the panel's 667 kB script can time out (15 s) on a slow connection: run the
-check again after ten minutes rather than reading it as a fault. The burst of logins in it leaves
+groups; and the backups: the timer runs and its last run since boot succeeded, the installed units
+are the repository's, the newest backup is under 26 hours old, matches its manifest and was made for
+the expected key, and the modes are 700 and 600. A download of the panel's 667 kB script can time
+out (15 s) on a slow connection: run the check again after ten minutes rather than reading it as a
+fault. The burst of logins in it leaves
 this machine refused by the panel's login for ten minutes, so a second run within ten minutes
 fails that one check: wait the ten minutes, not less, since each run's tries start them again.
 
@@ -301,7 +337,8 @@ The server is set up. No provider snapshot is taken (part 3, Snapshots).
 
 Everything here runs from the developer's machine, in Git Bash with the key in the agent (step
 4); a script written `./scripts/<name>.ps1` below runs as
-`powershell -NoProfile -File scripts/<name>.ps1`. Nothing needs sudo except a reboot and an unban.
+`powershell -NoProfile -File scripts/<name>.ps1`. Nothing needs sudo except a reboot, an unban
+and installing the backup's units.
 
 - **Deploy:** `./scripts/deploy.ps1` (the commit's images; `-Tag` another). When the server lacks
   that tag's images, it sends only the layers the release running there does not hold (3.1d, ADR
@@ -317,7 +354,10 @@ Everything here runs from the developer's machine, in Git Bash with the key in t
   `./scripts/build-images.ps1 -Save` there (the file stays in `artifacts/images`), come back, and
   deploy `-Tag` it again. The old images run with today's `.env`, so a setting they refuse stops
   them (a release older than 3.1c refuses `SMS_PROVIDER=Log`). A migration is not rolled back by
-  this: a release whose migration changed the schema needs a restore instead (3.3).
+  this: a release whose migration changed the schema needs a restore instead (3.3b), so take a
+  backup by hand (below) before deploying one. A release older than 3.3 has no backup in its
+  images or its compose, so the nightly backup fails, and the check says so, until a newer one
+  is deployed again: roll back past 3.3 only for as long as it takes.
 - **Check:** `./scripts/stack-check.ps1 -Server yalfan`, after every deploy and after any change
   made on the server by hand. From the developer's home every TCP connection seems to open, even
   to an address no machine has, so the open ports are judged by the server's own listening
@@ -348,6 +388,28 @@ Everything here runs from the developer's machine, in Git Bash with the key in t
 - **Logs:** `docker compose logs api` (or `proxy`, `db`, `migrate`) in `/opt/yalfan`; five files
   of 10 MB per service are kept. While the log provider is on they hold login codes, so they stay
   on the server.
+- **Backups** (ADR 0045): made each night at 03:00 by the timer, into `/opt/yalfan/backups`,
+  where the newest fourteen stay. Whether last night's ran: the check says, or on the server
+  `journalctl -q -u yalfan-backup -n 3`. As yalfan it shows the backup's own lines, its errors
+  included (the service runs as yalfan); systemd's own lines about the unit need `sudo`.
+  - **Copy them here:** `./scripts/backup-pull.ps1` copies every backup this machine lacks into
+    `yalfan-backups` in the home folder and checks each against its manifest; `-Verify` also
+    decrypts the newest with the private key (gpg asks for its passphrase). By hand until 3.3c.
+  - **A backup by hand**, before anything risky (a release whose migration would need a restore
+    to undo, a change to the database): on the server, in `/opt/yalfan`,
+    `docker compose --profile backup run --rm -T --user "$(id -u):$(id -g)" backup`. No sudo.
+  - **A change to the units in `deploy/systemd`:** copy and install them again as step 15 says
+    (`scp`, `sudo install`, `sudo systemctl daemon-reload`); the check fails until then.
+  - **A new key pair**, only if the private half is lost or seen by someone else: in Git Bash,
+    `gpg --quick-generate-key "Yalfan backups" default default never` (gpg asks for a new
+    passphrase), then `gpg --armor --export "Yalfan backups" > deploy/db/backup-key.asc`, write
+    its fingerprint (`gpg --fingerprint "Yalfan backups"`, without spaces) into
+    `deploy/db/backup-key.fingerprint`, which the checks and the pull compare with, commit and
+    deploy; the private half (`gpg --armor --export-secret-keys "Yalfan backups"`) and the
+    passphrase go into the password manager, never next to the backups. Keep the old private half
+    while any backup made for it is kept: each manifest names its key (`key=`). The pair in use
+    was made on 1405/09/18 (its fingerprint is in ADR 0045).
+  - **Restoring:** 3.3b.
 - **Renewal:** the server is paid until about 1406/09/16; the renewal belongs in the developer's
   calendar, because an expired server stops the office. Ask ParsPack before then how a mid-year
   resize is billed.
@@ -440,7 +502,7 @@ setting added there reaches a new server, and the local stack check makes its ow
 same script on every push, so CI proves it still fills what the compose needs (ADR 0008 point 41).
 The server running today got its `.env` from an earlier script of 3.1c, with the same keys and
 formats. A copy of `IBAN_ENCRYPTION_KEY` off the server, not next to the backups, is owed before
-real data goes on (3.3): losing it loses every stored IBAN.
+real data goes on (3.3b): losing it loses every stored IBAN.
 
 ### Snapshots
 
@@ -449,6 +511,22 @@ ParsPack charges too much for them, and the server holds test data only until th
 otherwise. Until then the way back from a broken server is this runbook; once real data is on it,
 the backups of 3.3. Whether a snapshot is worth its price is asked again after go-live, if a real
 need appears.
+
+### Backups
+
+The whole reasoning is ADR 0045; in short:
+- **Encrypted for a key only the developer holds**, because the copies go to his machine, later
+  the office laptop and a flash drive. The server holds only the public half: it writes backups
+  and can never read one.
+- **The dump is never written to the server's disk unencrypted**: it waits in the container's
+  `/tmp`, which is in memory, until gpg has encrypted it (memory can be swapped out, as the
+  database's own pages can).
+- **Pulled off the server, never pushed from it**, so the server holds nothing that reaches the
+  copies, and a break-in there cannot delete them. A download costs nothing of the daily cap.
+- **A systemd timer, not cron**, because a night missed while the server was off is caught up when
+  it is back, and the last run's result is readable without root, so the check sees it.
+- **The units are installed with sudo**, so they are the developer's step; the check compares them
+  with the repository's.
 
 ### Lessons from the developer's other server at ParsPack
 
@@ -463,6 +541,7 @@ need appears.
 
 ## Still to do
 
-- Backups (3.3), with the copy of `IBAN_ENCRYPTION_KEY` off the server, before real data goes on.
+- The restore (3.3b), with the copy of `IBAN_ENCRYPTION_KEY` off the server, and the unattended
+  copy off the server (3.3c), before real data goes on.
 - Raise the DNS records' TTL from 5 minutes to an hour once the server has run a few weeks
   unchanged.

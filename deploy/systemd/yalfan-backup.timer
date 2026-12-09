@@ -1,0 +1,12 @@
+# The nightly backup (ADR 0045; docs/server.md, step 15), at 03:00 Tehran time, when nobody works.
+# Persistent: a night missed while the server was off is caught up as soon as it is back on.
+
+[Unit]
+Description=Yalfan: back up the database each night
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Tehran
+Persistent=true
+
+[Install]
+WantedBy=timers.target

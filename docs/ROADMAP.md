@@ -28,7 +28,9 @@ against a stand-in for Kavenegar, ADR 0044; 3.0b split from it: the real send, o
 is active). **3.1b done 1405/09/17** (the images, the stack and the proxy, ADR 0008 points 16 to
 23). **3.1c done 1405/09/18** (on the server, ADR 0008 points 24 to 31, ADR 0044 point 16; 3.1d
 split from it). **3.1d done 1405/09/18** (only the layers the server lacks shipped, ADR 0008 points
-32 to 39). **3.2 done 1405/09/18** (the server's runbook, ADR 0008 points 40 to 44). **Next: 3.3.**
+32 to 39). **3.2 done 1405/09/18** (the server's runbook, ADR 0008 points 40 to 44). **3.3 done
+1405/09/18** (the nightly backup on the server, encrypted, pulled off it; ADR 0045; 3.3b and 3.3c
+split from it). **Next: 3.3b.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -731,12 +733,32 @@ on, on the day the developer names.
   the developer's choice (cost), asked again after go-live. Still open: the steps have not been
   run from nothing (first on the next server); the DNS TTL raised to an hour once the server is
   settled.
-- **3.3 Backups.** Nightly dump, copy off the server, a tested restore. *Done when:* a restore
-  into an empty database is done and timed. Must be finished before real data goes on the server
-  (decided 1405/09/17, above). A dump carries the grants to `yalfan_app`, so the role must exist
-  before the restore (ADR 0008 point 5). The server's 2 GB daily cap counts only the uploads to
-  it (O.6, docs/server.md): the nightly copy off the server costs nothing of it, while a dump
-  uploaded for a restore does.
+- **3.3 Backups.** Split on 1405/09/18, before building, into three tasks (ADR 0045), so each diff
+  and each review stays small: taking the backup, giving it back, and copying it off the server
+  unattended. All three must be finished before real data goes on the server (decided
+  1405/09/17, above). The backups are encrypted with a key whose private half only the developer
+  holds (his choice, 1405/09/18): copies go to his machine, later the office laptop and a flash
+  drive, and a lost flash drive must not give away sixty people's names, numbers and pay.
+  - **3.3 The nightly backup on the server.** Done 1405/09/18 (ADR 0045; report in
+    docs/roadmap-done.md): the `backup` service from the database image, encrypted for the
+    developer's key (fingerprint in `deploy/db/backup-key.fingerprint`), fourteen kept with their
+    manifests; the systemd timer at 03:00, installed on the server; `scripts/backup-pull.ps1`
+    (`-Verify` opened the server's backup with the developer's key); five backup checks in the
+    stack check and five in the server check. Still open: the first 03:00 run, seen by the next
+    server check; the copy is by hand until 3.3c.
+  - **3.3b The restore.** `scripts/restore.ps1` into an empty database only (one with tables is
+    refused), here or on a server; the rows per table compared with the manifest; migrations run
+    after it; a `check-ibans` command in the API that reads every stored IBAN with the configured
+    key and prints only how many were read; the whole round trip in the stack check; a copy of the
+    server's `IBAN_ENCRYPTION_KEY` in the developer's password manager, not next to the backups.
+    *Done when:* a restore into an empty database is done and timed, by the developer, from a copy
+    pulled off the server, with the IBANs read back. A dump carries the grants to `yalfan_app`, so
+    the role must exist before the restore (ADR 0008 point 5). The server's 2 GB daily cap counts
+    only the uploads to it (O.6, docs/server.md): a dump uploaded for a restore costs some of it.
+  - **3.3c The copy off the server, unattended.** A key allowed only to read the backups (a forced
+    command on the server), a daily scheduled pull on the office laptop (O.4) or the developer's
+    machine, and the flash drive routine of docs/ARCHITECTURE.md 13. Which machine is asked then.
+    *Done when:* a day's backup reaches the pulling machine with nobody touching it.
 - **3.4 Opening balances.** Screen and import for each contractor's balance and work still out,
   dated on go-live day. *Done when:* system balances equal the paper books on that day.
 - **3.5 Go-live.** Real models, contractors and rates entered; operator trained; a short Persian

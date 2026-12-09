@@ -47,7 +47,8 @@ on 1405/09/17 («تأیید است، شروع کن»), changed the login limits 
 ### The database
 
 4. **Two roles.** The table owner (the database container's own user, `yalfan`) runs migrations
-   and nothing else; the running API connects as `yalfan_app`, which may read, insert, update and
+   and nothing else (and, since 3.3, the nightly backup, which must read every table: ADR 0045
+   point 7); the running API connects as `yalfan_app`, which may read, insert, update and
    delete rows and take sequence numbers, and holds nothing else: no TRUNCATE, no schema change,
    no rights on `__EFMigrationsHistory`, which it never reads. Why: the owner of `audit_entries` can
    drop its append-only trigger (ADR 0013), so while the API connected as the owner, a bug or a
@@ -481,7 +482,7 @@ snapshot (point 44).
     daily install; `unattended-upgrades.service` is only the shutdown helper, so checking it, as
     first written, proved nothing: found by the review), ufw's own switch on, the sshd jail
     configured (`fail2ban-client -d` reads the configuration; that the jail runs needs root, so
-    step 15 checks it by hand), the daily upgrade set; the swap file and swappiness 10; `/opt/yalfan` 750 and `.env` 600, both
+    step 16 since 3.3 checks it by hand), the daily upgrade set; the swap file and swappiness 10; `/opt/yalfan` 750 and `.env` 600, both
     yalfan's; no account but root and yalfan with a login shell, and yalfan alone in `docker` and
     `sudo`, each of them root by another name; a note when a reboot is waiting. A change made by
     hand or by an update then shows at the next check. What only root can read (ufw's rules,

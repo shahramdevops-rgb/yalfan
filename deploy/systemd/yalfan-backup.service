@@ -1,0 +1,20 @@
+# One backup of the production database (ADR 0045; docs/server.md, step 15): the compose's
+# one-shot backup service, run as yalfan, the owner of /opt/yalfan/backups. Started each night by
+# yalfan-backup.timer. Its output, and a failure, are in `journalctl -u yalfan-backup`, and
+# `scripts/stack-check.ps1 -Server` fails when the last run failed or the newest backup is old.
+#
+# Installed by hand with sudo, from a copy of this file; the check fails while the installed copy
+# differs from the repository's.
+
+[Unit]
+Description=Yalfan: back up the database
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=yalfan
+Group=yalfan
+WorkingDirectory=/opt/yalfan
+# The compose writes as the directory's owner. $$ is systemd's escape for the shell's $.
+ExecStart=/bin/sh -c 'exec docker compose --profile backup run --rm -T --user "$$(id -u):$$(id -g)" backup'
