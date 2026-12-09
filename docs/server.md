@@ -258,6 +258,20 @@ exists, leave `-SmsLogUntil` out and put the key in as part 2 says.
 **Check:** it prints `wrote /opt/yalfan/.env (mode 600)` with the names it filled, and
 `ssh yalfan "stat -c '%a %U' /opt/yalfan/.env"` prints `600 yalfan`.
 
+**A server for a restore** (part 2, Restoring) **keeps the old key, so read this first**: before
+step 14, replace the `IBAN_ENCRYPTION_KEY` line in `/opt/yalfan/.env` (`nano`) with the copy from
+the password manager, because the key just made reads none of the IBANs in the backups, and **do
+not copy the new key into the password manager**: over the old copy, it would lose every IBAN in
+every backup.
+
+**The IBAN key, copied off the server** (ADR 0045 point 33), on a server that starts with no data:
+on the server, `grep '^IBAN_ENCRYPTION_KEY=' /opt/yalfan/.env`, and the value goes into the
+password manager by hand, as a new entry labelled with the server and the date, never over an
+older one and never next to the backups. **This is the developer's own step, never an
+assistant's:** a key printed in an assistant's session is in its transcript. Only this key reads
+the stored IBANs, and a backup holds them encrypted. A restore here (part 2) proves the copy, once
+at least one IBAN is stored: it reads every IBAN with the key typed.
+
 ### 14. The first deploy (Here)
 
 ```
@@ -409,7 +423,38 @@ and installing the backup's units.
     passphrase go into the password manager, never next to the backups. Keep the old private half
     while any backup made for it is kept: each manifest names its key (`key=`). The pair in use
     was made on 1405/09/18 (its fingerprint is in ADR 0045).
-  - **Restoring:** 3.3b.
+- **Restoring** (ADR 0045 points 24 to 37): `./scripts/restore.ps1` restores a backup this machine
+  holds (copied by `backup-pull.ps1`) into an empty database, compares every table's rows with its
+  manifest, runs the migrations and reads every stored IBAN back with the key; it prints how long
+  each step took. The backup is decrypted here, gpg asking for the private key's passphrase, and
+  travels to the database without ever being written to a file. It never empties a database: a
+  database holding any table is refused.
+  - **Here, to check a backup:** in a PowerShell window rather than Git Bash, because it asks for
+    the IBAN key unseen: `./scripts/restore.ps1` (the newest backup; `-Backup <name>` another). It
+    asks for `IBAN_ENCRYPTION_KEY`: the copy in the password manager (step 13). It runs the
+    backup's release in a throwaway stack, `yalfan-restore`, and removes it at the end; `-Keep`
+    leaves it running for a look with psql, and the next run refuses it until it is removed. It
+    proves the key only if at least one IBAN is stored; with none it says `NOT proven`.
+  - **On the server, to replace its data with a backup:** first choose the backup to restore, the
+    last one from before the problem (`ls ~/yalfan-backups`; the names are times in UTC). If the
+    server still runs, take a backup by hand (above) and `backup-pull.ps1` as a way back; that one
+    is the newest now, and it is not the one to restore. Then on the server, in `/opt/yalfan`,
+    `docker compose down` and `docker volume rm yalfan_db-data`, which **deletes the database
+    for good**. Then here, in Git Bash, `./scripts/restore.ps1 -Server yalfan -Backup <name>` (the
+    name is required): it starts the database, restores into it, compares the rows, runs the
+    migrations, reads the IBANs with the server's own key and only then starts the stack, so a
+    wrong key never goes live. Then the check (above).
+  - **On a new server:** part 1 from step 1, keeping the old IBAN key as step 13 says before the
+    first deploy; then empty its database and restore as above, naming the backup.
+  - **After a break-in on the server**, restore only a backup this machine pulled before it: the
+    server can write a backup of its own making (the public key is public), and `backup-pull.ps1`
+    never replaces a copy it already holds, so the copies from before are as they were.
+  - The dump is uploaded to the server, so a restore there costs its size from the day's 2 GB.
+  - Restore with the release that made the backup or a newer one (its migrations then run): a
+    backup restored into an older release than made it is not caught, and that API would meet
+    tables it does not know.
+  - The server must run 3.3b or newer: an older release has no restore service, and the script
+    says so.
 - **Renewal:** the server is paid until about 1406/09/16; the renewal belongs in the developer's
   calendar, because an expired server stops the office. Ask ParsPack before then how a mid-year
   resize is billed.
@@ -501,8 +546,8 @@ developer's machine and in its logs. The script fills `deploy/.env.example` line
 setting added there reaches a new server, and the local stack check makes its own `.env` with the
 same script on every push, so CI proves it still fills what the compose needs (ADR 0008 point 41).
 The server running today got its `.env` from an earlier script of 3.1c, with the same keys and
-formats. A copy of `IBAN_ENCRYPTION_KEY` off the server, not next to the backups, is owed before
-real data goes on (3.3b): losing it loses every stored IBAN.
+formats. A copy of `IBAN_ENCRYPTION_KEY` lives in the developer's password manager, not next to the
+backups (step 13, task 3.3b): losing it loses every stored IBAN, and a restore here proves the copy.
 
 ### Snapshots
 
@@ -527,6 +572,12 @@ The whole reasoning is ADR 0045; in short:
   it is back, and the last run's result is readable without root, so the check sees it.
 - **The units are installed with sudo**, so they are the developer's step; the check compares them
   with the repository's.
+- **A restore goes only into an empty database** (3.3b), and emptying one is a person's own step,
+  so no mistyped command can write an old backup over the day's work.
+- **A backup is decrypted only here**, where the private half is, and streamed to the database
+  through memory; the server never holds a key that opens a backup, not even during a restore.
+- **Proven by reading the IBANs back**, because a restored database whose key is lost looks whole
+  and pays nobody.
 
 ### Lessons from the developer's other server at ParsPack
 
@@ -541,7 +592,8 @@ The whole reasoning is ADR 0045; in short:
 
 ## Still to do
 
-- The restore (3.3b), with the copy of `IBAN_ENCRYPTION_KEY` off the server, and the unattended
-  copy off the server (3.3c), before real data goes on.
+- The unattended copy off the server (3.3c), before real data goes on.
+- A restore drill here every month or so, once real data is on the server, so the passphrase, the
+  key copy and the steps stay known.
 - Raise the DNS records' TTL from 5 minutes to an hour once the server has run a few weeks
   unchanged.

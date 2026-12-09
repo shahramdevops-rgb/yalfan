@@ -16,8 +16,11 @@
         server's timer does (task 3.3, ADR 0045), with a key pair made for the run, and opens the
         newest: its hashes, its tables and the rows it counted, rows that read like the dump's own
         format included, must match the manifest and the database;
-      - stops it and removes its volumes, secrets and backups, unless -Keep (the backups and their
-        key go even then).
+      - restores that backup with scripts/restore.ps1 into a second stack, empty (task 3.3b, ADR
+        0045 point 36): a wrong plaintext hash refused, the rows, the migrations and a contractor's
+        IBAN read with its key; a full database refused; another key reads no IBAN;
+      - stops it and removes its volumes, secrets and backups, unless -Keep (the backups, their key
+        and the restore's stack go even then).
     One line per check, "ok" or "FAIL"; the exit code is 1 when any failed, and then the services'
     logs are in artifacts/check/stack-compose.log.
 
@@ -102,6 +105,14 @@ $images = @("yalfan/api:$tag", "yalfan/db:$tag", "yalfan/proxy:$tag")
 $onWindows = $env:OS -eq 'Windows_NT'
 $curl = if ($onWindows) { 'curl.exe' } else { 'curl' }
 $results = [System.Collections.Generic.List[bool]]::new()
+# The restore's checks (task 3.3b) restore into a second stack of their own.
+$restoreProject = 'yalfan-check-restore'
+# A contractor's IBAN, sealed beforehand the way the API seals one (ADR 0019) with a key used for
+# nothing else: the restore's checks read it back with this key, and the stack's own key, made fresh
+# for the run, must not read it. Sealed beforehand because Windows PowerShell has no AES-GCM. Not a
+# secret: the IBAN is the SWIFT registry's Iranian example, and the key opens nothing but it.
+$checkIbanKey = 'zJPMDMIS78moDahe8xW2NnUzeo+QxetI6IHw9amWzIg='
+$checkIbanSealed = 'v1:E0mWoFrofDhV7k1lLRhdV9k3dbACaas5DkkFFrNCRpkhBab5ogwIwffEAU3YLfNCfTSrCeoU'
 
 function Invoke-Native {
     # Runs a command and returns its exit code and everything it printed, stderr included. Input,
@@ -367,10 +378,13 @@ function Invoke-BackupChecks {
 
     # Rows that read like the dump's own format: a newline, a tab, a lone \. and a trailing
     # backslash inside values, a NULL, and a row that looks like a table's COPY header, so the
-    # rows the backup counts are proven against them on every push (found by the review). The SQL
-    # has no double quote, for Windows PowerShell's sake.
+    # rows the backup counts are proven against them on every push (found by the review). And a
+    # contractor with an IBAN sealed for the restore's checks (Invoke-RestoreChecks). The SQL has no
+    # double quote, for Windows PowerShell's sake.
     $seed = "CREATE TABLE backup_check_rows (a text, b text); INSERT INTO backup_check_rows VALUES " +
-    "(E'two\nlines', E'a\ttab'), (E'\\.', E'ends with \\'), ('COPY public.x (a) FROM stdin;', 'last FROM stdin;'), (NULL, '')"
+    "(E'two\nlines', E'a\ttab'), (E'\\.', E'ends with \\'), ('COPY public.x (a) FROM stdin;', 'last FROM stdin;'), (NULL, ''); " +
+    "INSERT INTO contractors (id, created_at, full_name, iban, is_active, mobile_number) " +
+    "VALUES ('5e3a0c1e-3b3b-4000-8000-000000000001', now(), 'Stack Check', '$checkIbanSealed', true, '09120000777')"
     $seeded = Invoke-Compose @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--username', 'yalfan', '--dbname', 'yalfan', '-v', 'ON_ERROR_STOP=1', '--command', $seed)
     if ($seeded.ExitCode -ne 0) { Add-Result 'rows that read like the dump format are added' $false $seeded.Output; return }
 
@@ -397,7 +411,9 @@ function Invoke-BackupChecks {
     if ($manifests.Count -ne 1) { return }
 
     # A second one, keeping one: the first is deleted, manifest and dump. Names are by the second,
-    # and starting a container takes longer than that.
+    # and two runs once fell in the same one, the second refused for a taken name (seen 1405/09/19,
+    # with the images cached), so the clock is let past it first.
+    Start-Sleep -Milliseconds 1100
     $second = Invoke-Compose ($run + @('-e', 'BACKUP_KEEP=1', 'backup'))
     $left = @(Get-ChildItem -LiteralPath $backupDir -Filter 'yalfan-*' | ForEach-Object { $_.Name } | Sort-Object)
     $newest = [regex]::Match($second.Output, 'backup (yalfan-\d{8}T\d{6}Z): ').Groups[1].Value
@@ -435,6 +451,119 @@ function Invoke-BackupChecks {
         else { Compare-Object $held $counted | ForEach-Object { "$($_.InputObject) ($(if ($_.SideIndicator -eq '<=') { 'database' } else { 'manifest' }))" } })
     Add-Result "the manifest counts each table's rows as the database holds them ($($counted.Count) tables)" (
         $live.ExitCode -eq 0 -and $held.Count -gt 0 -and $differ.Count -eq 0) ("$($live.Output) differ: $($differ -join ', ')")
+}
+
+function Find-Gpg {
+    # On Linux on the path; on Windows Git's own, beside git.
+    $command = Get-Command gpg -ErrorAction SilentlyContinue
+    if ($command) { return $command.Source }
+    $git = Get-Command git -ErrorAction SilentlyContinue
+    if ($git) {
+        $beside = Join-Path (Split-Path -Parent (Split-Path -Parent $git.Source)) 'usr\bin\gpg.exe'
+        if (Test-Path -LiteralPath $beside) { return $beside }
+    }
+    ''
+}
+
+function ConvertTo-GpgHome([string]$Gpg, [string]$Path) {
+    # Git's gpg is an MSYS program: it takes D:\x and D:/x for relative paths in --homedir, and only
+    # /d/x for the folder itself (as in restore.ps1).
+    if ($Gpg -match '\\usr\\bin\\gpg\.exe\z' -and $Path -match '^([A-Za-z]):[\\/](.*)\z') {
+        return '/' + $Matches[1].ToLowerInvariant() + '/' + ($Matches[2] -replace '\\', '/')
+    }
+    $Path
+}
+
+function Invoke-Restore([string]$Source, [string]$Name) {
+    # scripts/restore.ps1 itself, in this process, so the IBAN key goes to it as the developer's
+    # would, unseen; its lines are kept for a failure's detail, and none of them reaches check.ps1,
+    # which counts this script's own.
+    $arguments = @{
+        Source    = $Source
+        Backup    = $Name
+        Project   = $restoreProject
+        Tag       = $tag
+        IbanKey   = (ConvertTo-SecureString $checkIbanKey -AsPlainText -Force)
+        GnuPgHome = (Join-Path $workDir 'gnupg')
+        Keep      = $true
+    }
+    try {
+        $lines = @(& (Join-Path $PSScriptRoot 'restore.ps1') @arguments *>&1 | ForEach-Object { "$_" })
+        $code = $LASTEXITCODE
+    }
+    catch { $lines = @($_.Exception.Message); $code = 1 }
+    [pscustomobject]@{ ExitCode = $code; Output = ($lines -join "`n") }
+}
+
+function Remove-RestoreStack {
+    # The restore checks' second stack and the gpg home holding the throwaway private half.
+    $restoreEnv = Join-Path $repoRoot "artifacts\restore\$restoreProject.env"
+    if (Test-Path -LiteralPath $restoreEnv) {
+        Invoke-Native docker @('compose', '--project-name', $restoreProject, '--file', $composeFile, '--env-file', $restoreEnv,
+            'down', '--volumes', '--remove-orphans') | Out-Null
+        Remove-Item -LiteralPath $restoreEnv
+    }
+    $gnupg = Join-Path $workDir 'gnupg'
+    if (Test-Path -LiteralPath $gnupg) {
+        $gpg = Find-Gpg
+        if ($gpg) {
+            $gpgconf = Join-Path (Split-Path -Parent $gpg) $(if ($onWindows) { 'gpgconf.exe' } else { 'gpgconf' })
+            if (Test-Path -LiteralPath $gpgconf) { Invoke-Native $gpgconf @('--homedir', (ConvertTo-GpgHome $gpg $gnupg), '--kill', 'gpg-agent') | Out-Null }
+        }
+        Remove-Item -LiteralPath $gnupg -Recurse -Force
+    }
+}
+
+function Invoke-RestoreChecks {
+    # The restore (task 3.3b, ADR 0045 points 24 to 37): the backup the checks above left, restored by
+    # scripts/restore.ps1 into a second stack of the same images, empty, the way the developer
+    # restores a copy pulled off the server. It is decrypted on this machine with the run's
+    # private half, in a gpg home of its own, as the developer's own gpg decrypts with his.
+    $backupDir = Join-Path $workDir 'backups'
+    $manifests = @(Get-ChildItem -LiteralPath $backupDir -Filter 'yalfan-*.manifest' -ErrorAction SilentlyContinue | Sort-Object Name)
+    if ($manifests.Count -eq 0) { Add-Result 'a backup is left to restore' $false 'the backup checks above made none'; return }
+    $name = $manifests[-1].BaseName
+
+    # Whatever a run stopped half way left, first.
+    Remove-RestoreStack
+    $gpg = Find-Gpg
+    $gnupg = Join-Path $workDir 'gnupg'
+    New-Item -ItemType Directory -Path $gnupg | Out-Null
+    if (-not $onWindows) { & chmod 700 $gnupg }
+    $imported = if ($gpg) { Invoke-Native $gpg @('--homedir', (ConvertTo-GpgHome $gpg $gnupg), '--batch', '--quiet', '--import', (Join-Path $workDir 'backup-key\secret.asc')) }
+    else { [pscustomobject]@{ ExitCode = 1; Output = 'gpg was not found' } }
+    if ($imported.ExitCode -ne 0) { Add-Result "this machine's gpg takes the run's private key" $false $imported.Output; return }
+
+    # A dump that is not the one the manifest describes: the encrypted file is right, the plaintext's
+    # SHA-256 is not, so only the restore service can tell. Nothing may be restored.
+    $wrongDir = Join-Path $workDir 'backups-wrong'
+    if (Test-Path -LiteralPath $wrongDir) { Remove-Item -LiteralPath $wrongDir -Recurse -Force }
+    New-Item -ItemType Directory -Path $wrongDir | Out-Null
+    Copy-Item -LiteralPath (Join-Path $backupDir "$name.dump.gpg") -Destination $wrongDir
+    $manifestLines = [IO.File]::ReadAllLines((Join-Path $backupDir "$name.manifest")) |
+        ForEach-Object { if ($_ -like 'dump.sha256=*') { 'dump.sha256=' + ('0' * 64) } else { $_ } }
+    [IO.File]::WriteAllLines((Join-Path $wrongDir "$name.manifest"), [string[]]$manifestLines)
+    $wrong = Invoke-Restore $wrongDir $name
+    Remove-Item -LiteralPath $wrongDir -Recurse -Force
+    Add-Result "a restore refuses a dump whose SHA-256 is not the manifest's, and restores nothing" (
+        $wrong.ExitCode -ne 0 -and $wrong.Output -match "SHA-256 is [0-9a-f]{64} where the manifest says 0{64}") ($wrong.Output)
+
+    # The backup itself, into the same stack, still empty: the rows of every table as the manifest
+    # counted them, the migrations, and the contractor's IBAN read with the key it was sealed with.
+    $restored = Invoke-Restore $backupDir $name
+    Add-Result 'restore.ps1 restores the backup into an empty stack: the rows as the manifest counted, the migrations, the IBAN read with its key' (
+        $restored.ExitCode -eq 0 -and $restored.Output -match '(?m)^Rows: \d+ tables, \d+ rows, each as the manifest counted' -and
+        $restored.Output -match '(?m)^IBANs: 1 of 1 read with the key' -and $restored.Output -match "(?m)^Restored $name into ") ($restored.Output)
+
+    # Again into it, now full: refused before anything is decrypted.
+    $again = Invoke-Restore $backupDir $name
+    Add-Result 'a restore refuses a database that is not empty, before decrypting' (
+        $again.ExitCode -ne 0 -and $again.Output -match 'is not empty' -and $again.Output -notmatch 'Decrypting') ($again.Output)
+
+    # The source stack's own key, made fresh for the run, is not the one the IBAN was sealed with.
+    $otherKey = Invoke-Compose @('--profile', 'restore', 'run', '--rm', '-T', 'check-ibans')
+    Add-Result 'check-ibans fails with a key the IBANs were not written with' (
+        $otherKey.ExitCode -ne 0 -and $otherKey.Output -match 'IBANs read with the configured key: 0 of 1') ($otherKey.Output)
 }
 
 function Get-LoggedErrors([string]$Service) {
@@ -786,6 +915,7 @@ try {
             Invoke-Checks
         }
         Invoke-BackupChecks
+        Invoke-RestoreChecks
     }
 }
 finally {
@@ -802,7 +932,9 @@ finally {
         Invoke-Compose @('down', '--volumes', '--remove-orphans') | Out-Null
         foreach ($file in $envFile, $rootCertificate) { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file } }
     }
-    # The backups and the throwaway key that opens them never outlive the run, -Keep or not.
+    # The backups, the throwaway key that opens them and the restore's stack never outlive the run,
+    # -Keep or not.
+    Remove-RestoreStack
     foreach ($dir in (Join-Path $workDir 'backups'), (Join-Path $workDir 'backup-key')) {
         if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
     }

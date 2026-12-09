@@ -614,7 +614,13 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   half only the developer holds (the server can write a backup, never read one), with a manifest
   of hashes and rows per table counted from the dump itself; fourteen kept on the server; pulled
   off it (`scripts/backup-pull.ps1`), never pushed from it; checked by the stack check on every
-  push and by the server check. The restore is 3.3b, the unattended copy off the server 3.3c.
+  push and by the server check. The restore (task 3.3b, ADR 0045 points 24 to 37):
+  `scripts/restore.ps1`, into an empty database only, here or on the server; decrypted on the
+  developer's machine and streamed to the stack's one-shot `restore` service without touching a
+  file; checked against the manifest, restored in one transaction, migrated, and proven by the
+  API's `check-ibans`, which reads every stored IBAN with the key. The IBAN key's copy is in the
+  developer's password manager, and a restore here proves it. The unattended copy off the server
+  is 3.3c.
 - **Encrypted columns (decided in task 1.3, ADR 0019):** IBANs are stored with AES-256-GCM and
   a key from configuration, applied to every `Iban` property of the model by type, together with
   the audit's redaction. The API never returns a whole IBAN except to the owner on request.

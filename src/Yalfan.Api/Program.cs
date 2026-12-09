@@ -10,6 +10,7 @@ using Yalfan.Api.Common.Security;
 using Yalfan.Application;
 using Yalfan.Infrastructure;
 using Yalfan.Infrastructure.Persistence;
+using Yalfan.Infrastructure.Persistence.Encryption;
 
 // Logs failures that happen before the configured logger exists (bad configuration, a failed
 // migration); without it a crash at start leaves no trace. Replaced once the host is built.
@@ -57,6 +58,38 @@ try
     {
         await DatabaseMigration.MigrateAsync(app.Services, CancellationToken.None);
         Log.Information("Database migrations are up to date.");
+        return 0;
+    }
+
+    // `check-ibans`: reads every stored IBAN with the configured key and exits, printing only how
+    // many opened (ADR 0045, task 3.3b). Run after a restore: only the key the IBANs were written
+    // with reads them, so a restored database is proven only once they read back. It needs the
+    // connection string and the IBAN key; the API's own role reads enough.
+    if (args is ["check-ibans"])
+    {
+        var report = await IbanCheck.RunAsync(app.Services, CancellationToken.None);
+        foreach (var column in report.Columns)
+        {
+            Log.Information(
+                "IBANs in {Table}.{Column}: {Read} read, {Unreadable} unreadable",
+                column.Table, column.Column, column.Read, column.Unreadable);
+        }
+
+        if (report.Unreadable > 0)
+        {
+            Log.Error(
+                "IBANs read with the configured key: {Read} of {Total}; {Unreadable} unreadable, so the key is not the one they were written with, or they were changed",
+                report.Read, report.Read + report.Unreadable, report.Unreadable);
+            return 1;
+        }
+
+        Log.Information("IBANs read with the configured key: {Read} of {Total}", report.Read, report.Read);
+        if (report.Read == 0)
+        {
+            // Any well-formed key reads none of nothing, so this proves nothing about the key.
+            Log.Warning("No IBAN is stored, so this does not prove the key");
+        }
+
         return 0;
     }
 

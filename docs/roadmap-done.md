@@ -2597,3 +2597,66 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
        own need sudo.
   Left open: the first 03:00 run, seen by the next server check; the copy off the server is by
   hand until 3.3c; the copy of `IBAN_ENCRYPTION_KEY` off the server and the restore (3.3b).
+- **3.3b The restore.** Split from 3.3 Backups on 1405/09/18, before building (ADR 0045 point 1).
+  `scripts/restore.ps1` into an empty database only (one with tables is refused), here or on a
+  server; the rows per table compared with the manifest; migrations run after it; a `check-ibans`
+  command in the API that reads every stored IBAN with the configured key and prints only how many
+  were read; the whole round trip in the stack check; a copy of the server's `IBAN_ENCRYPTION_KEY`
+  in the developer's password manager, not next to the backups. *Done when:* a restore into an
+  empty database is done and timed, by the developer, from a copy pulled off the server, with the
+  IBANs read back.
+  **Done 1405/09/19** (ADR 0045 points 24 to 37). The developer accepted the plan («ادامه بده»; he
+  did not know «شبا» as the IBAN, explained) and let the assistant run the steps, except typing
+  gpg's passphrase and keeping the key's copy. Delivered:
+    - `scripts/restore.ps1`: the backup checked against its manifest; the target asked first
+      (`restore --check`), so a full database is refused before the passphrase; decrypted here with
+      gpg and streamed through memory into the stack's `restore` service, on the server through
+      ssh opened only after gpg's first bytes; the rows compared; the migrate step; `check-ibans`
+      (with none stored: «the key is NOT proven»); on the server only then `up -d --wait`; each
+      step timed. Here a throwaway stack `yalfan-restore` (a `.env` from `new-env.sh`, the IBAN key
+      typed unseen and held only in the process environment); on the server `-Backup` is required.
+    - `deploy/db/restore.sh` in the database image (`yalfan-restore`): refuses a database with any
+      relation or without `yalfan_app`, checks the plaintext's SHA-256, `pg_restore` in one
+      transaction. `deploy/compose.yml`: the one-shot services `restore` (as `postgres`) and
+      `check-ibans` (the API image, `yalfan_app`), both on the data network alone.
+    - The API's `check-ibans` (`IbanCheck`): every `Iban` column from the model, each value opened
+      on its own outside EF's converter, counts only; seven integration tests.
+    - `stack-check.ps1`: four restore checks on every push (a wrong plaintext hash refused, the
+      round trip with a contractor's IBAN sealed beforehand with a test key, a full database
+      refused, another key reading none); the second backup now waits past the first one's second.
+    - docs/server.md: step 13 (the IBAN key copied by the developer himself, a server for a restore
+      keeping the old one, that warning first), part 2 Restoring (here, on the server, a new
+      server, after a break-in), part 3; docs/ARCHITECTURE.md 12; CLAUDE.md.
+  Checked: `scripts/check.ps1`: all 9 steps passed (969 .NET tests, 298 panel tests, 192 screen
+  tests, 35 stack checks). On the server (test data only), as `try-3.3b` (8 of 39 blobs sent,
+  4.1 MiB): a contractor, a worker and an advance added through the API with the registry's example
+  IBANs (`check-ibans`: 3 of 3); a backup by hand (32 tables, 75 rows) pulled here; the database
+  volume deleted and `restore.ps1 -Server yalfan -Backup yalfan-20261209T200907Z` run: 104 KB
+  restored in 5.9 s, 75 rows as counted, 3 of 3 IBANs, the stack started, 50.5 s in all;
+  `stack-check.ps1 -Server yalfan`: 36 of 36. Here, by the developer in a PowerShell window: the
+  same backup restored in 81.7 s with the key typed (the restore itself 1.4 s), 3 of 3 IBANs read.
+  Found while building: Windows PowerShell's .NET writes a UTF-8 BOM into a child's standard input
+  (the service refused the dump for its SHA-256, so nothing was restored); Git's gpg takes only
+  `/d/x` as `--homedir`; `run api` cannot join the proxy network's fixed subnet beside another
+  stack, hence the `check-ibans` service; on the server's first try the ssh connection, open while
+  gpg waited for the passphrase, was closed after twenty idle minutes (nothing restored), so it
+  now opens after gpg's first bytes, with a keepalive; two backups in one second in the stack check
+  (3.3's flake). Windows PowerShell's `Invoke-RestMethod` got a 400 from the server where curl's
+  same request passed (seeding only).
+  Review (`reviewer` on opus, approved «انجام بده»), ten findings, all acted on:
+    1. Step 13 put the copy step before «a server for a restore», so a new server's useless key
+       could be copied over the real one: the warning first, a new labelled entry, never over one.
+    2. `check-ibans` passed «0 of 0» with any key: a warning, and «the key is NOT proven».
+    3. The newest copy may be the backup just taken of the data being undone: `-Backup` required
+       with `-Server`; after a break-in, only a copy pulled before it (ADR 0045 point 34).
+    4. A service that stopped early was reported as gpg failing: the service's answer first.
+    5. The key copy is the developer's step, never an assistant's: docs/server.md and CLAUDE.md.
+    6. A wrong key went live before `check-ibans`: migrate, `check-ibans`, then `up`.
+    7. The «remove the kept stack» hint lacked `--file` and `--env-file`: the whole command.
+    8. «Never written to a file»: Docker keeps the key in the short-lived container's settings;
+       said in ADR 0045 point 32.
+    9. The wrong-check-digits and bad-base64 branches had no test: two added.
+    10. The `-Server` path had no run: run on the server, above.
+  Left open: the IBAN key's copy in the developer's password manager (he took it from the server
+  for the restore; asked to save it); a restore drill every month or so once real data is on the
+  server (docs/server.md, Still to do); the unattended copy off the server (3.3c).

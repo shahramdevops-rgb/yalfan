@@ -2,8 +2,8 @@
 
 - Status: accepted
 - Date: 2026-12-09 (1405/09/18)
-- Written in: roadmap task 3.3 (the nightly backup on the server and its copy off it); the
-  restore is task 3.3b, the unattended copy off the server task 3.3c
+- Written in: roadmap task 3.3 (the nightly backup on the server and its copy off it); points 24
+  to 37 in task 3.3b (the restore, 1405/09/18); the unattended copy off the server is task 3.3c
 - Builds on: ADR 0008 (the production stack, its two database roles, the server and its checks),
   ADR 0019 (IBANs encrypted with a key kept apart from the backups), docs/ARCHITECTURE.md 12
   (backups) and 13 (around the server)
@@ -178,6 +178,113 @@ below.
     nightly backup fails until a newer release is deployed again; the check says so (found by the
     review).
 
+### The restore (task 3.3b)
+
+The plan was accepted on 1405/09/18 («ادامه بده»); the developer let the assistant run the steps,
+except typing the private key's passphrase and keeping the IBAN key's copy, which stay his.
+
+24. **Only into an empty database.** The restore refuses a database holding any table, sequence or
+    view, in any schema, and one without `yalfan_app`, to which the dump grants its rights (ADR
+    0008 point 5); there is no switch to replace data. Emptying a database is a person's own step
+    (`docker compose down`, `docker volume rm yalfan_db-data`; docs/server.md, part 2). Why: a
+    restore over a live database would silently erase every entry made since the backup, and a
+    second command typed on purpose is the only guard a tired person cannot skip by habit.
+25. **Decrypted where the private half is, and streamed.** `scripts/restore.ps1` runs on the
+    developer's machine: gpg decrypts there (asking for the passphrase), and the plaintext goes
+    through the script's memory, a buffer at a time, into the restore service's standard input,
+    through ssh for the server; the service holds it in its `/tmp`, in memory. It is never
+    written to a file on either machine. Why: the server must never hold a key that opens a
+    backup (point 2), not even for the length of a restore. The upload counts against the server's
+    2 GB daily cap: a few MB now.
+26. **A one-shot `restore` service in the compose, from the database image**, behind a profile,
+    like the backup (point 6): `pg_restore` is the server's own version, and nothing else is
+    shipped. The data network only, read-only, no capabilities, `/tmp` in memory, as the image's
+    `postgres` user (nothing is written outside `/tmp`), connecting as the table owner, because
+    the restore creates the tables and owns them as the migrations would. `--check` only says
+    whether the database can take a restore; the script asks it first, so a full database is
+    refused before the passphrase is asked for or anything is uploaded.
+27. **Checked against the manifest twice:** the encrypted file before it is decrypted
+    (`file.sha256`), and the plaintext in the service before `pg_restore` (`dump.sha256`), so a
+    copy damaged or changed anywhere on the way is refused.
+28. **In one transaction** (`--single-transaction`, which stops at the first error), so a restore
+    that fails half way leaves the database as empty as it was, and can simply be run again.
+29. **Every table's rows are compared with the manifest**, before the migrations, which may add
+    rows of their own: the counts the backup took from the dump itself (point 10).
+30. **The migrations run after it**, so a backup from an older release is brought up to the
+    release's schema: the migrate step alone, here and on the server, where the stack starts only
+    after the IBANs read (point 34). A backup restored into a release older than the one that made it
+    is not caught: releases are commits, which have no order, and telling would need a command of
+    its own. The runbook says to restore with the backup's release or a newer one.
+31. **The API's `check-ibans` command** reads every stored IBAN with the configured key and prints
+    only how many opened, column by column; one that does not open, or opens to something whose
+    check digits are wrong, fails it. The columns come from the model by type, as the encryption
+    finds them (ADR 0019), so a table that gets an IBAN later is read too. Each value is read as
+    text and opened on its own, outside EF's value converter: one bad value is then counted rather
+    than stopping the read, and the cipher is the one the command was given, never one held by an
+    EF model built once for the process. It runs in a one-shot `check-ibans` service of its own,
+    from the API's image, as `yalfan_app`, which reads enough, on the data network alone
+    (`docker compose --profile restore run --rm -T check-ibans`). Why its own service and not
+    `run api`: it needs neither the proxy nor the internet, and the `api` service's proxy network
+    has a fixed subnet, which a second stack on the same machine cannot take (the stack check's
+    restore found it). Why a command and not a query in the script: only the API holds the cipher.
+    **With no IBAN stored it proves nothing**, since any well-formed key reads none of nothing: it
+    then warns, and the script says `the key is NOT proven` instead of failing the restore, which
+    did succeed (found by the review).
+32. **On this machine: a throwaway stack**, the project `yalfan-restore` from `deploy/compose.yml`
+    and the images of the release that made the backup, with a `.env` of fresh passwords made by
+    `deploy/new-env.sh`. The IBAN key is typed unseen (the copy in the password manager) and held
+    only in the script's environment, which compose reads before the `.env`; the script never
+    writes it to a file, so it never sits next to the backups (docs/ARCHITECTURE.md 12). Docker
+    itself keeps it in the settings of the `check-ibans` container for the seconds that container
+    lives (`--rm`), as it keeps the server's in the API's container (found by the review). Removed at the end
+    unless `-Keep`; a kept one is used by the next run, which refuses it as not empty. Why not the
+    development database: it has one user and no `yalfan_app`, so the dump's grants would fail,
+    and the point is to prove the server's setup.
+33. **The copy of `IBAN_ENCRYPTION_KEY` is in the developer's password manager**, read off the
+    server's `.env` by the developer himself (docs/server.md, step 13), never by an assistant (a
+    key printed in its session is in the transcript; CLAUDE.md says so too) and never next to the
+    backups; a new entry labelled with the server and the date, never written over an older one. A
+    restore here proves the copy, once at least one IBAN is stored: they read only with the
+    server's key. A new server for a restore gets the old key in its `.env` before its first
+    deploy, because the one `new-env.sh` makes reads none of the IBANs in the backups, and its new
+    key is never copied: over the old copy it would lose every IBAN in every backup. The runbook
+    puts that warning before the copy step, which on such a server would otherwise be followed
+    first (found by the review).
+34. **On the server: its own stack**, `.env` and key, and **the backup always named**
+    (`-Backup`): the newest copy is often the backup taken just before, of the very data being
+    undone, or of a new server's empty database (found by the review). The script starts the
+    database, which on a fresh volume creates `yalfan_app` first (ADR 0008 point 17), restores,
+    compares, runs the migrate step, reads the IBANs, and only then starts the stack, so a wrong key
+    never goes live, where it could read no IBAN and would seal new ones under itself (found by the
+    review). A release older than 3.3b has no restore service, and the script says so. **After a
+    break-in, only a backup pulled before it is trusted:** the server can write a backup of its own
+    making, since the public key is public and the manifests are not signed (a signing key on the
+    server would be the intruder's too), and restoring runs it as the table owner, the database's
+    superuser. `backup-pull.ps1` never replaces a copy it already holds, so the copies pulled
+    before are as they were; the runbook says to restore one of them.
+35. **Timed:** each step and the whole are printed. The restore's own time runs from the first
+    decrypted byte, so the time spent typing the passphrase is not counted.
+36. **Checked on every push** (the stack check, CI's stack job): `restore.ps1` itself restores the
+    backup the backup checks left into a second stack, `yalfan-check-restore`, decrypted on the
+    machine running the check with the run's private half, in a gpg home of its own. A manifest
+    whose plaintext SHA-256 is wrong is refused and nothing is restored; the backup itself is
+    restored, its rows match, the migrations run and a contractor's IBAN reads back with its key;
+    a second restore into the full database is refused before anything is decrypted; and
+    `check-ibans` in the first stack, whose key was made fresh for the run, reads none. That IBAN
+    is sealed beforehand with a key used for nothing else, because Windows PowerShell has no
+    AES-GCM to seal one during the run; a change to the stored format would fail this check, as it
+    should. About half a minute more per full check.
+37. **Found while building:** Windows PowerShell's .NET writes the console's input encoding's
+    preamble into a child process's standard input when it starts it, so with a UTF-8 console the
+    dump arrived with a BOM in front, and the service refused it for its SHA-256 (the stack check
+    found it; that check is why nothing was restored). The script starts the process with an
+    encoding without one. And Git's gpg, an MSYS program, takes `D:\x` and even `D:/x` in
+    `--homedir` for relative paths: only `/d/x` names the folder. And on the server's first try
+    the ssh connection, opened while gpg waited for the passphrase, was closed by the server after
+    twenty idle minutes, so nothing was restored: the connection now opens only once gpg has given
+    its first decrypted bytes, and ssh sends a keepalive every half minute while a long restore
+    or migration prints nothing.
+
 ## Consequences
 
 - Every server check fails until the units are installed and a first backup exists; that is part
@@ -187,6 +294,9 @@ below.
 - A new key pair means a new database image; backups made before it still need the old private
   half, so it is kept.
 - Losing the private half loses every backup made for it; losing the IBAN key loses the IBANs inside
-  them (3.3b keeps a copy of that key).
+  them (3.3b keeps a copy of that key, and a restore here proves it).
+- A restore needs the developer's machine, or another holding the private half: the server cannot
+  restore by itself, by design (point 25).
+- The server cannot be restored over its own data: a person empties it first (point 24).
 - Product images (Phase 11) are not in the database; their backup is decided with them.
 - A full local check takes about half a minute longer.

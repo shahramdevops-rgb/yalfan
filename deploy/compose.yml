@@ -36,7 +36,8 @@ services:
     pull_policy: never
     environment:
       POSTGRES_DB: yalfan
-      # The table owner. Only this service, the migrate step and the backup get its password.
+      # The table owner. Only this service, the migrate step, the backup and the restore get its
+      # password.
       POSTGRES_USER: yalfan
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       # Read by the image's first start to create yalfan_app, the API's role (deploy/db).
@@ -169,6 +170,63 @@ services:
     read_only: true
     # The plaintext dump lives here, in memory, until it is encrypted: never written to a file on
     # disk (memory can still be swapped out, as the database's own pages can).
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  # One restore into an empty database and exit (ADR 0045 points 24 to 37, task 3.3b). The plaintext
+  # dump comes on standard input from scripts/restore.ps1, which decrypts the backup where the
+  # private key is, never here; the dump is checked against the manifest's RESTORE_SHA256 and
+  # restored in one transaction. A database holding any table, or lacking yalfan_app, is refused
+  # before anything is read. Its profile keeps `up` from starting it. By hand:
+  #   docker compose --profile restore run --rm -T restore --check
+  # It connects as the table owner, because the restore creates the tables and owns them.
+  restore:
+    profiles: [restore]
+    image: yalfan/db:${YALFAN_TAG}
+    pull_policy: never
+    entrypoint: ["/usr/local/bin/yalfan-restore"]
+    # The image's own unprivileged user: nothing is written outside /tmp.
+    user: postgres
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      # As for the API: the database takes passwords only.
+      PGGSSENCMODE: disable
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    read_only: true
+    # The plaintext dump lives here, in memory, until it is restored: never written to a file on
+    # disk (memory can still be swapped out, as the database's own pages can).
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  # Reads every stored IBAN with IBAN_ENCRYPTION_KEY and prints only how many opened (the API's
+  # check-ibans; ADR 0045 point 31): after a restore, the proof that the key is the one they were
+  # written with. As yalfan_app, which reads enough, on the data network alone, since it needs
+  # neither the proxy nor the internet (and two stacks on one machine cannot share the proxy's
+  # fixed subnet). By hand:
+  #   docker compose --profile restore run --rm -T check-ibans
+  check-ibans:
+    profiles: [restore]
+    image: yalfan/api:${YALFAN_TAG}
+    pull_policy: never
+    command: ["check-ibans"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Database: Host=db;Port=5432;Database=yalfan;Username=yalfan_app;Password=${YALFAN_APP_PASSWORD};GSS Encryption Mode=Disable
+      Encryption__IbanKey: ${IBAN_ENCRYPTION_KEY}
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

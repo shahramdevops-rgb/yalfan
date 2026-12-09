@@ -139,6 +139,15 @@ Run from the repository root. Keep this section up to date when commands change.
   the systemd timer `yalfan-backup`, encrypted for a key only the developer holds;
   `./scripts/backup-pull.ps1` copies the new ones to `~/yalfan-backups` and checks them (`-Verify`
   decrypts the newest, so gpg asks the developer for the key's passphrase: his step, not yours).
+  Restore (ADR 0045 points 24 to 37; docs/server.md, part 2): `./scripts/restore.ps1` into a
+  throwaway local stack (it asks for the IBAN key unseen, so the developer runs it from a
+  PowerShell window), or `-Server yalfan -Backup <name>` into the server's stack, whose database
+  must be empty; emptying it is a person's step. gpg's passphrase is typed in its own window, by
+  him. Never print or read `IBAN_ENCRYPTION_KEY` (no `grep` of the server's `.env`): copying it
+  into his password manager is his step, not yours, since a key in a session is in its transcript.
+  Afterwards
+  the API's `check-ibans` (`docker compose --profile restore run --rm -T check-ibans`) prints how
+  many stored IBANs the key reads.
   The server is the host `yalfan` in `~/.ssh/config`, never its address in the repository; its key
   has a passphrase, so both need an ssh agent: the developer starts one in Git Bash with
   `ssh-agent -a ~/.ssh/yalfan-agent.sock -t 4h` and

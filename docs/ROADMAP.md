@@ -30,7 +30,8 @@ is active). **3.1b done 1405/09/17** (the images, the stack and the proxy, ADR 0
 split from it). **3.1d done 1405/09/18** (only the layers the server lacks shipped, ADR 0008 points
 32 to 39). **3.2 done 1405/09/18** (the server's runbook, ADR 0008 points 40 to 44). **3.3 done
 1405/09/18** (the nightly backup on the server, encrypted, pulled off it; ADR 0045; 3.3b and 3.3c
-split from it). **Next: 3.3b.**
+split from it). **3.3b done 1405/09/19** (the restore, here or on the server, the IBANs read back;
+ADR 0045 points 24 to 37). **Next: 3.3c.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -746,15 +747,15 @@ on, on the day the developer names.
     (`-Verify` opened the server's backup with the developer's key); five backup checks in the
     stack check and five in the server check. Still open: the first 03:00 run, seen by the next
     server check; the copy is by hand until 3.3c.
-  - **3.3b The restore.** `scripts/restore.ps1` into an empty database only (one with tables is
-    refused), here or on a server; the rows per table compared with the manifest; migrations run
-    after it; a `check-ibans` command in the API that reads every stored IBAN with the configured
-    key and prints only how many were read; the whole round trip in the stack check; a copy of the
-    server's `IBAN_ENCRYPTION_KEY` in the developer's password manager, not next to the backups.
-    *Done when:* a restore into an empty database is done and timed, by the developer, from a copy
-    pulled off the server, with the IBANs read back. A dump carries the grants to `yalfan_app`, so
-    the role must exist before the restore (ADR 0008 point 5). The server's 2 GB daily cap counts
-    only the uploads to it (O.6, docs/server.md): a dump uploaded for a restore costs some of it.
+  - **3.3b The restore.** Done 1405/09/19 (ADR 0045 points 24 to 37; report in
+    docs/roadmap-done.md): `scripts/restore.ps1` into an empty database only, here (a throwaway
+    stack, the IBAN key typed unseen) or on the server (`-Backup` named), decrypted here and
+    streamed to the stack's `restore` service without touching a file, checked against the
+    manifest, restored in one transaction, migrated, and proven by the API's `check-ibans` before
+    the server's stack starts; the round trip in the stack check. The developer restored a copy
+    pulled off the server here in 81.7 s (the restore itself 1.4 s), 3 of 3 IBANs read; the server's
+    own restore took 50.5 s, then 36 of 36 server checks. Still open: the IBAN key's copy in the
+    password manager, confirmed by the developer (the restore took the key from the server).
   - **3.3c The copy off the server, unattended.** A key allowed only to read the backups (a forced
     command on the server), a daily scheduled pull on the office laptop (O.4) or the developer's
     machine, and the flash drive routine of docs/ARCHITECTURE.md 13. Which machine is asked then.
