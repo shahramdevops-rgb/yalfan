@@ -31,7 +31,8 @@ split from it). **3.1d done 1405/09/18** (only the layers the server lacks shipp
 32 to 39). **3.2 done 1405/09/18** (the server's runbook, ADR 0008 points 40 to 44). **3.3 done
 1405/09/18** (the nightly backup on the server, encrypted, pulled off it; ADR 0045; 3.3b and 3.3c
 split from it). **3.3b done 1405/09/19** (the restore, here or on the server, the IBANs read back;
-ADR 0045 points 24 to 37). **Next: 3.3c.**
+ADR 0045 points 24 to 37). **3.3c postponed 1405/09/19** to the days before real data goes on the
+server, on the workshop's computer (the developer's decision; reason under 3.3c). **Next: 3.4.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -760,6 +761,17 @@ on, on the day the developer names.
     command on the server), a daily scheduled pull on the office laptop (O.4) or the developer's
     machine, and the flash drive routine of docs/ARCHITECTURE.md 13. Which machine is asked then.
     *Done when:* a day's backup reaches the pulling machine with nobody touching it.
+    **Postponed 1405/09/19, by the developer, until real data is about to go on the server, and
+    then built on the workshop's computer** («هر بار رفتیم روی داده های واقعی اونوقت میتونیم که بک
+    اپ های شبانه رو راه اندازی کنیم … وقتت رو تلف نکن»). Why: the server holds test data only, so
+    an unattended copy protects nothing yet, and set up now on the developer's machine it would be
+    done again on the workshop's computer. It still comes before real data goes on (3.3, above).
+    A plan was drafted that day, kept here so it is not drawn again: a pull key without a
+    passphrase, held on the server by `restrict,command=` to a root-owned script that only lists
+    finished backups, sends one by its exact name, and logs a confirmed copy (sftp read-only was
+    left out: it reads every file yalfan can, `.env` included); `backup-pull.ps1` speaking only
+    that script; Windows Task Scheduler daily with `StartWhenAvailable`; the server check failing
+    when no copy was confirmed for 48 hours; the flash drive as its own task beside it.
 - **3.4 Opening balances.** Screen and import for each contractor's balance and work still out,
   dated on go-live day. *Done when:* system balances equal the paper books on that day.
 - **3.5 Go-live.** Real models, contractors and rates entered; operator trained; a short Persian
