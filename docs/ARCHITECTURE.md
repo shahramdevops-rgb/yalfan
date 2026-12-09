@@ -453,6 +453,23 @@ Decisions:
 | `web/contractor` | Same stack, built as a phone-first PWA | Simple, big buttons, few screens. Login by phone + SMS code, no password (same flow as staff) |
 | `web/store` | Next.js (React), server-rendered | A public, three-language store must be indexed by search engines; a client-only SPA is weak at that |
 
+- **Two apps for the workshop's people, each at its own address** (decided 1405/09/19, the
+  developer: «هر دو درسته»):
+  - **The panel, `panel.yalfan.ir`, is also the managers' app on the phone**: no app of its own for
+    the owner and the manager, because they need the panel's own screens and steps, which already
+    work at phone width (cards in place of tables, screenshots at phone width), and a second app
+    would build and keep every screen twice. It is made installable (a manifest and the icon)
+    beside 10.4.
+  - **The workers' and contractors' app, `web/contractor`, at `app.yalfan.ir`**, served by the same
+    proxy and API on the same server, its API routes (`/contractor/*`) under its own host, so
+    there is no CORS, as for the panel (ADR 0014). Why not under the panel's address: an
+    installable app is one per address, with its own name and icon on the phone; a contractor on
+    mobile data should not load the panel's screens; and two addresses keep staff and contractor
+    logins wholly apart, so a contractor never sees even the panel's login. Why not on `yalfan.ir`:
+    that is the public, three-language store, where a staff or contractor login would only be put
+    in front of everyone, and the store may move to a server abroad (section 13) while the
+    accounts stay on the Iranian one. A contractor gets the link once by SMS and keeps it as an
+    icon; the store may later carry a small «ورود همکاران» link to it.
 - The panel must be **operable by a non-technical office worker**: few fields per screen, Persian
   labels in workshop words, sensible defaults, undo by reversal instead of delete, printable work
   orders and receipts because contractors are used to paper.
@@ -653,7 +670,8 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   Phase 11, when the store starts.
 - Domains: `yalfan.ir` and `yalfan.com`, bought 1405/09/16 (O.1). **The panel and the API
   live only under `yalfan.ir`; `yalfan.com` only holds the brand for now** (decided 1405/09/16).
-  The panel's address is `panel.yalfan.ir` (decided 1405/09/17). `yalfan.ir` became active on
+  The panel's address is `panel.yalfan.ir` (decided 1405/09/17); the workers' and contractors'
+  app's is `app.yalfan.ir` (decided 1405/09/19, section 9). `yalfan.ir` became active on
   1405/09/17. Both domains are for now in the developer's name; they move to the owner's before
   eNamad (O.1, with the reason).
   Why: in November 2026 the `.com` domains of several Iranian sites registered through a US

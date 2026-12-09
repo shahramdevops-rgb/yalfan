@@ -987,11 +987,17 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
 - **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*
   brute-force and resend-flood tests fail safely. The flow and its limits exist since 0.5
   (ADR 0012); this task adds the contractor role, links a user to a contractor profile and opens
-  `/contractor/auth`.
+  `/contractor/auth`. The app lives at `app.yalfan.ir` (decided 1405/09/19, docs/ARCHITECTURE.md
+  9), so the login SMS's host line (`Sms:PanelHost`, ADR 0044) names that host for a contractor's
+  code.
 - **10.3 Contractor API.** `/contractor/*`: own work orders, deliveries, balance, payments.
   *Done when:* tests prove one contractor can never read another's data.
 - **10.4 Contractor PWA.** `web/contractor`: three or four large, simple screens, installable.
   *Done when:* a contractor with no training finds his balance.
+  Added 1405/09/19: **the panel is made installable beside it** (a manifest and the icon, and
+  whatever the proxy's security headers need for them), because the panel is the managers' app on
+  the phone too, with no app of its own (docs/ARCHITECTURE.md 9), and the same steps are learned
+  and done once for both.
 - **10.5 Notices.** SMS on work accepted, payment made, work overdue. Each kind can be turned off.
   *Done when:* each event sends exactly one message.
   Added 1405/09/08: overdue work also sends an SMS to the manager, not only to the contractor
