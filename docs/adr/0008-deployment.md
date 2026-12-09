@@ -363,8 +363,8 @@ for his password), and opened access through an ssh agent on his machine.
 ### Only the missing layers (3.1d)
 
 The developer accepted the plan on 1405/09/18 («اره انجام بده») and added a reason of his own:
-ParsPack caps the server's traffic at 2 GB a day, which its support says counts the uploads to
-it; the plan bought by mistake is a cloud server, which differs from a VPS only in that cap
+ParsPack caps the server's traffic at 2 GB a day, which its support says counts only the uploads
+to it, not what leaves it; the plan bought by mistake is a cloud server, which differs from a VPS only in that cap
 (docs/server.md). A whole file was 295 MB, about a seventh of a day's allowance.
 
 32. **Only the blobs the server lacks travel, and the server rebuilds the whole file.** `docker

@@ -82,7 +82,7 @@ its holder is changed where it was bought.
 | O.3 | Decide how contractors are paid (per bag, per stage, mixed) and list today's rates. **How, answered 1405/09/02:** by the piece (کنترات), per model and stage (ADR 0021). Today's rates are still to be listed; the operator enters them in the 1.6 screens | Phase 2 |
 | O.4 | Buy a simple laptop or PC for the office operator; hire or name the operator. **1405/09/04:** until then the developer does the operator's work himself, including the check of 1.6. **Added 1405/09/06 (ADR 0032):** and a printer for the office: which one, and which paper, A4, A5 or an 80 mm receipt roll; needed before 2.9, whose work order slip is laid out for that paper. **Answered 1405/09/11:** the printer takes A4 and A5, no 80 mm roll; the slip uses A5 (2.9d) | Phase 3 |
 | O.5 | Collect from the paper books: each contractor's balance, work still out with contractors | Phase 3 |
-| O.6 | Buy a server (ParsPack or another provider) in the developer's name: Iranian VPS, 2 cores, 4 GB, ~80 GB SSD, upgradable to 4 cores and 8 GB for Phase 11. Criteria in docs/ARCHITECTURE.md 13.1; confirmed in task 3.1. **Provider decided 1405/09/16: ParsPack**, because the developer already has an account there and has bought from it before; prices were not compared, by his choice. **Done 1405/09/16:** bought and hardened by the developer (2 vCPU, 3.8 GiB, 58 GB, Ubuntu 26.04 LTS; docs/server.md). The disk is under the planned 80 GB, enough until Phase 11 raises the plan. Paid for one year (renews about 1406/09/16): a fixed plan, not pay-per-use, so an empty wallet cannot stop it, and 13.1 favoured a yearly prepayment against inflation. ParsPack's support says its cloud servers and VPSs run on the same hardware and differ only in billing. **1405/09/18:** support also said the plan bought is a cloud server, by mistake, and its one difference from a VPS is a traffic cap of 2 GB a day, counting the uploads to it (docs/server.md); hence 3.1d. Whether what leaves the server counts too is asked before 3.3 copies backups off it | Phase 3 |
+| O.6 | Buy a server (ParsPack or another provider) in the developer's name: Iranian VPS, 2 cores, 4 GB, ~80 GB SSD, upgradable to 4 cores and 8 GB for Phase 11. Criteria in docs/ARCHITECTURE.md 13.1; confirmed in task 3.1. **Provider decided 1405/09/16: ParsPack**, because the developer already has an account there and has bought from it before; prices were not compared, by his choice. **Done 1405/09/16:** bought and hardened by the developer (2 vCPU, 3.8 GiB, 58 GB, Ubuntu 26.04 LTS; docs/server.md). The disk is under the planned 80 GB, enough until Phase 11 raises the plan. Paid for one year (renews about 1406/09/16): a fixed plan, not pay-per-use, so an empty wallet cannot stop it, and 13.1 favoured a yearly prepayment against inflation. ParsPack's support says its cloud servers and VPSs run on the same hardware and differ only in billing. **1405/09/18:** support also said the plan bought is a cloud server, by mistake, and its one difference from a VPS is a traffic cap of 2 GB a day, counting only the uploads to it, not what leaves it (docs/server.md); hence 3.1d | Phase 3 |
 | O.7 | Buy the attendance device **only after** task 4.0 names the model | Phase 4 |
 | O.8 | Decide shift hours, allowed lateness, overtime and leave rules | Phase 4 |
 | O.9 | Decide how each in-house worker is paid (fixed, piecework, mixed). **Answered 1405/09/02: a day wage** (روزمزد) | Phase 5 |
@@ -723,8 +723,7 @@ on, on the day the developer names.
     report in docs/roadmap-done.md): the server lends the blobs of the release it runs and only the
     rest travel (4 MB for a change to the API, where the whole file is 281 MiB); it rebuilds the
     whole file and checks every blob against its SHA-256 before `docker load`; `-Full` sends the
-    whole file; a rollback no longer builds today's tree under an old tag. Still open: whether the
-    2 GB daily cap counts what leaves the server (O.6, before 3.3).
+    whole file; a rollback no longer builds today's tree under an old tag.
 - **3.2 Server setup.** Hardening, firewall, non-root deploy user, written runbook.
   *Done when:* a second person could repeat the setup from the document.
   Partly done 1405/09/16 by the developer (docs/server.md): non-root user, key-only SSH, ufw,
@@ -733,9 +732,9 @@ on, on the day the developer names.
 - **3.3 Backups.** Nightly dump, copy off the server, a tested restore. *Done when:* a restore
   into an empty database is done and timed. Must be finished before real data goes on the server
   (decided 1405/09/17, above). A dump carries the grants to `yalfan_app`, so the role must exist
-  before the restore (ADR 0008 point 5). The server's traffic is capped at 2 GB a day (O.6,
-  docs/server.md): before planning, ask ParsPack whether a copy leaving the server counts, since
-  the nightly copy off it does.
+  before the restore (ADR 0008 point 5). The server's 2 GB daily cap counts only the uploads to
+  it (O.6, docs/server.md): the nightly copy off the server costs nothing of it, while a dump
+  uploaded for a restore does.
 - **3.4 Opening balances.** Screen and import for each contractor's balance and work still out,
   dated on go-live day. *Done when:* system balances equal the paper books on that day.
 - **3.5 Go-live.** Real models, contractors and rates entered; operator trained; a short Persian

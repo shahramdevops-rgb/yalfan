@@ -15,9 +15,9 @@ server's defences is a head start for an attacker; it costs nothing to leave out
   few GB; product images come with the store, when the plan is raised anyway (13.1).
 - **Traffic is capped at 2 GB a day** (told by ParsPack's support, 1405/09/18): the plan bought
   is a cloud server, by mistake, and the cap is its only difference from a VPS; support says it
-  counts the uploads to the server. So a deploy sends only the layers the server lacks (3.1d), a
-  few MB, where a whole file was 295 MB. Still to ask: whether what leaves the server counts too,
-  before 3.3 copies backups off it.
+  counts only the uploads to the server, not what leaves it (the developer had asked). So a deploy
+  sends only the layers the server lacks (3.1d), a few MB, where a whole file was 295 MB; a backup
+  copied off the server (3.3) costs nothing of it, while a dump uploaded for a restore does.
 - apt uses the provider's mirror. Fully upgraded on the day of setup.
 - Host timezone `Asia/Tehran`, NTP synchronised (provider default). It affects only the host's
   own logs and timers: the application stores UTC and never reads the server's zone (ADR 0005),
