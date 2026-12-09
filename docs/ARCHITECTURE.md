@@ -298,8 +298,14 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   trigger refuses one naming another contractor's work order. Too much is fixed by a deduction.
 - **Cheques** are first-class: received or issued, due date, status (in hand, deposited, cleared,
   bounced, returned). Wholesale selling in Iran runs on them.
-- **Opening balances** are ordinary entries dated on the go-live day, so paper history ends and
-  system history begins at one clear point.
+- **No opening balances** (decided 1405/09/19, roadmap 3.4, which was dropped): the system starts
+  gradually. A production order begun on paper finishes on paper, with everything tied to it (its
+  pay, a deduction for its pieces); new orders, and every other new entry, live in the system from
+  the first day. A contractor's balance from before the system is worked out on paper and added by
+  hand, outside the system. Why: no day on which every balance and piece out must be typed and agree
+  with the paper to the Rial, and no code for a one-off. The cost: while a contractor's paper is
+  open, the system's balance is not his whole balance. This replaces the first plan, opening
+  entries dated on the go-live day.
 - Amounts are whole numbers with a currency code, in **Rial**: stored, sent by the API, typed
   and shown on every screen and print-out. Under every Rial amount shown, a quieter line says
   it in words, in Toman; Toman is display-only and never stored (ADR 0002, ADR 0024).

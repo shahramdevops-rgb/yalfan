@@ -32,7 +32,10 @@ split from it). **3.1d done 1405/09/18** (only the layers the server lacks shipp
 1405/09/18** (the nightly backup on the server, encrypted, pulled off it; ADR 0045; 3.3b and 3.3c
 split from it). **3.3b done 1405/09/19** (the restore, here or on the server, the IBANs read back;
 ADR 0045 points 24 to 37). **3.3c postponed 1405/09/19** to the days before real data goes on the
-server, on the workshop's computer (the developer's decision; reason under 3.3c). **Next: 3.4.**
+server, on the workshop's computer (the developer's decision; reason under 3.3c). **3.4 dropped
+1405/09/19**: no opening balances; the system takes new production orders and the old ones finish on
+paper (the developer's decision; reason under 3.4). **Next: 3.5, the go-live**, which waits for real
+login codes (3.0b), the office computer and its operator (O.4), and 3.3c, done just before it.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -85,7 +88,7 @@ its holder is changed where it was bought.
 | O.2 | Write down the real production stages and which contractors do which stage. **Stages answered 1405/09/01** (cutting, sewing, packing; ADR 0018). Which contractor does which stage is ticked per contractor by the operator (1.3, ADR 0019); the owner gives the list when the contractors are entered | Phase 1 |
 | O.3 | Decide how contractors are paid (per bag, per stage, mixed) and list today's rates. **How, answered 1405/09/02:** by the piece (کنترات), per model and stage (ADR 0021). Today's rates are still to be listed; the operator enters them in the 1.6 screens | Phase 2 |
 | O.4 | Buy a simple laptop or PC for the office operator; hire or name the operator. **1405/09/04:** until then the developer does the operator's work himself, including the check of 1.6. **Added 1405/09/06 (ADR 0032):** and a printer for the office: which one, and which paper, A4, A5 or an 80 mm receipt roll; needed before 2.9, whose work order slip is laid out for that paper. **Answered 1405/09/11:** the printer takes A4 and A5, no 80 mm roll; the slip uses A5 (2.9d) | Phase 3 |
-| O.5 | Collect from the paper books: each contractor's balance, work still out with contractors | Phase 3 |
+| O.5 | Collect from the paper books: each contractor's balance, work still out with contractors. **Answered 1405/09/19: not needed.** The system starts gradually, old work finishing on paper, and the balance from before the system is added by hand (3.4, dropped) | Phase 3 |
 | O.6 | Buy a server (ParsPack or another provider) in the developer's name: Iranian VPS, 2 cores, 4 GB, ~80 GB SSD, upgradable to 4 cores and 8 GB for Phase 11. Criteria in docs/ARCHITECTURE.md 13.1; confirmed in task 3.1. **Provider decided 1405/09/16: ParsPack**, because the developer already has an account there and has bought from it before; prices were not compared, by his choice. **Done 1405/09/16:** bought and hardened by the developer (2 vCPU, 3.8 GiB, 58 GB, Ubuntu 26.04 LTS; docs/server.md). The disk is under the planned 80 GB, enough until Phase 11 raises the plan. Paid for one year (renews about 1406/09/16): a fixed plan, not pay-per-use, so an empty wallet cannot stop it, and 13.1 favoured a yearly prepayment against inflation. ParsPack's support says its cloud servers and VPSs run on the same hardware and differ only in billing. **1405/09/18:** support also said the plan bought is a cloud server, by mistake, and its one difference from a VPS is a traffic cap of 2 GB a day, counting only the uploads to it, not what leaves it (docs/server.md); hence 3.1d | Phase 3 |
 | O.7 | Buy the attendance device **only after** task 4.0 names the model | Phase 4 |
 | O.8 | Decide shift hours, allowed lateness, overtime and leave rules | Phase 4 |
@@ -772,11 +775,32 @@ on, on the day the developer names.
     left out: it reads every file yalfan can, `.env` included); `backup-pull.ps1` speaking only
     that script; Windows Task Scheduler daily with `StartWhenAvailable`; the server check failing
     when no copy was confirmed for 48 hours; the flash drive as its own task beside it.
-- **3.4 Opening balances.** Screen and import for each contractor's balance and work still out,
-  dated on go-live day. *Done when:* system balances equal the paper books on that day.
+- **3.4 Opening balances.** ~~Screen and import for each contractor's balance and work still out,
+  dated on go-live day.~~ **Dropped 1405/09/19 by the developer, before planning: no opening
+  balances and no program to bring the paper over** («هیچ برنامه ای نمینویسیم که وقت مون رو بگیره
+  که الکی بریم یه دفه ای روی سیستم»). The system starts gradually: new work goes into it, old work
+  stays on paper until it is done («کار های جدید رو بدیم روی سیستم و قبلی ها همینجور روی کاغذ
+  باشند … بعد از چند ماه همه به سیستم ملحق میشن»). A contractor's paper account is not always
+  settled to zero: the workshop works out his balance from before the system and adds it to what the
+  system shows by hand, outside the system («مانده قبل از سیستم براش مشخص میکنیم و با این مانده در
+  سیستم خودمون جمع میکنیم»). Why: no day on which every balance and every piece out must be typed
+  and agree with the paper to the Rial, no code for a one-off, and the operator starts with a few
+  rows. The cost: for some months the system's balance of a contractor is not his whole balance.
+  The working rules, proposed by the assistant the same day and not objected to (confirmed with the
+  operator's training, 3.5): (1) **the line is the production order**: an order begun on paper
+  finishes on paper, all its stages; a new order lives in the system from its first work order,
+  because the system follows an order's pieces from stage to stage, and half an order there would
+  show wrong progress and pay; (2) **money follows the same line**: anything tied to an order on
+  paper (its pay, a deduction for its pieces) stays on paper; everything else new (work, advances,
+  payments, deductions) goes into the system from the first day, so the operator asks one question,
+  «این مال سفارش قدیمی است؟». Consequences: while a contractor's paper is open, the contractors'
+  reports (2.11), his statement and a settlement show only the system's part; Phase 10, where a
+  contractor sees his own balance on his phone, asks how a paper balance still open is shown, if
+  any still is by then.
 - **3.5 Go-live.** Real models, contractors and rates entered; operator trained; a short Persian
   how-to. *Done when:* one full week of real work orders is in the system and paper is kept only
-  as a safety copy.
+  as a safety copy. **Changed 1405/09/19 with 3.4:** the week's work orders are those of new
+  production orders; the old orders finish on paper, which is kept for them until they are done.
 - **3.6 First-week fixes.** Whatever the operator trips over. *Done when:* the operator's list is
   empty.
 - **3.7 Usability session (added 1405/09/04).** The operator gets a real task with no help and

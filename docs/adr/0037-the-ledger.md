@@ -35,7 +35,8 @@ The plan of 2.4 was accepted on 1405/09/09 with its four proposals as written (t
    seeing the account.
 2. **The kinds named by the roadmap are defined now, with their direction**: work, advance,
    payment, deduction (balance = earned − advances − payments, task 2.6), so the sign is decided
-   once, here. An opening balance comes with task 3.4.
+   once, here. An opening balance comes with task 3.4 (dropped 1405/09/19: the system starts
+   gradually, with no opening balances; docs/ARCHITECTURE.md 7.2).
 3. **A unique index on the entry a reversal takes back**, so an entry is taken back once even by
    two saves at the same moment (point 7).
 4. **The route is `/panel/ledger/...`**, not under the parties, because all money is in the
@@ -131,7 +132,7 @@ back for the use cases that will: it adds the reversal to be saved in the caller
   page that writes money.
 - **A payment's own record** (method, bank reference; Phase 15 creates the same record) and the
   warning while rework is out: task 2.6.
-- **Opening balances** (task 3.4), **settlements** (task 2.7) and **rounding a settlement** to a
+- **Opening balances** (task 3.4, dropped 1405/09/19), **settlements** (task 2.7) and **rounding a settlement** to a
   coarser step (ADR 0002, "Not decided here").
 
 ## Consequences
