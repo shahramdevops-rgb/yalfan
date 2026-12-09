@@ -34,8 +34,9 @@ split from it). **3.3b done 1405/09/19** (the restore, here or on the server, th
 ADR 0045 points 24 to 37). **3.3c postponed 1405/09/19** to the days before real data goes on the
 server, on the workshop's computer (the developer's decision; reason under 3.3c). **3.4 dropped
 1405/09/19**: no opening balances; the system takes new production orders and the old ones finish on
-paper (the developer's decision; reason under 3.4). **Next: 3.5, the go-live**, which waits for real
-login codes (3.0b), the office computer and its operator (O.4), and 3.3c, done just before it.
+paper (the developer's decision; reason under 3.4). 3.5, the go-live, waits for real login codes
+(3.0b), the office computer and its operator (O.4), and 3.3c, done just before it. **Order changed
+1405/09/19: the contractors' half of Phase 10 comes next** (reason under Phase 10). **Next: 10.2.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -794,9 +795,8 @@ on, on the day the developer names.
   paper (its pay, a deduction for its pieces) stays on paper; everything else new (work, advances,
   payments, deductions) goes into the system from the first day, so the operator asks one question,
   «این مال سفارش قدیمی است؟». Consequences: while a contractor's paper is open, the contractors'
-  reports (2.11), his statement and a settlement show only the system's part; Phase 10, where a
-  contractor sees his own balance on his phone, asks how a paper balance still open is shown, if
-  any still is by then.
+  reports (2.11), his statement and a settlement show only the system's part. Phase 10's app shows
+  the system's part too, with no word about the paper (decided the same day, under Phase 10).
 - **3.5 Go-live.** Real models, contractors and rates entered; operator trained; a short Persian
   how-to. *Done when:* one full week of real work orders is in the system and paper is kept only
   as a safety copy. **Changed 1405/09/19 with 3.4:** the week's work orders are those of new
@@ -956,7 +956,23 @@ Decided 1405/08/24: one installable PWA for both, because a worker and a contrac
 thing (my work, my money) and one app is half the work to build and maintain. Wholesale buyers get
 their own panel inside the store (Phase 13), also installable, also phone + SMS code.
 
-Open questions: O.11; which events send an SMS; who pays for SMS volume.
+Open questions: O.11; which events send an SMS (10.5 names them; confirmed in its plan); who pays
+for SMS volume (**answered 1405/09/19: the cost does not matter**).
+
+**Order changed 1405/09/19 (the developer): the contractors' half of this phase comes next, before
+Phases 4 to 9** («قسمت پیمانکار ها رو کلا تموم کنیم و اپشو رو بسازیم که یه قسمت از کارگاه الان
+بتونه بعد از فعال شدن پیامک شروع به کار کنه»): 10.2, 10.3 and 10.4 (the contractor's login, API and
+app), then 10.1 and 10.5 (the SMS queue and the notices). 10.6 and 10.7, the workers' half, stay
+after Phases 4 and 5. Why: everything the contractor's app needs was built in Phase 2, while Phase 4
+waits for a device not bought yet and the rest of Phase 3 for the SMS line and the operator; so one
+part of the workshop can start as soon as the SMS line is active, and the rest is added little by
+little (in-house workers, accounting, bank work, loans to workers). Why the app before the notices:
+the app is what the contractor uses; the notices are proven only with the real line. Answered the
+same day: **the SMS cost does not matter** («در مورد هزینه مهم نیست»), so every notice the
+roadmap names is built; Kavenegar's API key is still left out until the developer gets it (3.0b,
+whose settings exist since 3.0). **The app shows only what is in the system, with no word about the
+paper book** («شما کاری به دفتر اصلا و ابدا نداشته باش»): the paper is the workshop's own business
+(3.4, dropped).
 
 - **10.1 SMS sending.** The adapter itself moved to 3.0 (ADR 0044). What is left: more kinds of
   message (work accepted, payment made), each worded in `SmsTexts` within one SMS and ending with
@@ -1176,4 +1192,4 @@ are paid today and how (cash, card transfer); who besides the owner may approve.
 | Q.12 | How often and how contractors are paid today. **Answered 1405/09/06:** advances at the owner's discretion; the settlement after the work is checked; never cash, always to the contractor's IBAN | Phase 2 |
 | Q.13 | Two users saving the same record from two open pages: is "the last save wins" accepted (three office users, every change audited), or does each edit carry the row's version so a save from a stale page is refused? Found by the review of 1.6.4 (ADR 0025). **Answered 1405/09/06:** a record holding counts or money refuses a save from a stale page; the Phase 1 lists keep "the last save wins" | Before Phase 2 |
 | Q.14 | A worker's purchases from the workshop charged to his account (said 1405/09/09, again 1405/09/16): who buys (in-house workers, contractors or both), at which price (retail, wholesale, cost), whether it is a sales order whose customer is the worker, and whether in-house workers have an account by then (Phase 5) | Phase 8 |
-| Q.15 | Loans to a worker, paid back from his account (said 1405/09/16; only noted, nothing decided): who can get one (in-house workers, contractors or both); how it differs from an advance (2.6 for contractors, 5.3 for in-house workers), which comes off the balance at once: paid back in instalments or not, and who sets each instalment; whether an instalment can be skipped in a hard month; what happens to the rest when the worker leaves. Until it is decided, a loan to a contractor can only be typed as an advance | Phase 5 (earlier if contractors get loans) |
+| Q.15 | Loans to a worker, paid back from his account (said 1405/09/16; only noted, nothing decided): who can get one (in-house workers, contractors or both); how it differs from an advance (2.6 for contractors, 5.3 for in-house workers), which comes off the balance at once: paid back in instalments or not, and who sets each instalment; whether an instalment can be skipped in a hard month; what happens to the rest when the worker leaves. Until it is decided, a loan to a contractor can only be typed as an advance. **1405/09/19:** the developer named loans to workers, «چ ثابت چ کنتراتی», among what is added little by little after the contractor's app, so both may get one; the rest is still open | Phase 5 (earlier if contractors get loans) |
