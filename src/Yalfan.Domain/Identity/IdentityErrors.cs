@@ -59,4 +59,12 @@ public static class IdentityErrors
     /// the contractor, never as a user (ADR 0046).
     /// </summary>
     public static readonly Error ContractorAccount = Error.Rule("identity.contractor_account");
+
+    /// <summary>
+    /// An app request whose token no longer stands for an active contractor: he was switched off
+    /// after the token was issued, which lives ten minutes (ADR 0047). A login that no longer
+    /// counts, so the app does what it does for any 401: it renews, which his ended sessions
+    /// refuse, and shows the login.
+    /// </summary>
+    public static readonly Error ContractorInactive = Error.Unauthenticated("identity.contractor_inactive");
 }

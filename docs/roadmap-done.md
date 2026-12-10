@@ -2718,3 +2718,42 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Left open: `APP_HOST=app.yalfan.ir` in the server's `.env` when Kavenegar's key goes in (3.0b),
   or the API does not start with Kavenegar; everyone logs in again once after the next deploy (the
   migration ends older sessions); nothing reaches `/app/*` on the server until 10.4 adds its site.
+- **10.3 Contractor API.** `/app/*` (not `/contractor/*`, ADR 0046 point 11): own work orders,
+  deliveries, balance, payments. *Done when:* tests prove one contractor can never read another's
+  data. From 10.2: every route needs `Policies.Contractor` (the route test fails otherwise), and
+  the contractor is found from the token's user (`users.contractor_id`), checked active on each
+  request (ADR 0046, Consequences).
+  **Done 1405/09/19** (ADR 0047). The plan was accepted («شروع کن») with its proposals: the reasons
+  typed in the office, the work order's rows' too, are shown to the contractor, and the review runs
+  on opus. Delivered:
+    - Three read-only routes with the policy `contractor`: `GET /app/work-orders` (every work order
+      given to him, the newest first), `GET /app/work-orders/{id}` (one, with its rows) and
+      `GET /app/account` (balance, every entry, every settlement). Whole lists, no paging.
+    - `AppContractor.FindAsync`: the contractor from the token's user, the account and the profile
+      both checked active on every request; otherwise 401 `identity.contractor_inactive`. No route
+      takes a contractor; another's work order answers as one that does not exist.
+    - Answers of their own (`OwnWorkOrder`, `OwnWorkOrderRow`, `OwnAccount`, `OwnLedgerEntry` and
+      the rest), mapped field by field from the panel's figures (`LedgerRecords.AccountAsync`, the
+      Domain's counts): what his slip, statement and receipt show; never the model's rate, another
+      contractor's name or work order, a revision, his profile's IBAN or mobile.
+    - `Cache-Control: no-store` on every `/app` answer too (`UseNoStore`), the login's included.
+    - `RouteAccessTests`: no app route takes a person from its path, query string or body, or
+      hands its use case a request naming one.
+    - Docs: ADR 0047; notes in ADR 0025 and 0046; docs/ARCHITECTURE.md (12, 14); the roadmap's 10.4.
+  Checked: `scripts/check.ps1`: all 9 steps passed (1021 .NET tests, 298 panel tests, 192 screen
+  tests, 35 stack checks); 13 of the .NET tests are this task's (`App/*`, the route test).
+  Each guard was taken out once and its test went red: the work order's owner check, each active
+  check alone, a `contractorId` added to an app route.
+  Found while building: the API escapes Persian as `\uXXXX`, so the tests look for another
+  contractor's name in the parsed strings, never in the raw text; the access token carries only the
+  user, his name and role, no session, which shaped finding 4 below.
+  Review (`reviewer` on opus), no broken rule; four findings, all acted on (ADR 0047, Review):
+    1. Each active flag alone had no test, since the office's switch turns both: added, in SQL.
+    2. The route test read only the path: it now reads the query string, the body and the use
+       case's request.
+    3. The work list's top object was not checked for stray fields: it is.
+    4. A new mobile is not checked on each request, so the old phone's token reads for up to ten
+       minutes after the office changes his number, as a staff token does: accepted and written in
+       ADR 0047 point 2, and asked of the developer.
+  Left open: the answer to finding 4; whether the panel's reason fields should say the contractor
+  reads them (10.4); a summary route if the app's home needs one (10.4).

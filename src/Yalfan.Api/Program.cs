@@ -99,7 +99,7 @@ try
     // Outermost of the rest, so the logged status is the one the caller really received.
     app.UseRequestLogging();
     // Before the error handler, so its answers carry the header too (ADR 0025).
-    app.UseNoStoreForPanel();
+    app.UseNoStore();
     app.UseErrorHandling();
 
     // After the error handling, so a refusal gets its ProblemDetails body and code.

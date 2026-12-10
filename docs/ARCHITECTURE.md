@@ -552,7 +552,13 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   sessions. Each session keeps the number it logged in with, and a renewal is refused once that
   number is no longer the user's, switched on (ADR 0046 point 9). Fine-grained permissions on top;
   `/panel/*` needs a staff role, and a contractor's token can reach only `/app/*` and only that
-  contractor's rows; a test checks every route's door. Besides the limits per number, one client
+  contractor's rows; a test checks every route's door. No app route takes the contractor from the
+  request: each query finds him from the token's user and checks him active on every request, so
+  one switched off is refused (401 `identity.contractor_inactive`) while his token still lives,
+  and another's work order answers as one that does not exist (ADR 0047). The app shows him what
+  his papers show (the slip, the statement, the receipt) and never what they hide, such as the
+  model's rate or another contractor's name, in answers of their own, never the panel's records,
+  so a field added for the office never reaches him unseen. Besides the limits per number, one client
   IP may ask for five codes and try ten in ten minutes (ADR 0008).
 - **API enums** travel as camelCase names (`"operator"`), never numbers.
 - **A save from a stale page (Q.13, ADR 0034):** a record that holds counts or money carries its
@@ -654,9 +660,10 @@ A future `Assistant` module would call existing handlers. It needs no change to 
 - **Encrypted columns (decided in task 1.3, ADR 0019):** IBANs are stored with AES-256-GCM and
   a key from configuration, applied to every `Iban` property of the model by type, together with
   the audit's redaction. The API never returns a whole IBAN except to the owner on request.
-- **No browser cache for the panel API (task 1.6.4, ADR 0025):** every answer under `/panel`
-  carries `Cache-Control: no-store`, so personal data and a whole IBAN shown to the owner do not
-  stay in a phone's browser cache. The panel keeps the whole IBAN in one card's state only.
+- **No browser cache for the panel and app APIs (task 1.6.4, ADR 0025; `/app` since 10.3, ADR
+  0047):** every answer under `/panel` and `/app` carries `Cache-Control: no-store`, so personal
+  data, a whole IBAN shown to the owner, a contractor's account or a login's token do not stay in
+  a phone's browser cache. The panel keeps the whole IBAN in one card's state only.
 - **Persian order:** a column people read as a sorted list of Persian names gets the ICU
   collation `fa-x-icu` (contractor and worker names, ADR 0019), so the order does not depend on
   the server's locale.
@@ -833,3 +840,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0043 | Contractor reports: owed per contractor, never netted; work not returned, the late ones first by the order progress's rule; rework and rejected shares of the pieces finished, over all time | 2.11 (written) |
 | 0044 | SMS through Kavenegar: the application's own words with «لغو11» last, one SMS each; every send recorded without its text; a code not sent answered as one sent; the key kept out of the logs | 3.0 (written) |
 | 0046 | Contractors log in to the app: an account linked to the profile, with no number of its own; two doors that never open for each other; `/app/*`; 30-day sessions; every route's door tested | 10.2 (written) |
+| 0047 | The contractor's API: his own rows, found from the token and checked active on every request; what his papers show, in records of their own; no browser cache for `/app` | 10.3 (written) |

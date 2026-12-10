@@ -1,7 +1,9 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Yalfan.Api.Common.Security;
+using Yalfan.Application.Common.Handlers;
 
 namespace Yalfan.Api.IntegrationTests.Auth;
 
@@ -61,6 +63,65 @@ public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFact
         // The check saw both doors, so it is not passing on an empty list.
         Assert.Contains(routes, route => route.RoutePattern.RawText == "/app/auth/me");
         Assert.True(routes.Count(route => Door(route.RoutePattern.RawText ?? string.Empty) == "panel") > 50);
+    }
+
+    [Fact]
+    public void No_app_route_takes_the_person_it_reads_from_the_request()
+    {
+        // The app finds the contractor from the token's user (ADR 0047): a route that took a
+        // contractor, a worker or a user, in its path, its query string or its body, or that built
+        // a query or command naming one, would let one person point it at another's rows.
+        var appRoutes = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(route => Door(route.RoutePattern.RawText ?? string.Empty) == "app")
+            .ToList();
+        var naming = new List<string>();
+
+        foreach (var route in appRoutes)
+        {
+            var pattern = route.RoutePattern.RawText;
+            naming.AddRange(route.RoutePattern.Parameters.Where(p => NamesAPerson(p.Name)).Select(p => $"{pattern} {{{p.Name}}}"));
+
+            if (route.Metadata.GetMetadata<MethodInfo>() is not { } handler)
+            {
+                naming.Add($"{pattern} has no handler to read");
+                continue;
+            }
+
+            foreach (var parameter in handler.GetParameters())
+            {
+                if (NamesAPerson(parameter.Name ?? string.Empty))
+                {
+                    naming.Add($"{pattern} takes {parameter.Name}");
+                }
+
+                naming.AddRange(Requests(parameter.ParameterType)
+                    .SelectMany(request => request.GetProperties().Where(property => NamesAPerson(property.Name))
+                        .Select(property => $"{pattern} binds or builds {request.Name}.{property.Name}")));
+            }
+        }
+
+        Assert.Empty(naming);
+        Assert.Contains(appRoutes, route => route.RoutePattern.RawText == "/app/account");
+
+        static bool NamesAPerson(string name) =>
+            name.Contains("contractor", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("worker", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("user", StringComparison.OrdinalIgnoreCase);
+
+        // The records a route binds from its body or query string, and the query or command it
+        // hands its use case; services and plain values are not requests.
+        static IEnumerable<Type> Requests(Type type)
+        {
+            if (type.IsGenericType && type.GetGenericTypeDefinition() is var definition
+                && (definition == typeof(IQueryHandler<,>) || definition == typeof(ICommandHandler<,>)))
+            {
+                yield return type.GetGenericArguments()[0];
+            }
+            else if (type.GetMethod("<Clone>$") is not null)
+            {
+                yield return type;
+            }
+        }
     }
 
     private static string? Door(string pattern) =>

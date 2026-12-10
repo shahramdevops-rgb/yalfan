@@ -38,7 +38,8 @@ paper (the developer's decision; reason under 3.4). 3.5, the go-live, waits for 
 (3.0b), the office computer and its operator (O.4), and 3.3c, done just before it. **Order changed
 1405/09/19: the contractors' half of Phase 10 comes next** (reason under Phase 10). **10.2 done
 1405/09/19** (a contractor logs in to the app at `/app/auth` with his profile's mobile; ADR 0046).
-**Next: 10.3.**
+**10.3 done 1405/09/19** (the contractor's own work orders and account, found from the token; ADR
+0047). **Next: 10.4.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -992,11 +993,10 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
 - **10.2 OTP login. Done 1405/09/19** (ADR 0046): the contractor's account linked to his profile,
   `/app/auth`, sessions of 30 days. Open: `APP_HOST` in the server's `.env` with Kavenegar's key
   (3.0b); everyone logs in again once after the next deploy.
-- **10.3 Contractor API.** `/app/*` (not `/contractor/*`, ADR 0046 point 11): own work orders,
-  deliveries, balance, payments. *Done when:* tests prove one contractor can never read another's
-  data. From 10.2: every route needs `Policies.Contractor` (the route test fails otherwise), and
-  the contractor is found from the token's user (`users.contractor_id`), checked active on each
-  request (ADR 0046, Consequences).
+- **10.3 Contractor API. Done 1405/09/19** (ADR 0047): `/app/work-orders`, `/app/work-orders/{id}`
+  and `/app/account`, read only, the contractor found from the token and checked active on every
+  request, showing what his papers show. Open: whether a new mobile should cut the old phone's
+  token at once rather than within ten minutes (ADR 0047 point 2; asked, a task of its own if so).
 - **10.4 Contractor PWA.** `web/contractor`: three or four large, simple screens, installable.
   *Done when:* a contractor with no training finds his balance.
   Added 1405/09/19: **the panel is made installable beside it** (a manifest and the icon, and
@@ -1007,6 +1007,11 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
   the API's `AllowedHosts` with both hosts; the DNS record and the certificate; the app's API
   document (`app`, like `panel`); the Development login page showing the app's code (today's route
   reads only the panel's kind); the app's refresh cookie is `yalfan_app_refresh` on `/app/auth`.
+  From 10.3 (ADR 0047, Consequences): the screens read its three routes; the app maps
+  `identity.contractor_inactive` and `production.work_order_not_found` to its words and, on any
+  401, renews and then shows the login; a summary route for the home screen is added here if the
+  screen needs one. Whatever the office types in a reason, the contractor reads: whether the
+  panel's reason fields should say so is asked here.
 - **10.5 Notices.** SMS on work accepted, payment made, work overdue. Each kind can be turned off.
   *Done when:* each event sends exactly one message.
   Added 1405/09/08: overdue work also sends an SMS to the manager, not only to the contractor

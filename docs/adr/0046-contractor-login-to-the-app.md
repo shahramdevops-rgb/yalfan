@@ -165,7 +165,7 @@ host, or with a scheme, a port or a long one, does not start. Every route names 
   (`SingleAsync`); only the contractor's handlers and the migration make them.
 - **10.3** finds the contractor from the token's user (`users.contractor_id`), checked active on
   each request; the token carries no contractor id, so a contractor switched off is cut at once,
-  not ten minutes later.
+  not ten minutes later. **Done in 10.3** (ADR 0047): refused with 401 `identity.contractor_inactive`.
 - **10.4** serves the app at `app.yalfan.ir`: Caddy's second site forwarding `/app/*`, the API's
   `AllowedHosts` with both hosts, the DNS record and its certificate, the app's API document, and
   the Development page showing the app's code. Until then nothing reaches `/app/*` on the server:

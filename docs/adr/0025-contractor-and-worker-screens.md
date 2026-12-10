@@ -103,6 +103,8 @@ The developer accepted the plan on 1405/09/04 with one change: the in-house work
   a whole IBAN or a person's details could sit in the browser's cache on the owner's phone; the
   panel keeps what it needs in memory and gains nothing from that cache. `/health` and the API
   documents are not under `/panel` and are unchanged.
+  **Since 10.3 (ADR 0047 point 10), every answer under `/app` too**, the contractor's app and its
+  login, for the same reason.
 
 ## Not decided here
 
