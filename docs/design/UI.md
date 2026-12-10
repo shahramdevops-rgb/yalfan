@@ -207,11 +207,28 @@ in the page:
 - The login page and the page shown after a crash are the two pages outside the frame; they keep
   their own centred layout and do not use `PageHeader`.
 
+## The contractors' app
+
+`web/contractor` (10.4b, ADR 0049) is built with the same colours and the same shared parts; these
+rules are added for it, because its people are not the office's:
+- **The phone first.** A contractor reads it on his phone, often on mobile data, with no training.
+  One narrow column (`max-w-lg`), also on a wider screen, where the panel designs for the desktop
+  first. No menu: the home is the app, and its other screens open from it (10.4c).
+- **It speaks to him** («طلب شما از کارگاه», «کار پیش شما»), in its own words file
+  (`web/contractor/src/shared/i18n/fa.ts`); the words both apps say alike (the login's steps, «ریال»)
+  are the shared ones.
+- **Few, large parts.** The one amount a screen is about is `Money` with `hero`; a state has its
+  word as well as its colour («دیر شده», `StatusBadge` `warning`), as in the panel.
+- **What he reads is his own:** nothing names another contractor, and nothing read for him stays in
+  memory once he is signed out (a phone may be shared).
+- **Its pictures** are taken at phone and desktop width like the panel's, from `web/contractor`
+  (`npm run screens`), with its login's behaviour in `screens/login.spec.ts`.
+
 ## Checking a change
 
 - `npm test` (from `web/`) runs the colour check with the other tests.
-- `npm run screens` compares the main pages with their pictures, one changed pixel failing
-  (ADR 0028). A change that should look the same must leave every picture as it is. A change
+- `npm run screens` (in `web/panel`, and in `web/contractor` for the app) compares the main pages
+  with their pictures, one changed pixel failing (ADR 0028). A change that should look the same must leave every picture as it is. A change
   meant to show is taken with `npm run screens:update`, looked at, and committed with its
   pictures. The pictures show neither the pointer nor the keyboard's focus.
 - What only a browser shows (the focus, the keyboard, an overlay opening and closing) is tested in

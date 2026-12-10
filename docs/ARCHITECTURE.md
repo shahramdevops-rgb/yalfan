@@ -506,6 +506,13 @@ Decisions:
   the table's totals row with the contractor's account (2.10, ADR 0032 point 7). Money is recorded in
   a contractor's account after a dialog that says all of it, and on the account's revision the page
   was opened on (2.10, ADR 0039 points 24 to 30).
+- **The contractors' app, `web/contractor`** (10.4b, ADR 0049): the panel's stack, phone first,
+  one narrow column with no menu. Its API document is `app` (`/app/*` only), committed as
+  `web/contractor/openapi/app.json` and kept equal to the API by the same test as the panel's; in
+  development it runs on port 5174 and Vite forwards only `/app/`. Its home shows his balance in
+  the words of his statement and the work still with him, read from the two routes of 10.3, which
+  its other screens read too, so it has no summary route. Its login is the panel's form, shared;
+  any 401 it cannot renew past shows the login, and once signed out nothing of his stays in memory.
 - **`web` is one npm workspace** (10.4, ADR 0048): `web/shared` holds the code both apps show the
   same way (money and its Toman words, dates, digits, the API's problems, the session and its
   renewal, the colours), as TypeScript source each app compiles as its own, so it needs no build;
@@ -852,3 +859,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0046 | Contractors log in to the app: an account linked to the profile, with no number of its own; two doors that never open for each other; `/app/*`; 30-day sessions; every route's door tested | 10.2 (written) |
 | 0047 | The contractor's API: his own rows, found from the token and checked active on every request; what his papers show, in records of their own; no browser cache for `/app` | 10.3 (written) |
 | 0048 | The frontends as one npm workspace: `web/shared` as source each app compiles, one lock file, one set of checks over every package | 10.4 (written) |
+| 0049 | The contractors' app: its skeleton on the panel's stack, its own API document, the Development code at each door, one login form for both doors, the home (his balance, the work still with him), the UI parts moved to `web/shared` | 10.4b (written) |

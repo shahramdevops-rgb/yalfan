@@ -16,8 +16,8 @@ export default defineConfig({
   testDir: 'screens',
   // One picture per page and width, with no operating system in the name: there is only one.
   snapshotPathTemplate: '{testDir}/__screenshots__/{arg}-{projectName}{ext}',
-  // artifacts/check/screens, mounted by scripts/screens.mjs; never a folder inside web/panel, where
-  // the pictures of a failed run could be committed by mistake.
+  // artifacts/check/screens/panel, mounted by web/scripts/screens.mjs; never a folder inside
+  // web/panel, where the pictures of a failed run could be committed by mistake.
   outputDir: '/out',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

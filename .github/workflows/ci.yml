@@ -105,9 +105,16 @@ jobs:
         working-directory: web/panel
         run: npm run screens
 
-      # The expected, actual and diff pictures of each page that changed.
+      # The contractors' app's pages and its login, the same way (ADR 0049).
+      - name: App screens
+        id: app-screens
+        if: ${{ !cancelled() }}
+        working-directory: web/contractor
+        run: npm run screens
+
+      # The expected, actual and diff pictures of each page that changed, in a folder per app.
       - name: Keep the screenshot differences
-        if: ${{ !cancelled() && steps.screens.outcome == 'failure' }}
+        if: ${{ !cancelled() && (steps.screens.outcome == 'failure' || steps.app-screens.outcome == 'failure') }}
         uses: actions/upload-artifact@v7
         with:
           name: screens

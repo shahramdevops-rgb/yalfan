@@ -40,7 +40,8 @@ paper (the developer's decision; reason under 3.4). 3.5, the go-live, waits for 
 1405/09/19** (a contractor logs in to the app at `/app/auth` with his profile's mobile; ADR 0046).
 **10.3 done 1405/09/19** (the contractor's own work orders and account, found from the token; ADR
 0047). **10.4 split 1405/09/19** into 10.4 to 10.4d (reason under 10.4). **10.4 done 1405/09/19**
-(the frontends as one npm workspace with `web/shared`, ADR 0048). **Next: 10.4b.**
+(the frontends as one npm workspace with `web/shared`, ADR 0048). **10.4b done 1405/09/19** (the
+contractors' app: its skeleton, its login and its home, ADR 0049). **Next: 10.4c.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1006,16 +1007,10 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
   - **10.4 The two apps' shared base. Done 1405/09/19** (ADR 0048): `web/` one npm workspace with
     `web/shared`; lint, format, build and the unit tests once over every frontend from `web/`
     (`check.ps1 -Only web`). Nothing open.
-  - **10.4b The app's skeleton, its login and its home.** `web/contractor` on the panel's stack;
-    the app's API document (`app`, like `panel`) and its committed contract; the Development login
-    page showing the app's code (today's route reads only the panel's kind); the login with an SMS
-    code; the home with his balance («طلب شما از کارگاه», «بدهی شما به کارگاه», or a settled
-    account), in Rial with the Toman words, and the work still with him. The screens read 10.3's
-    routes; a summary route for the home is added only if the screen needs one. The app maps
-    `identity.contractor_inactive` and `production.work_order_not_found` to its words and, on any
-    401, renews and then shows the login; its refresh cookie is `yalfan_app_refresh` on `/app/auth`
-    (ADR 0046, 0047, Consequences). The shared UI parts move to `web/shared` as the app needs them.
-    *Done when:* a sample contractor logs in on the developer's machine and finds his balance.
+  - **10.4b The app's skeleton, its login and its home. Done 1405/09/19** (ADR 0049): `web/contractor`
+    with its `app` document, the Development code at each door, one login form for both doors, and
+    the home (his balance, the work still with him). Open: whether the panel's «خروج» gets the app's
+    pending note too (ADR 0049 point 9; an office PC is shared less, and its sessions last 7 days).
   - **10.4c The other screens.** His work orders (with him, finished), a work order's page with its
     rows and the office's reasons, his account's entries as his statement says them, and his
     settlements as their receipts do. Whatever the office types in a reason, the contractor reads:

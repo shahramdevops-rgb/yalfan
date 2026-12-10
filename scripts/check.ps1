@@ -4,8 +4,8 @@
 
 .DESCRIPTION
     The steps of .github/workflows/ci.yml for .NET and the frontends (web/, one npm workspace,
-    ADR 0048): format, lint, build, tests and the panel's screenshots and behaviour tests (ADR
-    0028, ADR 0030); and the production stack,
+    ADR 0048): format, lint, build, tests and each app's screenshots and behaviour tests (ADR
+    0028, ADR 0030, ADR 0049: the panel's and the contractors' app's); and the production stack,
     built from its images and checked from outside (scripts/stack-check.ps1, ADR 0008), which CI
     also saves to the shipped file and loads back first.
     Each step's full output goes to artifacts/check/<step>.log. The console gets one line per
@@ -282,13 +282,13 @@ function Get-SubstRoot {
 function Invoke-WebChecks {
     # The frontends are one npm workspace (ADR 0048): lint, format, build and the unit tests run
     # once from web/ over every package; the screenshots from each app's folder.
-    $names = @('web lint', 'web format', 'web build', 'web test', 'panel screens')
+    $apps = @('panel', 'contractor')
+    $names = @('web lint', 'web format', 'web build', 'web test') + @($apps | ForEach-Object { "$_ screens" })
     $webOnDisk = Join-Path $repoRoot 'web'
     $npm = if ($env:OS -eq 'Windows_NT') { 'npm.cmd' } else { 'npm' }
     $subst = Get-SubstRoot
     try {
         $web = "$($subst.Root)\web"
-        $panel = "$web\panel"
         if ($subst.Root -ne $repoRoot) { $roots.Add($subst.Root) }
 
         # npm ci only when package-lock.json is newer than the last install, because it deletes
@@ -325,22 +325,28 @@ function Invoke-WebChecks {
             }
         }
 
-        # The screenshots of the main pages, compared inside the pinned Playwright image (ADR 0028).
+        # Each app's screenshots and behaviour tests, compared inside the pinned Playwright image
+        # (ADR 0028), one app after the other from its own folder (ADR 0049).
         if (-not (Test-Docker)) {
-            Write-Step -Status FAIL -Name $names[4] -Note 'Docker is not running' `
-                -Details @('The screenshots run in the Playwright image. Start Docker Desktop and run again.')
+            foreach ($app in $apps) {
+                Write-Step -Status FAIL -Name "$app screens" -Note 'Docker is not running' `
+                    -Details @('The screenshots run in the Playwright image. Start Docker Desktop and run again.')
+            }
             return
         }
-        $screens = Invoke-Logged -Name 'panel-screens' -Directory $panel -Command $npm -Arguments @('run', 'screens')
-        $report = Get-ScreensReport $screens.Lines
-        if ($screens.ExitCode -eq 0) { Write-Step -Status PASS -Name $names[4] -Run $screens -Note $report.Summary }
-        elseif ($report.Details.Count -gt 0) {
-            Write-Step -Status FAIL -Name $names[4] -Run $screens -Note $report.Summary -Details ($report.Details + @(
-                    'pictures: artifacts\check\screens (expected, actual, diff)',
-                    'if the change is intended: npm run screens:update (in web/panel), then review the pictures in git'))
-        }
-        else {
-            Write-Step -Status FAIL -Name $names[4] -Run $screens -Details (Get-Shortened $screens.Lines)
+        foreach ($app in $apps) {
+            $name = "$app screens"
+            $screens = Invoke-Logged -Name "$app-screens" -Directory "$web\$app" -Command $npm -Arguments @('run', 'screens')
+            $report = Get-ScreensReport $screens.Lines
+            if ($screens.ExitCode -eq 0) { Write-Step -Status PASS -Name $name -Run $screens -Note $report.Summary }
+            elseif ($report.Details.Count -gt 0) {
+                Write-Step -Status FAIL -Name $name -Run $screens -Note $report.Summary -Details ($report.Details + @(
+                        "pictures: artifacts\check\screens\$app (expected, actual, diff)",
+                        "if the change is intended: npm run screens:update (in web/$app), then review the pictures in git"))
+            }
+            else {
+                Write-Step -Status FAIL -Name $name -Run $screens -Details (Get-Shortened $screens.Lines)
+            }
         }
     }
     finally {

@@ -1,0 +1,777 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Yalfan app API",
+    "version": "v1"
+  },
+  "paths": {
+    "/app/account": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnAccount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/auth/otp": {
+      "post": {
+        "tags": [
+          "AppAuth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginCodeRequested"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/auth/login": {
+      "post": {
+        "tags": [
+          "AppAuth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/auth/refresh": {
+      "post": {
+        "tags": [
+          "AppAuth"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/auth/logout": {
+      "post": {
+        "tags": [
+          "AppAuth"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/app/auth/me": {
+      "get": {
+        "tags": [
+          "AppAuth"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/work-orders": {
+      "get": {
+        "tags": [
+          "Work"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnWork"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/work-orders/{id}": {
+      "get": {
+        "tags": [
+          "Work"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnWorkOrderDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DeliveryKind": {
+        "enum": [
+          "check",
+          "reversal",
+          "move",
+          "cancellation"
+        ]
+      },
+      "LedgerEntryKind": {
+        "enum": [
+          "work",
+          "advance",
+          "payment",
+          "deduction",
+          "credit"
+        ]
+      },
+      "LoginCodeRequest": {
+        "required": [
+          "mobileNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "mobileNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LoginCodeRequested": {
+        "required": [
+          "expiresInSeconds",
+          "resendAfterSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "expiresInSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "resendAfterSeconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "LoginRequest": {
+        "required": [
+          "mobileNumber",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "mobileNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "OwnAccount": {
+        "required": [
+          "balance",
+          "entries",
+          "settlements"
+        ],
+        "type": "object",
+        "properties": {
+          "balance": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnLedgerEntry"
+            }
+          },
+          "settlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnSettlement"
+            }
+          }
+        }
+      },
+      "OwnEntryWorkOrder": {
+        "required": [
+          "id",
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "OwnLedgerEntry": {
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "recordedAt",
+          "reverses",
+          "reversedBy",
+          "reason",
+          "payLine",
+          "transfer",
+          "workOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LedgerEntryKind"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reverses": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reversedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "payLine": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OwnPayLine"
+              }
+            ]
+          },
+          "transfer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OwnTransfer"
+              }
+            ]
+          },
+          "workOrder": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OwnEntryWorkOrder"
+              }
+            ]
+          }
+        }
+      },
+      "OwnPayLine": {
+        "required": [
+          "workOrderId",
+          "workOrderNumber",
+          "deliveryNumber",
+          "pieces",
+          "rate"
+        ],
+        "type": "object",
+        "properties": {
+          "workOrderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workOrderNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deliveryNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pieces": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "OwnSettledWorkOrder": {
+        "required": [
+          "id",
+          "number",
+          "modelNumber",
+          "modelName",
+          "part",
+          "pieces",
+          "rate",
+          "work"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modelNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "part": {
+            "type": "string"
+          },
+          "pieces": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "work": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "OwnSettlement": {
+        "required": [
+          "id",
+          "number",
+          "recordedAt",
+          "work",
+          "balance",
+          "workOrders"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "work": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balance": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnSettledWorkOrder"
+            }
+          }
+        }
+      },
+      "OwnTransfer": {
+        "required": [
+          "paidOn",
+          "maskedIban",
+          "bankReference"
+        ],
+        "type": "object",
+        "properties": {
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "maskedIban": {
+            "type": "string"
+          },
+          "bankReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "OwnWork": {
+        "required": [
+          "workOrders"
+        ],
+        "type": "object",
+        "properties": {
+          "workOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnWorkOrder"
+            }
+          }
+        }
+      },
+      "OwnWorkOrder": {
+        "required": [
+          "id",
+          "number",
+          "productionOrderNumber",
+          "modelNumber",
+          "modelName",
+          "part",
+          "stage",
+          "quantity",
+          "rate",
+          "issuedAt",
+          "dueOn",
+          "isLate",
+          "accepted",
+          "rejected",
+          "outstanding",
+          "reworkOutstanding",
+          "takenBack",
+          "isCancelled",
+          "settlementNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productionOrderNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modelNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "part": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "isLate": {
+            "type": "boolean"
+          },
+          "accepted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outstanding": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reworkOutstanding": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "takenBack": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isCancelled": {
+            "type": "boolean"
+          },
+          "settlementNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "OwnWorkOrderDetails": {
+        "required": [
+          "workOrder",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "workOrder": {
+            "$ref": "#/components/schemas/OwnWorkOrder"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnWorkOrderRow"
+            }
+          }
+        }
+      },
+      "OwnWorkOrderRow": {
+        "required": [
+          "number",
+          "kind",
+          "accepted",
+          "rework",
+          "rejected",
+          "takenBack",
+          "recordedAt",
+          "reverses",
+          "reversedBy",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DeliveryKind"
+          },
+          "accepted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rework": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "takenBack": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reverses": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "reversedBy": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "Role": {
+        "enum": [
+          "owner",
+          "manager",
+          "operator",
+          "contractor"
+        ]
+      },
+      "SessionResponse": {
+        "required": [
+          "accessToken",
+          "accessTokenExpiresAt",
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          }
+        }
+      },
+      "UserSummary": {
+        "required": [
+          "id",
+          "fullName",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Account"
+    },
+    {
+      "name": "AppAuth"
+    },
+    {
+      "name": "Work"
+    }
+  ]
+}

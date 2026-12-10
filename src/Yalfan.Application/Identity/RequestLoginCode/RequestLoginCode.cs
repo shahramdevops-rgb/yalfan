@@ -79,8 +79,7 @@ internal sealed partial class RequestLoginCodeHandler(
         await db.SaveChangesAsync(cancellationToken);
 
         // Each door's code names its own site, so the phone offers it only there (ADR 0044, ADR 0046).
-        var kind = command.Door == LoginDoor.App ? SmsKinds.AppLoginCode : SmsKinds.LoginCode;
-        var message = new SmsMessage(mobile, kind, new Dictionary<string, string> { ["code"] = code });
+        var message = new SmsMessage(mobile, command.Door.LoginCodeKind(), new Dictionary<string, string> { ["code"] = code });
 
         // Not cancelled with the request: once Kavenegar has the message it is sent and paid for,
         // so a dropped connection must not lose its record (ADR 0044 point 11). The provider's own

@@ -4,13 +4,13 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "api:types": "node scripts/generate-api-types.mjs",
+    "api:types": "node ../scripts/api-types.mjs panel",
     "predev": "npm run api:types",
     "dev": "vite",
     "prebuild": "npm run api:types",
     "build": "tsc -b && vite build",
-    "screens": "node scripts/screens.mjs",
-    "screens:update": "node scripts/screens.mjs --update",
+    "screens": "node ../scripts/screens.mjs",
+    "screens:update": "node ../scripts/screens.mjs --update",
     "preview": "vite preview"
   },
   "dependencies": {

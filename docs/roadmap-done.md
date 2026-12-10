@@ -2800,3 +2800,54 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
        guard.
     2. The new files had to be committed with the moves: they are.
   Left open: nothing of 10.4; 10.4b is next.
+- **10.4b The app's skeleton, its login and its home.** `web/contractor` on the panel's stack;
+  the app's API document (`app`, like `panel`) and its committed contract; the Development login
+  page showing the app's code (today's route reads only the panel's kind); the login with an SMS
+  code; the home with his balance («طلب شما از کارگاه», «بدهی شما به کارگاه», or a settled
+  account), in Rial with the Toman words, and the work still with him. The screens read 10.3's
+  routes; a summary route for the home is added only if the screen needs one. The app maps
+  `identity.contractor_inactive` and `production.work_order_not_found` to its words and, on any
+  401, renews and then shows the login; its refresh cookie is `yalfan_app_refresh` on `/app/auth`
+  (ADR 0046, 0047, Consequences). The shared UI parts move to `web/shared` as the app needs them.
+  *Done when:* a sample contractor logs in on the developer's machine and finds his balance.
+  **Done 1405/09/19** (ADR 0049). The plan was approved («شروع کن») without answering its two
+  questions, so their defaults stand: «کار و حساب شما» under the name, and the work in the order of
+  its return day. Delivered, in two commits:
+    - The move (its own commit): `Money`, `Button`, `TextField`, `FieldError`, the Enter keys, `Card`,
+      `StatusBadge`, `Notice`, `BagMark`, `sideOf` and `magnitude` to `web/shared`, unchanged, and the
+      panel's login page made the shared `LoginForm` of both doors, the words both say alike moved to
+      the shared words. Every one of the panel's 95 pictures unchanged.
+    - The API: the `app` document (`/app` only), committed as `web/contractor/openapi/app.json`;
+      `ApiDocumentTests` (was `PanelDocumentTests`) over both documents; the Development code route
+      at both doors (`DevelopmentLoginCodeEndpoint`), each reading its own kind through
+      `LoginDoors.LoginCodeKind`, which the login uses too.
+    - `web/contractor`: its skeleton (port 5174, Vite forwarding only `^/app/`), the login at
+      `/app/auth`, any 401 it cannot renew past showing the login, nothing of his kept in memory once
+      signed out, «خروج» at once with a pending note when its request does not reach the API; the
+      home: his balance in his statement's words with no minus, in Rial with the Toman words, the debt
+      note, and the work still with him, the soonest return day first, «دیر شده» when late; no
+      summary route; read again when the app comes back to the front.
+    - Tools: `web/scripts/screens.mjs` and `api-types.mjs` for every app; the app in the colour check,
+      lint, format, build, tests, `check.ps1` (`contractor screens`) and CI («App screens»); the
+      proxy's image copies the app's `package.json` for `npm ci`.
+    - Docs: ADR 0049; docs/ARCHITECTURE.md (9, 14), docs/design/UI.md («The contractors' app»),
+      README, CLAUDE.md.
+  Checked: `scripts/check.ps1`: all 10 steps passed (1030 .NET tests, 309 web tests, 192 panel screen
+  tests, 15 app screen tests, 35 stack checks). On the developer's machine, against the real API with
+  sample data: three contractors logged in with the code the Development page showed and found their
+  balance (owed, in debt, even), a switched-off contractor and a staff number got no code, and no
+  request went to `/panel/`. Each new browser guard was seen red once: the memory cleared on signing
+  out, and the pending note at start-up.
+  Found while building: `@yalfan/shared`'s `exports` knew only `.ts` files, so the moved `.tsx` parts
+  did not resolve; TanStack Query listens for the page becoming visible on `window`, where a synthetic
+  event that does not bubble never arrives; the database refuses to back-date an issued work order
+  (its trigger), so the sample's late work orders were staged with the trigger off for one
+  transaction, on the throwaway database only.
+  Review (`reviewer` on opus, approved «اجرا کن»), no broken rule; one question and three points, all
+  acted on (ADR 0049, Review):
+    1. A «خروج» whose request failed left the 30-day cookie alive for the next person on the phone:
+       the pending note, the next start ends the session first.
+    2. On a line that hangs, «خروج» kept his balance on screen: the tab signs out first.
+    3. The Development route's absence from the documents was untested: tested in Development.
+    4. The roadmap entry: moved with this report.
+  Left open: whether the panel's «خروج» gets the same pending note (an office PC, 7-day sessions).

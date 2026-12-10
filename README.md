@@ -77,9 +77,9 @@ dotnet user-secrets set "Identity:Owners:1:MobileNumbers:0" "<developer's mobile
 dotnet run --project src/Yalfan.Api          # http://localhost:5080/health
 ```
 
-Run the panel (needs Node 24, see `web/.nvmrc`; the API runs from the host as above). The
-frontends are one npm workspace in `web/` (ADR 0048): the panel, and `web/shared`, the code the
-apps share. Vite cannot run from a path that contains `#`, so keep the checkout out of folders like
+Run the panel or the contractors' app (needs Node 24, see `web/.nvmrc`; the API runs from the
+host as above). The frontends are one npm workspace in `web/` (ADR 0048): the panel, the
+contractors' app (`web/contractor`, ADR 0049), and `web/shared`, the code the apps share. Vite cannot run from a path that contains `#`, so keep the checkout out of folders like
 `c#project` (ADR 0014):
 
 ```
@@ -91,12 +91,15 @@ npm run lint                    # ESLint; any warning fails it
 npm run format                  # Prettier; CI checks it with npm run format:check
 cd panel
 npm run dev                     # http://localhost:5173, /panel/* is forwarded to the API on :5080
+cd ../contractor
+npm run dev                     # http://localhost:5174, /app/* is forwarded to the API on :5080
 ```
 
 Set `YALFAN_API_URL` to reach an API elsewhere, e.g. `http://localhost:8080` for the API in
-Docker. The panel's API types come from `web/panel/openapi/panel.json`; when an API change
-under `/panel` makes `PanelDocumentTests` fail, the test has rewritten that file: review the
-diff, commit it, and the panel picks the new types up on its next run.
+Docker. Each app's API types come from its committed contract, `web/panel/openapi/panel.json` and
+`web/contractor/openapi/app.json`; when an API change under `/panel` or `/app` makes
+`ApiDocumentTests` fail, the test has rewritten that file: review the diff, commit it, and the app
+picks the new types up on its next run.
 
 Add a migration after changing the model:
 

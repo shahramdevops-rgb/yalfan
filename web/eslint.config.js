@@ -24,8 +24,8 @@ const inStrings = (pattern, message) => [
 ];
 
 export default defineConfig([
-  // schema.d.ts is generated from openapi/panel.json (npm run api:types).
-  globalIgnores(['*/dist', 'panel/src/shared/api/schema.d.ts']),
+  // Each app's schema.d.ts is generated from its openapi/<name>.json (npm run api:types).
+  globalIgnores(['*/dist', '*/src/shared/api/schema.d.ts']),
 
   {
     files: ['**/*.{ts,tsx}'],

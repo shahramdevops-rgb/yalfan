@@ -174,19 +174,23 @@ Run from the repository root. Keep this section up to date when commands change.
 - Add a package: `dotnet add <project> package <name>`, then check `Directory.Packages.props`:
   Microsoft packages must stay on `10.0.x` (the command offers 11.x by default). The command
   also strips the blank lines from that file; restore them
-- Frontends (from `web`, Node 24; one npm workspace, ADR 0048: `shared` and `panel`): `npm ci`,
+- Frontends (from `web`, Node 24; one npm workspace, ADR 0048: `shared`, `panel`, `contractor`): `npm ci`,
   `npm test`, `npm run build`, `npm run lint` (ESLint, warnings fail it), `npm run format`
   (Prettier; CI runs `npm run format:check`), each once over every package. Run format and lint
   before every commit (ADR 0015). The code both apps use is `web/shared` (`@yalfan/shared/...`,
   TypeScript source with no build of its own); an app's own code stays in its folder.
 - Panel (from `web/panel`): `npm run dev` (`http://localhost:5173`, forwards `/panel/*` to the
-  API on 5080; `YALFAN_API_URL` overrides).
+  API on 5080; `YALFAN_API_URL` overrides). The contractors' app (from `web/contractor`; ADR 0049):
+  `npm run dev` (`http://localhost:5174`, forwards `/app/*`); its Development login shows the
+  app's code, for a contractor's mobile.
   Vite cannot run from a path containing `#` (ADR 0014); the checkout lives in `D:\Yalfan`
   since 1405/09/06, so `npm run dev` runs as it is. Never move it under a folder with `#`
 - Panel screenshots (from `web/panel`; ADR 0028): `npm run screens` compares the main pages at
   desktop and phone width with the pictures in `screens/__screenshots__`, inside Playwright's
   pinned Docker image (Docker must be running; `check.ps1` runs it too). A failure leaves the
-  expected, actual and diff pictures in `artifacts/check/screens`. When a page changes on
+  expected, actual and diff pictures in `artifacts/check/screens/panel`. The contractors' app has
+  its own, the same way from `web/contractor` (its pages, and its login in `screens/login.spec.ts`;
+  ADR 0049); both run `web/scripts/screens.mjs`, where the image's digest is written once. When a page changes on
   purpose, `npm run screens:update`, look at the new pictures and commit them with the change.
   A page that calls a new API route needs its answer in `screens/api.ts`. The same run holds the
   panel's behaviour tests (focus, keyboard, overlays, the data table; `screens/overlays.spec.ts`,
@@ -199,9 +203,9 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/account.spec.ts`, a contractor's account and settling, ADR 0039 and 0040;
   `screens/statement.spec.ts`, the printed statement and a settlement's receipt, ADR 0040;
   `screens/reports.spec.ts`, the reports' tabs and the late work orders on the home page, ADR 0043)
-- Panel API types: generated from `web/panel/openapi/panel.json` before every dev, build and
-  test run. When `PanelDocumentTests` fails, it has rewritten that file from the API: review and
-  commit it
+- API types: each app's from its committed contract, `web/panel/openapi/panel.json` and
+  `web/contractor/openapi/app.json` (ADR 0049), before every dev, build and test run. When
+  `ApiDocumentTests` fails, it has rewritten that file from the API: review and commit it
 - Add a package (from `web`): `npm install --before=<date two weeks ago> <name> --workspace
   panel` (ADR 0014), never a version published in the last days; one lock file,
   `web/package-lock.json`, for every frontend

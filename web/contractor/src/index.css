@@ -1,0 +1,8 @@
+@import 'tailwindcss';
+
+/* The font, the colours by role and the page's ground come from web/shared (ADR 0029, ADR 0048). */
+@import '@yalfan/shared/theme.css';
+
+/* Tailwind scans only the app's own folder by itself; the shared code is part of its pages too
+   (ADR 0048 point 9). web/checks/colours.test.ts fails when this line is missing. */
+@source '../../shared/src';

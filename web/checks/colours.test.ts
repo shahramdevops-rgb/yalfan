@@ -20,7 +20,15 @@ const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  * Each app: its stylesheet, and the code its pages are built from, its own and the shared code.
  * `classes` is fewer than the app has, so a scan that read nothing fails.
  */
-const apps = [{ name: 'panel', stylesheet: 'panel/src/index.css', sources: ['panel/src', 'shared/src'], classes: 50 }];
+const apps = [
+  { name: 'panel', stylesheet: 'panel/src/index.css', sources: ['panel/src', 'shared/src'], classes: 50 },
+  {
+    name: 'contractor',
+    stylesheet: 'contractor/src/index.css',
+    sources: ['contractor/src', 'shared/src'],
+    classes: 20,
+  },
+];
 
 /**
  * A utility that takes a colour, without its variants. Its other forms (`text-sm`, `ring-1`,

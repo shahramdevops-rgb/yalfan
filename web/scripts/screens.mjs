@@ -1,11 +1,13 @@
-// Runs the screenshot comparison inside the pinned Playwright image (ADR 0028), the same on the
-// developer's PC and in CI, because fonts render differently on Windows and Linux.
-//   node scripts/screens.mjs            compare with the committed pictures
-//   node scripts/screens.mjs --update   take the pictures again; review the diff before committing
-// A failed comparison leaves the expected, actual and diff pictures in artifacts/check/screens.
+// Runs an app's screenshot comparison inside the pinned Playwright image (ADR 0028), the same on the
+// developer's PC and in CI, because fonts render differently on Windows and Linux. One script for
+// every app (ADR 0049), so the image's digest is written once; it is run from the app's folder,
+// whose playwright.config.ts says what to picture:
+//   npm run screens            compare with the committed pictures
+//   npm run screens:update     take the pictures again; review the diff before committing
+// A failed comparison leaves the expected, actual and diff pictures in artifacts/check/screens/<app>.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The tag says which Playwright; the digest makes sure the image is the one checked, so a tag
@@ -17,10 +19,17 @@ const image = `mcr.microsoft.com/playwright:v${playwrightVersion}-noble@sha256:9
 const update = process.argv.includes('--update');
 
 // The real path, not the `subst` drive the check script runs from: Docker cannot share a subst drive.
-// The whole workspace is mounted, since the panel is built with the shared code and installed from
-// the workspace's one lock file (ADR 0048).
-const panel = realpathSync.native(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
-const web = resolve(panel, '..');
+// The whole workspace is mounted, since each app is built with the shared code and installed from
+// the workspace's one lock file (ADR 0048). The app is the folder npm runs this from.
+const web = realpathSync.native(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
+const app = basename(realpathSync.native(process.cwd()));
+if (
+  resolve(web, app) !== realpathSync.native(process.cwd()) ||
+  !existsSync(resolve(web, app, 'playwright.config.ts'))
+) {
+  console.error("Run the screenshots from an app's folder with `npm run screens` (web/panel, web/contractor).");
+  process.exit(1);
+}
 
 // An upgrade that moved the package but not the image would fail inside it on a missing browser,
 // or take pictures with another Chromium: stop here and say what to change.
@@ -29,17 +38,17 @@ const locked = lock.packages?.['node_modules/@playwright/test']?.version;
 if (locked !== playwrightVersion) {
   console.error(
     `@playwright/test is ${locked} in package-lock.json but the image is ${playwrightVersion}. ` +
-      'Change the version and the digest in scripts/screens.mjs together with package.json (ADR 0028).',
+      "Change the version and the digest in web/scripts/screens.mjs together with the apps' package.json (ADR 0028).",
   );
   process.exit(1);
 }
 
-const out = resolve(web, '..', 'artifacts', 'check', 'screens');
+const out = resolve(web, '..', 'artifacts', 'check', 'screens', app);
 mkdirSync(out, { recursive: true });
 
 // node_modules is a Docker volume with Linux builds of the packages, hiding the PC's own
 // (Windows) node_modules; it is installed again only when package-lock.json changes. The
-// pictures are taken from the panel's folder.
+// pictures are taken from the app's folder.
 const steps = [
   'set -e',
   'lock=$(sha256sum package-lock.json | cut -d " " -f 1)',
@@ -47,7 +56,7 @@ const steps = [
   '  npm ci --no-audit --no-fund --loglevel=error',
   '  echo "$lock" > node_modules/.screens-lock',
   'fi',
-  'cd panel',
+  `cd ${app}`,
   `npx playwright test${update ? ' --update-snapshots=changed' : ''}`,
 ].join('\n');
 

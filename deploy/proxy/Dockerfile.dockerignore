@@ -4,8 +4,10 @@
 !deploy/proxy/Caddyfile
 !web/package.json
 !web/package-lock.json
+!web/scripts
 !web/shared
 !web/panel
+!web/contractor/package.json
 web/*/node_modules
 web/panel/dist
 web/panel/screens/__screenshots__

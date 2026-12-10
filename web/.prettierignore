@@ -1,8 +1,8 @@
 # Prettier reads only web/'s own ignore files, so the generated files of each package are named here.
-# Written by PanelDocumentTests from the API, in System.Text.Json's layout (ADR 0014).
-panel/openapi/panel.json
-# Generated from openapi/panel.json before every dev, build and test run (npm run api:types).
-panel/src/shared/api/schema.d.ts
-panel/dist/
+# Written by ApiDocumentTests from the API, in System.Text.Json's layout (ADR 0014, ADR 0049).
+*/openapi/*.json
+# Generated from each app's openapi/<name>.json before every dev, build and test run (npm run api:types).
+*/src/shared/api/schema.d.ts
+*/dist/
 # npm owns its layout.
 package-lock.json

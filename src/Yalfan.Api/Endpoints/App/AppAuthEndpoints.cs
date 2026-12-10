@@ -9,6 +9,7 @@ namespace Yalfan.Api.Endpoints.App;
 /// routes as the panel's (<see cref="SessionEndpoints"/>) under <c>/app/auth</c>: only an active
 /// contractor's mobile gets a code here, worded with the app's host, and a session of 30 days from
 /// its last renewal. The proxy forwards <c>/app/*</c> only from the app's own host, from 10.4 on.
+/// Development adds the route that shows the app's login code (<see cref="DevelopmentLoginCodeEndpoint"/>).
 /// </summary>
 public sealed class AppAuthEndpoints : IEndpointModule
 {
@@ -26,5 +27,6 @@ public sealed class AppAuthEndpoints : IEndpointModule
         LoginRateLimits.AppLogin,
         "AppAuth");
 
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapSessionEndpoints(Door);
+    public void MapEndpoints(IEndpointRouteBuilder endpoints) =>
+        endpoints.MapSessionEndpoints(Door).MapDevelopmentLoginCode(Door.Door);
 }

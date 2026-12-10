@@ -7,14 +7,17 @@ FROM node:24-slim AS web
 WORKDIR /web
 
 # Packages first, so their layer is reused until package-lock.json changes. The frontends are one
-# npm workspace with one lock file (ADR 0048), so each package's package.json comes too.
+# npm workspace with one lock file (ADR 0048), so each package's package.json comes too, the
+# contractors' app's included, which npm ci needs though the app is not served from here yet (10.4d).
 COPY web/package.json web/package-lock.json ./
 COPY web/shared/package.json shared/
 COPY web/panel/package.json panel/
+COPY web/contractor/package.json contractor/
 RUN npm ci --no-audit --no-fund
 
 # Generates the API types from openapi/panel.json, type-checks and bundles the panel with the
-# shared code, as CI does.
+# shared code, as CI does; the generator is the workspace's (ADR 0049).
+COPY web/scripts/ scripts/
 COPY web/shared/ shared/
 COPY web/panel/ panel/
 RUN npm run build --workspace panel
