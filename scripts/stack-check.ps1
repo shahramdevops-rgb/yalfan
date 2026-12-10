@@ -9,9 +9,12 @@
       - with -Ship, saves them to the file that goes to the server, removes them and loads that
         file back, so the stack runs from exactly what is shipped (CI does this every push);
       - starts deploy/compose.yml as the project yalfan-check, with secrets made fresh for the run,
-        the host name panel.localhost, and the proxy on 127.0.0.1 only;
+        the host names panel.localhost and app.localhost, and the proxy on 127.0.0.1 only;
       - checks it from outside, through the published ports, with curl trusting Caddy's own root
-        certificate, so TLS is really verified; then from inside, the database's guards;
+        certificate, so TLS is really verified: both sites alike, the panel's and the workers' and
+        contractors' app's (task 10.4d, ADR 0052), each forwarding only its own door to the API,
+        each with its manifest and icons, each in Chrome under the policy and installable; then
+        the login limit per IP at the panel, and from inside, the database's guards;
       - checks that the image encrypts for the expected key, then takes two backups the way the
         server's timer does (task 3.3, ADR 0045), with a key pair made for the run, and opens the
         newest: its hashes, its tables and the rows it counted, rows that read like the dump's own
@@ -24,9 +27,10 @@
     One line per check, "ok" or "FAIL"; the exit code is 1 when any failed, and then the services'
     logs are in artifacts/check/stack-compose.log.
 
-    Why panel.localhost and not localhost: a browser keeps HSTS per host for every port, so after
-    https://localhost it would force every local development server (Vite on 5173, the API on
-    5080) onto https. Chrome and curl send *.localhost to this machine all the same.
+    Why panel.localhost and app.localhost and not localhost: a browser keeps HSTS per host for
+    every port, so after https://localhost it would force every local development server (Vite on
+    5173 and 5174, the API on 5080) onto https. Chrome and curl send *.localhost to this machine
+    all the same.
 
     The SMS key is a placeholder: nobody can log in to this stack, and no check needs to. The burst
     of logins uses code tries, not code requests, so nothing is sent to the SMS provider.
@@ -37,12 +41,14 @@
     Save the images to the shipped file, remove them and load the file back before starting.
 
 .PARAMETER Keep
-    Leave the stack running for a look at https://panel.localhost:<HttpsPort>/.
+    Leave the stack running for a look at https://panel.localhost:<HttpsPort>/ and
+    https://app.localhost:<HttpsPort>/.
 
 .PARAMETER Server
     Check the stack deployed on the server instead (task 3.1c, ADR 0008 point 27): the host name in
     ~/.ssh/config. Nothing is built, started or stopped. The checks from outside go to
-    https://<PanelHost> with its real certificate, verified against this machine's trust store;
+    https://<PanelHost> and https://<AppHost> with their real certificates, verified against this
+    machine's trust store;
     the checks from inside run through ssh, in the application's directory. More are the
     server's own: the certificate is publicly trusted and not about to expire, the API logs each
     visitor's own IPv4 address, the server listens only on 22, 80 and 443 (probed from outside
@@ -59,6 +65,9 @@
 
 .PARAMETER PanelHost
     With -Server: the panel's host name; panel.yalfan.ir by default.
+
+.PARAMETER AppHost
+    With -Server: the workers' and contractors' app's host name; app.yalfan.ir by default.
 
 .PARAMETER Directory
     With -Server: the application's directory on the server; /opt/yalfan by default.
@@ -77,6 +86,7 @@ param(
     [int]$HttpsPort = 8443,
     [string]$Server,
     [string]$PanelHost = 'panel.yalfan.ir',
+    [string]$AppHost = 'app.yalfan.ir',
     [string]$Directory = '/opt/yalfan'
 )
 
@@ -93,13 +103,22 @@ $project = 'yalfan-check'
 $remote = [bool]$Server
 if ($remote -and $Server -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "-Server must be a host name from ~/.ssh/config, not '$Server'." }
 if ($remote -and $Directory -notmatch '^/[A-Za-z0-9._/-]+$') { throw "-Directory must be an absolute path of plain characters, not '$Directory'." }
-# The host is written into a shell script run on the server, so it too keeps to a plain shape.
-if ($remote -and $PanelHost -notmatch '^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$') {
-    throw "-PanelHost must be a host name, not '$PanelHost'."
+# The hosts are written into a shell script run on the server, so they too keep to a plain shape.
+foreach ($given in @{ PanelHost = $PanelHost; AppHost = $AppHost }.GetEnumerator()) {
+    if ($remote -and $given.Value -notmatch '^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$') {
+        throw "-$($given.Key) must be a host name, not '$($given.Value)'."
+    }
 }
 $panelHost = if ($remote) { $PanelHost } else { 'panel.localhost' }
+$appHost = if ($remote) { $AppHost } else { 'app.localhost' }
 $httpsBase = if ($remote) { "https://$panelHost" } else { "https://${panelHost}:$HttpsPort" }
-$httpBase = if ($remote) { "http://$panelHost" } else { "http://${panelHost}:$HttpPort" }
+# The two sites (deploy/proxy/Caddyfile, ADR 0052): each app's host, its folder under web/, its
+# door to the API, the other app's door, which it must not forward, and a client-side route of its
+# own.
+$sites = @(
+    [pscustomobject]@{ Name = 'panel'; Host = $panelHost; Folder = 'panel'; Door = '/panel/'; OtherDoor = '/app/'; Route = '/contractors' },
+    [pscustomobject]@{ Name = 'app'; Host = $appHost; Folder = 'contractor'; Door = '/app/'; OtherDoor = '/panel/'; Route = '/work' }
+)
 $tag = 'check'
 $images = @("yalfan/api:$tag", "yalfan/db:$tag", "yalfan/proxy:$tag")
 $onWindows = $env:OS -eq 'Windows_NT'
@@ -166,8 +185,10 @@ function Invoke-Http {
         if ($onWindows) { $arguments += '--ssl-revoke-best-effort' }
     }
     else {
-        $arguments += @('--resolve', "${panelHost}:${HttpsPort}:127.0.0.1", '--resolve', "${panelHost}:${HttpPort}:127.0.0.1",
-            '--cacert', $rootCertificate)
+        foreach ($site in $sites) {
+            $arguments += @('--resolve', "$($site.Host):${HttpsPort}:127.0.0.1", '--resolve', "$($site.Host):${HttpPort}:127.0.0.1")
+        }
+        $arguments += @('--cacert', $rootCertificate)
         # Windows' curl asks Schannel for a revocation check, which a local root cannot answer.
         if ($onWindows) { $arguments += '--ssl-no-revoke' }
     }
@@ -191,12 +212,18 @@ function Invoke-Http {
     return $response
 }
 
+function Get-SiteBase($Site, [string]$Scheme) {
+    # A site's address, with the published port here and none on the server.
+    $port = if ($remote) { '' } elseif ($Scheme -eq 'https') { ":$HttpsPort" } else { ":$HttpPort" }
+    "${Scheme}://$($Site.Host)$port"
+}
+
 function Test-SecurityHeaders {
-    # The proxy's headers (deploy/proxy/Caddyfile) on one response, and the API's own no-store
-    # on its answers (ADR 0025), which the proxy must leave alone.
-    param([string]$Path, [int]$Expected, [string]$Method = 'GET', [string]$Body)
-    $response = Invoke-Http "$httpsBase$Path" -Method $Method -Body $Body
-    $name = "$Method $Path answers $Expected with the security headers"
+    # The proxy's headers (deploy/proxy/Caddyfile) on one response of a site, and the API's own
+    # no-store on its answers (ADR 0025), which the proxy must leave alone.
+    param($Site, [string]$Path, [int]$Expected, [string]$Method = 'GET', [string]$Body)
+    $response = Invoke-Http "$(Get-SiteBase $Site 'https')$Path" -Method $Method -Body $Body
+    $name = "$($Site.Host): $Method $Path answers $Expected with the security headers"
     if ($response.Error) { Add-Result $name $false $response.Error; return $response }
     $h = $response.Headers
     $missing = [System.Collections.Generic.List[string]]::new()
@@ -210,9 +237,74 @@ function Test-SecurityHeaders {
         if (-not $csp.Contains($directive)) { $missing.Add("Content-Security-Policy without $directive") }
     }
     if ($h.ContainsKey('server')) { $missing.Add("Server: $($h['server'])") }
-    if ($Path.StartsWith('/panel/') -and $h['cache-control'] -ne 'no-store') { $missing.Add("Cache-Control '$($h['cache-control'])'") }
+    if ($Path.StartsWith($Site.Door) -and $h['cache-control'] -ne 'no-store') { $missing.Add("Cache-Control '$($h['cache-control'])'") }
     Add-Result $name ($missing.Count -eq 0) ($missing -join ', ')
     return $response
+}
+
+function Invoke-SiteChecks($Site) {
+    # One site, as every site is built (deploy/proxy/Caddyfile, its app_site; ADR 0052).
+    $base = Get-SiteBase $Site 'https'
+
+    # The headers on every kind of response: the app, a built file, a client-side route, a missing
+    # built file (an error Caddy writes itself), the API's refusal of a caller who is not logged
+    # in, and its validation error, both at the site's own door. The last asks for a code for a
+    # malformed number, so nothing is sent; it counts against the code requests' limit of that
+    # door, not the code tries' below.
+    $index = Test-SecurityHeaders $Site '/' 200
+    $asset = [regex]::Match($index.Body, '/assets/[^"]+\.js').Value
+    if ($asset) {
+        $built = Test-SecurityHeaders $Site $asset 200
+        Add-Result "$($Site.Host): a built file is cached for a year" (
+            [string]$built.Headers['cache-control'] -match 'immutable') ([string]$built.Headers['cache-control'])
+    }
+    else { Add-Result "$($Site.Host): index.html names a built script" $false $index.Body }
+    $route = Test-SecurityHeaders $Site $Site.Route 200
+    Add-Result "$($Site.Host): a client-side route gets the app, never cached" (
+        $route.Body -match '<div id="root">' -and $route.Headers['cache-control'] -eq 'no-cache') ([string]$route.Headers['cache-control'])
+    Test-SecurityHeaders $Site '/assets/missing-00000000.js' 404 | Out-Null
+    Test-SecurityHeaders $Site "$($Site.Door)auth/me" 401 | Out-Null
+    Test-SecurityHeaders $Site "$($Site.Door)auth/otp" 400 -Method POST -Body '{"mobileNumber":"123"}' | Out-Null
+
+    # Only its own door reaches the API: here the other app's door is no more than a client-side
+    # route, which gets this app's page, never an answer of the API (ADR 0052 point 8).
+    $other = Invoke-Http "$base$($Site.OtherDoor)auth/me"
+    Add-Result "$($Site.Host): $($Site.OtherDoor)* is not forwarded to the API" (
+        $other.Status -eq 200 -and $other.Body -match '<div id="root">' -and $other.Headers['cache-control'] -eq 'no-cache') (
+        "$($other.Status) '$([string]$other.Headers['cache-control'])' $($other.Error)")
+
+    # Installing it (ADR 0052): the manifest served as one, and each icon it names, with the
+    # iPhone's, as a picture. /apple-touch-icon.png starts with the letters of /app but is the
+    # app's own file, not the API's.
+    $manifest = Invoke-Http "$base/manifest.webmanifest"
+    $type = [string]$manifest.Headers['content-type']
+    $icons = @()
+    if ($manifest.Status -eq 200) {
+        try { $icons = @((ConvertFrom-Json $manifest.Body).icons | ForEach-Object { [string]$_.src }) } catch { $icons = @() }
+    }
+    Add-Result "$($Site.Host): the manifest is served as one, never cached, naming its icons" (
+        $manifest.Status -eq 200 -and $type -match '^application/manifest\+json' -and
+        $manifest.Headers['cache-control'] -eq 'no-cache' -and $icons.Count -ge 3) (
+        "$($manifest.Status) '$type' '$([string]$manifest.Headers['cache-control'])', $($icons.Count) icons $($manifest.Error)")
+    # And it is this app's own: the two apps' pages, login forms and manifests look alike to every
+    # other check here, so the other app's build at this host, or the two hosts swapped, shows only
+    # by the manifest, which names the app (found by the review of 10.4d). Read as the body is.
+    $ownFile = Join-Path $repoRoot "web/$($Site.Folder)/public/manifest.webmanifest"
+    Add-Result "$($Site.Host): it serves the $($Site.Name)'s own manifest, as web/$($Site.Folder) holds it" (
+        $manifest.Status -eq 200 -and $manifest.Body -ceq [IO.File]::ReadAllText($ownFile)) (
+        "the manifest served differs from web/$($Site.Folder)/public/manifest.webmanifest")
+    $pictures = @($icons) + '/apple-touch-icon.png'
+    $wrong = @($pictures | Where-Object {
+            $picture = Invoke-Http "$base$_"
+            -not ($picture.Status -eq 200 -and [string]$picture.Headers['content-type'] -eq 'image/png')
+        })
+    Add-Result "$($Site.Host): each of its $($pictures.Count) icons is a picture" ($wrong.Count -eq 0) "not a PNG: $($wrong -join ', ')"
+
+    # Plain HTTP is redirected to HTTPS, path and query kept.
+    $plain = Invoke-Http "$(Get-SiteBase $Site 'http')$($Site.Route)?page=2"
+    $location = if ($plain.Headers.ContainsKey('location')) { $plain.Headers['location'] } else { '' }
+    Add-Result "$($Site.Host): plain HTTP redirects to HTTPS" (
+        @(301, 308) -contains $plain.Status -and $location -eq "https://$($Site.Host)$($Site.Route)?page=2") "$($plain.Status) '$location' $($plain.Error)"
 }
 
 function Invoke-Checks {
@@ -245,29 +337,8 @@ function Invoke-Checks {
         Add-Result "$service does not run as root" ($id.ExitCode -eq 0 -and $id.Output.Trim() -match '^[1-9]\d*$') $id.Output
     }
 
-    # The headers on every kind of response: the panel, a built file, a client-side route, a
-    # missing built file (an error Caddy writes itself), the API's refusal of a caller who is not
-    # logged in, and its validation error. The last asks for a code for a malformed number, so
-    # nothing is sent; it counts against the code requests' limit, not the code tries' below.
-    $index = Test-SecurityHeaders '/' 200
-    $asset = [regex]::Match($index.Body, '/assets/[^"]+\.js').Value
-    if ($asset) {
-        $built = Test-SecurityHeaders $asset 200
-        Add-Result 'a built file is cached for a year' ([string]$built.Headers['cache-control'] -match 'immutable') ([string]$built.Headers['cache-control'])
-    }
-    else { Add-Result 'index.html names a built script' $false $index.Body }
-    $route = Test-SecurityHeaders '/contractors' 200
-    Add-Result 'a client-side route gets the panel, never cached' (
-        $route.Body -match '<div id="root">' -and $route.Headers['cache-control'] -eq 'no-cache') ([string]$route.Headers['cache-control'])
-    Test-SecurityHeaders '/assets/missing-00000000.js' 404 | Out-Null
-    Test-SecurityHeaders '/panel/auth/me' 401 | Out-Null
-    Test-SecurityHeaders '/panel/auth/otp' 400 -Method POST -Body '{"mobileNumber":"123"}' | Out-Null
-
-    # Plain HTTP is redirected to HTTPS, path and query kept.
-    $plain = Invoke-Http "$httpBase/contractors?page=2"
-    $location = if ($plain.Headers.ContainsKey('location')) { $plain.Headers['location'] } else { '' }
-    Add-Result 'plain HTTP redirects to HTTPS' (
-        @(301, 308) -contains $plain.Status -and $location -eq "https://$panelHost/contractors?page=2") "$($plain.Status) '$location' $($plain.Error)"
+    # Both sites alike: the panel's and the app's (ADR 0052).
+    foreach ($site in $sites) { Invoke-SiteChecks $site }
 
     # A burst of logins from one IP: ten code tries pass the limit (each one refused as a wrong
     # code), the eleventh is a 429; and a client cannot get counted under another IP by sending
@@ -311,13 +382,17 @@ function Invoke-Checks {
     $reach = Invoke-Compose @('exec', '-T', 'proxy', 'wget', '-q', '-T', '3', '-O', '/dev/null', 'http://db:5432/')
     Add-Result 'the proxy cannot reach the database' ($reach.ExitCode -ne 0 -and $reach.Output -match 'bad address') $reach.Output
 
-    # The panel in a browser, under the proxy's Content-Security-Policy.
+    # Each app in a browser, under the proxy's Content-Security-Policy, and Chrome's own verdict on
+    # installing it (ADR 0052).
     $playwright = Join-Path $repoRoot 'web\node_modules\@playwright\test'
-    if (Test-Path -LiteralPath $playwright) {
-        $browser = Invoke-Native node @((Join-Path $repoRoot 'web\panel\scripts\stack-browser.mjs'), "$httpsBase/")
-        Add-Result 'the panel comes up in Chrome under its Content-Security-Policy' ($browser.ExitCode -eq 0) $browser.Output
+    foreach ($site in $sites) {
+        $name = "$($site.Host): the app comes up in Chrome under its Content-Security-Policy, and Chrome would install it"
+        if (Test-Path -LiteralPath $playwright) {
+            $browser = Invoke-Native node @((Join-Path $repoRoot 'web\scripts\stack-browser.mjs'), "$(Get-SiteBase $site 'https')/", $site.Name, $site.Door)
+            Add-Result $name ($browser.ExitCode -eq 0) $browser.Output
+        }
+        else { Add-Result $name $false 'needs npm ci in web' }
     }
-    else { Add-Result 'the panel comes up in Chrome under its Content-Security-Policy' $false 'needs npm ci in web' }
 
     # Nothing above may have made the API or the migrate step log an error.
     $errors = @(@(Get-LoggedErrors 'migrate') + @(Get-LoggedErrors 'api') | Select-Object -First 5)
@@ -833,6 +908,7 @@ if (Test-Path -LiteralPath $envFile) {
 $overrides = @(
     "YALFAN_TAG=$tag",
     "PANEL_HOST=$panelHost",
+    "APP_HOST=$appHost",
     'KAVENEGAR_API_KEY=stack-check-placeholder-not-a-key',
     # An owner account, so the API's start writes to the database as yalfan_app.
     'OWNER_FULL_NAME=Stack Check',
@@ -925,7 +1001,7 @@ finally {
         Write-Host "The services' logs: artifacts\check\stack-compose.log"
     }
     if ($Keep -and $started) {
-        Write-Host "The stack is running: https://${panelHost}:$HttpsPort/ (Caddy's own certificate, so the browser warns)."
+        Write-Host "The stack is running: https://${panelHost}:$HttpsPort/ and https://${appHost}:$HttpsPort/ (Caddy's own certificate, so the browser warns)."
         Write-Host "Stop it with: docker compose --project-name $project down --volumes"
     }
     else {

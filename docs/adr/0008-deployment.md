@@ -116,7 +116,8 @@ on 1405/09/17 («تأیید است، شروع کن»), changed the login limits 
 13. **`AllowedHosts` must name the panel's domain outside Development and Testing**; `*` stops the
     start. A request with another `Host` gets a bare 400 from ASP.NET Core's host filtering, which
     runs before the error pipeline; nobody using the panel ever gets it. The compose sets the value,
-    and its health check sends that `Host` (3.1b).
+    and its health check sends that `Host` (3.1b). **Changed by ADR 0052 (task 10.4d):** the
+    panel's and the app's domains, `PANEL_HOST;APP_HOST`; the health check sends the first.
 
 ### Left to 3.1b and 3.1c
 
@@ -180,7 +181,9 @@ text: the host name `panel.localhost` (point 22) and the copy to the server move
       leads out, for the SMS provider;
     - only Caddy publishes ports: 80, 443 and 443/udp for HTTP/3;
     - one variable, `PANEL_HOST`, names Caddy's site, `AllowedHosts`, `Sms:PanelHost` and the
-      `Host` the API's health check sends;
+      `Host` the API's health check sends. **Changed by ADR 0052 (task 10.4d):** a second,
+      `APP_HOST`, names the app's site and joins `AllowedHosts` (`PANEL_HOST;APP_HOST`); the
+      health check sends the first of them;
     - each service keeps at most five log files of 10 MB, because Docker keeps a container's log
       without limit and the server's disk is 58 GB;
     - `restart: unless-stopped`, because the server's security updates sometimes need a reboot.

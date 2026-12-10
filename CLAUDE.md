@@ -124,10 +124,11 @@ Run from the repository root. Keep this section up to date when commands change.
 - Run the stack in Docker: `docker compose up --build --wait` (needs `.env`, copied from
   `.env.example`); health at `http://localhost:8080/health`; stop with `docker compose down`
 - Production images (ADR 0008): `./scripts/build-images.ps1` builds `yalfan/api`, `yalfan/db` and
-  `yalfan/proxy` (Caddy with the panel) tagged with the commit, and refuses uncommitted changes;
+  `yalfan/proxy` (Caddy with both apps' sites, ADR 0052) tagged with the commit, and refuses uncommitted changes;
   `-Save` writes the file to ship, `artifacts/images/yalfan-<tag>.tar.gz`. The stack is
   `deploy/compose.yml` with `deploy/.env.example`. `./scripts/stack-check.ps1` runs it from the
-  images on `https://panel.localhost:8443` and checks it (check.ps1 and CI run it); `-Keep`
+  images on `https://panel.localhost:8443` and `https://app.localhost:8443` and checks both sites (Chrome's
+  install verdict on each included; ADR 0052) (check.ps1 and CI run it); `-Keep`
   leaves it running, stopped with `docker compose --project-name yalfan-check down --volumes`
 - The server (ADR 0008 points 24 to 39; docs/server.md): `./scripts/deploy.ps1` ships the commit's
   images and starts them (`-Tag <previous>` rolls back), sending only the layers the server lacks
@@ -179,6 +180,9 @@ Run from the repository root. Keep this section up to date when commands change.
   (Prettier; CI runs `npm run format:check`), each once over every package. Run format and lint
   before every commit (ADR 0015). The code both apps use is `web/shared` (`@yalfan/shared/...`,
   TypeScript source with no build of its own); an app's own code stays in its folder.
+  `npm run icons` draws both apps' icons from the logo (`web/shared/brand/logo.png`) on the theme's
+  cream with the installed Chrome (ADR 0052): run it when either changes, look at the pictures and
+  commit them.
 - Panel (from `web/panel`): `npm run dev` (`http://localhost:5173`, forwards `/panel/*` to the
   API on 5080; `YALFAN_API_URL` overrides). The contractors' app (from `web/contractor`; ADR 0049):
   `npm run dev` (`http://localhost:5174`, forwards `/app/*`); its Development login shows the

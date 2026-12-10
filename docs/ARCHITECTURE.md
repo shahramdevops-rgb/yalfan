@@ -460,8 +460,7 @@ Decisions:
   - **The panel, `panel.yalfan.ir`, is also the managers' app on the phone**: no app of its own for
     the owner and the manager, because they need the panel's own screens and steps, which already
     work at phone width (cards in place of tables, screenshots at phone width), and a second app
-    would build and keep every screen twice. It is made installable (a manifest and the icon)
-    beside 10.4.
+    would build and keep every screen twice. It is installable, as the app is (10.4d, ADR 0052).
   - **The workers' and contractors' app, `web/contractor`, at `app.yalfan.ir`**, served by the same
     proxy and API on the same server, its API routes (`/app/*`, not `/contractor/*` as first
     written: workers use the same app, and one prefix per frontend is one proxy rule and one API
@@ -519,6 +518,13 @@ Decisions:
   His account and his settlements' receipts (10.4e, ADR 0051) say what his statement and receipts
   say: every entry the newest first with the balance after it, each settlement at its moment among
   them, opening its receipt. The ledger's figures are the panel's, moved to `web/shared` unchanged.
+- **Both apps install on a phone from a manifest each, with no service worker** (10.4d, ADR 0052):
+  «یلفان» and «پنل یلفان», opened with no address bar, in the theme's colours, with the same icon,
+  the workshop's logo (its bag and leaves) on the theme's cream, drawn from
+  `web/shared/brand/logo.png` by `web/scripts/icons.mjs` and committed (the developer's choice,
+  1405/09/19). Installed from the browser's menu, the first time by the office or the developer. Why no service worker: it would stand in front of every request, and one
+  that keeps anything can show an old app or balance after a deploy, or one person's pages to the
+  next on a shared phone, while the apps are no use offline; it would buy only Chrome's own prompt.
 - **`web` is one npm workspace** (10.4, ADR 0048): `web/shared` holds the code both apps show the
   same way (money and its Toman words, dates, digits, the API's problems, the session and its
   renewal, the colours), as TypeScript source each app compiles as its own, so it needs no build;
@@ -729,6 +735,11 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   `nosniff`, a strict Content-Security-Policy and `frame-ancestors 'none'` on every response.
   `scripts/stack-check.ps1`
   runs the stack from its images and checks all of it from outside, in `check.ps1` and in CI.
+- **Two sites, one proxy (task 10.4d, ADR 0052):** Caddy serves the panel at `PANEL_HOST` and the
+  workers' and contractors' app at `APP_HOST`, from one snippet given each app's folder and door,
+  each forwarding only its own door (`/panel/*`, `/app/*`) to the API, whose `AllowedHosts` holds
+  both hosts. The stack check checks both alike, and opens each app in Chrome for its own verdict
+  on installing it. On the server from 10.4f.
 - **On the server (task 3.1c, ADR 0008 points 24 to 31):** `panel.yalfan.ir` runs since
   1405/09/18 from `/opt/yalfan` (its `compose.yml` and an `.env` whose keys were made there),
   deployed by `scripts/deploy.ps1` and checked by `scripts/stack-check.ps1 -Server yalfan`, with a
@@ -868,3 +879,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0049 | The contractors' app: its skeleton on the panel's stack, its own API document, the Development code at each door, one login form for both doors, the home (his balance, the work still with him), the UI parts moved to `web/shared` | 10.4b (written) |
 | 0050 | The contractors' app: his work orders and a work order's page as his slip says it, with the office's reasons; «بازگشت» back where he came from; the pay from the panel's code; the panel's reason fields say that he reads them | 10.4c (written) |
 | 0051 | The contractors' app: his account as his statement says it, the newest first, each settlement at its moment among the entries; a settlement's receipt by its number; the ledger's figures from the panel's code | 10.4e (written) |
+| 0052 | Both apps installable from a manifest, with no service worker; icons drawn from the theme; the app's site beside the panel's, each forwarding only its own door; both checked alike, with Chrome's own verdict | 10.4d (written) |

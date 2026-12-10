@@ -12,6 +12,7 @@
     "lint": "eslint --max-warnings 0 .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "icons": "node scripts/icons.mjs",
     "build": "tsc -p tsconfig.json && npm run build --workspaces",
     "pretest": "npm run api:types --workspaces --if-present",
     "test": "vitest run"

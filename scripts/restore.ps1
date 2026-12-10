@@ -291,7 +291,9 @@ function New-RestoreEnv([string]$ReleaseTag) {
     $runAs = if ($onWindows) { @() } else { @('--user', "$((& id -u | Out-String).Trim()):$((& id -g | Out-String).Trim())") }
     $overrides = @(
         "YALFAN_TAG=$ReleaseTag",
+        # Local names, as in the stack check, never the example's real hosts.
         'PANEL_HOST=panel.localhost',
+        'APP_HOST=app.localhost',
         'KAVENEGAR_API_KEY=restore-placeholder-not-a-key'
     )
     $made = Invoke-Native docker (@('run', '--rm', '-i', '--network', 'none', '--entrypoint', 'bash') + $runAs + @(

@@ -2925,3 +2925,66 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   `accountLines`' comment.
   Left open: the panel's printed statement still says a corrected check's pieces under its reversal
   (ADR 0051 point 5). 10.4d is next.
+- **10.4d Installed, and served at `app.yalfan.ir`** (as planned). A manifest and the icons for the
+  app and, added 1405/09/19, **for the panel too**, because the panel is the managers' app on the
+  phone, with no app of its own (docs/ARCHITECTURE.md 9), and the same steps are learned and done
+  once for both; whatever the proxy's security headers need for them. From 10.2 (ADR 0046,
+  Consequences): Caddy's second site, `APP_HOST`, forwarding `/app/*` only; the API's
+  `AllowedHosts` with both hosts; the proxy's image with both apps; the stack check on both hosts;
+  the DNS record and the certificate; deployed and checked on the server. *Done when:* the app
+  installs on a real phone and a test contractor finds his balance there.
+  **Split on its plan, 1405/09/19, into 10.4d and 10.4f, approved by the developer («شروع کن»)**,
+  because the server's half waits for two steps of his (the DNS record, a real phone) and is proven
+  only on the server, while the first half is proven whole here and in CI; so each review stays
+  small, as 3.1b and 3.1c were split. His two questions were not answered, so their defaults stand:
+  no service worker (installed from the browser's menu, the first time by the office or the
+  developer), and the icons the bag mark, the panel's reversed. 10.4d became: both apps' manifests and
+  icons, made from the theme's colours; Caddy's second site, `APP_HOST`, forwarding `/app/*` only;
+  the API's `AllowedHosts` with both hosts and its health check fixed for two; the proxy's image
+  with both apps; the restore's stack on `app.localhost`; the stack check on both hosts, with
+  Chrome's own verdict on installing. *Done when:* the stack check passes on both hosts here and in
+  CI. The rest, on the server, is 10.4f.
+  **Done 1405/09/19** (ADR 0052). Shown the icons drawn from the bag mark before the commit, the
+  developer chose the workshop's logo instead («نه ایکون برنامه نمیخام این باشه، از این استفاده کن»),
+  sending a picture of it. Delivered:
+    - Installing: `public/manifest.webmanifest` in each app («یلفان», «پنل یلفان»; Persian,
+      right-to-left, `/` as id, start and scope, standalone, the header's and the page's colours),
+      linked from each `index.html` with the favicon, the iPhone's icon and name and `theme-color`;
+      one set of icons for both apps (`favicon.png` 64, 192 and 512, maskable 512, the iPhone's
+      180): the logo's bag and leaves, lifted off the picture's paper onto the theme's cream by
+      `web/scripts/icons.mjs` (`npm run icons`) with the installed Chrome, from
+      `web/shared/brand/logo.png`, and committed; the old teal `favicon.svg` gone. No service
+      worker. `web/checks/manifests.test.ts` holds the manifests, the sizes, the icons' ground to
+      the theme and no path under a door.
+    - The proxy: one Caddy snippet, `app_site`, for both sites, each forwarding only its own door;
+      the image builds both apps (`/srv/app`) and validates the Caddyfile with both hosts.
+    - The stack: `APP_HOST` required (`AllowedHosts` `PANEL_HOST;APP_HOST`, the proxy's, the SMS
+      host); the API's health check sends the first host; `scripts/deploy.ps1` checks the
+      release's compose against the server's `.env` before loading anything (from the review);
+      `scripts/restore.ps1` on `app.localhost`. The API's integration test of its hosts uses the
+      list as compose passes it.
+    - The check: `scripts/stack-check.ps1` runs the same checks on both sites (`Invoke-SiteChecks`,
+      `-AppHost`), the served manifest compared with the app's own (from the review), and
+      `web/scripts/stack-browser.mjs` (moved from the panel) opens each app in a throwaway Chrome
+      profile and reads Chrome's own installability verdict, ignoring a 4xx only under the site's
+      own door (from the review); CI keeps `stack-login-*.png`.
+    - Docs: ADR 0052, notes on ADR 0008 points 13 and 19, docs/ARCHITECTURE.md (9, 13, the ADR
+      table), docs/design/UI.md (the colours a page cannot name), CLAUDE.md (`npm run icons`, the
+      stack's two hosts), `deploy/.env.example`, O.12b (the logo's picture received).
+  Checked: `scripts/check.ps1`: all 10 steps passed (1030 .NET tests, 347 web tests, 192 panel screen
+  tests, 42 app screen tests, 53 stack checks); the screens' pictures unchanged. Two earlier runs
+  failed, once on a type error in the new test (strict indexing), once on Prettier's line length in
+  the browser script. Chrome's verdict was first only `in-incognito` (Playwright's usual context),
+  hence the profile of its own. Seen red: against the app's development server with its manifest
+  broken, `display: browser` gave `manifest-display-not-supported` and missing icons
+  `no-acceptable-icon`; against the panel's development server with the wrong door given, its
+  failed call under `/panel/` failed the check. With only the 192 icon Chrome still installs (its
+  minimum is 144 pixels), so the 512 is held by the unit test. The deploy's new check was tried
+  with compose and a throwaway `.env` lacking `APP_HOST`: it refuses, naming only the setting.
+  Review (`reviewer` on opus, approved «بکن»), no broken rule; four points, all fixed (ADR 0052,
+  Review): nothing told which app a site served; a server `.env` without `APP_HOST` left the deploy
+  half done and the backups stopped; stale point numbers, the API's summary and ADR 0008; the
+  browser profile's removal.
+  Left open: 10.4f, the server (the DNS record `app`, `APP_HOST` in its `.env`, the deploy, the
+  server check on both hosts, a real phone); until then `stack-check.ps1 -Server` fails on
+  `app.yalfan.ir`.

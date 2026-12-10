@@ -1,8 +1,11 @@
-# The reverse proxy (ADR 0008, ADR 0014): HTTPS, the security headers on every response, the
-# panel's files, and /panel/* forwarded to the API, so the panel and the API share one origin.
-# One site, named by PANEL_HOST: panel.yalfan.ir on the server, with a Let's Encrypt
-# certificate; panel.localhost in the local and CI checks, with Caddy's own certificate.
-# Plain HTTP is redirected to HTTPS by Caddy itself.
+# The reverse proxy (ADR 0008, ADR 0014, ADR 0052): HTTPS, the security headers on every response,
+# and two sites, each an app's files with its own door to the API on its own origin:
+#   PANEL_HOST  the panel, /panel/* to the API     panel.yalfan.ir on the server
+#   APP_HOST    the workers' and contractors' app,  app.yalfan.ir on the server
+#               /app/* to the API
+# On the server each site has a Let's Encrypt certificate; in the local and CI checks they are
+# panel.localhost and app.localhost, with Caddy's own. Plain HTTP is redirected to HTTPS by Caddy
+# itself. A host named by neither gets no certificate and no page.
 {
 	# Nothing reconfigures the proxy while it runs; its configuration is part of the image.
 	admin off
@@ -10,7 +13,8 @@
 	skip_install_trust
 }
 
-# Why each one: ADR 0008, the images and the stack.
+# Why each one: ADR 0008, the images and the stack. A manifest is fetched under default-src
+# (manifest-src), so installing either app needs nothing more (ADR 0052).
 (security_headers) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -21,7 +25,11 @@
 	}
 }
 
-{$PANEL_HOST} {
+# One app's site: its built files from the folder {args[0]}, and only its own door, {args[1]},
+# forwarded to the API. Both sites are this one snippet, so they cannot drift apart, and neither
+# forwards the other's door: there a path such as /panel/auth/me is only a client-side route of the
+# app, which gets its index.html (ADR 0052 point 8).
+(app_site) {
 	# On every response, the API's included.
 	import security_headers
 
@@ -36,7 +44,8 @@
 	# chose can give the token away by its length (BREACH), and the API's answers are small.
 	# Caddy replaces any X-Forwarded-For the client sent; the API believes it only from this
 	# network (Proxy:KnownNetworks). /health is not forwarded: only the stack's own check needs it.
-	handle /panel/* {
+	# The pattern ends with a slash, so the app's /apple-touch-icon.png is its own file.
+	handle {args[1]} {
 		reverse_proxy api:8080
 	}
 
@@ -44,20 +53,29 @@
 	# missing one is a 404, not index.html, which a tab left open on an older version would
 	# otherwise try to run as a script.
 	handle /assets/* {
-		root * /srv/panel
+		root * {args[0]}
 		encode zstd gzip
 		@file file
 		header @file Cache-Control "public, max-age=31536000, immutable"
 		file_server
 	}
 
-	# Everything else is the panel: a client-side route gets index.html, never cached, so the
-	# next deploy reaches every browser on its next visit.
+	# Everything else is the app: a client-side route gets index.html, never cached, so the next
+	# deploy reaches every browser on its next visit. The manifest and the icons too, which have no
+	# hash in their names; the phone reads them again when it checks for an update.
 	handle {
-		root * /srv/panel
+		root * {args[0]}
 		encode zstd gzip
 		header Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
 	}
+}
+
+{$PANEL_HOST} {
+	import app_site /srv/panel /panel/*
+}
+
+{$APP_HOST} {
+	import app_site /srv/app /app/*
 }

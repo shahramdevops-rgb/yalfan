@@ -271,6 +271,12 @@ tag="$1"; dir="$2"; file="${3:-}"; sum="${4:-}"; from="${5:-}"
 cd "$dir"
 stage="$dir/load"
 fail() { echo "$1; nothing was loaded." >&2; exit 4; }
+# The release's compose must read this server's .env as it is, before anything is loaded or
+# replaced: once compose.yml asks for a setting .env lacks (APP_HOST since 10.4d, ADR 0052), compose
+# refuses every command, the nightly backup's included, while the old release runs on unnamed.
+# Its error names the setting, never a value.
+config="$(docker compose --file compose.yml.new config --quiet 2>&1)" \
+    || fail "The release's compose does not start with $dir/.env as it is: ${config}. Add the setting to .env first (deploy/.env.example)"
 if [ -n "$file" ]; then
     if ! echo "$sum  $file" | sha256sum --check --quiet; then
         rm -f "$file"

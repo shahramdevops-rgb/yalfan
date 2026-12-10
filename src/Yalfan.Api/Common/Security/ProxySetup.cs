@@ -23,7 +23,8 @@ public sealed class ProxyOptions
 
 /// <summary>
 /// The API behind the reverse proxy (ADR 0008): it believes the proxy about the client's IP and
-/// scheme, and only the proxy, and it answers only for the panel's own domain.
+/// scheme, and only the proxy, and it answers only for the two sites' domains, the panel's and the
+/// app's (ADR 0052).
 /// </summary>
 public static class ProxySetup
 {
@@ -94,6 +95,6 @@ internal sealed class AllowedHostsValidator(IHostEnvironment environment) : IVal
     public ValidateOptionsResult Validate(string? name, HostFilteringOptions options) =>
         !environment.IsDevelopment() && !environment.IsEnvironment("Testing")
             && (options.AllowedHosts.Count == 0 || options.AllowedHosts.Contains("*"))
-            ? ValidateOptionsResult.Fail("AllowedHosts is \"*\". Outside Development and Testing set it to the panel's domain.")
+            ? ValidateOptionsResult.Fail("AllowedHosts is \"*\". Outside Development and Testing set it to the domains of the panel and the app, apart by a semicolon.")
             : ValidateOptionsResult.Success;
 }

@@ -7,9 +7,9 @@
 !web/scripts
 !web/shared
 !web/panel
-!web/contractor/package.json
+!web/contractor
 web/*/node_modules
-web/panel/dist
-web/panel/screens/__screenshots__
-web/panel/test-results
-web/panel/playwright-report
+web/*/dist
+web/*/screens/__screenshots__
+web/*/test-results
+web/*/playwright-report

@@ -1,5 +1,6 @@
-# The reverse proxy with the panel's files (ADR 0008): Caddy serves the built panel and forwards
-# /panel/* to the API. Built from the repository root by scripts/build-images.ps1:
+# The reverse proxy with both apps' files (ADR 0008, ADR 0052): Caddy serves the built panel and
+# forwards /panel/* to the API at the panel's host, and the built workers' and contractors' app with
+# /app/* at the app's. Built from the repository root by scripts/build-images.ps1:
 #   docker build -f deploy/proxy/Dockerfile .
 # What the build may see is listed in Dockerfile.dockerignore next to this file.
 
@@ -7,30 +8,31 @@ FROM node:24-slim AS web
 WORKDIR /web
 
 # Packages first, so their layer is reused until package-lock.json changes. The frontends are one
-# npm workspace with one lock file (ADR 0048), so each package's package.json comes too, the
-# contractors' app's included, which npm ci needs though the app is not served from here yet (10.4d).
+# npm workspace with one lock file (ADR 0048), so each package's package.json comes too.
 COPY web/package.json web/package-lock.json ./
 COPY web/shared/package.json shared/
 COPY web/panel/package.json panel/
 COPY web/contractor/package.json contractor/
 RUN npm ci --no-audit --no-fund
 
-# Generates the API types from openapi/panel.json, type-checks and bundles the panel with the
+# Generates each app's API types from its openapi/<name>.json, type-checks and bundles it with the
 # shared code, as CI does; the generator is the workspace's (ADR 0049).
 COPY web/scripts/ scripts/
 COPY web/shared/ shared/
 COPY web/panel/ panel/
-RUN npm run build --workspace panel
+COPY web/contractor/ contractor/
+RUN npm run build --workspace panel --workspace contractor
 
 FROM caddy:2
 
 COPY deploy/proxy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=web /web/panel/dist /srv/panel
+COPY --from=web /web/contractor/dist /srv/app
 
 # A mistake in the Caddyfile fails the build here instead of the first start on the server. The
 # check runs with throwaway data folders, removed in the same step, so no key it makes stays in
 # the image.
-RUN PANEL_HOST=panel.example.com XDG_DATA_HOME=/tmp/validate/data XDG_CONFIG_HOME=/tmp/validate/config \
+RUN PANEL_HOST=panel.example.com APP_HOST=app.example.com XDG_DATA_HOME=/tmp/validate/data XDG_CONFIG_HOME=/tmp/validate/config \
         caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile \
     && rm -rf /tmp/validate
 

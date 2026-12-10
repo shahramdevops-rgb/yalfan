@@ -1,5 +1,5 @@
 # The production stack (ADR 0008): the database, a one-shot migrate step, the API, and Caddy with
-# the panel's files. It runs from images built by scripts/build-images.ps1 and shipped as a file,
+# both apps' files, the panel's and the workers' and contractors' (ADR 0052). It runs from images built by scripts/build-images.ps1 and shipped as a file,
 # never from source: the server has no source and no build tools, and Docker Hub can drop from an
 # Iranian data centre. Settings come from .env next to this file (template: .env.example here).
 # The development stack is ../docker-compose.yml.
@@ -89,8 +89,8 @@ services:
       # No Kerberos: by default Npgsql tries GSS encryption first, which the runtime image cannot
       # load (it logs an error at every start), and the database takes passwords only.
       ConnectionStrings__Database: Host=db;Port=5432;Database=yalfan;Username=yalfan_app;Password=${YALFAN_APP_PASSWORD};GSS Encryption Mode=Disable
-      # Any other Host gets a bare 400 (ADR 0008 point 13).
-      AllowedHosts: ${PANEL_HOST:?Set PANEL_HOST in .env}
+      # The two sites' hosts; any other Host gets a bare 400 (ADR 0008 point 13, ADR 0052).
+      AllowedHosts: ${PANEL_HOST:?Set PANEL_HOST in .env};${APP_HOST:?Set APP_HOST in .env (app.yalfan.ir on the server)}
       Proxy__KnownNetworks__0: *proxy-subnet
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
       # Losing it loses every stored IBAN: keep a copy off the server, apart from the backups.
@@ -100,9 +100,8 @@ services:
       Sms__Provider: ${SMS_PROVIDER:-Kavenegar}
       Sms__LogUntil: ${SMS_LOG_UNTIL:-}
       Sms__PanelHost: ${PANEL_HOST}
-      # The app's host, on a contractor's login code (ADR 0046). Kavenegar refuses to start without
-      # it; until 10.4 serves the app, nothing else reads it.
-      Sms__AppHost: ${APP_HOST:-}
+      # The app's host, on a contractor's login code (ADR 0046).
+      Sms__AppHost: ${APP_HOST}
       Sms__Kavenegar__ApiKey: ${KAVENEGAR_API_KEY:-}
       Sms__Kavenegar__Sender: ${KAVENEGAR_SENDER:-}
       # Owner accounts (ADR 0026), as in the development stack; see .env.example.
@@ -122,14 +121,15 @@ services:
         condition: service_completed_successfully
     healthcheck:
       # The runtime image has no curl or wget, so bash opens the socket itself. The Host is the
-      # panel's, because AllowedHosts refuses any other.
+      # panel's, the first of AllowedHosts, because AllowedHosts refuses any other, and the whole
+      # list, "a;b", is no host at all.
       test:
         - CMD
         - bash
         - -c
         - >-
           exec 3<>/dev/tcp/127.0.0.1/8080
-          && printf 'GET /health HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$$AllowedHosts" >&3
+          && printf 'GET /health HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$${AllowedHosts%%;*}" >&3
           && grep -q '^HTTP/1.1 200' <&3
       interval: 10s
       timeout: 3s
@@ -239,7 +239,9 @@ services:
     image: yalfan/proxy:${YALFAN_TAG}
     pull_policy: never
     environment:
+      # Each one a site of its own, with its certificate (deploy/proxy/Caddyfile).
       PANEL_HOST: ${PANEL_HOST}
+      APP_HOST: ${APP_HOST}
     ports:
       # 80 for the redirect to HTTPS and Let's Encrypt's check; 443 over TCP, and UDP for HTTP/3.
       # The checks publish elsewhere, on this machine only (scripts/stack-check.ps1).

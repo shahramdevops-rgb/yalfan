@@ -14,29 +14,38 @@ using Yalfan.Infrastructure.Sms;
 namespace Yalfan.Api.IntegrationTests.Deployment;
 
 /// <summary>
-/// Behind the reverse proxy (ADR 0008) the API answers only for the panel's domain, and outside
-/// Development and Testing it does not start without the proxy's network and the real domain.
+/// Behind the reverse proxy (ADR 0008) the API answers only for the two sites' domains, the panel's
+/// and the app's (ADR 0052), and outside Development and Testing it does not start without the
+/// proxy's network and the real domains.
 /// </summary>
 public sealed class ProxySettingsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private const string PanelDomain = "panel.yalfan.ir";
+    private const string AppDomain = "app.yalfan.ir";
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task A_request_for_another_host_is_refused()
     {
-        using var api = factory.WithWebHostBuilder(builder => builder.UseSetting("AllowedHosts", PanelDomain));
+        // As deploy/compose.yml passes it: both sites' hosts in one setting, apart by a semicolon.
+        using var api = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("AllowedHosts", $"{PanelDomain};{AppDomain}"));
         using var client = api.CreateClient();
 
         var forged = await client.GetAsync("/health", Cancel);
-
-        var real = new HttpRequestMessage(HttpMethod.Get, "/health");
-        real.Headers.Host = PanelDomain;
-        var answered = await client.SendAsync(real, Cancel);
+        var answered = new Dictionary<string, HttpStatusCode>();
+        foreach (var host in new[] { PanelDomain, AppDomain, "yalfan.ir" })
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, "/health");
+            request.Headers.Host = host;
+            answered[host] = (await client.SendAsync(request, Cancel)).StatusCode;
+        }
 
         Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, answered[PanelDomain]);
+        Assert.Equal(HttpStatusCode.OK, answered[AppDomain]);
+        Assert.Equal(HttpStatusCode.BadRequest, answered["yalfan.ir"]);
     }
 
     [Theory]

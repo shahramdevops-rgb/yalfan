@@ -123,8 +123,9 @@ jobs:
 
   # The production stack on a clean machine (ADR 0008): the three images built, saved to the file
   # that goes to the server, removed and loaded back from it, started with fresh secrets, and
-  # checked from outside: the security headers, the redirect to HTTPS, the login limit per IP,
-  # the database role that cannot drop a table, and the panel in Chrome under its policy.
+  # checked from outside: both sites, the panel's and the app's (ADR 0052), with the security
+  # headers, the redirect to HTTPS and each one's door alone, the login limit per IP, the database
+  # role that cannot drop a table, and each app in Chrome under its policy and installable.
   stack:
     runs-on: ubuntu-latest
     # Two images built from nothing and four base images pulled on each run.
@@ -147,7 +148,7 @@ jobs:
         shell: pwsh
         run: ./scripts/stack-check.ps1 -Ship
 
-      # The services' logs and the login page as Chrome saw it.
+      # The services' logs and each app's login page as Chrome saw it.
       - name: Keep the stack's logs
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7
@@ -155,5 +156,5 @@ jobs:
           name: stack
           path: |
             artifacts/check/stack-compose.log
-            artifacts/check/stack-login.png
+            artifacts/check/stack-login-*.png
           retention-days: 7

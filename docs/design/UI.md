@@ -75,6 +75,11 @@ Only these names, by what they are for (`web/shared/src/theme.css`). Tailwind's 
 - A new colour is a new name, added on purpose to `theme.css` and to this table, never written
   out in a page. There is no `info` colour yet (ADR 0029 point 4).
 - No dark theme; Chrome's Auto Dark Mode is left alone (ADR 0014).
+- The colours a page cannot name by role are the theme's values written out, and a test holds them
+  to it: each app's manifest and `theme-color` (`surface` above the page, `page` behind the
+  start-up) and the ground of its icons, the logo's bag and leaves on `page`, drawn by
+  `npm run icons` from `web/` (ADR 0052). After changing `page` or `surface`, run it and commit the
+  new pictures.
 
 ## Sizes and spacing
 

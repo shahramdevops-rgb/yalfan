@@ -43,8 +43,10 @@ paper (the developer's decision; reason under 3.4). 3.5, the go-live, waits for 
 (the frontends as one npm workspace with `web/shared`, ADR 0048). **10.4b done 1405/09/19** (the
 contractors' app: its skeleton, its login and its home, ADR 0049). **10.4c split 1405/09/19** into
 10.4c and 10.4e (reason under 10.4e). **10.4c done 1405/09/19** (his work orders and a work order's
-page, ADR 0050). **10.4e done 1405/09/19** (his account and his settlements' receipts, ADR 0051).
-**Next: 10.4d.**
+page, ADR 0050). **10.4e done 1405/09/19** (his account and his settlements' receipts, ADR 0051). **10.4d split
+1405/09/19** into 10.4d and 10.4f (reason under 10.4d). **10.4d done 1405/09/19** (both apps
+installable, the app's site in the stack; ADR 0052). **Next: 10.4f** (the server: the DNS record
+`app` first, then `APP_HOST` in the server's `.env`).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -106,7 +108,7 @@ its holder is changed where it was bought.
 | O.10 | List materials and count the stock on hand; write the material recipe of each model | Phase 6 |
 | O.11 | An SMS provider account and a **service line** (خط خدماتی), in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store. **1405/09/17:** a service line that sends the application's own text, with no provider template (pattern). The provider is Kavenegar or another, not final yet; Kavenegar is the likely one, because the developer used it on another project and knows its API and the service line's process. There the service line took about two weeks to be activated; this one takes about 20 days, so it is started now. **Answered 1405/09/17:** any text can be sent, within the provider's content rules, which the developer brings before 3.0; once the line is a service line it reaches every number, the blacklist included. **1405/09/17:** every message ends with «لغو11», which the rules require; the adapter is built (3.0, ADR 0044) and the real send waits for the line and its API key (3.0b) | Phase 3 (task 3.0b) |
 | O.12 | Photograph the products properly | Phase 11 |
-| O.12b | Brand identity for the store: logo, colours and typeface by a graphic designer, not by the developer (added 1405/09/04). Why: the store is the brand's face, and code cannot make up for a weak visual identity. Start well before Phase 11, alongside the photography. **Received 1405/09/06:** the logo, the business card and the hang tag (olive green, cream, a thin gold line, a serif Latin wordmark); the panel took the olive and the cream (1.7b, ADR 0029). Still needed: the logo's own files (SVG, or PNG with a transparent background) for the panel's mark, the browser icon and the store, since the pictures sent are photos of prints. The hang tag reads «یافان» for «یلفان» twice, told to the developer | Phase 11 |
+| O.12b | Brand identity for the store: logo, colours and typeface by a graphic designer, not by the developer (added 1405/09/04). Why: the store is the brand's face, and code cannot make up for a weak visual identity. Start well before Phase 11, alongside the photography. **Received 1405/09/06:** the logo, the business card and the hang tag (olive green, cream, a thin gold line, a serif Latin wordmark); the panel took the olive and the cream (1.7b, ADR 0029). **Received 1405/09/19:** a clean picture of the logo (PNG, 772 × 701, on its paper), now both apps' icons and the browser's (10.4d, ADR 0052; `web/shared/brand/logo.png`). Still needed: the logo's own files (SVG, or PNG with a transparent background) for the store and, if wanted, the panel's mark beside its name, since that picture is a render whose handle touches its top edge. The hang tag reads «یافان» for «یلفان» twice, told to the developer | Phase 11 |
 | O.13 | Apply for eNamad and a payment gateway in the owner's name (slow; start early in Phase 11). First: both domains moved to the owner's name (O.1), because the application is in his name | Phase 12 |
 | O.14 | Choose shipping: post or courier for retail, freight for wholesale, and who pays | Phase 12 |
 | O.15 | Give the developer the SIM of his owner account, and keep the owner's own two numbers on two separate phones (ADR 0026). The numbers go only into the server's `.env`, never into the repository | Phase 3 |
@@ -1002,11 +1004,11 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
   and `/app/account`, read only, the contractor found from the token and checked active on every
   request, showing what his papers show. Open: whether a new mobile should cut the old phone's
   token at once rather than within ten minutes (ADR 0047 point 2; asked, a task of its own if so).
-- **10.4 Contractor PWA**, split on 1405/09/19 into four, approved by the developer («شروع کن»),
+- **10.4 Contractor PWA**, split on 1405/09/19 into four (and 10.4d again into two, 10.4f), approved by the developer («شروع کن»),
   because it held a new app, the shared code planned for the second app, installing both apps and
   the server's second site: one session each, and moving the panel's tools never mixed with a new
   app's code in one diff. The whole: `web/contractor`, three or four large, simple screens,
-  installable. *Done when (10.4d):* a contractor with no training finds his balance.
+  installable. *Done when (10.4f):* a contractor with no training finds his balance.
   - **10.4 The two apps' shared base. Done 1405/09/19** (ADR 0048): `web/` one npm workspace with
     `web/shared`; lint, format, build and the unit tests once over every frontend from `web/`
     (`check.ps1 -Only web`). Nothing open.
@@ -1024,14 +1026,19 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
     the ledger's figures moved from the panel to `web/shared`. Open: the panel's printed statement
     still says a corrected check's pieces under its reversal, which the app leaves out (ADR 0051
     point 5; the panel's to change, if wanted).
-  - **10.4d Installed, and served at `app.yalfan.ir`.** A manifest and the icons for the app and,
-    added 1405/09/19, **for the panel too**, because the panel is the managers' app on the phone,
-    with no app of its own (docs/ARCHITECTURE.md 9), and the same steps are learned and done once
-    for both; whatever the proxy's security headers need for them. From 10.2 (ADR 0046,
-    Consequences): Caddy's second site, `APP_HOST`, forwarding `/app/*` only; the API's
-    `AllowedHosts` with both hosts; the proxy's image with both apps; the stack check on both hosts;
-    the DNS record and the certificate; deployed and checked on the server. *Done when:* the app
-    installs on a real phone and a test contractor finds his balance there.
+  - **10.4d Installable, and the app's site in the stack. Done 1405/09/19** (ADR 0052; split on its
+    plan, 10.4f from it, because the server's half waits for the DNS record and a real phone): both
+    apps' manifests, and one icon, the workshop's logo on the theme's cream (the developer's
+    choice), no service worker (installed from the browser's menu); Caddy's second site at `APP_HOST`, each site forwarding only its own door; `APP_HOST`
+    required by the stack, and the deploy checks the release's compose against the server's `.env`
+    before loading anything; the stack check on both hosts, with Chrome's own verdict on
+    installing. Open: `stack-check.ps1 -Server` fails on `app.yalfan.ir` until 10.4f deploys it.
+  - **10.4f On the server.** The DNS record `app` (the developer's step in ParsPack's panel; it can
+    be made before), `APP_HOST=app.yalfan.ir` in the server's `.env` before the deploy (compose
+    refuses to start without it since 10.4d, and `deploy.ps1` stops before loading anything, ADR
+    0052 point 12), deployed; `stack-check.ps1 -Server` on both hosts (the app's
+    certificate); docs/server.md's steps 12, 14 and 16 and its part 3. *Done when:* the app installs
+    on a real phone and a test contractor finds his balance there.
 - **10.5 Notices.** SMS on work accepted, payment made, work overdue. Each kind can be turned off.
   *Done when:* each event sends exactly one message.
   Added 1405/09/08: overdue work also sends an SMS to the manager, not only to the contractor
