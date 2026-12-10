@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { startSession } from '../features/auth/authApi';
+import { AccountPage } from '../features/account/AccountPage';
+import { SettlementPage } from '../features/account/SettlementPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { HomePage } from '../features/home/HomePage';
 import { WorkListPage } from '../features/work/WorkListPage';
@@ -23,11 +25,13 @@ const router = createBrowserRouter([
       {
         element: <AppFrame />,
         children: [
-          // His balance and the work still with him (10.4b), and his work orders (10.4c); his account
-          // and his settlements come in 10.4e.
+          // His balance and the work still with him (10.4b), his work orders (10.4c), and his account
+          // and his settlements' receipts (10.4e).
           { index: true, element: <HomePage /> },
           { path: 'work', element: <WorkListPage /> },
           { path: 'work/:id', element: <WorkOrderPage /> },
+          { path: 'account', element: <AccountPage /> },
+          { path: 'settlements/:number', element: <SettlementPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

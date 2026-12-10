@@ -43,7 +43,8 @@ paper (the developer's decision; reason under 3.4). 3.5, the go-live, waits for 
 (the frontends as one npm workspace with `web/shared`, ADR 0048). **10.4b done 1405/09/19** (the
 contractors' app: its skeleton, its login and its home, ADR 0049). **10.4c split 1405/09/19** into
 10.4c and 10.4e (reason under 10.4e). **10.4c done 1405/09/19** (his work orders and a work order's
-page, ADR 0050). **Next: 10.4e.**
+page, ADR 0050). **10.4e done 1405/09/19** (his account and his settlements' receipts, ADR 0051).
+**Next: 10.4d.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1016,14 +1017,13 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
   - **10.4c His work orders. Done 1405/09/19** (ADR 0050; split on its plan, 10.4e from it): his
     work orders and a work order's page as his slip says them, with the office's reasons; the
     panel's reason fields say that he reads them. Nothing open.
-  - **10.4e His account and his settlements** (split from 10.4c on 1405/09/19, approved «بکن»,
-    because the account's running balance and the settlements' place among its entries are money
-    logic reviewed apart on opus; done before 10.4d). His account's entries as his statement says
-    them (each entry's words, the balance after it, what the columns add up to, the balance brought
-    forward from his last settlement), and his settlements as their receipts do (the work orders,
-    what they sew, pieces, rate and work, his balance at that moment, and that a settlement moves no
-    money), opened from the home's balance; a settled work order's page links to its receipt (ADR
-    0050, Consequences). *Done when:* everything his statement and his receipts show is in the app.
+  - **10.4e His account and his settlements. Done 1405/09/19** (ADR 0051): his account at
+    `/account`, opened from the home's balance, every entry the newest first with the balance after
+    it, the statement's three figures from his last settlement, each settlement at its moment among
+    the entries; a settlement's receipt at `/settlements/:number`, linked from a settled work order;
+    the ledger's figures moved from the panel to `web/shared`. Open: the panel's printed statement
+    still says a corrected check's pieces under its reversal, which the app leaves out (ADR 0051
+    point 5; the panel's to change, if wanted).
   - **10.4d Installed, and served at `app.yalfan.ir`.** A manifest and the icons for the app and,
     added 1405/09/19, **for the panel too**, because the panel is the managers' app on the phone,
     with no app of its own (docs/ARCHITECTURE.md 9), and the same steps are learned and done once

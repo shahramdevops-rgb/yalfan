@@ -8,6 +8,12 @@ const linkStyle =
 /** A link on a line of its own, tall enough for a thumb (44 px). */
 export const thumbLink = `inline-flex min-h-11 items-center self-start ${linkStyle}`;
 
+/**
+ * A row of a list that is one link to its page, as tall as a thumb needs (ADR 0050 point 2): its lines
+ * stacked, the ring around the whole row. Each list adds the gap between its lines and its grounds.
+ */
+export const rowLink = '-mx-2 flex flex-col rounded-lg px-2 py-3 focus-visible:outline-2 focus-visible:outline-brand';
+
 /** Where a link of the app was followed from, so the page it opens can go back to it. */
 interface CameFrom {
   from?: string;

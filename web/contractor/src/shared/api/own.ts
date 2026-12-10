@@ -9,6 +9,8 @@ export type OwnWorkOrderDetails = Schemas['OwnWorkOrderDetails'];
 export type OwnWorkOrderRow = Schemas['OwnWorkOrderRow'];
 export type OwnAccount = Schemas['OwnAccount'];
 export type OwnLedgerEntry = Schemas['OwnLedgerEntry'];
+export type OwnSettlement = Schemas['OwnSettlement'];
+export type OwnSettledWorkOrder = Schemas['OwnSettledWorkOrder'];
 
 /**
  * His own work and account (ADR 0047): no route names him, the API finds him from the token. Every

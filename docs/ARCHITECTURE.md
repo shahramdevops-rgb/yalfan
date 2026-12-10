@@ -516,6 +516,9 @@ Decisions:
   His work orders and each one's page (10.4c, ADR 0050) say what his slip says, what came back,
   the credits and every row with the office's reason, opened from the home; «بازگشت» goes back where
   he came from. The pay is worked out by the panel's own code, moved to `web/shared`.
+  His account and his settlements' receipts (10.4e, ADR 0051) say what his statement and receipts
+  say: every entry the newest first with the balance after it, each settlement at its moment among
+  them, opening its receipt. The ledger's figures are the panel's, moved to `web/shared` unchanged.
 - **`web` is one npm workspace** (10.4, ADR 0048): `web/shared` holds the code both apps show the
   same way (money and its Toman words, dates, digits, the API's problems, the session and its
   renewal, the colours), as TypeScript source each app compiles as its own, so it needs no build;
@@ -864,3 +867,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0048 | The frontends as one npm workspace: `web/shared` as source each app compiles, one lock file, one set of checks over every package | 10.4 (written) |
 | 0049 | The contractors' app: its skeleton on the panel's stack, its own API document, the Development code at each door, one login form for both doors, the home (his balance, the work still with him), the UI parts moved to `web/shared` | 10.4b (written) |
 | 0050 | The contractors' app: his work orders and a work order's page as his slip says it, with the office's reasons; «بازگشت» back where he came from; the pay from the panel's code; the panel's reason fields say that he reads them | 10.4c (written) |
+| 0051 | The contractors' app: his account as his statement says it, the newest first, each settlement at its moment among the entries; a settlement's receipt by its number; the ledger's figures from the panel's code | 10.4e (written) |

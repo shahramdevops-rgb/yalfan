@@ -1,17 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import { magnitude, sideOf } from '@yalfan/shared/format/balance';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
-import { Money } from '@yalfan/shared/ui/Money';
-import { Notice } from '@yalfan/shared/ui/Notice';
 import { useId } from 'react';
 import { ownApi, ownKeys, type OwnWorkOrder } from '../../shared/api/own';
 import { t } from '../../shared/i18n/fa';
 import { AppLink, thumbLink } from '../../shared/ui/Links';
 import { LoadError, Skeleton } from '../../shared/ui/QueryStates';
+import { accountAddress } from '../account/account';
+import { Balance } from '../account/Balance';
 import { useSession } from '../auth/useSession';
 import { workAddress, workWithHim } from '../work/work';
 import { WorkOrderList } from '../work/WorkOrderItem';
-import { balanceTitle } from './home';
 
 /**
  * His home (10.4b, ADR 0049): what the workshop owes him, or he owes it, and the work still with
@@ -30,7 +28,10 @@ export function HomePage() {
   );
 }
 
-/** His balance as his statement ends it, with no minus: the words say whose it is (ADR 0039). */
+/**
+ * His balance as his statement ends it, with no minus: the words say whose it is (ADR 0039); under it,
+ * his account with every entry and his settlements' receipts (10.4e).
+ */
 function BalanceCard() {
   const titleId = useId();
   const account = useQuery({ queryKey: ownKeys.account, queryFn: ownApi.account });
@@ -43,14 +44,12 @@ function BalanceCard() {
     );
   }
 
-  const { balance } = account.data;
   return (
     <Card labelledBy={titleId} gap={4}>
-      <h2 id={titleId} className="font-medium text-body">
-        {balanceTitle(balance)}
-      </h2>
-      <Money amount={magnitude(balance)} hero />
-      {sideOf(balance) === 'owes' && <Notice tone="warning">{t('home.debtNote')}</Notice>}
+      <Balance balance={account.data.balance} titleId={titleId} />
+      <AppLink to={accountAddress} className={thumbLink}>
+        {t('home.account')}
+      </AppLink>
     </Card>
   );
 }

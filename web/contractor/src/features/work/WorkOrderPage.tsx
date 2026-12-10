@@ -16,7 +16,8 @@ import {
   type OwnWorkOrderRow,
 } from '../../shared/api/own';
 import { errorMessage, t } from '../../shared/i18n/fa';
-import { BackLink } from '../../shared/ui/Links';
+import { AppLink, BackLink, thumbLink } from '../../shared/ui/Links';
+import { settlementAddress } from '../account/account';
 import { LoadError, Skeleton } from '../../shared/ui/QueryStates';
 import {
   countNote,
@@ -122,9 +123,14 @@ function Slip({ workOrder }: { workOrder: OwnWorkOrder }) {
         </Row>
       </dl>
       {workOrder.settlementNumber !== null && (
-        <p className="text-sm text-body">
-          {t('workOrder.settledNote', { number: digits(workOrder.settlementNumber) })}
-        </p>
+        <div className="flex flex-col">
+          <p className="text-sm text-body">
+            {t('workOrder.settledNote', { number: digits(workOrder.settlementNumber) })}
+          </p>
+          <AppLink to={settlementAddress(workOrder.settlementNumber)} className={thumbLink}>
+            {t('workOrder.receipt', { number: digits(workOrder.settlementNumber) })}
+          </AppLink>
+        </div>
       )}
     </Card>
   );

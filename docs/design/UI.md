@@ -227,9 +227,13 @@ rules are added for it, because its people are not the office's:
 - **«بازگشت» at the top of every page but the home** (`BackLink`) goes back where he came from, as
   the phone's back does; a page opened from outside the app goes to the page above it. A page opens
   at its top, and the one he goes back to where he left it (`ScrollRestoration`, ADR 0050).
+- **An amount in a list has no minus** (ADR 0051): the row's name says which way it goes («پرداخت»,
+  «برگشت …») and the balance after it what it did; a balance he owes carries «بدهی». A row that is
+  not an entry, such as a settlement among the account's entries, stands on the `subtle` ground with
+  no amount where an entry has one. A row that is one link uses `rowLink`.
 - **Its pictures** are taken at phone and desktop width like the panel's, from `web/contractor`
   (`npm run screens`), with its login's behaviour in `screens/login.spec.ts` and going between its
-  pages in `screens/work.spec.ts`.
+  pages in `screens/work.spec.ts` and `screens/account.spec.ts`.
 
 ## Checking a change
 

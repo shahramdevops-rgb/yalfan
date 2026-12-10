@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { accountAddress, settlementAddress } from '../src/features/account/account';
 import { workOrderAddress } from '../src/features/work/work';
 import { t } from '../src/shared/i18n/fa';
 import type { SampleApi } from './api';
@@ -49,6 +50,18 @@ const screens: Screen[] = [
     api: { signedIn: true },
     shows: t('workOrder.payWithCredits'),
   },
+  // His account (10.4e): the balance from settlement 3, every entry the newest first with a payment, a
+  // deduction, a credit and a corrected check taken back, and both settlements at their places.
+  { name: 'account', path: accountAddress, api: { signedIn: true }, shows: t('account.settlement', { number: '۳' }) },
+  // Before his first settlement, and in debt: the whole account's two sums.
+  {
+    name: 'account-start',
+    path: accountAddress,
+    api: { signedIn: true, account: sample.start },
+    shows: t('account.earnedAll'),
+  },
+  // Settlement 3's receipt: its work order, what it came to, his balance that day, and that it moves no money.
+  { name: 'settlement', path: settlementAddress(3), api: { signedIn: true }, shows: t('settlement.sum') },
 ];
 
 for (const screen of screens) {

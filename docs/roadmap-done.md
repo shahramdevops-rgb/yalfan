@@ -2884,3 +2884,44 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Review): a cancelled work order never reads as with him or late, since its cancellation takes
   back all that is out; «بازگشت» going back a step after a reload is the phone's own back.
   Left open: nothing of 10.4c; 10.4e is next.
+- **10.4e His account and his settlements** (split from 10.4c on 1405/09/19, approved «بکن»,
+  because the account's running balance and the settlements' place among its entries are money
+  logic reviewed apart on opus; done before 10.4d). His account's entries as his statement says
+  them (each entry's words, the balance after it, what the columns add up to, the balance brought
+  forward from his last settlement), and his settlements as their receipts do (the work orders,
+  what they sew, pieces, rate and work, his balance at that moment, and that a settlement moves no
+  money), opened from the home's balance; a settled work order's page links to its receipt (ADR
+  0050, Consequences). *Done when:* everything his statement and his receipts show is in the app.
+  **Done 1405/09/19** (ADR 0051). The plan was approved («ادامه بده») with its three proposals: the
+  newest entry first, every entry and not only those since the last settlement, no minus on an
+  entry's amount. The session proposed `reviewer` on opus; the developer chose sonnet. Delivered, in
+  two commits:
+    - The move (its own commit): the ledger's figures (`ledgerRows`, `accountSums`, `instantKey`,
+      `lastSettlement`, `statementOf`) from the panel to `web/shared/src/format/ledger.ts`, generic
+      over the entry and the settlement, with their tests; `ibanLastFour` and `MaskedIban` to
+      `web/shared` too. The panel's tests and its 192 pictures unchanged.
+    - `web/contractor`: `/account`, opened by «حساب و تسویه‌های شما» under the home's balance: the
+      balance, the statement's three figures from his last settlement (or the whole account's two
+      sums before the first), and every entry the newest first with its words, its amount without a
+      minus and the balance after it, each settlement at its moment among them; an entry naming a work
+      order opens it. `/settlements/:number`, the receipt, from his own account only; a settled work
+      order's page links to it. `rowLink` shared by the app's rows; `Balance` shared by the home and
+      the account.
+    - Docs: ADR 0051; docs/ARCHITECTURE.md (9, the ADR table), docs/design/UI.md («The contractors'
+      app»), CLAUDE.md (the app's `screens/account.spec.ts`).
+  Checked: `scripts/check.ps1`: all 10 steps passed (1030 .NET tests, 335 web tests, 192 panel screen
+  tests, 42 app screen tests, 35 stack checks). A first run failed on one import left in the panel's
+  `screens/statement.spec.ts` (the panel's `src` had been type-checked, not its screens); fixed in
+  the move. The settlement's place was taken out once (`<=` for `<`) and its unit test failed. The
+  app's pictures were looked at: the account with two settlements, a newcomer's in debt, settlement
+  3's receipt, the home and the settled work order with their new links, at phone and desktop width.
+  On this machine against the real API, on a throwaway database seeded through the panel's routes
+  (two contractors, real moments): every settlement after the entry recorded just before it and with
+  its balance, the other contractor's settlement number not found with only `GET /app/account`
+  asked, no error in the page.
+  Review (`reviewer` on sonnet), no broken rule and no bug; three questions, answered (ADR 0051,
+  Review): a reversed entry stays `faint`, as in the panel and on the work order's page; a moment the
+  app cannot read reaches the router's error page; the entries' saved order is now said in
+  `accountLines`' comment.
+  Left open: the panel's printed statement still says a corrected check's pieces under its reversal
+  (ADR 0051 point 5). 10.4d is next.

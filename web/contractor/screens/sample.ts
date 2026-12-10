@@ -87,12 +87,6 @@ export const work: Schemas['OwnWork'] = {
 /** Nothing with him: every work order back. */
 export const workDone: Schemas['OwnWork'] = { workOrders: work.workOrders.filter((each) => each.outstanding === 0) };
 
-const account = (balance: number, entries: Schemas['OwnLedgerEntry'][] = []): Schemas['OwnAccount'] => ({
-  balance,
-  entries,
-  settlements: [],
-});
-
 const entry = (n: number, more: Partial<Schemas['OwnLedgerEntry']>): Schemas['OwnLedgerEntry'] => ({
   id: id(900 + n),
   kind: 'credit',
@@ -107,11 +101,45 @@ const entry = (n: number, more: Partial<Schemas['OwnLedgerEntry']>): Schemas['Ow
   ...more,
 });
 
+/** What a check of a work order paid: its good pieces × the work order's rate, credited when it was saved. */
+const paid = (n: number, workOrderNumber: number, delivery: number, pieces: number, recordedAt: string) =>
+  entry(n, {
+    kind: 'work',
+    amount: pieces * 120_000,
+    recordedAt,
+    payLine: {
+      workOrderId: id(100 + workOrderNumber),
+      workOrderNumber,
+      deliveryNumber: delivery,
+      pieces,
+      rate: 120_000,
+    },
+  });
+
+const maskedIban = 'IR** **** **** **** **** **10 01';
+
 /**
- * The entries a work order's page reads from his account: two credits on work order 31, one taken
- * back with the office's reason (10.4c). His account's own screen comes in 10.4e.
+ * His account, as the API reads it, the oldest first: the work his checks paid (the rows below), an
+ * advance, settlement 2, its payment, settlement 3, two credits on work order 31, one taken back with the
+ * office's reason (10.4c), a check of work order 33 corrected, a deduction and a payment (10.4e).
  */
-const credits = [
+const entries = [
+  paid(10, 22, 1, 58, '2026-11-17T08:00:00Z'),
+  entry(11, {
+    kind: 'advance',
+    amount: -3_000_000,
+    recordedAt: '2026-11-17T12:00:00Z',
+    transfer: { paidOn: '2026-11-17', maskedIban, bankReference: '884120' },
+  }),
+  entry(12, {
+    kind: 'payment',
+    amount: -3_960_000,
+    recordedAt: '2026-11-18T11:00:00Z',
+    transfer: { paidOn: '2026-11-18', maskedIban, bankReference: '902215' },
+  }),
+  paid(13, 28, 1, 20, '2026-11-19T08:00:00Z'),
+  paid(14, 31, 1, 60, '2026-11-20T08:00:00Z'),
+  { ...paid(15, 33, 1, 30, '2026-11-21T08:00:00Z'), reversedBy: id(916) },
   entry(1, {
     amount: 600_000,
     reason: 'نرخ برگه را کم نوشته بودیم',
@@ -123,19 +151,89 @@ const credits = [
     workOrder: { id: id(131), number: 31 },
     reversedBy: id(903),
   }),
+  {
+    ...paid(16, 33, 2, 30, '2026-11-21T09:15:00Z'),
+    amount: -3_600_000,
+    reverses: id(915),
+    reason: '۵ تکه برای تعمیر بود، همه را سالم زده بودیم',
+  },
+  paid(17, 33, 3, 25, '2026-11-21T09:16:00Z'),
   entry(3, {
     amount: -240_000,
     reverses: id(902),
     reason: 'دو بار ثبت شده بود',
     recordedAt: '2026-11-22T07:00:00Z',
   }),
+  entry(18, {
+    kind: 'deduction',
+    amount: -320_000,
+    reason: 'دو قرقره نخ اضافه از انبار',
+    recordedAt: '2026-11-23T09:00:00Z',
+  }),
+  paid(19, 33, 5, 35, '2026-11-24T08:30:00Z'),
+  entry(20, {
+    kind: 'payment',
+    amount: -4_600_000,
+    recordedAt: '2026-11-24T12:00:00Z',
+    transfer: { paidOn: '2026-11-24', maskedIban, bankReference: null },
+  }),
 ];
 
-/** The workshop owes him, as the account's own reading says; the home reads only the balance. */
-export const owed = account(12_480_000, credits);
-/** An advance larger than the work checked so far. */
-export const owes = account(-3_500_000);
-export const even = account(0);
+const sum = (each: readonly Schemas['OwnLedgerEntry'][]) => each.reduce((total, one) => total + one.amount, 0);
+
+/** A work order a settlement closed, as its receipt names it. */
+const settled = (workOrderNumber: number, pieces: number): Schemas['OwnSettledWorkOrder'] => {
+  const { modelNumber, modelName, part, rate } = work.workOrders.find((each) => each.number === workOrderNumber)!;
+  return {
+    id: id(100 + workOrderNumber),
+    number: workOrderNumber,
+    modelNumber,
+    modelName,
+    part,
+    pieces,
+    rate,
+    work: pieces * rate,
+  };
+};
+
+/** A settlement, its balance added up as the API adds it: every entry recorded at or before its moment. */
+const settlement = (number: number, recordedAt: string, workOrders: Schemas['OwnSettledWorkOrder'][]) => ({
+  id: id(800 + number),
+  number,
+  recordedAt,
+  work: workOrders.reduce((total, one) => total + one.work, 0),
+  balance: sum(entries.filter((each) => each.recordedAt <= recordedAt)),
+  workOrders,
+});
+
+/** The workshop owes him: two settlements, the last on 1405/08/29, and the entries since. */
+export const owed: Schemas['OwnAccount'] = {
+  balance: sum(entries),
+  entries,
+  settlements: [
+    settlement(2, '2026-11-18T10:00:00Z', [settled(22, 58)]),
+    settlement(3, '2026-11-20T12:00:00Z', [settled(31, 60)]),
+  ],
+};
+
+/** A newcomer before his first settlement: work checked, and an advance larger than it, so he owes. */
+export const start: Schemas['OwnAccount'] = {
+  balance: -2_600_000,
+  entries: [
+    entry(30, {
+      kind: 'advance',
+      amount: -5_000_000,
+      recordedAt: '2026-11-16T12:00:00Z',
+      transfer: { paidOn: '2026-11-16', maskedIban, bankReference: '771203' },
+    }),
+    paid(31, 28, 1, 20, '2026-11-19T08:00:00Z'),
+  ],
+  settlements: [],
+};
+
+/** An advance larger than the work checked so far; the home reads only the balance. */
+export const owes: Schemas['OwnAccount'] = { balance: -3_500_000, entries: [], settlements: [] };
+export const even: Schemas['OwnAccount'] = { balance: 0, entries: [], settlements: [] };
 
 type Row = Schemas['OwnWorkOrderRow'];
 

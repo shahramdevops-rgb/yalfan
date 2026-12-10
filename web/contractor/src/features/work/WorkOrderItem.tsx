@@ -2,7 +2,7 @@ import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import type { OwnWorkOrder } from '../../shared/api/own';
 import { t } from '../../shared/i18n/fa';
-import { AppLink } from '../../shared/ui/Links';
+import { AppLink, rowLink } from '../../shared/ui/Links';
 import { doneLine, jobOf, outLine, returnLine, stateOf, workOrderAddress } from './work';
 
 /**
@@ -16,10 +16,7 @@ export function WorkOrderItem({ workOrder }: { workOrder: OwnWorkOrder }) {
 
   return (
     <li>
-      <AppLink
-        to={workOrderAddress(workOrder.id)}
-        className="-mx-2 flex flex-col gap-1 rounded-lg px-2 py-3 hover:bg-subtle focus-visible:outline-2 focus-visible:outline-brand"
-      >
+      <AppLink to={workOrderAddress(workOrder.id)} className={`${rowLink} gap-1 hover:bg-subtle`}>
         <span className="flex items-center justify-between gap-2">
           <span className="font-bold text-brand">
             {t('work.workOrder', { number: toPersianDigits(String(workOrder.number)) })}
