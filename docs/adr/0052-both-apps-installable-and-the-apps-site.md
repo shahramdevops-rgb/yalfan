@@ -134,6 +134,12 @@ needs one with a `fetch` handler.
     profile of its own, thrown away afterwards, because Playwright's usual context is incognito,
     where Chrome installs nothing (seen: `in-incognito`). Each app's picture is
     `artifacts/check/stack-login-<app>.png`, kept by CI when the stack fails.
+16. **On the server, each site's certificate is checked on its own** (added in 10.4f): trusted by
+    this machine's store, with at least 20 days left, for `PANEL_HOST` and `APP_HOST` alike; and the
+    bare domain redirects into neither site. Why: Caddy gets and renews the two apart, and the
+    app's alone fails if its DNS record goes; the site checks verify its certificate only while it
+    is valid, so without this the app would lock its phones out, under HSTS, on the day it expired
+    with no warning before.
 
 ## Tested
 
@@ -165,10 +171,21 @@ health check's escape is right. Four points, all acted on:
 
 ## Consequences
 
-- **10.4f** deploys it: the DNS record `app` first, then `APP_HOST=app.yalfan.ir` in the server's
-  `.env`, then the deploy; Caddy gets the app's certificate on its first start. Until then
-  `stack-check.ps1 -Server` fails on the app's host, which the server does not serve yet.
-- **A contractor's first install is a person's step**, from the browser's menu (point 2).
+- **10.4f deployed it on 1405/09/19**: the DNS record `app` (an A record to the server, the CDN
+  off, as `panel`'s), then `APP_HOST=app.yalfan.ir` appended to the server's `.env` without
+  reading it, then the deploy; Caddy got the app's certificate on its first start
+  (docs/server.md, steps 12, 14 and 16).
+- **A contractor's first install is a person's step**, from the browser's menu (point 2). **On
+  Android it needs Google's server** (seen in 10.4f on the developer's phone, as on his gym app on
+  1405/08/03): Chrome has a Google server build the app (a WebAPK), which does not answer from
+  Iran, and Chrome then quietly makes a shortcut with its own badge on the icon instead, missing
+  from the phone's list of apps. Installed with a VPN on for the install alone, it is the app, and
+  runs without one afterwards; «افزودن به صفحهٔ اصلی» always makes the shortcut. The VPN must still
+  let `.ir` sites through: the developer's at first opened none, though the server answers from
+  abroad (Let's Encrypt reached it for the app's certificate), and once that was sorted on the
+  phone the app installed with no badge. Nothing in the
+  manifest causes it: the icon and the name under it are ours either way. What a contractor with
+  no VPN gets is 10.4g's question.
 - **The designer's own file of the logo** (O.12b), when it comes, replaces `web/shared/brand/logo.png`;
   `npm run icons` draws again from it, after its crop (`mark` in the script) is measured again.
 - **A third app** (the wholesale buyers' panel, Phase 13) is a third site from the same snippet.

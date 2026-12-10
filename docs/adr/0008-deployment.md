@@ -346,7 +346,8 @@ for his password), and opened access through an ssh agent on his machine.
     renewal is failing); the API logs this machine's own address, compared with the address the
     server sees its ssh connection come from, so no outside service is asked; the server listens
     on nothing but 22, 80 and 443 beyond its loopback addresses; and the bare domain gets no
-    panel. The open ports are judged by the server's own sockets (`ss`), because the first run
+    panel. **Changed by ADR 0052 (tasks 10.4d and 10.4f):** both sites are checked from outside,
+    each one's certificate on its own (point 16 there), and the bare domain gets neither app. The open ports are judged by the server's own sockets (`ss`), because the first run
     found that from the developer's home every TCP connection seems to open, even to 192.0.2.1,
     which no machine has: a box on the way answers the handshake itself, so all six closed ports
     looked open. The probe from outside still runs, but only where a connection to 192.0.2.1

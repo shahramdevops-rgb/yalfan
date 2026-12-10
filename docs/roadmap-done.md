@@ -2988,3 +2988,49 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Left open: 10.4f, the server (the DNS record `app`, `APP_HOST` in its `.env`, the deploy, the
   server check on both hosts, a real phone); until then `stack-check.ps1 -Server` fails on
   `app.yalfan.ir`.
+- **10.4f On the server.** The DNS record `app` (the developer's step in ParsPack's panel; it can
+  be made before), `APP_HOST=app.yalfan.ir` in the server's `.env` before the deploy (compose
+  refuses to start without it since 10.4d, and `deploy.ps1` stops before loading anything, ADR
+  0052 point 12), deployed; `stack-check.ps1 -Server` on both hosts (the app's
+  certificate); docs/server.md's steps 12, 14 and 16 and its part 3. *Done when:* the app installs
+  on a real phone and a test contractor finds his balance there.
+  **Done 1405/09/19** (ADR 0052 point 16 and Consequences, ADR 0008 point 30's note):
+    - The DNS record `app`, an A record to the server with the CDN off as `panel`'s, made by the
+      developer in ParsPack's panel; it answered through Cloudflare within minutes.
+    - `APP_HOST=app.yalfan.ir` appended to the server's `.env` from here without reading it
+      (`grep -q` printing nothing, then `printf >>`; the file stayed `600 yalfan`).
+    - Deployed 9b124f1 over 6632ce8: 5.4 MiB of 283 sent, the rest lent by the running release;
+      Caddy got the app's certificate on its first start.
+    - A test contractor with a balance made through the panel's API by a scratchpad script, as the
+      operator would make one: «کیف آزمایشی» (model 101) with its outside part and a rate of
+      450,000 Rial, an order of 100, a work order of 60 to «پیمانکار آزمایشی» on the developer's
+      own number (a staff number may also be a contractor's, ADR 0046 point 10), 40 received and
+      checked: 18,000,000 Rial owed to him and 20 pieces still with him. The script read the
+      number from the local `.env` and the panel's login code from the server's log, printing
+      neither.
+    - `scripts/stack-check.ps1`: on the server, each site's certificate is checked for trust and
+      expiry, not only the panel's, and the bare domain must redirect into neither site (ADR 0052
+      point 16). Why: Caddy renews the two apart, and the app's alone fails if its record goes,
+      while the site checks pass until the day it expires, under HSTS.
+    - docs/server.md: steps 12 (the `app` record), 14 (both certificates), 16 (both sites; a panel
+      login from this machine in the ten minutes before takes a try from the burst), part 2 (a
+      setting a release adds goes into the server's `.env` before its deploy; reading an app's
+      login code; both certificates), part 3 (why `app` is a name of its own).
+  Checked: the server check, 53 of 54 after the deploy, the one failure the login burst seeing nine
+  tries, since the seed had logged in to the panel from the same address minutes before; after the
+  reboot the updates asked for, 55 of 55 with the two new certificate lines (the panel's 88 days
+  left, the app's 89) and the bare domain. `scripts/check.ps1` after the script's change: all 10
+  steps passed (1030 .NET tests, 347 web tests, 192 panel screen tests, 42 app screen tests, 53
+  stack checks); the rest of the diff is documentation. On the developer's Android phone: the
+  test contractor logged in at `https://app.yalfan.ir` with the code read from the server's log
+  and found his balance and the work still with him. The first install, without a VPN, gave
+  Chrome's badged shortcut: Chrome has Google's server build the app (a WebAPK), which does not
+  answer from Iran, as the developer's gym app found on 1405/08/03. His VPN at first opened no
+  `.ir` site at all; once that was sorted on the phone, Chrome installed the app with no badge.
+  Review (`reviewer` on sonnet, approved «بکن»: the only code is the check script): no finding;
+  its one doubt, whether the log line ends `@app.yalfan.ir #<code>`, is answered by `SmsTexts`
+  and by the seed and the phone, which both read their codes that way.
+  Added from the phone: 10.4g, the app offering to install itself the first time it is opened, as
+  the gym app does («باید خودش به کاربر پیشنهاد نصب بده»), and what a contractor with no VPN gets
+  (the developer: «این باید درست بشه»). Left open: the test contractor and his model stay on the
+  server, which holds test data only. 10.4g is next.

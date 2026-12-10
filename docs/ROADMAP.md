@@ -45,8 +45,9 @@ contractors' app: its skeleton, its login and its home, ADR 0049). **10.4c split
 10.4c and 10.4e (reason under 10.4e). **10.4c done 1405/09/19** (his work orders and a work order's
 page, ADR 0050). **10.4e done 1405/09/19** (his account and his settlements' receipts, ADR 0051). **10.4d split
 1405/09/19** into 10.4d and 10.4f (reason under 10.4d). **10.4d done 1405/09/19** (both apps
-installable, the app's site in the stack; ADR 0052). **Next: 10.4f** (the server: the DNS record
-`app` first, then `APP_HOST` in the server's `.env`).
+installable, the app's site in the stack; ADR 0052). **10.4f done 1405/09/19** (the app's site on
+the server, each site's certificate checked; ADR 0052 point 16). **10.4g added 1405/09/19** from
+10.4f's phone (reason under 10.4g). **Next: 10.4g** (the app offers to install itself).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -998,8 +999,8 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
   `sent_sms` stays out of the audit once business notices are in it (ADR 0013). *Done when:* a
   notice is queued, delivered and its status recorded.
 - **10.2 OTP login. Done 1405/09/19** (ADR 0046): the contractor's account linked to his profile,
-  `/app/auth`, sessions of 30 days. Open: `APP_HOST` in the server's `.env` with Kavenegar's key
-  (3.0b); everyone logs in again once after the next deploy.
+  `/app/auth`, sessions of 30 days. Nothing open (`APP_HOST` set and deployed in 10.4f;
+  Kavenegar's key is 3.0b's).
 - **10.3 Contractor API. Done 1405/09/19** (ADR 0047): `/app/work-orders`, `/app/work-orders/{id}`
   and `/app/account`, read only, the contractor found from the token and checked active on every
   request, showing what his papers show. Open: whether a new mobile should cut the old phone's
@@ -1032,13 +1033,33 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
     choice), no service worker (installed from the browser's menu); Caddy's second site at `APP_HOST`, each site forwarding only its own door; `APP_HOST`
     required by the stack, and the deploy checks the release's compose against the server's `.env`
     before loading anything; the stack check on both hosts, with Chrome's own verdict on
-    installing. Open: `stack-check.ps1 -Server` fails on `app.yalfan.ir` until 10.4f deploys it.
-  - **10.4f On the server.** The DNS record `app` (the developer's step in ParsPack's panel; it can
-    be made before), `APP_HOST=app.yalfan.ir` in the server's `.env` before the deploy (compose
-    refuses to start without it since 10.4d, and `deploy.ps1` stops before loading anything, ADR
-    0052 point 12), deployed; `stack-check.ps1 -Server` on both hosts (the app's
-    certificate); docs/server.md's steps 12, 14 and 16 and its part 3. *Done when:* the app installs
-    on a real phone and a test contractor finds his balance there.
+    installing. Nothing open (10.4f deployed it).
+  - **10.4f On the server. Done 1405/09/19** (ADR 0052 point 16 and Consequences; 10.4g added from
+    its phone): the DNS record `app`, `APP_HOST` in the server's `.env`, deployed, the server check
+    on both hosts with each site's certificate, a test contractor's balance found and the app
+    installed on the developer's phone. Open: the test contractor «پیمانکار آزمایشی» and his model
+    stay on the server, which holds test data only.
+  - **10.4g The app offers to install itself** (added 1405/09/19, in 10.4f). On his phone the
+    developer found the test contractor's balance but did not install, and said the app must offer
+    installing the first time it is opened, as his gym app does («برای اینکه برای اولین بار وارد اپ
+    میشی باید خودش به کاربر پیشنهاد نصب بده، مثل اپ باشگاه که ساختم»). Why: a contractor will not
+    look in Chrome's menu by himself, and the office is not beside him each time one opens the
+    link. This is the word ADR 0052 point 2 waited for. Built after the gym app's
+    `web/src/site/install` (`D:\GymManagement`): `beforeinstallprompt` caught early in `main.tsx`
+    and kept, the app's own card «نصب برنامه» once he is logged in; on an iPhone a short guide to
+    Safari's Share → «افزودن به صفحهٔ اصلی»; Samsung Internet sent to Chrome (Play Protect blocks
+    its packages); nothing in the installed app or on a computer. Why a task of its own, not inside
+    10.4f: a new card with its pictures, tests and review, while 10.4f was the server. Asked in its
+    plan: whether Chrome's prompt still needs a service worker with a `fetch` handler (ADR 0052
+    says so; read again then, and such a worker keeps nothing, ADR 0049 points 9 and 13), whether
+    the panel gets the card too, and when a dismissed card comes back. Also asked, from 10.4f's
+    phone: on Android the install is built by Google's server, which does not answer from Iran, so
+    without a VPN Chrome makes a shortcut with its own badge on the icon instead of the app (ADR
+    0052, Consequences); the developer wants no badge («این باید درست بشه»). The choices for a
+    contractor with no VPN: the office installs it on his phone the first time with one (no code;
+    the gym's way), or an Android package of our own (a Trusted Web Activity) from an Iranian
+    store or a download link, which needs no Google and adds a signing key to keep. *Done when:*
+    on a real phone the app's first opening offers to install it, and one tap installs it.
 - **10.5 Notices.** SMS on work accepted, payment made, work overdue. Each kind can be turned off.
   *Done when:* each event sends exactly one message.
   Added 1405/09/08: overdue work also sends an SMS to the manager, not only to the contractor

@@ -50,7 +50,7 @@
     https://<PanelHost> and https://<AppHost> with their real certificates, verified against this
     machine's trust store;
     the checks from inside run through ssh, in the application's directory. More are the
-    server's own: the certificate is publicly trusted and not about to expire, the API logs each
+    server's own: each site's certificate is publicly trusted and not about to expire, the API logs each
     visitor's own IPv4 address, the server listens only on 22, 80 and 443 (probed from outside
     too, unless this network opens even a closed port of the server, 47811), and a host name
     other than the panel's gets nothing. And six read the machine as yalfan, without sudo (task
@@ -676,21 +676,26 @@ function Invoke-ServerChecks {
     # The certificate Let's Encrypt issued, checked by this machine's own trust store, and far
     # enough from expiry: Caddy renews 30 days ahead, so fewer than 20 days left means renewal is
     # failing, and with HSTS an expired certificate locks every browser out with no way past it.
-    $client = New-Object Net.Sockets.TcpClient
-    try {
-        if (-not $client.ConnectAsync($panelHost, 443).Wait(10000)) { throw "no connection to ${panelHost}:443" }
-        $tls = New-Object Net.Security.SslStream($client.GetStream(), $false)
+    # Each site's own: Caddy renews them apart, and the app's alone fails if its DNS record goes,
+    # while the site checks above would pass until the day it expired (10.4f).
+    foreach ($site in $sites) {
+        $label = "$($site.Host): the certificate is publicly trusted"
+        $client = New-Object Net.Sockets.TcpClient
         try {
-            $tls.AuthenticateAsClient($panelHost)
-            $certificate = New-Object Security.Cryptography.X509Certificates.X509Certificate2($tls.RemoteCertificate)
-            $daysLeft = [int][Math]::Floor(($certificate.NotAfter.ToUniversalTime() - [DateTime]::UtcNow).TotalDays)
-            $issuer = $certificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $true)
-            Add-Result "the certificate is publicly trusted ($issuer, $daysLeft days left)" ($daysLeft -ge 20) "$daysLeft days left: is Caddy renewing?"
+            if (-not $client.ConnectAsync($site.Host, 443).Wait(10000)) { throw "no connection to $($site.Host):443" }
+            $tls = New-Object Net.Security.SslStream($client.GetStream(), $false)
+            try {
+                $tls.AuthenticateAsClient($site.Host)
+                $certificate = New-Object Security.Cryptography.X509Certificates.X509Certificate2($tls.RemoteCertificate)
+                $daysLeft = [int][Math]::Floor(($certificate.NotAfter.ToUniversalTime() - [DateTime]::UtcNow).TotalDays)
+                $issuer = $certificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $true)
+                Add-Result "$label ($issuer, $daysLeft days left)" ($daysLeft -ge 20) "$daysLeft days left: is Caddy renewing?"
+            }
+            finally { $tls.Dispose() }
         }
-        finally { $tls.Dispose() }
+        catch { Add-Result $label $false $_.Exception.Message }
+        finally { $client.Dispose() }
     }
-    catch { Add-Result 'the certificate is publicly trusted' $false $_.Exception.Message }
-    finally { $client.Dispose() }
 
     # The API logs each visitor's own address, not Docker's gateway or the proxy (ADR 0008 point
     # 23): the burst's tries above were logged with the address they came from, which must be the
@@ -737,14 +742,15 @@ function Invoke-ServerChecks {
         Add-Result 'no other port answers from outside (5432, 5433, 8080, 2375, 2376, 2019)' ($exposed.Count -eq 0) "open: $($exposed -join ', ')"
     }
 
-    # Another name for the same server (the bare domain points here too) gets no panel: Caddy has
-    # no certificate for it, and over plain HTTP no page and no redirect into the panel.
+    # Another name for the same server (the bare domain points here too) gets neither app: Caddy
+    # has no certificate for it, and over plain HTTP no page and no redirect into either site.
     $otherHost = $panelHost -replace '^[^.]+\.', ''
     $secure = Invoke-Http "https://$otherHost/"
     $plain = Invoke-Http "http://$otherHost/"
     $location = if ($plain.Headers.ContainsKey('location')) { $plain.Headers['location'] } else { '' }
-    Add-Result "$otherHost gets no panel" (
-        $secure.Status -eq 0 -and $plain.Body -notmatch '<div id="root">' -and $location -notmatch [regex]::Escape($panelHost)) (
+    $redirected = @($sites | Where-Object { $location -match [regex]::Escape($_.Host) }).Count -gt 0
+    Add-Result "$otherHost gets neither app" (
+        $secure.Status -eq 0 -and $plain.Body -notmatch '<div id="root">' -and -not $redirected) (
         "https: $($secure.Status) $($secure.Error); http: $($plain.Status) '$location'")
 }
 

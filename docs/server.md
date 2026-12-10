@@ -233,15 +233,17 @@ keeps DNS records; the domain's page has only the name servers. Part 3 (DNS) say
    `sunshine.parspack.net` and `peninsula.parspack.net`; each zone gets its own pair, and `ns1` to
    `ns4.parspack.co` know nothing of it).
 2. Records, every one with the CDN switch **off** («فقط DNS»), TTL 5 minutes while the server is
-   new: `panel` A to the server's IPv4, and `@` A to the same address. No AAAA, no `www`, no
+   new: `panel` A to the server's IPv4, `app` A to the same address (the contractors' app, ADR
+   0052; added 1405/09/19, task 10.4f), and `@` A to the same address. No AAAA, no `www`, no
    wildcard.
 3. On the domain's page (it forwards to IRNIC), set the domain's name servers to that pair.
 
 **Check:** here, through Cloudflare over HTTPS (plain DNS from the developer's home is
 intercepted):
 `curl -s -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=panel.yalfan.ir&type=A'`
-answers with the server's address. Its `Comment` field names a failing name server when there is
-one. It took about 15 minutes the first time.
+answers with the server's address, and so does the same with `name=app.yalfan.ir`. Its `Comment`
+field names a failing name server when there is one. It took about 15 minutes the first time; a
+record added to the working zone (`app`) answered within minutes.
 
 ### 13. The settings (Here)
 
@@ -280,9 +282,11 @@ powershell -NoProfile -File scripts/deploy.ps1
 
 With nothing on the server to lend, the whole file travels: about 281 MiB, roughly 20 minutes from
 a home connection, a seventh of the day's 2 GB upload cap. A copy that breaks off resumes. On its
-first start Caddy gets the Let's Encrypt certificate for `panel.yalfan.ir` within seconds.
+first start Caddy gets the Let's Encrypt certificates for `panel.yalfan.ir` and `app.yalfan.ir`
+within seconds; each name needs its DNS record (step 12) first.
 
-**Check:** it ends with every service up, and `https://panel.yalfan.ir` opens the login page.
+**Check:** it ends with every service up, `https://panel.yalfan.ir` opens the panel's login page
+and `https://app.yalfan.ir` the contractors' app's.
 
 ### 15. Backups (Here, then Server)
 
@@ -323,7 +327,10 @@ and matches its manifest` (gpg asks for the key's passphrase).
 powershell -NoProfile -File scripts/stack-check.ps1 -Server yalfan
 ```
 
-**Check:** every line `ok`. Besides the stack's own checks, it reads the machine as yalfan:
+**Check:** every line `ok`. It checks both sites alike, `panel.yalfan.ir` and `app.yalfan.ir`
+(`-PanelHost`, `-AppHost`): each one's headers, files, door, manifest and icons, its certificate
+trusted with at least 20 days left, and Chrome's own verdict on installing it (ADR 0052 points 14
+and 15). Besides the stack's own checks, it reads the machine as yalfan:
 ssh offers keys only, fail2ban, ufw and apt's daily timers run and start on boot, the ssh jail
 and the daily updates are configured, swap is on, `/opt/yalfan` is 750 and `.env` 600, no account
 but `root` and `yalfan` has a login shell, and only `yalfan` sits in the `docker` and `sudo`
@@ -333,7 +340,11 @@ the expected key, and the modes are 700 and 600. A download of the panel's 667 k
 out (15 s) on a slow connection: run the check again after ten minutes rather than reading it as a
 fault. The burst of logins in it leaves
 this machine refused by the panel's login for ten minutes, so a second run within ten minutes
-fails that one check: wait the ten minutes, not less, since each run's tries start them again.
+fails that one check: wait the ten minutes, not less, since each run's tries start them again. A
+login to the panel from this machine in the ten minutes before, even one, takes a try from the
+burst, which then sees nine (seen 1405/09/19, after a test contractor was made through the API):
+the same wait. A login to the app counts apart, so a phone on the same connection is not locked
+out.
 
 What needs root is checked by hand on the server; the expected answers are in steps 5 to 8:
 
@@ -377,13 +388,21 @@ and installing the backup's units.
   to an address no machine has, so the open ports are judged by the server's own listening
   sockets there.
 - **Change a setting:** on the server, `nano /opt/yalfan/.env`, then `docker compose up -d` in
-  `/opt/yalfan`. The two database passwords are also inside the database and change only with an
+  `/opt/yalfan`. **A setting a release adds** to `deploy/.env.example` (as 10.4d added `APP_HOST`)
+  goes into the server's `.env` before that release is deployed: the deploy checks the release's
+  compose against `.env` first and stops, naming the setting, before anything is loaded (ADR 0052
+  point 12). A line that holds no secret can be appended from here without reading the file, as
+  10.4f did:
+  `ssh yalfan 'cd /opt/yalfan && grep -q "^APP_HOST=" .env || printf "APP_HOST=app.yalfan.ir\n" >> .env'`.
+  The two database passwords are also inside the database and change only with an
   `ALTER ROLE` as well (`deploy/.env.example`); `IBAN_ENCRYPTION_KEY` never changes, since only it
   reads the stored IBANs.
 - **Logging in before Kavenegar's key** (ADR 0044 point 16): `.env` has `SMS_PROVIDER=Log` and
-  `SMS_LOG_UNTIL` (2027-01-07 for the server running today); ask for a code on the panel, then on
-  the server read it with `docker compose logs --since 5m api | grep -A3 "SMS not sent"` in
-  `/opt/yalfan`.
+  `SMS_LOG_UNTIL` (2027-01-07 for the server running today); ask for a code on the panel or the
+  app, then on the server read it with `docker compose logs --since 5m api | grep -A3 "SMS not
+  sent"` in `/opt/yalfan`; the line ending `@panel.yalfan.ir #<code>` or `@app.yalfan.ir #<code>`
+  says which door it opens. A code lasts two minutes, so whoever logs in reads it: from here,
+  `ssh yalfan 'cd /opt/yalfan && docker compose logs --since 3m api | grep "@app.yalfan.ir"'`.
 - **When Kavenegar's key comes:** in the server's `.env`, set `SMS_PROVIDER=Kavenegar`, empty
   `SMS_LOG_UNTIL`, fill `KAVENEGAR_API_KEY` (and `KAVENEGAR_SENDER`), then `docker compose up -d`.
   The key is typed only there.
@@ -396,8 +415,9 @@ and installing the backup's units.
 - **Locked out of ssh:** the panel's console, logged in as `yalfan` with its password (root's is
   locked, step 6). Fix what broke from there, never by turning password login back on, and run
   the check once ssh works again.
-- **The certificate:** Caddy renews it 30 days ahead by itself; the check fails with fewer than 20
-  days left. The bare domain `yalfan.ir` gets Caddy's redirect to HTTPS and then a refused TLS
+- **The certificates:** one per site, `panel` and `app`; Caddy renews each 30 days ahead by
+  itself, and the check fails for either with fewer than 20 days left. The bare domain `yalfan.ir`
+  gets Caddy's redirect to HTTPS and then a refused TLS
   handshake: no certificate and no page.
 - **Logs:** `docker compose logs api` (or `proxy`, `db`, `migrate`) in `/opt/yalfan`; five files
   of 10 MB per service are kept. While the log provider is on they hold login codes, so they stay
@@ -515,8 +535,11 @@ and installing the backup's units.
 
 ### DNS
 
-- `@` exists only because ParsPack refuses a zone without one. Caddy answers only for `panel`, so
-  the bare domain gets no certificate and no page (checked by `stack-check.ps1 -Server`).
+- `@` exists only because ParsPack refuses a zone without one. Caddy answers only for `panel` and
+  `app`, so the bare domain gets no certificate and no page (checked by `stack-check.ps1 -Server`).
+- `app` is a name of its own rather than a path under `panel`, because the contractors' app is a
+  second site with its own door to the API, cookies and manifest (ADR 0046, ADR 0052); it is a
+  second A record to the same address, no new machine and no new port.
 - No AAAA: the server has no public IPv6 address (1405/09/18). If it gets one, the AAAA waits
   until the API is proven to log IPv6 visitors' own addresses (ADR 0008 points 23 and 29); Let's
   Encrypt prefers IPv6 when an AAAA exists, so an unproven path would also stop the certificate.
