@@ -36,12 +36,16 @@ public sealed class CapturingSmsSender : ISmsSender
     /// <summary>Whether the last send to this number could have been cancelled, as a dropped request would.</summary>
     public bool CouldBeCancelled(string mobile) => _cancellable[mobile];
 
-    public int CountFor(string mobile) => LoginCodes(mobile).Count();
+    /// <summary>The login codes of this kind sent to this number: the panel's, or the app's (ADR 0046).</summary>
+    public int CountFor(string mobile, string kind = SmsKinds.LoginCode) => LoginCodes(mobile, kind).Count();
 
-    public string LastCodeFor(string mobile) =>
-        LoginCodes(mobile).LastOrDefault() ?? throw new InvalidOperationException($"No login code was sent to {mobile}.");
+    public string LastCodeFor(string mobile, string kind = SmsKinds.LoginCode) =>
+        LoginCodes(mobile, kind).LastOrDefault() ?? throw new InvalidOperationException($"No {kind} was sent to {mobile}.");
 
-    private IEnumerable<string> LoginCodes(string mobile) => _sent
-        .Where(message => message.To.Value == mobile && message.Kind == SmsKinds.LoginCode)
+    /// <summary>Every message sent to this number, whatever its kind.</summary>
+    public int AllCountFor(string mobile) => _sent.Count(message => message.To.Value == mobile);
+
+    private IEnumerable<string> LoginCodes(string mobile, string kind) => _sent
+        .Where(message => message.To.Value == mobile && message.Kind == kind)
         .Select(message => message.Values["code"]);
 }

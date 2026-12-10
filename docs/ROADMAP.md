@@ -36,7 +36,9 @@ server, on the workshop's computer (the developer's decision; reason under 3.3c)
 1405/09/19**: no opening balances; the system takes new production orders and the old ones finish on
 paper (the developer's decision; reason under 3.4). 3.5, the go-live, waits for real login codes
 (3.0b), the office computer and its operator (O.4), and 3.3c, done just before it. **Order changed
-1405/09/19: the contractors' half of Phase 10 comes next** (reason under Phase 10). **Next: 10.2.**
+1405/09/19: the contractors' half of Phase 10 comes next** (reason under Phase 10). **10.2 done
+1405/09/19** (a contractor logs in to the app at `/app/auth` with his profile's mobile; ADR 0046).
+**Next: 10.3.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -707,6 +709,9 @@ on, on the day the developer names.
     host line; that `sms/send` takes a form POST; whether replying `11` stops the codes; afterwards
     the key limited to the server's IP, if Kavenegar's panel allows it. *Done when:* a real login
     code reaches a real phone from the developer's machine; on the server, 3.1c sets Kavenegar.
+    Added by 10.2 (ADR 0046 point 15): Kavenegar also needs `Sms:AppHost` (`app.yalfan.ir`, in
+    user-secrets here), and the server's `.env` needs `APP_HOST=app.yalfan.ir` before it is
+    switched to Kavenegar, or the API does not start; a contractor's code is tried on a phone too.
 - **3.1 Production images.** Split on 1405/09/17, before building, into three tasks (ADR 0008
   point 1), so each diff and each review stays small and the inactive domain (`yalfan.ir` had no
   name servers yet) holds back only the last one.
@@ -984,20 +989,24 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
   number's answer no longer takes longer than a stranger's (ADR 0044 point 10); and whether
   `sent_sms` stays out of the audit once business notices are in it (ADR 0013). *Done when:* a
   notice is queued, delivered and its status recorded.
-- **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*
-  brute-force and resend-flood tests fail safely. The flow and its limits exist since 0.5
-  (ADR 0012); this task adds the contractor role, links a user to a contractor profile and opens
-  `/contractor/auth`. The app lives at `app.yalfan.ir` (decided 1405/09/19, docs/ARCHITECTURE.md
-  9), so the login SMS's host line (`Sms:PanelHost`, ADR 0044) names that host for a contractor's
-  code.
-- **10.3 Contractor API.** `/contractor/*`: own work orders, deliveries, balance, payments.
-  *Done when:* tests prove one contractor can never read another's data.
+- **10.2 OTP login. Done 1405/09/19** (ADR 0046): the contractor's account linked to his profile,
+  `/app/auth`, sessions of 30 days. Open: `APP_HOST` in the server's `.env` with Kavenegar's key
+  (3.0b); everyone logs in again once after the next deploy.
+- **10.3 Contractor API.** `/app/*` (not `/contractor/*`, ADR 0046 point 11): own work orders,
+  deliveries, balance, payments. *Done when:* tests prove one contractor can never read another's
+  data. From 10.2: every route needs `Policies.Contractor` (the route test fails otherwise), and
+  the contractor is found from the token's user (`users.contractor_id`), checked active on each
+  request (ADR 0046, Consequences).
 - **10.4 Contractor PWA.** `web/contractor`: three or four large, simple screens, installable.
   *Done when:* a contractor with no training finds his balance.
   Added 1405/09/19: **the panel is made installable beside it** (a manifest and the icon, and
   whatever the proxy's security headers need for them), because the panel is the managers' app on
   the phone too, with no app of its own (docs/ARCHITECTURE.md 9), and the same steps are learned
   and done once for both.
+  From 10.2 (ADR 0046, Consequences): Caddy's second site, `APP_HOST`, forwarding `/app/*` only;
+  the API's `AllowedHosts` with both hosts; the DNS record and the certificate; the app's API
+  document (`app`, like `panel`); the Development login page showing the app's code (today's route
+  reads only the panel's kind); the app's refresh cookie is `yalfan_app_refresh` on `/app/auth`.
 - **10.5 Notices.** SMS on work accepted, payment made, work overdue. Each kind can be turned off.
   *Done when:* each event sends exactly one message.
   Added 1405/09/08: overdue work also sends an SMS to the manager, not only to the contractor

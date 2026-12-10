@@ -12,10 +12,10 @@ public sealed class LoginRateLimitOptions
 {
     public const string SectionName = "LoginRateLimits";
 
-    /// <summary>Requests for a login code (<c>/panel/auth/otp</c>), each one an SMS.</summary>
+    /// <summary>Requests for a login code (<c>…/auth/otp</c>), each one an SMS.</summary>
     public int CodesPerWindow { get; set; } = 5;
 
-    /// <summary>Tries of a code (<c>/panel/auth/login</c>), room for a few typing mistakes.</summary>
+    /// <summary>Tries of a code (<c>…/auth/login</c>), room for a few typing mistakes.</summary>
     public int LoginsPerWindow { get; set; } = 10;
 
     public TimeSpan Window { get; set; } = TimeSpan.FromMinutes(10);
@@ -25,7 +25,8 @@ public sealed class LoginRateLimitOptions
 /// A limit per client IP on asking for a login code and on trying one (ADR 0008), on top of the
 /// limits per number (ADR 0012): those stop one number being tried many times, this stops one
 /// machine trying many numbers, each one a paid SMS. Five staff share the office's one IP, so
-/// the numbers leave room for a normal morning. The session routes (<c>/refresh</c>,
+/// the numbers leave room for a normal morning. The app's door has the same limits, counted apart
+/// (ADR 0046), so a flood at one door never keeps the other's people out. The session routes (<c>/refresh</c>,
 /// <c>/logout</c>, <c>/me</c>) are not limited: every open tab renews itself on its own, and a
 /// refresh token cannot be guessed. A refusal is a 429 with <c>request.too_many</c> and
 /// <c>Retry-After</c>, and a warning with the IP in the log.
@@ -34,6 +35,8 @@ public static partial class LoginRateLimits
 {
     public const string LoginCode = "login-code";
     public const string Login = "login";
+    public const string AppLoginCode = "app-login-code";
+    public const string AppLogin = "app-login";
 
     public static IServiceCollection AddLoginRateLimits(this IServiceCollection services, IConfiguration configuration)
     {
@@ -53,6 +56,8 @@ public static partial class LoginRateLimits
                 limiter.OnRejected = OnRejectedAsync;
                 limiter.AddPolicy(LoginCode, context => PerClient(context, limits.CodesPerWindow, limits.Window));
                 limiter.AddPolicy(Login, context => PerClient(context, limits.LoginsPerWindow, limits.Window));
+                limiter.AddPolicy(AppLoginCode, context => PerClient(context, limits.CodesPerWindow, limits.Window));
+                limiter.AddPolicy(AppLogin, context => PerClient(context, limits.LoginsPerWindow, limits.Window));
             });
 
         return services;

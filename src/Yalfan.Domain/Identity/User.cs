@@ -10,6 +10,11 @@ namespace Yalfan.Domain.Identity;
 /// Owner accounts come from the server's configuration, not from the panel (ADR 0026): their
 /// role, active flag and numbers are not changed here, except that a number can be switched off
 /// and on, and an account always keeps one number switched on.
+/// <para>
+/// A contractor's account (<see cref="IsContractorAccount"/>) has no login numbers: he logs in to
+/// the app with the mobile on his profile, read there at every login, never copied (ADR 0046).
+/// The account keeps his name and active flag in step with the profile, in the same save.
+/// </para>
 /// </remarks>
 public sealed class User : Entity
 {
@@ -21,13 +26,12 @@ public sealed class User : Entity
     {
     }
 
-    private User(string fullName, MobileNumber mobileNumber, Role role, DateTimeOffset createdAt)
+    private User(string fullName, Role role, DateTimeOffset createdAt)
     {
         FullName = fullName;
         Role = role;
         IsActive = true;
         CreatedAt = createdAt;
-        _loginNumbers.Add(new LoginNumber(mobileNumber));
     }
 
     public string FullName { get; private set; } = null!;
@@ -39,15 +43,34 @@ public sealed class User : Entity
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    /// <summary>The numbers he logs in with, in no particular order.</summary>
+    /// <summary>The numbers he logs in with, in no particular order. None for a contractor's account.</summary>
     public IReadOnlyCollection<LoginNumber> LoginNumbers => _loginNumbers.AsReadOnly();
+
+    /// <summary>
+    /// The contractor this account belongs to (Parties), for a contractor's account only; one
+    /// account per contractor (ADR 0046).
+    /// </summary>
+    public Guid? ContractorId { get; private set; }
 
     /// <summary>Set in the server's configuration and locked in the panel (ADR 0026).</summary>
     public bool IsOwnerAccount => Role == Role.Owner;
 
+    /// <summary>
+    /// A contractor's login to the app. Changed only from his profile in Parties, never from the
+    /// users screen, which does not list it (ADR 0046).
+    /// </summary>
+    public bool IsContractorAccount => Role == Role.Contractor;
+
+    /// <summary>A staff user: the owner, a manager or an operator, with one number or more.</summary>
     public static Result<User> Create(string? fullName, MobileNumber mobileNumber, Role role, DateTimeOffset createdAt)
     {
         ArgumentNullException.ThrowIfNull(mobileNumber);
+
+        // A contractor's account is made with his profile and has no number of its own.
+        if (role == Role.Contractor)
+        {
+            return IdentityErrors.RoleNotAllowed;
+        }
 
         var name = CheckName(fullName);
         if (name.IsFailure)
@@ -55,7 +78,29 @@ public sealed class User : Entity
             return name.Error;
         }
 
-        return new User(name.Value, mobileNumber, role, createdAt);
+        var user = new User(name.Value, role, createdAt);
+        user._loginNumbers.Add(new LoginNumber(mobileNumber));
+        return user;
+    }
+
+    /// <summary>
+    /// The account a new contractor logs in to the app with, made in the same save as his profile.
+    /// No number: his profile's mobile is read at every login (ADR 0046).
+    /// </summary>
+    public static Result<User> CreateForContractor(Guid contractorId, string? fullName, DateTimeOffset createdAt)
+    {
+        if (contractorId == Guid.Empty)
+        {
+            throw new ArgumentException("A contractor's account needs the contractor's id.", nameof(contractorId));
+        }
+
+        var name = CheckName(fullName);
+        if (name.IsFailure)
+        {
+            return name.Error;
+        }
+
+        return new User(name.Value, Role.Contractor, createdAt) { ContractorId = contractorId };
     }
 
     public bool HasLoginNumber(MobileNumber mobileNumber) =>
@@ -75,7 +120,8 @@ public sealed class User : Entity
 
     /// <summary>
     /// Between manager and operator only: a second owner is decided in the server's
-    /// configuration, never in the panel (ADR 0012), and an owner account keeps its role.
+    /// configuration, never in the panel (ADR 0012), an owner account keeps its role, and a
+    /// contractor's account is no staff account and never becomes one (ADR 0046).
     /// </summary>
     public Result ChangeRole(Role role)
     {
@@ -84,7 +130,12 @@ public sealed class User : Entity
             return IdentityErrors.OwnerLocked;
         }
 
-        if (role == Role.Owner)
+        if (IsContractorAccount)
+        {
+            return IdentityErrors.ContractorAccount;
+        }
+
+        if (role is Role.Owner or Role.Contractor)
         {
             return IdentityErrors.RoleNotAllowed;
         }
@@ -106,6 +157,12 @@ public sealed class User : Entity
             return IdentityErrors.OwnerLocked;
         }
 
+        // His number is the mobile on his profile, changed there (ADR 0046).
+        if (IsContractorAccount)
+        {
+            return IdentityErrors.ContractorAccount;
+        }
+
         // A manager or operator has exactly one number: only an owner account gets more.
         _loginNumbers.Single().ChangeTo(mobileNumber);
         return Result.Success();
@@ -113,7 +170,8 @@ public sealed class User : Entity
 
     /// <summary>
     /// The user can no longer log in or renew a session; his open access token dies within its
-    /// ten minutes. The account and its history stay.
+    /// ten minutes. The account and its history stay. A contractor's account follows his profile,
+    /// switched off and on with it (ADR 0046).
     /// </summary>
     public Result Deactivate()
     {

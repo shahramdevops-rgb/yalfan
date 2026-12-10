@@ -37,7 +37,7 @@ internal sealed partial class KavenegarSmsSender(
         var fields = new List<KeyValuePair<string, string>>
         {
             new("receptor", message.To.Value),
-            new("message", SmsTexts.For(message, settings.PanelHost!)),
+            new("message", SmsTexts.For(message, new SmsHosts(settings.PanelHost!, settings.AppHost!))),
         };
         if (!string.IsNullOrEmpty(settings.Kavenegar.Sender))
         {

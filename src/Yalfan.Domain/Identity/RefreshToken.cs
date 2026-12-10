@@ -18,9 +18,10 @@ public sealed class RefreshToken : Entity
     {
     }
 
-    private RefreshToken(Guid userId, Guid familyId, string tokenHash, DateTimeOffset createdAt, TimeSpan lifetime)
+    private RefreshToken(Guid userId, MobileNumber mobileNumber, Guid familyId, string tokenHash, DateTimeOffset createdAt, TimeSpan lifetime)
     {
         UserId = userId;
+        MobileNumber = mobileNumber;
         FamilyId = familyId;
         TokenHash = tokenHash;
         CreatedAt = createdAt;
@@ -28,6 +29,13 @@ public sealed class RefreshToken : Entity
     }
 
     public Guid UserId { get; private set; }
+
+    /// <summary>
+    /// The number the session was opened with, the same on every token of the family. A renewal
+    /// checks it still opens the door for this user, so a session can never outlive its number,
+    /// even one opened at the instant the number was changed (ADR 0046 point 9).
+    /// </summary>
+    public MobileNumber MobileNumber { get; private set; } = null!;
 
     /// <summary>Every token of one login shares the family; theft revokes the whole family.</summary>
     public Guid FamilyId { get; private set; }
@@ -43,11 +51,12 @@ public sealed class RefreshToken : Entity
     /// <summary>The token that replaced this one, when it was revoked by a renewal.</summary>
     public Guid? ReplacedById { get; private set; }
 
-    /// <summary>The first token of a new login.</summary>
-    public static RefreshToken StartFamily(Guid userId, string tokenHash, DateTimeOffset now, TimeSpan lifetime)
+    /// <summary>The first token of a new login with <paramref name="mobileNumber"/>.</summary>
+    public static RefreshToken StartFamily(Guid userId, MobileNumber mobileNumber, string tokenHash, DateTimeOffset now, TimeSpan lifetime)
     {
+        ArgumentNullException.ThrowIfNull(mobileNumber);
         ArgumentException.ThrowIfNullOrWhiteSpace(tokenHash);
-        return new RefreshToken(userId, Guid.CreateVersion7(), tokenHash, now, lifetime);
+        return new RefreshToken(userId, mobileNumber, Guid.CreateVersion7(), tokenHash, now, lifetime);
     }
 
     public bool IsActive(DateTimeOffset now) => RevokedAt is null && now < ExpiresAt;
@@ -65,7 +74,7 @@ public sealed class RefreshToken : Entity
             throw new InvalidOperationException("Only an active refresh token can be rotated.");
         }
 
-        var next = new RefreshToken(UserId, FamilyId, newTokenHash, now, lifetime);
+        var next = new RefreshToken(UserId, MobileNumber, FamilyId, newTokenHash, now, lifetime);
         RevokedAt = now;
         ReplacedById = next.Id;
         return next;

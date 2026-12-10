@@ -2,6 +2,7 @@ using FluentValidation;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Common.Validation;
+using Yalfan.Application.Identity;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Parties;
 
@@ -64,6 +65,14 @@ internal sealed class CreateContractorHandler(IAppDbContext db, IClock clock)
         }
 
         db.Contractors.Add(contractor);
+
+        // His login to the app, in the same save, so no contractor is ever without one (ADR 0046).
+        var opened = ContractorAccounts.Open(db, contractor);
+        if (opened.IsFailure)
+        {
+            return opened.Error;
+        }
+
         await db.SaveChangesAsync(cancellationToken);
 
         return await ContractorViews.DetailsAsync(db, contractor, cancellationToken);

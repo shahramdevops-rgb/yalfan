@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Yalfan.Application.Common;
+using Yalfan.Application.Identity.Sessions;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Identity;
 
@@ -38,8 +39,12 @@ internal static class StaffUsers
         return new StaffUserDetails(user.Id, user.FullName, user.Role, user.IsActive, user.IsOwnerAccount, numbers, user.CreatedAt);
     }
 
+    /// <summary>
+    /// A staff user by id. A contractor's account is not one: it is changed from his profile, so
+    /// the users screen finds nothing for it (ADR 0046).
+    /// </summary>
     public static Task<User?> FindAsync(IAppDbContext db, Guid id, CancellationToken cancellationToken) =>
-        db.Users.SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
+        db.Users.SingleOrDefaultAsync(user => user.Id == id && UserLogin.StaffRoles.Contains(user.Role), cancellationToken);
 
     /// <summary>Whether another user already logs in with this number, switched on or off.</summary>
     public static Task<bool> MobileTakenAsync(IAppDbContext db, MobileNumber mobile, Guid? exceptUserId, CancellationToken cancellationToken) =>

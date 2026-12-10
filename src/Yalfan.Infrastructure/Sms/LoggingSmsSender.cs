@@ -35,7 +35,7 @@ internal sealed partial class LoggingSmsSender(
             return Task.FromResult(SmsReceipt.Failed(Name, "closed"));
         }
 
-        var text = SmsTexts.For(message, settings.PanelHost ?? "localhost");
+        var text = SmsTexts.For(message, SmsHosts.From(settings, "localhost"));
         LogMessage(logger, Masked(message.To), message.Kind, text);
         _kept[(message.To.Value, message.Kind)] = new KeptSms(message, clock.UtcNow);
         return Task.FromResult(SmsReceipt.Accepted(Name, null));

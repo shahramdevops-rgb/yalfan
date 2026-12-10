@@ -4,10 +4,13 @@ namespace Yalfan.Domain.Identity;
 
 public static class IdentityErrors
 {
-    /// <summary>The code is wrong, or the number has no active account (the two look the same).</summary>
+    /// <summary>The code is wrong: the number has a code still usable, and this is not it.</summary>
     public static readonly Error OtpInvalid = Error.Unauthenticated("identity.otp_invalid");
 
-    /// <summary>No usable code: expired, already used, too many wrong tries, or never sent.</summary>
+    /// <summary>
+    /// No usable code: expired, already used, too many wrong tries, never sent, or the number has
+    /// no account at this door; the last two look the same, so a try cannot test numbers (ADR 0046).
+    /// </summary>
     public static readonly Error OtpExpired = Error.Unauthenticated("identity.otp_expired");
 
     /// <summary>The session cannot be renewed; the user must log in again.</summary>
@@ -50,4 +53,10 @@ public static class IdentityErrors
 
     /// <summary>Only an owner account has more than one number; a manager's or operator's is changed instead.</summary>
     public static readonly Error SingleLoginNumber = Error.Rule("identity.single_login_number");
+
+    /// <summary>
+    /// A contractor's account follows his profile: its name, number and active flag are changed on
+    /// the contractor, never as a user (ADR 0046).
+    /// </summary>
+    public static readonly Error ContractorAccount = Error.Rule("identity.contractor_account");
 }

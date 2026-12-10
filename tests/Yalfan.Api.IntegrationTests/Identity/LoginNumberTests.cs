@@ -45,7 +45,7 @@ public sealed class LoginNumberTests(ApiFactory factory) : IClassFixture<ApiFact
         using var thief = factory.CreateBrowserClient();
         await thief.RequestCode(stolen);
         Assert.Equal(0, factory.Sms.CountFor(stolen));
-        Assert.Equal("identity.otp_invalid", await (await thief.Login(stolen, "123456")).ErrorCode());
+        Assert.Equal("identity.otp_expired", await (await thief.Login(stolen, "123456")).ErrorCode());
 
         using var realOwner = factory.CreateBrowserClient();
         Assert.Equal(accountId, (await factory.LoginAsync(realOwner, spare)).User.Id);
@@ -70,6 +70,30 @@ public sealed class LoginNumberTests(ApiFactory factory) : IClassFixture<ApiFact
             var renewal = await device.PostAsync("/panel/auth/refresh", null, Cancel);
             Assert.Equal("identity.refresh_invalid", await renewal.ErrorCode());
         }
+    }
+
+    [Fact]
+    public async Task A_session_whose_number_is_off_does_not_renew_even_if_nothing_ended_it()
+    {
+        // Switching a number off ends every session, but a login in flight is saved just after:
+        // a session keeps the number it was opened with, and each renewal checks that number is
+        // still on (ADR 0046 point 9). Switched off in SQL here, so no session is ended.
+        var (stolen, spare, _) = await NewOwnerAccount();
+        using var stolenPhone = factory.CreateBrowserClient();
+        using var laptop = factory.CreateBrowserClient();
+        await factory.LoginAsync(stolenPhone, stolen);
+        await factory.LoginAsync(laptop, spare);
+
+        await using (var connection = new NpgsqlConnection(factory.ConnectionString))
+        {
+            await connection.OpenAsync(Cancel);
+            await using var off = new NpgsqlCommand("update user_login_numbers set is_active = false where mobile_number = @m", connection);
+            off.Parameters.AddWithValue("m", stolen);
+            await off.ExecuteNonQueryAsync(Cancel);
+        }
+
+        Assert.Equal("identity.refresh_invalid", await (await stolenPhone.PostAsync("/panel/auth/refresh", null, Cancel)).ErrorCode());
+        Assert.Equal(HttpStatusCode.OK, (await laptop.PostAsync("/panel/auth/refresh", null, Cancel)).StatusCode);
     }
 
     [Fact]
@@ -114,7 +138,7 @@ public sealed class LoginNumberTests(ApiFactory factory) : IClassFixture<ApiFact
         await SwitchOff(owner, accountId, stolen);
         var response = await thief.Login(stolen, factory.Sms.LastCodeFor(stolen));
 
-        Assert.Equal("identity.otp_invalid", await response.ErrorCode());
+        Assert.Equal("identity.otp_expired", await response.ErrorCode());
     }
 
     [Fact]

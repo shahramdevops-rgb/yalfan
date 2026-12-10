@@ -96,4 +96,6 @@ save the profile, deactivate, activate, and the IBAN requests above. Error codes
   key columns as fields, so adding and removing a stage is readable (ADR 0013, updated).
 - Searching IBANs by value is impossible by design (random nonce). If Phase 15 needs "is this IBAN
   already someone else's", it adds a keyed hash (HMAC) column next to the ciphertext.
-- Phase 10 links the contractor's login to this record through the unique mobile.
+- Phase 10 links the contractor's login to this record through the unique mobile. **Done in 10.2
+  (ADR 0046):** an account linked by `users.contractor_id`, made with the contractor; the mobile is
+  read here at every login, never copied, and changing it ends his sessions.

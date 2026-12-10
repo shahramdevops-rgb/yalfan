@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using Yalfan.Api.Common.Endpoints;
+using Yalfan.Api.Common.Security;
 using Yalfan.Api.Endpoints.Panel;
 using Yalfan.Api.IntegrationTests.Infrastructure;
 using Yalfan.Api.IntegrationTests.Sample;
@@ -195,6 +196,21 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         var session = (await response.Content.ReadFromJsonAsync<SessionResponse>(Json.Options, cancel))!;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
         return session;
+    }
+
+    /// <summary>
+    /// Asks the app's door for a contractor's code, reads it from the captured SMS and logs in
+    /// (ADR 0046); returns the answer, whose cookie holds the app's refresh token.
+    /// </summary>
+    public async Task<HttpResponseMessage> AppLoginAsync(HttpClient client, string mobile)
+    {
+        var cancel = TestContext.Current.CancellationToken;
+        Assert.Equal(System.Net.HttpStatusCode.OK, (await client.PostAsJsonAsync("/app/auth/otp", new { mobileNumber = mobile }, cancel)).StatusCode);
+
+        var response = await client.PostAsJsonAsync(
+            "/app/auth/login", new { mobileNumber = mobile, code = Sms.LastCodeFor(mobile, SmsKinds.AppLoginCode) }, cancel);
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        return response;
     }
 
     /// <summary>A logged-in client for a new user with this role.</summary>

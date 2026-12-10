@@ -47,7 +47,10 @@ Decided by the developer on 1405/08/27.
 - **Same answer for every number.** `POST /panel/auth/otp` answers the same countdown for an
   unknown number, an inactive user, and a throttled request, and sends no SMS in those cases;
   a wrong code and an unknown number both give `identity.otp_invalid`. Why: the endpoint must
-  not reveal which numbers belong to staff, and must not spend SMS on strangers.
+  not reveal which numbers belong to staff, and must not spend SMS on strangers. **Changed in
+  10.2 (ADR 0046 point 8):** an unknown number gets `identity.otp_expired` at login, what a user
+  with no usable code gets; answered `otp_invalid`, one try per number told staff from strangers.
+  Each session also keeps the number it logged in with, checked at each renewal (point 9).
 - Numbers and codes are accepted with Persian or Arabic digits, spaces and dashes; numbers in
   any common form (`+98…`, `0098…`, `9…`). `MobileNumber` (Domain) keeps `09XXXXXXXXX`. Only
   Iranian mobiles, because the code goes out through an Iranian line.
@@ -143,7 +146,9 @@ token, ten minutes since ADR 0026) and a fake SMS sender hands the code to the t
 
 - Go-live 1 depends on the SMS service line and its adapter (roadmap Phase 3).
 - Task 10.2 (contractor OTP login) reuses this flow; it adds the contractor role and the
-  `/contractor` routes.
+  `/contractor` routes. **Done in 10.2 (ADR 0046):** the routes are `/app/auth`, a second door
+  that opens only for contractors, whose account reads the profile's mobile; sessions of 30 days
+  there.
 - Application now references `Microsoft.EntityFrameworkCore` (the provider-neutral core) for
   `IAppDbContext`; the PostgreSQL provider stays in Infrastructure.
 - A forgotten password does not exist; a lost phone is handled by the owner changing the user's

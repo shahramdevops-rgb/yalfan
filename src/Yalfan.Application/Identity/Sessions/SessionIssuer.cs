@@ -3,28 +3,37 @@ using System.Security.Cryptography;
 using System.Text;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Security;
+using Yalfan.Domain.Common;
 using Yalfan.Domain.Identity;
 
 namespace Yalfan.Application.Identity.Sessions;
 
-/// <summary>Starts and renews sessions: one access token plus the next refresh token of the family.</summary>
+/// <summary>
+/// Starts and renews sessions: one access token plus the next refresh token of the family, which
+/// lasts as long as its door's sessions do (ADR 0046).
+/// </summary>
 internal sealed class SessionIssuer(IAppDbContext db, IAccessTokenIssuer accessTokens, IClock clock)
 {
-    public AuthSession Start(User user)
+    /// <summary>A new session, opened with <paramref name="mobileNumber"/>, which every renewal checks again.</summary>
+    public AuthSession Start(User user, LoginDoor door, MobileNumber mobileNumber)
     {
+        ArgumentNullException.ThrowIfNull(user);
+
         var now = clock.UtcNow;
         var raw = NewRefreshToken();
-        var token = RefreshToken.StartFamily(user.Id, HashRefreshToken(raw), now, SessionPolicy.RefreshTokenLifetime);
+        var token = RefreshToken.StartFamily(user.Id, mobileNumber, HashRefreshToken(raw), now, SessionPolicy.RefreshLifetime(door));
         db.RefreshTokens.Add(token);
 
         return Build(user, raw, token, now);
     }
 
-    public AuthSession Renew(User user, RefreshToken current)
+    public AuthSession Renew(User user, RefreshToken current, LoginDoor door)
     {
+        ArgumentNullException.ThrowIfNull(current);
+
         var now = clock.UtcNow;
         var raw = NewRefreshToken();
-        var next = current.Rotate(HashRefreshToken(raw), now, SessionPolicy.RefreshTokenLifetime);
+        var next = current.Rotate(HashRefreshToken(raw), now, SessionPolicy.RefreshLifetime(door));
         db.RefreshTokens.Add(next);
 
         return Build(user, raw, next, now);

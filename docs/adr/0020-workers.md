@@ -61,7 +61,9 @@ The developer answered the questions for 1.4 on 1405/09/02 (roadmap Phase 1, "An
   same code as for contractors.
 - **Not unique across workers, contractors and staff users.** One person may be in two lists: a
   manager on the payroll who also logs into the panel, or a worker who also takes piecework home.
-  How one login shows both is decided in Phase 10.
+  How one login shows both is decided in Phase 10. **10.2 (ADR 0046)** keeps the panel and the
+  app apart: a number of a staff user and a contractor opens each door to its own account. A worker
+  who is also a contractor is 10.6's question.
 
 ### The IBAN
 

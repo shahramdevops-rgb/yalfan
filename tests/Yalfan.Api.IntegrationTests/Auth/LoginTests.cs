@@ -77,9 +77,14 @@ public sealed class LoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(knownAnswer.ToString(), strangerAnswer.ToString());
         Assert.Equal(0, factory.Sms.CountFor(stranger));
 
-        var login = await _client.Login(stranger, "123456");
-        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
-        Assert.Equal("identity.otp_invalid", await login.ErrorCode());
+        // Logging in, the stranger gets what a user who was sent no code gets (ADR 0046 point 8).
+        var sentNone = await factory.CreateUserAsync(Role.Operator);
+        foreach (var mobile in new[] { stranger, sentNone })
+        {
+            var login = await _client.Login(mobile, "123456");
+            Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+            Assert.Equal("identity.otp_expired", await login.ErrorCode());
+        }
     }
 
     [Fact]

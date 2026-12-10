@@ -336,6 +336,12 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
+                    b.Property<string>("MobileNumber")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("mobile_number");
+
                     b.Property<Guid?>("ReplacedById")
                         .HasColumnType("uuid")
                         .HasColumnName("replaced_by_id");
@@ -384,6 +390,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("ContractorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contractor_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -408,7 +418,14 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_users");
 
-                    b.ToTable("users", (string)null);
+                    b.HasIndex("ContractorId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_contractor_id");
+
+                    b.ToTable("users", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_users_contractor_account", "(role = 'Contractor') = (contractor_id IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Ledger.BankTransfer", b =>
@@ -1399,6 +1416,12 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Yalfan.Domain.Identity.User", b =>
                 {
+                    b.HasOne("Yalfan.Domain.Parties.Contractor", null)
+                        .WithOne()
+                        .HasForeignKey("Yalfan.Domain.Identity.User", "ContractorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_users_contractors_contractor_id");
+
                     b.OwnsMany("Yalfan.Domain.Identity.LoginNumber", "LoginNumbers", b1 =>
                         {
                             b1.Property<Guid>("Id")

@@ -8,13 +8,17 @@ using Yalfan.Domain.Identity;
 
 namespace Yalfan.Application.Identity.RefreshSession;
 
-/// <summary>The refresh token comes from the HttpOnly cookie, never from the body.</summary>
-public sealed record RefreshSessionCommand(string? RefreshToken);
+/// <summary>
+/// The refresh token comes from the door's HttpOnly cookie, never from the body; the door is the
+/// route's.
+/// </summary>
+public sealed record RefreshSessionCommand(string? RefreshToken, LoginDoor Door);
 
 /// <summary>
 /// Renews a session and rotates its refresh token. A token used again after it was replaced
 /// means it was copied: the whole family is revoked, which logs out the thief and the owner,
-/// who then logs in again with a new code.
+/// who then logs in again with a new code. A session renews only at its own door, and only while
+/// its user is still one of that door's people (ADR 0046).
 /// </summary>
 internal sealed partial class RefreshSessionHandler(
     IAppDbContext db,
@@ -56,14 +60,14 @@ internal sealed partial class RefreshSessionHandler(
         }
 
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == token.UserId, cancellationToken);
-        if (user is null || !user.IsActive)
+        if (user is null || !await UserLogin.MayRenewAsync(db, command.Door, user, token, cancellationToken))
         {
             token.Revoke(now);
             await db.SaveChangesAsync(cancellationToken);
             return IdentityErrors.RefreshInvalid;
         }
 
-        var session = sessions.Renew(user, token);
+        var session = sessions.Renew(user, token, command.Door);
 
         try
         {

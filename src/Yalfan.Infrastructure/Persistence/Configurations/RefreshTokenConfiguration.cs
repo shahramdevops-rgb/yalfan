@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Yalfan.Domain.Common;
 using Yalfan.Domain.Identity;
 using Yalfan.Infrastructure.Persistence.Auditing;
 
@@ -17,6 +18,12 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
         builder.Property(token => token.Id).ValueGeneratedNever();
 
         builder.Property(token => token.TokenHash).HasMaxLength(64).IsRequired();
+
+        // The number the session was opened with, checked at every renewal (ADR 0046 point 9).
+        builder.Property(token => token.MobileNumber)
+            .HasConversion(mobile => mobile.Value, value => MobileNumber.Create(value).Value)
+            .HasMaxLength(11)
+            .IsRequired();
         builder.HasIndex(token => token.TokenHash).IsUnique();
         builder.HasIndex(token => token.FamilyId);
 

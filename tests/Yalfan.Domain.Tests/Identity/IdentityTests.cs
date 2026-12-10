@@ -173,6 +173,77 @@ public class UserTests
     }
 }
 
+/// <summary>A contractor's login account (ADR 0046): no number of its own, and changed only from his profile.</summary>
+public class ContractorAccountTests
+{
+    private static readonly MobileNumber Mobile = MobileNumber.Create("09121234567").Value;
+    private static readonly DateTimeOffset Now = new(2026, 12, 10, 10, 0, 0, TimeSpan.Zero);
+    private static readonly Guid ContractorId = Guid.CreateVersion7();
+
+    [Fact]
+    public void A_contractors_account_is_linked_to_him_and_has_no_number()
+    {
+        var account = User.CreateForContractor(ContractorId, " علی کریمی ", Now).Value;
+
+        Assert.Equal(Role.Contractor, account.Role);
+        Assert.Equal(ContractorId, account.ContractorId);
+        Assert.Equal("علی کریمی", account.FullName);
+        Assert.True(account.IsActive);
+        Assert.True(account.IsContractorAccount);
+        Assert.False(account.IsOwnerAccount);
+        Assert.Empty(account.LoginNumbers);
+    }
+
+    [Fact]
+    public void A_contractors_account_needs_his_id_and_a_name()
+    {
+        Assert.Throws<ArgumentException>(() => User.CreateForContractor(Guid.Empty, "علی", Now));
+        Assert.Equal(IdentityErrors.FullNameRequired, User.CreateForContractor(ContractorId, "  ", Now).Error);
+    }
+
+    [Fact]
+    public void A_staff_user_is_never_made_with_the_contractor_role()
+    {
+        // A number of his own would be a second login beside his profile's mobile.
+        Assert.Equal(IdentityErrors.RoleNotAllowed, User.Create("علی", Mobile, Role.Contractor, Now).Error);
+        Assert.Null(User.Create("علی", Mobile, Role.Operator, Now).Value.ContractorId);
+    }
+
+    [Fact]
+    public void Its_role_and_number_are_not_changed_as_a_users()
+    {
+        var account = User.CreateForContractor(ContractorId, "علی", Now).Value;
+
+        Assert.Equal(IdentityErrors.ContractorAccount, account.ChangeRole(Role.Manager).Error);
+        Assert.Equal(IdentityErrors.ContractorAccount, account.ChangeMobileNumber(Mobile).Error);
+        Assert.Equal(IdentityErrors.SingleLoginNumber, account.AddLoginNumber(Mobile).Error);
+        Assert.Equal(Role.Contractor, account.Role);
+        Assert.Empty(account.LoginNumbers);
+    }
+
+    [Fact]
+    public void A_staff_user_never_becomes_a_contractor()
+    {
+        var user = User.Create("علی", Mobile, Role.Operator, Now).Value;
+
+        Assert.Equal(IdentityErrors.RoleNotAllowed, user.ChangeRole(Role.Contractor).Error);
+    }
+
+    [Fact]
+    public void It_follows_his_profiles_name_and_switch()
+    {
+        var account = User.CreateForContractor(ContractorId, "علی", Now).Value;
+
+        Assert.True(account.Rename("علی کریمی").IsSuccess);
+        Assert.True(account.Deactivate().IsSuccess);
+        Assert.False(account.IsActive);
+        Assert.True(account.Activate().IsSuccess);
+
+        Assert.Equal("علی کریمی", account.FullName);
+        Assert.True(account.IsActive);
+    }
+}
+
 public class OtpCodeTests
 {
     private static readonly Guid UserId = Guid.CreateVersion7();
@@ -241,13 +312,26 @@ public class OtpCodeTests
 public class RefreshTokenTests
 {
     private static readonly Guid UserId = Guid.CreateVersion7();
+    private static readonly MobileNumber Mobile = MobileNumber.Create("09121234567").Value;
     private static readonly DateTimeOffset Now = new(2026, 11, 18, 10, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan Week = TimeSpan.FromDays(7);
 
     [Fact]
+    public void Every_token_of_a_session_keeps_the_number_it_was_opened_with()
+    {
+        // A renewal checks the number still opens the door, so a session never outlives it (ADR 0046).
+        var first = RefreshToken.StartFamily(UserId, Mobile, "hash-1", Now, Week);
+
+        var next = first.Rotate("hash-2", Now.AddDays(1), Week);
+
+        Assert.Equal(Mobile, first.MobileNumber);
+        Assert.Equal(Mobile, next.MobileNumber);
+    }
+
+    [Fact]
     public void Rotation_revokes_the_old_token_and_keeps_the_family()
     {
-        var first = RefreshToken.StartFamily(UserId, "hash-1", Now, Week);
+        var first = RefreshToken.StartFamily(UserId, Mobile, "hash-1", Now, Week);
 
         var next = first.Rotate("hash-2", Now.AddMinutes(10), Week);
 
@@ -261,7 +345,7 @@ public class RefreshTokenTests
     [Fact]
     public void A_just_rotated_token_is_recognised_for_thirty_seconds()
     {
-        var first = RefreshToken.StartFamily(UserId, "hash-1", Now, Week);
+        var first = RefreshToken.StartFamily(UserId, Mobile, "hash-1", Now, Week);
         first.Rotate("hash-2", Now, Week);
 
         Assert.True(first.WasJustRotated(Now + RefreshToken.ReuseGrace));
@@ -271,7 +355,7 @@ public class RefreshTokenTests
     [Fact]
     public void A_revoked_token_was_not_rotated()
     {
-        var token = RefreshToken.StartFamily(UserId, "hash-1", Now, Week);
+        var token = RefreshToken.StartFamily(UserId, Mobile, "hash-1", Now, Week);
         token.Revoke(Now);
 
         Assert.False(token.IsActive(Now));
@@ -281,8 +365,8 @@ public class RefreshTokenTests
     [Fact]
     public void An_expired_or_revoked_token_cannot_be_rotated()
     {
-        var expired = RefreshToken.StartFamily(UserId, "hash-1", Now, Week);
-        var revoked = RefreshToken.StartFamily(UserId, "hash-2", Now, Week);
+        var expired = RefreshToken.StartFamily(UserId, Mobile, "hash-1", Now, Week);
+        var revoked = RefreshToken.StartFamily(UserId, Mobile, "hash-2", Now, Week);
         revoked.Revoke(Now);
 
         Assert.Throws<InvalidOperationException>(() => expired.Rotate("hash-3", Now + Week, Week));
@@ -292,7 +376,7 @@ public class RefreshTokenTests
     [Fact]
     public void Revoking_twice_keeps_the_first_time()
     {
-        var token = RefreshToken.StartFamily(UserId, "hash-1", Now, Week);
+        var token = RefreshToken.StartFamily(UserId, Mobile, "hash-1", Now, Week);
         token.Revoke(Now);
         token.Revoke(Now.AddHours(1));
 

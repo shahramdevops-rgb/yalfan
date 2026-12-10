@@ -21,6 +21,13 @@ public sealed class SmsOptions
     public string? PanelHost { get; set; }
 
     /// <summary>
+    /// The workers' and contractors' app's host name (<c>app.yalfan.ir</c>), written on a
+    /// contractor's login code the same way (ADR 0046). The log provider uses <c>localhost</c>
+    /// when it is not set.
+    /// </summary>
+    public string? AppHost { get; set; }
+
+    /// <summary>
     /// Outside Development and Testing, the log provider is allowed only until this instant, which
     /// must lie at most <see cref="SmsOptionsValidator.LogAtMost"/> ahead when the API starts. Then
     /// the provider writes no more codes, and the API does not start with it again. For the server
@@ -53,10 +60,10 @@ public static class SmsProviders
 /// <summary>
 /// Stops the start when no provider is set or it is not known; when the log provider is chosen
 /// outside Development and Testing without an end date at most 30 days ahead, because a login code
-/// in a production log lets anyone who reads the log log in; and when Kavenegar lacks its key or
-/// the panel's host, because then no login code could be sent and nobody could log in (ADR 0012,
-/// ADR 0044). Kavenegar is allowed in Development too, for the real send from the developer's
-/// machine (task 3.0b).
+/// in a production log lets anyone who reads the log log in; and when Kavenegar lacks its key, the
+/// panel's host or the app's, because then no login code could be sent to that door and nobody
+/// could log in there (ADR 0012, ADR 0044, ADR 0046). Kavenegar is allowed in Development too, for
+/// the real send from the developer's machine (task 3.0b).
 /// </summary>
 internal sealed class SmsOptionsValidator(IHostEnvironment environment, IClock clock) : IValidateOptions<SmsOptions>
 {
@@ -108,15 +115,8 @@ internal sealed class SmsOptionsValidator(IHostEnvironment environment, IClock c
             failures.Add("Sms:Kavenegar:ApiKey is not set.");
         }
 
-        if (string.IsNullOrWhiteSpace(options.PanelHost) || Uri.CheckHostName(options.PanelHost) != UriHostNameType.Dns)
-        {
-            failures.Add("Sms:PanelHost must be the panel's host name, such as panel.yalfan.ir, without a scheme or port.");
-        }
-        else if (LoginCodeLength(options.PanelHost) > SmsTexts.OnePart)
-        {
-            // The host is in every login code; a longer one would make each code two paid parts.
-            failures.Add($"Sms:PanelHost is too long: the login code would not fit in one SMS of {SmsTexts.OnePart} characters.");
-        }
+        CheckHost("Sms:PanelHost", "the panel's", "panel.yalfan.ir", options.PanelHost, failures);
+        CheckHost("Sms:AppHost", "the app's", "app.yalfan.ir", options.AppHost, failures);
 
         var sender = options.Kavenegar.Sender;
         if (!string.IsNullOrEmpty(sender) && !sender.All(char.IsAsciiDigit))
@@ -127,7 +127,20 @@ internal sealed class SmsOptionsValidator(IHostEnvironment environment, IClock c
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
 
-    private static int LoginCodeLength(string panelHost) => SmsTexts.For(
+    private static void CheckHost(string setting, string whose, string example, string? host, List<string> failures)
+    {
+        if (string.IsNullOrWhiteSpace(host) || Uri.CheckHostName(host) != UriHostNameType.Dns)
+        {
+            failures.Add($"{setting} must be {whose} host name, such as {example}, without a scheme or port.");
+        }
+        else if (LoginCodeLength(host) > SmsTexts.OnePart)
+        {
+            // The host is in every login code; a longer one would make each code two paid parts.
+            failures.Add($"{setting} is too long: the login code would not fit in one SMS of {SmsTexts.OnePart} characters.");
+        }
+    }
+
+    private static int LoginCodeLength(string host) => SmsTexts.For(
         new SmsMessage(MobileNumber.Create("09120000000").Value, SmsKinds.LoginCode, new Dictionary<string, string> { ["code"] = "000000" }),
-        panelHost).Length;
+        new SmsHosts(host, host)).Length;
 }

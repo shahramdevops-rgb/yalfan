@@ -123,7 +123,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 
 | Module | Main entities | Notes |
 |---|---|---|
-| **Identity** | User, OtpCode, RefreshToken | Everyone logs in with mobile + SMS code, no passwords (ADR 0012). Permissions come later |
+| **Identity** | User, OtpCode, RefreshToken | Everyone logs in with mobile + SMS code, no passwords (ADR 0012). Two doors that never open for each other's people: the panel for staff, the app for contractors, whose account is linked to his profile and reads his mobile there (ADR 0046). Permissions come later |
 | **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductImage | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023) |
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
 | **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003). What comes back is a delivery checked as it arrives, three counts in one row; a wrong check is reversed by a row of its own, never edited (ADR 0035). Pieces still with a contractor are moved to another on a new work order, and a mistaken work order cancelled, by rows that take them back (ADR 0036). An order's progress is read with it from its work orders, with the pieces cut and the bags ready typed on it (ADR 0042) |
@@ -461,8 +461,9 @@ Decisions:
     would build and keep every screen twice. It is made installable (a manifest and the icon)
     beside 10.4.
   - **The workers' and contractors' app, `web/contractor`, at `app.yalfan.ir`**, served by the same
-    proxy and API on the same server, its API routes (`/contractor/*`) under its own host, so
-    there is no CORS, as for the panel (ADR 0014). Why not under the panel's address: an
+    proxy and API on the same server, its API routes (`/app/*`, not `/contractor/*` as first
+    written: workers use the same app, and one prefix per frontend is one proxy rule and one API
+    document; ADR 0046) under its own host, so there is no CORS, as for the panel (ADR 0014). Why not under the panel's address: an
     installable app is one per address, with its own name and icon on the phone; a contractor on
     mobile data should not load the panel's screens; and two addresses keep staff and contractor
     logins wholly apart, so a contractor never sees even the panel's login. Why not on `yalfan.ir`:
@@ -541,12 +542,18 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   off while the owner logs in with his other phone (ADR 0026). A 10-minute
   JWT access token in the body and a 7-day rotating refresh token in an HttpOnly, Secure,
   SameSite=Strict cookie; a reused refresh token revokes the whole session. Endpoints are closed
-  by default. Roles: Owner, Manager, Operator now; Contractor, RetailCustomer, WholesaleCustomer
-  with their phases. Policies: `staff` (every staff role), `owner`, and `owner-or-manager` for a
-  step that moves money after the fact, such as correcting a check (ADR 0035). Fine-grained
-  permissions on top; `/panel/*` needs a staff role, and a
-  contractor's token can reach only `/contractor/*` and only that contractor's rows. Besides the
-  limits per number, one client IP may ask for five codes and try ten in ten minutes (ADR 0008).
+  by default. Roles: Owner, Manager, Operator, Contractor (10.2, ADR 0046); RetailCustomer,
+  WholesaleCustomer with their phases. Policies: `staff` (every staff role), `owner`,
+  `owner-or-manager` for a step that moves money after the fact, such as correcting a check (ADR
+  0035), and `contractor`. Two login doors (ADR 0046): `/panel/auth` for staff, `/app/auth` for
+  contractors, each finding only its own accounts for a number, with its own cookie; the app's
+  sessions last 30 days from the last renewal. A contractor's account has no number of its own:
+  his profile's mobile is read at every login, and a new mobile or switching him off ends his
+  sessions. Each session keeps the number it logged in with, and a renewal is refused once that
+  number is no longer the user's, switched on (ADR 0046 point 9). Fine-grained permissions on top;
+  `/panel/*` needs a staff role, and a contractor's token can reach only `/app/*` and only that
+  contractor's rows; a test checks every route's door. Besides the limits per number, one client
+  IP may ask for five codes and try ten in ten minutes (ADR 0008).
 - **API enums** travel as camelCase names (`"operator"`), never numbers.
 - **A save from a stale page (Q.13, ADR 0034):** a record that holds counts or money carries its
   own `revision`, raised by the Domain on every change and kept by EF as the concurrency token;
@@ -825,3 +832,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0042 | Production progress: read with the order from its work orders, "sewn" the fewest good pieces over the outside parts; the cut and ready counts typed on the order by a route of their own; the progress card and the page's saves in one line | 2.8, 2.8b (written) |
 | 0043 | Contractor reports: owed per contractor, never netted; work not returned, the late ones first by the order progress's rule; rework and rejected shares of the pieces finished, over all time | 2.11 (written) |
 | 0044 | SMS through Kavenegar: the application's own words with «لغو11» last, one SMS each; every send recorded without its text; a code not sent answered as one sent; the key kept out of the logs | 3.0 (written) |
+| 0046 | Contractors log in to the app: an account linked to the profile, with no number of its own; two doors that never open for each other; `/app/*`; 30-day sessions; every route's door tested | 10.2 (written) |

@@ -58,6 +58,19 @@ public sealed class KavenegarSmsSenderTests
     }
 
     [Fact]
+    public async Task A_contractors_code_names_the_apps_host()
+    {
+        // The phone offers the code only on the site the message names (ADR 0044, ADR 0046).
+        var kavenegar = new StubKavenegar((_, _) => Answer(HttpStatusCode.OK, Approved));
+        await using var services = Services(kavenegar, new CapturingLoggerProvider());
+
+        await services.GetRequiredService<ISmsSender>().SendAsync(LoginCode with { Kind = SmsKinds.AppLoginCode }, Cancel);
+
+        var (_, body) = Assert.Single(kavenegar.Requests);
+        Assert.Equal($"کد ورود یلفان\nاین کد را به کسی ندهید.\n@app.yalfan.ir #{Code}\nلغو11", HttpUtility.ParseQueryString(body)["message"]);
+    }
+
+    [Fact]
     public async Task Without_a_line_the_accounts_default_line_sends()
     {
         var kavenegar = new StubKavenegar((_, _) => Answer(HttpStatusCode.OK, Approved));
@@ -186,6 +199,7 @@ public sealed class KavenegarSmsSenderTests
         {
             ["Sms:Provider"] = SmsProviders.Kavenegar,
             ["Sms:PanelHost"] = "panel.yalfan.ir",
+            ["Sms:AppHost"] = "app.yalfan.ir",
             ["Sms:Kavenegar:ApiKey"] = ApiKey,
             ["Sms:Kavenegar:Sender"] = "2000660110",
         };

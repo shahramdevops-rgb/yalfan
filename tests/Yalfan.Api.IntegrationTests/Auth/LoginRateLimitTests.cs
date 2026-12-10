@@ -82,6 +82,33 @@ public sealed class LoginRateLimitTests(ApiFactory factory) : IClassFixture<ApiF
     }
 
     [Fact]
+    public async Task The_apps_door_has_the_same_limits_counted_apart_from_the_panels()
+    {
+        // ADR 0046: a flood at one door never keeps the other door's people out.
+        using var api = Api(Proxy);
+        using var client = api.CreateClient();
+        for (var i = 0; i < 6; i++)
+        {
+            await RequestCode(client, "203.0.113.70");
+        }
+
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await RequestAppCode(client, "203.0.113.70")).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await RequestAppCode(client, "203.0.113.70")).StatusCode);
+
+        for (var i = 0; i < 10; i++)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await TryAppCode(client, "203.0.113.71")).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await TryAppCode(client, "203.0.113.71")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await TryCode(client, "203.0.113.71")).StatusCode);
+    }
+
+    [Fact]
     public async Task Addresses_in_one_ipv6_network_share_a_limit()
     {
         // One IPv6 connection usually holds a whole /64 and could take a new address each time.
@@ -140,6 +167,12 @@ public sealed class LoginRateLimitTests(ApiFactory factory) : IClassFixture<ApiF
 
     private static Task<HttpResponseMessage> TryCode(HttpClient client, string clientIp) =>
         Send(client, "/panel/auth/login", new { mobileNumber = ApiFactory.NextMobile(), code = "123456" }, clientIp);
+
+    private static Task<HttpResponseMessage> RequestAppCode(HttpClient client, string clientIp) =>
+        Send(client, "/app/auth/otp", new { mobileNumber = ApiFactory.NextMobile() }, clientIp);
+
+    private static Task<HttpResponseMessage> TryAppCode(HttpClient client, string clientIp) =>
+        Send(client, "/app/auth/login", new { mobileNumber = ApiFactory.NextMobile(), code = "123456" }, clientIp);
 
     private static Task<HttpResponseMessage> Send(HttpClient client, string path, object body, string clientIp)
     {

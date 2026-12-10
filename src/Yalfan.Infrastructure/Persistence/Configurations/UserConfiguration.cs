@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Identity;
+using Yalfan.Domain.Parties;
 
 namespace Yalfan.Infrastructure.Persistence.Configurations;
 
@@ -9,7 +10,9 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> builder)
     {
-        builder.ToTable("users");
+        builder.ToTable("users", table => table.HasCheckConstraint(
+            "ck_users_contractor_account",
+            "(role = 'Contractor') = (contractor_id IS NOT NULL)"));
         builder.HasKey(user => user.Id);
         builder.Property(user => user.Id).ValueGeneratedNever();
 
@@ -24,6 +27,12 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(user => user.Role).HasConversion<string>().HasMaxLength(20);
 
         builder.Ignore(user => user.IsOwnerAccount);
+        builder.Ignore(user => user.IsContractorAccount);
+
+        // A contractor's login to the app (ADR 0046): one account per contractor, and the account
+        // exactly when the role says so, so a staff account can never be read as a contractor's.
+        builder.HasOne<Contractor>().WithOne().HasForeignKey<User>(user => user.ContractorId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(user => user.ContractorId).IsUnique();
 
         // A table of their own (ADR 0026): an owner account logs in with several numbers, each
         // switched on and off by itself, and each change is audited as a row of this table.

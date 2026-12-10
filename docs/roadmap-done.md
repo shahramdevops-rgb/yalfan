@@ -2660,3 +2660,61 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Left open: the IBAN key's copy in the developer's password manager (he took it from the server
   for the restore; asked to save it); a restore drill every month or so once real data is on the
   server (docs/server.md, Still to do); the unattended copy off the server (3.3c).
+
+## Phase 10 — Worker and contractor app, and SMS
+
+- **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*
+  brute-force and resend-flood tests fail safely. The flow and its limits exist since 0.5
+  (ADR 0012); this task adds the contractor role, links a user to a contractor profile and opens
+  `/contractor/auth`. The app lives at `app.yalfan.ir` (decided 1405/09/19, docs/ARCHITECTURE.md
+  9), so the login SMS's host line (`Sms:PanelHost`, ADR 0044) names that host for a contractor's
+  code.
+  **Done 1405/09/19** (ADR 0046). The developer accepted the plan («انجام بده») without answering
+  its two questions, so its recommendations stand: the app's sessions last 30 days from the last
+  renewal, and its routes are `/app/*`, not `/contractor/*` (ADR 0046, Context; a word from him
+  changes either). Delivered:
+    - The account: the role `Contractor`; `users.contractor_id` (unique, a foreign key, a check
+      constraint keeping the role and the link together); no login number of its own, the
+      profile's mobile and active flag read at each code, login and renewal. Made with the
+      contractor (`ContractorAccounts.Open`), kept in step by his update and activate handlers
+      (`FollowAsync`: the name, the active flag, every session ended on a new mobile or when he is
+      switched off). The migration `ContractorLogin` makes one for every contractor entered
+      before, in SQL. The users screen neither lists nor finds them; the Domain refuses a role or
+      number change on one (`identity.contractor_account`, worded in the panel).
+    - Two doors (`LoginDoor`), the door taken from the route, never the body: the panel finds a
+      staff user holding the number, the app the account of the active contractor whose profile
+      carries it. `SessionEndpoints` maps both doors' otp, login, refresh, logout and me;
+      `/app/auth/*` with the cookie `yalfan_app_refresh` on `/app/auth`, the policy `contractor`,
+      per-IP limits of their own (`app-login-code`, `app-login`), sessions of 30 days.
+    - Each session keeps the number it logged in with (`refresh_tokens.mobile_number`), checked at
+      each renewal at both doors (from the review, below); the migration ends every older session.
+    - The SMS kind `app_login_code`, worded with `Sms:AppHost`, required and checked by Kavenegar
+      like the panel's host; `APP_HOST` in `deploy/compose.yml` and `deploy/.env.example`.
+    - `RouteAccessTests`: every `/panel` route names a panel policy, every `/app` route the
+      contractor policy, only the eight login routes are open, and nothing else is outside both.
+    - Docs: ADR 0046; notes in ADR 0012, 0019, 0020, 0026 and 0044; docs/ARCHITECTURE.md (the
+      Identity row, 9, 12, 14); the roadmap's 3.0b, 10.3 and 10.4.
+  Checked: `scripts/check.ps1`: all 9 steps passed (1008 .NET tests, 298 panel tests, 192 screen
+  tests, 35 stack checks). The tests named in ADR 0046, Tested: brute force
+  (five wrong tries kill the code, the app's per-IP limit refuses the eleventh try) and floods (a
+  second code within two minutes, a sixth in an hour and the sixth from one address in ten minutes
+  send nothing, counted apart from the panel's) fail safely at the app's door.
+  Found while building: Kavenegar's one-SMS budget leaves 17 characters for the host, so
+  `contractors.yalfan.ir` would not fit and `app.yalfan.ir` does (the startup check names the
+  limit); the Persian collation sorts «رضا» before «علی», so the migration test orders by time; EF
+  writes a migration's files with CRLF, made LF as `.gitattributes` asks; `PanelDocumentTests`
+  rewrote `panel.json` with the request records' new names (`LoginCodeRequest`, `LoginRequest`)
+  and the role `contractor`, reviewed and committed.
+  Review (`reviewer` on opus, approved «بکن»), two findings, both acted on:
+    1. Login told numbers apart, since 0.5 and wider with a second door: a stranger got «wrong
+       code», a staff user or contractor with no code «expired», so one try per number, with any
+       code and below every limit, listed who works for the workshop. A number with no account now
+       gets `identity.otp_expired`, and every try refused on its code, of either kind, is logged
+       with the door and the IP (ADR 0046 point 8; ADR 0012's same-answer rule noted).
+    2. A login in flight while a contractor's mobile is changed, or a staff number switched off,
+       was saved just after the sessions were ended and kept its session. Each session now keeps
+       its number and each renewal checks it (point 9), which closes ADR 0026's same race for staff;
+       tested by changing the number in SQL, with nothing to end the session.
+  Left open: `APP_HOST=app.yalfan.ir` in the server's `.env` when Kavenegar's key goes in (3.0b),
+  or the API does not start with Kavenegar; everyone logs in again once after the next deploy (the
+  migration ends older sessions); nothing reaches `/app/*` on the server until 10.4 adds its site.

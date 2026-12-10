@@ -54,6 +54,7 @@ const messages = {
   'role.owner': 'مالک',
   'role.manager': 'مدیر کارگاه',
   'role.operator': 'اپراتور دفتر',
+  'role.contractor': 'پیمانکار',
 
   'users.title': 'کاربران',
   'users.hint':
@@ -881,6 +882,7 @@ const errorMessages: Record<string, string> = {
   'identity.owner_locked': 'حساب مالک از تنظیمات سرور می‌آید و اینجا عوض نمی‌شود.',
   'identity.last_login_number': 'آخرین شمارهٔ روشن یک حساب خاموش نمی‌شود، تا آن حساب بتواند وارد شود.',
   'identity.own_number_switch_on': 'شمارهٔ خاموش حساب خودتان را فقط حساب مالک دیگری دوباره روشن می‌کند.',
+  'identity.contractor_account': 'ورود پیمانکار از صفحهٔ خود او عوض می‌شود، نه از کاربران.',
   'validation.required': 'این خانه را پر کنید.',
   'validation.invalid_format': 'قالب این مقدار درست نیست.',
   'validation.too_long': 'این متن بیش از اندازه بلند است.',

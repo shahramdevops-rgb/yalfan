@@ -35,9 +35,16 @@ public sealed record SmsReceipt(string Provider, string? ProviderMessageId, stri
 /// <summary>The kinds of message; the provider adapters word each one (ADR 0044).</summary>
 public static class SmsKinds
 {
-    /// <summary>The login code. Value: <c>code</c>. Always sent: it has no on/off switch (ADR 0044).</summary>
+    /// <summary>The panel's login code. Value: <c>code</c>. Always sent: it has no on/off switch (ADR 0044).</summary>
     public const string LoginCode = "login_code";
 
+    /// <summary>
+    /// The app's login code, for a contractor (ADR 0046). Value: <c>code</c>. The same words, naming
+    /// the app's host; a kind of its own, so the record tells the two doors apart. Always sent, like
+    /// the panel's.
+    /// </summary>
+    public const string AppLoginCode = "app_login_code";
+
     /// <summary>Every kind, so a test can check that each is worded, fits one SMS and ends as the rules require.</summary>
-    public static readonly IReadOnlyList<string> All = [LoginCode];
+    public static readonly IReadOnlyList<string> All = [LoginCode, AppLoginCode];
 }

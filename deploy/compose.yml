@@ -100,6 +100,9 @@ services:
       Sms__Provider: ${SMS_PROVIDER:-Kavenegar}
       Sms__LogUntil: ${SMS_LOG_UNTIL:-}
       Sms__PanelHost: ${PANEL_HOST}
+      # The app's host, on a contractor's login code (ADR 0046). Kavenegar refuses to start without
+      # it; until 10.4 serves the app, nothing else reads it.
+      Sms__AppHost: ${APP_HOST:-}
       Sms__Kavenegar__ApiKey: ${KAVENEGAR_API_KEY:-}
       Sms__Kavenegar__Sender: ${KAVENEGAR_SENDER:-}
       # Owner accounts (ADR 0026), as in the development stack; see .env.example.

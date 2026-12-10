@@ -199,6 +199,8 @@ no account gets no SMS and no row.
   records and the answer stay.
 - 10.1 adds the queue, the delivery status on the same rows (Kavenegar keeps it 48 hours by
   message id), and the switches.
+- 10.2 (ADR 0046 point 15) adds the app's login code, `app_login_code`, in the same words naming
+  `Sms:AppHost`, which Kavenegar needs as it needs `Sms:PanelHost`; always sent, with no switch.
 - Microsoft.Extensions.Http joins Infrastructure, for the client factory.
 - No tracing is exported today. If OpenTelemetry is added, the HTTP client's `url.full` tag
   carries the key in its path and must be redacted (found in the review).

@@ -14,9 +14,25 @@ public static class SessionPolicy
     /// <summary>Renewed on every use: a daily user almost never asks for a new code.</summary>
     public static readonly TimeSpan RefreshTokenLifetime = TimeSpan.FromDays(7);
 
+    /// <summary>
+    /// The app's sessions, renewed on every use like the panel's (ADR 0046). Longer, because a
+    /// contractor may open the app once a week or less and would otherwise need a new code nearly
+    /// every time; what he sees is his own work and account. A changed number or a deactivated
+    /// contractor still ends every session at once.
+    /// </summary>
+    public static readonly TimeSpan AppRefreshTokenLifetime = TimeSpan.FromDays(30);
+
     /// <summary>Wait between two codes for the same number.</summary>
     public static readonly TimeSpan CodeResendInterval = TimeSpan.FromMinutes(2);
 
     /// <summary>Codes per number per hour; stops a script from sending SMS at the workshop's cost.</summary>
     public const int MaxCodesPerHour = 5;
+
+    /// <summary>How long a session of this door lasts after its last renewal.</summary>
+    public static TimeSpan RefreshLifetime(LoginDoor door) => door switch
+    {
+        LoginDoor.Panel => RefreshTokenLifetime,
+        LoginDoor.App => AppRefreshTokenLifetime,
+        _ => throw new ArgumentOutOfRangeException(nameof(door), door, null),
+    };
 }

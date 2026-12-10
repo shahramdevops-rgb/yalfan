@@ -102,7 +102,7 @@ public sealed class StartupGuardTests(ApiFactory factory) : IClassFixture<ApiFac
     [Theory]
     [InlineData("Production")]
     [InlineData("Development")]
-    public void Kavenegar_with_its_key_and_the_panels_host_is_allowed(string environment)
+    public void Kavenegar_with_its_key_and_the_two_hosts_is_allowed(string environment)
     {
         using var services = Infrastructure(environment, Kavenegar([]));
 
@@ -116,6 +116,10 @@ public sealed class StartupGuardTests(ApiFactory factory) : IClassFixture<ApiFac
     [InlineData("Sms:PanelHost", "https://panel.yalfan.ir", "Sms:PanelHost must be the panel's host name")]
     [InlineData("Sms:PanelHost", "panel.yalfan.ir:443", "Sms:PanelHost must be the panel's host name")]
     [InlineData("Sms:PanelHost", "panel.yalfan.co.ir", "the login code would not fit in one SMS")]
+    [InlineData("Sms:AppHost", "", "Sms:AppHost must be the app's host name")]
+    [InlineData("Sms:AppHost", "https://app.yalfan.ir", "Sms:AppHost must be the app's host name")]
+    [InlineData("Sms:AppHost", "app.yalfan.ir:443", "Sms:AppHost must be the app's host name")]
+    [InlineData("Sms:AppHost", "contractors.yalfan.ir", "Sms:AppHost is too long")]
     [InlineData("Sms:Kavenegar:Sender", "۲۰۰۰۶۶۰۱۱۰", "Sms:Kavenegar:Sender must be the line's number")]
     public void Kavenegar_without_what_it_needs_is_refused(string setting, string value, string message)
     {
@@ -219,6 +223,7 @@ public sealed class StartupGuardTests(ApiFactory factory) : IClassFixture<ApiFac
         {
             ["Sms:Provider"] = SmsProviders.Kavenegar,
             ["Sms:PanelHost"] = "panel.yalfan.ir",
+            ["Sms:AppHost"] = "app.yalfan.ir",
             ["Sms:Kavenegar:ApiKey"] = "a-key",
             ["Sms:Kavenegar:Sender"] = "2000660110",
         };

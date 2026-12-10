@@ -88,7 +88,10 @@ connected later.
 ### What ends a session, and when
 
 - Changing a manager's or operator's number, deactivating a user, and switching a number off
-  revoke every refresh token of that user in the same save, so no device can renew.
+  revoke every refresh token of that user in the same save, so no device can renew. **Since 10.2
+  (ADR 0046 point 9)** each session also keeps the number it logged in with, and a renewal is
+  refused once that number is no longer on: a login in flight, saved just after the revoke, no
+  longer outlives it (found by the review of 10.2).
 - **The access token lives ten minutes** (was fifteen): an open page on a stolen phone works at
   most that long after its number is switched off. Nothing is checked in the database on each
   request; the developer accepted the ten minutes to keep that load off the future store.

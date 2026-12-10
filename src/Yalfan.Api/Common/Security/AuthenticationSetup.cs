@@ -22,6 +22,13 @@ public static class Policies
     /// mistake is not the one who undoes it alone.
     /// </summary>
     public const string OwnerOrManager = "owner-or-manager";
+
+    /// <summary>
+    /// A contractor, logged in at the app. Every <c>/app</c> route behind the login needs it, so a
+    /// staff token never reaches the app's routes, as a contractor's never reaches the panel's
+    /// (ADR 0046).
+    /// </summary>
+    public const string Contractor = "contractor";
 }
 
 public static class AuthenticationSetup
@@ -60,12 +67,15 @@ public static class AuthenticationSetup
             });
 
         services.AddAuthorizationBuilder()
-            // Closed by default: an endpoint someone forgot to protect still needs a login.
+            // Closed by default: an endpoint someone forgot to protect still needs a login. Any login,
+            // a contractor's too, so every route also names its door's policy; a test checks each one
+            // (ADR 0046).
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(Policies.Staff, policy => policy.RequireRole(
                 nameof(Role.Owner), nameof(Role.Manager), nameof(Role.Operator)))
             .AddPolicy(Policies.Owner, policy => policy.RequireRole(nameof(Role.Owner)))
-            .AddPolicy(Policies.OwnerOrManager, policy => policy.RequireRole(nameof(Role.Owner), nameof(Role.Manager)));
+            .AddPolicy(Policies.OwnerOrManager, policy => policy.RequireRole(nameof(Role.Owner), nameof(Role.Manager)))
+            .AddPolicy(Policies.Contractor, policy => policy.RequireRole(nameof(Role.Contractor)));
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();

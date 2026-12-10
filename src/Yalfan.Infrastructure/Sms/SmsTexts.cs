@@ -22,14 +22,15 @@ internal static class SmsTexts
     /// </summary>
     public const int OnePart = 70;
 
-    public static string For(SmsMessage message, string panelHost)
+    public static string For(SmsMessage message, SmsHosts hosts)
     {
         ArgumentNullException.ThrowIfNull(message);
-        ArgumentException.ThrowIfNullOrWhiteSpace(panelHost);
+        ArgumentNullException.ThrowIfNull(hosts);
 
         var words = message.Kind switch
         {
-            SmsKinds.LoginCode => LoginCode(message.Values["code"], panelHost),
+            SmsKinds.LoginCode => LoginCode(message.Values["code"], hosts.Panel),
+            SmsKinds.AppLoginCode => LoginCode(message.Values["code"], hosts.App),
             _ => throw new ArgumentOutOfRangeException(nameof(message), message.Kind, "No words for this kind of SMS."),
         };
         return words + "\n" + OptOut;
@@ -38,7 +39,11 @@ internal static class SmsTexts
     /// <summary>
     /// The code appears only on the last line of its own words, as <c>@host #code</c>, the form
     /// phones read a code from (the developer, 1405/09/17: «کد ورود یلفان … همون پایینیه کافیه»).
+    /// The host is the site the code is for: the panel's, or the app's for a contractor (ADR 0046).
     /// </summary>
-    private static string LoginCode(string code, string panelHost) =>
-        $"کد ورود یلفان\nاین کد را به کسی ندهید.\n@{panelHost} #{code}";
+    private static string LoginCode(string code, string host)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(host);
+        return $"کد ورود یلفان\nاین کد را به کسی ندهید.\n@{host} #{code}";
+    }
 }
