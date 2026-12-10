@@ -2,8 +2,8 @@ import { useContext, useId, useLayoutEffect, useRef, type ChangeEvent } from 're
 import { groupDigits, readAmountInput } from '../format/amountInput';
 import { tomanLine } from '@yalfan/shared/format/money';
 import { t } from '../i18n/fa';
-import { FieldError } from './Form';
-import { EnterMovesOn } from './formKeys';
+import { FieldError } from '@yalfan/shared/ui/FieldError';
+import { EnterMovesOn } from '@yalfan/shared/ui/formKeys';
 
 interface AmountFieldProps {
   label: string;

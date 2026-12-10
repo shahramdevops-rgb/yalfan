@@ -6,16 +6,16 @@ import { toJalali } from '@yalfan/shared/format/jalali';
 import type { RialAmount } from '@yalfan/shared/format/money';
 import { errorMessage, t } from '../../shared/i18n/fa';
 import { AmountField } from '../../shared/ui/AmountField';
-import { Button } from '../../shared/ui/Button';
+import { Button } from '@yalfan/shared/ui/Button';
 import { Chip } from '../../shared/ui/Chip';
 import { ConfirmDialog } from '../../shared/ui/Dialog';
 import { Field, InsetForm } from '../../shared/ui/Form';
 import { JalaliDateField } from '../../shared/ui/JalaliDateField';
 import { TextLink } from '../../shared/ui/Links';
-import { Money } from '../../shared/ui/Money';
-import { Notice } from '../../shared/ui/Notice';
+import { Money } from '@yalfan/shared/ui/Money';
+import { Notice } from '@yalfan/shared/ui/Notice';
 import { SummaryRow } from '../../shared/ui/SummaryRow';
-import { TextField } from '../../shared/ui/TextField';
+import { TextField } from '@yalfan/shared/ui/TextField';
 import { toast } from '../../shared/ui/toasts';
 import {
   balanceAfter,
@@ -27,11 +27,11 @@ import {
   reasonMaxLength,
   referenceMaxLength,
   refusedAt,
-  sideOf,
   startKind,
   type PaymentField,
   type PaymentKind,
 } from './account';
+import { sideOf } from '@yalfan/shared/format/balance';
 import { accountApi, accountChanged, type ContractorAccount } from './accountApi';
 import { Balance } from './Balance';
 import { MaskedIban } from './MaskedIban';

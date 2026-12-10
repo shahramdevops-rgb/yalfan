@@ -1,5 +1,5 @@
 import { t } from '../shared/i18n/fa';
-import { BagMark } from '../shared/ui/icons';
+import { BagMark } from '@yalfan/shared/ui/BagMark';
 
 /** Shown while the panel checks the refresh cookie at start-up, so the login form never flashes. */
 export function SplashScreen() {

@@ -1,8 +1,8 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { normalizePersianName, samePersianName } from '../../shared/format/persianName';
 import { t } from '../../shared/i18n/fa';
-import { Button } from '../../shared/ui/Button';
-import { FieldError } from '../../shared/ui/Form';
+import { Button } from '@yalfan/shared/ui/Button';
+import { FieldError } from '@yalfan/shared/ui/FieldError';
 import { CloseIcon } from '../../shared/ui/icons';
 
 interface SizeNamesFieldProps {

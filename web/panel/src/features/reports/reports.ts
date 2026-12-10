@@ -4,7 +4,7 @@
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import type { RialAmount } from '@yalfan/shared/format/money';
 import { t } from '../../shared/i18n/fa';
-import { magnitude, sideOf } from '../ledger/account';
+import { magnitude, sideOf } from '@yalfan/shared/format/balance';
 import type { WorkOrderOut } from './reportsApi';
 
 /** The three tabs, each in the address (ADR 0043 point 8): the work out first, read every day. */

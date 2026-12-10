@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { t } from '../i18n/fa';
-import { FieldError } from './Form';
+import { FieldError } from '@yalfan/shared/ui/FieldError';
 import { InlineName } from './InlineName';
 import { SortableList } from './SortableList';
-import { StatusBadge } from './StatusBadge';
+import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import { Switch } from './Switch';
 
 /** A row of a simple list of names: a fabric, a colour, a category, a stage. */

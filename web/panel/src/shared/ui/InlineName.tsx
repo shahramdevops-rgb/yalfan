@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '../i18n/fa';
-import { FieldError } from './Form';
+import { FieldError } from '@yalfan/shared/ui/FieldError';
 
 interface InlineNameProps {
   value: string;

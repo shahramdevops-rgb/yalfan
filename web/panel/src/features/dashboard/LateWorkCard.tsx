@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { isReading } from '../../shared/api/reading';
 import { t } from '../../shared/i18n/fa';
-import { Card, CardHeader } from '../../shared/ui/Card';
+import { Card, CardHeader } from '@yalfan/shared/ui/Card';
 import { TextLink } from '../../shared/ui/Links';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { lateOnly, reportAddress } from '../reports/reports';

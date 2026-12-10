@@ -2,12 +2,12 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
-import { Button } from '../../shared/ui/Button';
-import { Card, FormCard } from '../../shared/ui/Card';
+import { Button } from '@yalfan/shared/ui/Button';
+import { Card, FormCard } from '@yalfan/shared/ui/Card';
 import { FormActions, FormFields } from '../../shared/ui/Form';
-import { Money } from '../../shared/ui/Money';
-import { Notice } from '../../shared/ui/Notice';
-import { TextField } from '../../shared/ui/TextField';
+import { Money } from '@yalfan/shared/ui/Money';
+import { Notice } from '@yalfan/shared/ui/Notice';
+import { TextField } from '@yalfan/shared/ui/TextField';
 import { ReworkNotice } from './IssueJobs';
 import {
   countLength,

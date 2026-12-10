@@ -6,12 +6,12 @@ import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { toJalali } from '@yalfan/shared/format/jalali';
 import { t } from '../../shared/i18n/fa';
 import { AmountField } from '../../shared/ui/AmountField';
-import { Button } from '../../shared/ui/Button';
+import { Button } from '@yalfan/shared/ui/Button';
 import { InsetForm } from '../../shared/ui/Form';
 import { JalaliDateField } from '../../shared/ui/JalaliDateField';
-import { Money } from '../../shared/ui/Money';
-import { Notice } from '../../shared/ui/Notice';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { Money } from '@yalfan/shared/ui/Money';
+import { Notice } from '@yalfan/shared/ui/Notice';
+import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import type { Part } from './partsApi';
 import {
   correctedBy,

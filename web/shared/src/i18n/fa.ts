@@ -7,6 +7,19 @@ export const sharedMessages = {
   'money.toman': 'تومان',
   'money.tomanAndRial': '{toman} تومان و {rial} ریال',
   'money.negative': 'منفی {words}',
+
+  // The login form of both doors (ADR 0049): the same steps and words at the panel and the app.
+  'login.mobileLabel': 'شمارهٔ موبایل',
+  'login.mobileHint': 'مثل ۰۹۱۲۱۲۳۴۵۶۷',
+  'login.sendCode': 'دریافت کد',
+  'login.codeLabel': 'کد پیامک‌شده',
+  'login.submit': 'ورود',
+  'login.resend': 'ارسال دوباره کد',
+  'login.resendIn': 'ارسال دوباره تا {time} دیگر',
+  'login.changeMobile': 'تغییر شماره',
+  'login.codeFormat': 'کد باید ۶ رقم باشد.',
+  'login.devCode': 'کد ورود:',
+  'login.devCodeNote': 'فقط در حالت توسعه، تا وقتی پنل پیامک وصل شود.',
 };
 
 export type SharedMessageKey = keyof typeof sharedMessages;

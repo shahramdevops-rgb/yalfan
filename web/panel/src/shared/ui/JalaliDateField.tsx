@@ -10,7 +10,7 @@ import {
 } from '@yalfan/shared/format/jalali';
 import { readTypedNumber, typedDigit } from '../format/typedNumber';
 import { t } from '../i18n/fa';
-import { FieldError } from './Form';
+import { FieldError } from '@yalfan/shared/ui/FieldError';
 
 interface JalaliDateFieldProps {
   label: string;

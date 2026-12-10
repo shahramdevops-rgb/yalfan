@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
-import { Card } from '../../shared/ui/Card';
+import { Card } from '@yalfan/shared/ui/Card';
 import { PagedTable, type Column } from '../../shared/ui/DataTable';
 import { PlusIcon } from '../../shared/ui/icons';
 import { ButtonLink } from '../../shared/ui/Links';

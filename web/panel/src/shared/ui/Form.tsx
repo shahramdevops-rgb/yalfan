@@ -1,5 +1,5 @@
 import { useId, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
-import { EnterMovesOn, moveOnEnter, submitThenFocusError } from './formKeys';
+import { EnterMovesOn, moveOnEnter, submitThenFocusError } from '@yalfan/shared/ui/formKeys';
 import { useReturnFocus } from './focusReturn';
 
 /**
@@ -16,18 +16,6 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
       {hint && <p className="-mt-1 text-sm text-muted">{hint}</p>}
       {children}
     </div>
-  );
-}
-
-/**
- * What is wrong with one field, under it, announced by screen readers as soon as it appears. A
- * refused save puts the focus on the first field that has one (ADR 0031).
- */
-export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
-  return (
-    <p id={id} role="alert" data-field-error className="text-sm text-danger">
-      {children}
-    </p>
   );
 }
 

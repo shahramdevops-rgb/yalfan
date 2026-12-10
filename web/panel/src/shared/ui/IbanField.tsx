@@ -1,7 +1,7 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, type ChangeEvent } from 'react';
 import { groupIbanDigits, readIbanInput } from '../format/iban';
-import { FieldError } from './Form';
-import { EnterMovesOn } from './formKeys';
+import { FieldError } from '@yalfan/shared/ui/FieldError';
+import { EnterMovesOn } from '@yalfan/shared/ui/formKeys';
 
 interface IbanFieldProps {
   label: string;

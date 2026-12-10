@@ -1,8 +1,8 @@
 import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '../i18n/fa';
-import { Button } from './Button';
-import { FieldError } from './Form';
-import { EnterMovesOn } from './formKeys';
+import { Button } from '@yalfan/shared/ui/Button';
+import { FieldError } from '@yalfan/shared/ui/FieldError';
+import { EnterMovesOn } from '@yalfan/shared/ui/formKeys';
 
 /** One thing to pick: what it is called, and a line under it that tells it apart. */
 export interface PickerItem {

@@ -5,7 +5,7 @@ import { t } from '../i18n/fa';
 import { pageCount, usePageWithin } from './listAddress';
 import { Pager } from './ListSearch';
 import { ListSkeleton, LoadError } from './QueryStates';
-import { StatusBadge } from './StatusBadge';
+import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 
 /**
  * Where a column's cell goes on a phone's card, which also says how it reads in the table: `lead`

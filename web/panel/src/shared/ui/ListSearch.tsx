@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../i18n/fa';
-import { Button } from './Button';
+import { Button } from '@yalfan/shared/ui/Button';
 import { SearchIcon } from './icons';
 
 const digits = (value: number) => toPersianDigits(String(value));

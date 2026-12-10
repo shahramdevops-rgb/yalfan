@@ -1,7 +1,7 @@
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t, type MessageKey } from '../../shared/i18n/fa';
-import { FieldError } from '../../shared/ui/Form';
-import { TextField } from '../../shared/ui/TextField';
+import { FieldError } from '@yalfan/shared/ui/FieldError';
+import { TextField } from '@yalfan/shared/ui/TextField';
 import { countLength } from './issueSteps';
 import { typedDigits } from './orderForm';
 import { countNames, type CheckCount, type TypedCounts } from './receiveSteps';

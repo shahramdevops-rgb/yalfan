@@ -7,12 +7,10 @@ import {
   earliestPaidOn,
   entryTitle,
   ledgerRows,
-  magnitude,
   mayBeTakenBack,
   mayTakeBack,
   paidOnProblem,
   refusedAt,
-  sideOf,
   startKind,
 } from './account';
 import type { LedgerEntry } from './accountApi';
@@ -108,13 +106,10 @@ describe('the ledger', () => {
 });
 
 describe('the balance', () => {
-  it('says whose it is, with no minus on the figure', () => {
-    expect([1, -1, 0].map((balance) => sideOf(balance))).toEqual(['owed', 'owes', 'even']);
+  it('says whose it is in words', () => {
     expect(balanceWord('علی', 5)).toBe('طلب علی');
     expect(balanceWord('علی', -5)).toBe('بدهی علی به کارگاه');
     expect(balanceWord('علی', 0)).toBe('حساب صاف است');
-    expect(magnitude(-5)).toBe('5');
-    expect(magnitude('-0')).toBe('0');
   });
 
   it('is less by what is paid, and goes back by what is taken back', () => {

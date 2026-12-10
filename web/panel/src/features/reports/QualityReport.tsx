@@ -2,10 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { isReading } from '../../shared/api/reading';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
-import { Card } from '../../shared/ui/Card';
+import { Card } from '@yalfan/shared/ui/Card';
 import { DataTable, type Column } from '../../shared/ui/DataTable';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import { shareText } from './reports';
 import { reportKey, reportsApi, type ContractorQuality } from './reportsApi';
 

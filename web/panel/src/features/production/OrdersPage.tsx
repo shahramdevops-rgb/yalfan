@@ -2,14 +2,14 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { dayInTehran, formatDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
-import { Card } from '../../shared/ui/Card';
+import { Card } from '@yalfan/shared/ui/Card';
 import { PagedTable, type Column } from '../../shared/ui/DataTable';
 import { PlusIcon } from '../../shared/ui/icons';
 import { ButtonLink } from '../../shared/ui/Links';
 import { useListAddress } from '../../shared/ui/listAddress';
 import { SearchField } from '../../shared/ui/ListSearch';
 import { PageHeader } from '../../shared/ui/PageHeader';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import { isLate, modelTitle } from './orderForm';
 import { orderSearchKey, ordersApi, type OrderListItem } from './ordersApi';
 

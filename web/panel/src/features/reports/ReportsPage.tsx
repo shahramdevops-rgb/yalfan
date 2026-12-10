@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { isReading } from '../../shared/api/reading';
 import { t } from '../../shared/i18n/fa';
-import { Card } from '../../shared/ui/Card';
+import { Card } from '@yalfan/shared/ui/Card';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { TabLinks } from '../../shared/ui/TabLinks';

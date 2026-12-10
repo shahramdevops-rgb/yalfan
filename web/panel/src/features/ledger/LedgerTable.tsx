@@ -2,13 +2,14 @@ import { formatDate, formatDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import type { RialAmount } from '@yalfan/shared/format/money';
 import { t } from '../../shared/i18n/fa';
-import { Button } from '../../shared/ui/Button';
+import { Button } from '@yalfan/shared/ui/Button';
 import { DataTable, type Column } from '../../shared/ui/DataTable';
 import { TextLink } from '../../shared/ui/Links';
-import { Money } from '../../shared/ui/Money';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { Money } from '@yalfan/shared/ui/Money';
+import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import { workOrderAddress } from '../production/receiveSteps';
-import { accountSums, entryTitle, ledgerRows, magnitude, mayBeTakenBack, sideOf, type LedgerRow } from './account';
+import { accountSums, entryTitle, ledgerRows, mayBeTakenBack, type LedgerRow } from './account';
+import { magnitude, sideOf } from '@yalfan/shared/format/balance';
 import type { ContractorAccount, LedgerEntry } from './accountApi';
 import { MaskedIban } from './MaskedIban';
 

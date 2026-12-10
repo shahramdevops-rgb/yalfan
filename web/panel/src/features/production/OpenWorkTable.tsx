@@ -2,7 +2,7 @@ import { formatDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { DataTable, type Column } from '../../shared/ui/DataTable';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import { jobTitle } from './issueSteps';
 import type { OpenWorkOrder } from './workOrdersApi';
 

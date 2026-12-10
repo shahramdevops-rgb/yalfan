@@ -10,11 +10,11 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { t } from '../i18n/fa';
-import { Button } from './Button';
-import type { ButtonVariant } from './buttonStyle';
+import { Button } from '@yalfan/shared/ui/Button';
+import type { ButtonVariant } from '@yalfan/shared/ui/buttonStyle';
 import { focusOnceDrawn, openedBy } from './focusReturn';
-import { EnterMovesOn, moveOnEnter, submitThenFocusError } from './formKeys';
-import { Notice } from './Notice';
+import { EnterMovesOn, moveOnEnter, submitThenFocusError } from '@yalfan/shared/ui/formKeys';
+import { Notice } from '@yalfan/shared/ui/Notice';
 
 interface ModalProps {
   /** Called when the person closes it: Escape, a tap outside it, or one of its own buttons. */

@@ -1,7 +1,6 @@
 import { publicApi, sessionStore } from '../../shared/api/client';
-import { NETWORK_UNREACHABLE, toProblem, type Problem } from '@yalfan/shared/api/problem';
-
-export type ApiResult<T> = { ok: true; value: T } | { ok: false; problem: Problem };
+import { NETWORK_UNREACHABLE, toProblem } from '@yalfan/shared/api/problem';
+import type { ApiResult } from '@yalfan/shared/auth/LoginForm';
 
 /** Asks for a login code. The answer is the same for every number (ADR 0012). */
 export async function requestLoginCode(mobileNumber: string): Promise<ApiResult<{ resendAfterSeconds: number }>> {

@@ -1,6 +1,6 @@
 import { toProblem } from '@yalfan/shared/api/problem';
 import { errorMessage, t } from '../i18n/fa';
-import { Button } from './Button';
+import { Button } from '@yalfan/shared/ui/Button';
 
 /** Grey bars where a list's rows will be. */
 export function ListSkeleton({ rows = 4 }: { rows?: number }) {

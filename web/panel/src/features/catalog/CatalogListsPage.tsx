@@ -5,7 +5,7 @@ import { attempt } from '../../shared/api/refusal';
 import { byPersianName } from '../../shared/format/persianOrder';
 import { t } from '../../shared/i18n/fa';
 import { AddNameForm } from '../../shared/ui/AddNameForm';
-import { Card } from '../../shared/ui/Card';
+import { Card } from '@yalfan/shared/ui/Card';
 import { NameList } from '../../shared/ui/NameList';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';

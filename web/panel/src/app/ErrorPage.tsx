@@ -1,6 +1,6 @@
 import { useRouteError } from 'react-router';
 import { t } from '../shared/i18n/fa';
-import { Button } from '../shared/ui/Button';
+import { Button } from '@yalfan/shared/ui/Button';
 
 /** A page crashed. The details go to the console for the developer, never to the screen. */
 export function ErrorPage() {

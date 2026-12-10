@@ -3,6 +3,7 @@
 // from the components so it is tested without a browser. Every sum is a whole number of Rial, never a
 // floating-point one (ADR 0002). The API decides; the page only says it first.
 import { toPersianDigits } from '@yalfan/shared/format/digits';
+import { sideOf } from '@yalfan/shared/format/balance';
 import type { RialAmount } from '@yalfan/shared/format/money';
 import { t } from '../../shared/i18n/fa';
 import type { LedgerEntry } from './accountApi';
@@ -65,14 +66,6 @@ export function accountSums(entries: readonly LedgerEntry[]): { earned: Sum; tak
   };
 }
 
-/** Whose the balance is: the workshop owes him, he owes the workshop, or nobody owes. */
-export type Side = 'owed' | 'owes' | 'even';
-
-export function sideOf(balance: RialAmount): Side {
-  const value = BigInt(balance);
-  return value > 0n ? 'owed' : value < 0n ? 'owes' : 'even';
-}
-
 /** Whose the balance is, in words: what he is owed, what he owes, or nothing either way. */
 export function balanceWord(name: string, balance: RialAmount): string {
   switch (sideOf(balance)) {
@@ -96,12 +89,6 @@ export function entryTitle(entry: LedgerEntry): string {
   }
 
   return t(`account.kind.${entry.kind}`);
-}
-
-/** The figure beside the word that says whose it is («بدهی …»), so without its minus. */
-export function magnitude(amount: RialAmount): Sum {
-  const value = BigInt(amount);
-  return asSum(value < 0n ? -value : value);
 }
 
 /**

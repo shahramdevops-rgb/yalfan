@@ -3,10 +3,10 @@ import { toProblem } from '@yalfan/shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
-import { Card, CardHeader } from '../../shared/ui/Card';
+import { Card, CardHeader } from '@yalfan/shared/ui/Card';
 import { DataTable, type Column } from '../../shared/ui/DataTable';
-import { FieldError } from '../../shared/ui/Form';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { FieldError } from '@yalfan/shared/ui/FieldError';
+import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import { orderChanged, ordersApi, type OrderDetails } from './ordersApi';
 import { countsWith, countText, readCount, typedCount, type CountName, type OrderWrite } from './progress';
 

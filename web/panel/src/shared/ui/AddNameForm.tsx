@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { t } from '../i18n/fa';
-import { Button } from './Button';
-import { FieldError } from './Form';
+import { Button } from '@yalfan/shared/ui/Button';
+import { FieldError } from '@yalfan/shared/ui/FieldError';
 
 interface AddNameFormProps {
   /** The field's label, such as «پارچهٔ تازه». */

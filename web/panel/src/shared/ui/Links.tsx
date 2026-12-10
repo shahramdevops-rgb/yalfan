@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { buttonClass } from './buttonStyle';
+import { buttonClass } from '@yalfan/shared/ui/buttonStyle';
 
 /**
  * A link to another page that looks like a button, such as «مدل جدید». A link and not a button,

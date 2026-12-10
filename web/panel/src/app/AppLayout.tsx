@@ -8,7 +8,6 @@ import { t, type MessageKey } from '../shared/i18n/fa';
 import { Drawer } from '../shared/ui/Dialog';
 import {
   BagIcon,
-  BagMark,
   CloseIcon,
   ContractorsIcon,
   HomeIcon,
@@ -23,6 +22,7 @@ import {
   StagesIcon,
   WorkersIcon,
 } from '../shared/ui/icons';
+import { BagMark } from '@yalfan/shared/ui/BagMark';
 
 // The sidebar grows one item per module as the phases land (docs/ROADMAP.md).
 const navigation: { to: string; label: MessageKey; icon: typeof HomeIcon; ownerOnly?: boolean }[] = [

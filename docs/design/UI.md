@@ -9,7 +9,10 @@ Where things are:
 - Colours: `web/shared/src/theme.css`, the only place a colour value is written, shared with the
   contractors' app (ADR 0048); each app's `src/index.css` imports it.
 - Shared parts: `web/panel/src/shared/ui/`; a part the contractors' app uses too moves to
-  `web/shared` (ADR 0048).
+  `web/shared/src/ui/` (ADR 0048), unchanged. Moved in 10.4b (ADR 0049): `Money`, `Button`,
+  `TextField`, `FieldError`, `Card` (with `CardHeader`, `FormCard`), `StatusBadge`, `Notice`,
+  `BagMark`, the Enter-moves-on keys (`formKeys`), the balance's side (`sideOf`, `magnitude`), and
+  the login form of both doors (`web/shared/src/auth/LoginForm.tsx`).
 - The colour check: `web/checks/colours.test.ts` (part of `npm test` from `web/`), for each app.
 - The screenshots of the main pages and the behaviour tests: `web/panel/screens/` (ADR 0028,
   ADR 0030).

@@ -10,18 +10,7 @@ const messages = {
   'app.loading': 'در حال بارگذاری…',
 
   'login.title': 'ورود به پنل',
-  'login.mobileLabel': 'شمارهٔ موبایل',
-  'login.mobileHint': 'مثل ۰۹۱۲۱۲۳۴۵۶۷',
-  'login.sendCode': 'دریافت کد',
-  'login.codeLabel': 'کد پیامک‌شده',
   'login.codeSentTo': 'اگر شمارهٔ {mobile} در پنل ثبت شده باشد، یک کد ۶ رقمی برایش پیامک شد.',
-  'login.submit': 'ورود',
-  'login.resend': 'ارسال دوباره کد',
-  'login.resendIn': 'ارسال دوباره تا {time} دیگر',
-  'login.changeMobile': 'تغییر شماره',
-  'login.codeFormat': 'کد باید ۶ رقم باشد.',
-  'login.devCode': 'کد ورود:',
-  'login.devCodeNote': 'فقط در حالت توسعه، تا وقتی پنل پیامک وصل شود.',
 
   'nav.dashboard': 'داشبورد',
   'nav.orders': 'سفارش‌ها',

@@ -1,7 +1,7 @@
 import { createContext, type KeyboardEvent } from 'react';
 
 /**
- * Set by the panel's forms (`FormCard`, `InsetForm`), where Enter moves to the next field; a
+ * Set by the forms (the panel's `FormCard`, `InsetForm`), where Enter moves to the next field; a
  * field inside one has its phone keyboard's Enter key say «بعدی» (ADR 0031).
  */
 export const EnterMovesOn = createContext(false);

@@ -1,10 +1,10 @@
 import { useContext, useId } from 'react';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
-import { FieldError } from '../../shared/ui/Form';
-import { EnterMovesOn } from '../../shared/ui/formKeys';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
-import { TextField } from '../../shared/ui/TextField';
+import { FieldError } from '@yalfan/shared/ui/FieldError';
+import { EnterMovesOn } from '@yalfan/shared/ui/formKeys';
+import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
+import { TextField } from '@yalfan/shared/ui/TextField';
 import { inUse, typedDigits, type BagGroup, type Pieces } from './orderForm';
 
 interface OrderBagsProps {
