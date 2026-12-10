@@ -2,8 +2,8 @@
 // cancelling (ADR 0036), and a credit (ADR 0041), and when its slip is printed (2.9d), kept apart from
 // the components so it is tested without a browser. The API decides each change; the page only says
 // it before it is sent.
+import { payOf } from '@yalfan/shared/format/money';
 import type { LedgerEntry } from '../ledger/accountApi';
-import { payOf } from './issueSteps';
 import type { WorkOrderDetails } from './workOrdersApi';
 
 const isClosed = (workOrder: Pick<WorkOrderDetails, 'isCancelled' | 'settlement'>) =>
@@ -82,20 +82,6 @@ export const creditsOf = (entries: readonly LedgerEntry[], workOrderId: string):
       recordedAt: entry.recordedAt,
       takenBack: entry.reversedBy !== null,
     }));
-
-/** A work order's pay with its credits that stand, as a whole amount of Rial; null with none of them. */
-export function payWithCredits(
-  workOrder: Pick<WorkOrderDetails, 'accepted' | 'rate'>,
-  credits: readonly Credit[],
-): `${number}` | null {
-  const standing = credits.filter((credit) => !credit.takenBack);
-  if (standing.length === 0) {
-    return null;
-  }
-
-  const work = BigInt(payOf(workOrder.accepted, workOrder.rate));
-  return standing.reduce((sum, credit) => sum + BigInt(credit.amount), work).toString() as `${number}`;
-}
 
 /**
  * A credit may name it: a piece came back, good or rejected, and it is not cancelled (ADR 0041 point

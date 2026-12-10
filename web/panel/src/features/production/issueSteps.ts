@@ -180,14 +180,6 @@ export function refusalStep(code: string): Step {
 /** The longest count of pieces typed: an order holds at most 100 bags of 100,000 pieces. */
 export const countLength = 7;
 
-/**
- * What so many good pieces pay at a work order's rate, as a decimal string, so a large count times
- * a large rate is never rounded by a floating-point number (ADR 0002).
- */
-export function payOf(count: number, rate: number): `${number}` {
-  return (BigInt(count) * BigInt(rate)).toString() as `${number}`;
-}
-
 /** The pieces sent back for rework that are still with him, over his open work orders. */
 export const reworkOf = (open: readonly { reworkOutstanding: number }[]) =>
   open.reduce((sum, workOrder) => sum + workOrder.reworkOutstanding, 0);

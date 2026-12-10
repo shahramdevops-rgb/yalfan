@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
+import { payOf } from '@yalfan/shared/format/money';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '@yalfan/shared/ui/Button';
 import { Card, FormCard } from '@yalfan/shared/ui/Card';
@@ -9,16 +10,7 @@ import { Money } from '@yalfan/shared/ui/Money';
 import { Notice } from '@yalfan/shared/ui/Notice';
 import { TextField } from '@yalfan/shared/ui/TextField';
 import { ReworkNotice } from './IssueJobs';
-import {
-  countLength,
-  countProblem,
-  dueOnOf,
-  jobTitle,
-  payOf,
-  rateErrors,
-  type RateErrors,
-  type Terms,
-} from './issueSteps';
+import { countLength, countProblem, dueOnOf, jobTitle, rateErrors, type RateErrors, type Terms } from './issueSteps';
 import { typedDigits } from './orderForm';
 import { NoModelRate, RateQuestion } from './RateQuestion';
 import { SummaryRow } from '../../shared/ui/SummaryRow';

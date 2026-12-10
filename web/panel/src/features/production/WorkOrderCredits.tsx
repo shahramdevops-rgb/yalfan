@@ -5,7 +5,7 @@ import { isReading } from '../../shared/api/reading';
 import { refusalMessage } from '../../shared/api/refusal';
 import { formatDate } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
-import { formatRial } from '@yalfan/shared/format/money';
+import { formatRial, payWithCredits } from '@yalfan/shared/format/money';
 import { t } from '../../shared/i18n/fa';
 import { AmountField } from '../../shared/ui/AmountField';
 import { Button } from '@yalfan/shared/ui/Button';
@@ -19,7 +19,7 @@ import { toast } from '../../shared/ui/toasts';
 import { accountApi, accountChanged, accountKey, type ContractorAccount } from '../ledger/accountApi';
 import { reasonMaxLength } from './receiveSteps';
 import type { WorkOrderForms } from './workOrderForms';
-import { creditsOf, mayBeCredited, overWholePay, payWithCredits, type Credit } from './workOrderChanges';
+import { creditsOf, mayBeCredited, overWholePay, type Credit } from './workOrderChanges';
 import type { WorkOrderDetails } from './workOrdersApi';
 
 const digits = (value: number) => toPersianDigits(String(value));

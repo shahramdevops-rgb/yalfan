@@ -6,6 +6,7 @@ import { isReading } from '../../shared/api/reading';
 import { refusalMessage } from '../../shared/api/refusal';
 import { formatDate, formatTime, formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
+import { payOf } from '@yalfan/shared/format/money';
 import { t, type MessageKey } from '../../shared/i18n/fa';
 import { Button } from '@yalfan/shared/ui/Button';
 import { Card, CardHeader, FormCard } from '@yalfan/shared/ui/Card';
@@ -19,7 +20,7 @@ import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { SearchPicker } from '../../shared/ui/SearchPicker';
 import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import { CheckCounts } from './CheckCounts';
-import { jobTitle, payOf } from './issueSteps';
+import { jobTitle } from './issueSteps';
 import { OpenWorkTable } from './OpenWorkTable';
 import {
   countsOf,

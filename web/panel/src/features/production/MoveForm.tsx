@@ -5,6 +5,7 @@ import { isReading } from '../../shared/api/reading';
 import { refusalMessage } from '../../shared/api/refusal';
 import { dayInTehran, formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
+import { payOf } from '@yalfan/shared/format/money';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '@yalfan/shared/ui/Button';
 import { InsetForm } from '../../shared/ui/Form';
@@ -23,7 +24,6 @@ import {
   countProblem,
   dueOnOf,
   noRate,
-  payOf,
   rateErrors,
   type RateAnswer,
   type RateErrors,

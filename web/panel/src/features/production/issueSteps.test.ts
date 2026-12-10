@@ -6,7 +6,6 @@ import {
   dueOnOf,
   issuedAddress,
   noTerms,
-  payOf,
   readAddress,
   refusalStep,
   shownStep,
@@ -90,11 +89,6 @@ describe('the terms typed', () => {
     expect(agreedRate({ ...noTerms, rateKind: 'other', otherRate: '' }, 500_000)).toBeNull();
     expect(agreedRate({ ...noTerms, rateKind: 'other', otherRate: '0' }, 500_000)).toBeNull();
     expect(agreedRate({ ...noTerms, rateKind: 'other', otherRate: '650000' }, 500_000)).toBe(650_000);
-  });
-
-  it('adds up what a work order pays without rounding a large amount', () => {
-    expect(payOf(240, 500_000)).toBe('120000000');
-    expect(payOf(100_000, 999_999_999_999)).toBe('99999999999900000');
   });
 });
 

@@ -2,9 +2,9 @@
 // tested without a browser: the address of each step, who or which work order a typed name or
 // number finds, and what the three counts typed say.
 import { toPersianDigits } from '@yalfan/shared/format/digits';
+import { payOf } from '@yalfan/shared/format/money';
 import { normalizePersianName } from '../../shared/format/persianName';
 import { t } from '../../shared/i18n/fa';
-import { payOf } from './issueSteps';
 import { typedDigits } from './orderForm';
 import type { ContractorOpenWork } from './workOrdersApi';
 

@@ -48,6 +48,31 @@ export function tomanLine(amount: RialAmount): string {
   return negative ? t('money.negative', { words }) : words;
 }
 
+/**
+ * What so many good pieces pay at a work order's rate, as a decimal string, so a large count times
+ * a large rate is never rounded by a floating-point number (ADR 0002).
+ */
+export function payOf(count: number, rate: number): `${number}` {
+  return (BigInt(count) * BigInt(rate)).toString() as `${number}`;
+}
+
+/**
+ * A work order's pay with its credits that stand (ADR 0041), as a whole amount of Rial; null with none
+ * of them, when its pay alone is the whole of it.
+ */
+export function payWithCredits(
+  workOrder: { accepted: number; rate: number },
+  credits: readonly { amount: RialAmount; takenBack: boolean }[],
+): `${number}` | null {
+  const standing = credits.filter((credit) => !credit.takenBack);
+  if (standing.length === 0) {
+    return null;
+  }
+
+  const work = BigInt(payOf(workOrder.accepted, workOrder.rate));
+  return standing.reduce((sum, credit) => sum + BigInt(credit.amount), work).toString() as `${number}`;
+}
+
 function toBigInt(amount: RialAmount): bigint {
   if (typeof amount === 'number' && !Number.isSafeInteger(amount)) {
     throw new RangeError(`Not a whole number of Rial that a number can hold exactly: ${amount}`);

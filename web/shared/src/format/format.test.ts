@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dayInTehran, formatDate, formatDay, formatTime, formatWeekdayDate, formatWeekdayDay } from './dates';
 import { digitsOnly, formatCountdown, toLatinDigits, toPersianDigits } from './digits';
-import { formatRial, tomanLine } from './money';
+import { formatRial, payOf, payWithCredits, tomanLine } from './money';
 
 // These run with TZ=America/Los_Angeles (vite.config.ts), so a formatter that used the
 // machine's zone instead of Tehran's would fail.
@@ -65,6 +65,27 @@ describe('formatRial', () => {
 
   it('formats a decimal string from the API exactly, beyond what a double can hold', () => {
     expect(formatRial('98765432109876543')).toBe('۹۸٬۷۶۵٬۴۳۲٬۱۰۹٬۸۷۶٬۵۴۳ ریال');
+  });
+});
+
+describe('payOf', () => {
+  it('adds up what a work order pays without rounding a large amount', () => {
+    expect(payOf(240, 500_000)).toBe('120000000');
+    expect(payOf(100_000, 999_999_999_999)).toBe('99999999999900000');
+  });
+});
+
+describe('payWithCredits', () => {
+  it('adds the credits that stand to the pay, and says nothing with none of them', () => {
+    const workOrder = { accepted: 45, rate: 450_000 };
+    expect(payWithCredits(workOrder, [{ amount: 300_000, takenBack: false }])).toBe('20550000');
+    expect(payWithCredits(workOrder, [{ amount: 300_000, takenBack: true }])).toBeNull();
+    expect(payWithCredits(workOrder, [])).toBeNull();
+  });
+
+  it('adds up as whole numbers, far past what a floating-point number holds exactly', () => {
+    const workOrder = { accepted: 9_999_999, rate: 999_999_999_999 };
+    expect(payWithCredits(workOrder, [{ amount: 1, takenBack: false }])).toBe('9999998999990000002');
   });
 });
 

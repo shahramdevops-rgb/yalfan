@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { payOf } from '../src/features/production/issueSteps';
 import { workOrderAddress } from '../src/features/production/receiveSteps';
-import { formatRial } from '@yalfan/shared/format/money';
+import { formatRial, payOf } from '@yalfan/shared/format/money';
 import { errorMessage, t } from '../src/shared/i18n/fa';
 import { onPage } from './open';
 import * as sample from './sample';

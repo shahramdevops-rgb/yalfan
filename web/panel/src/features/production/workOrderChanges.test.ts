@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { payWithCredits } from '@yalfan/shared/format/money';
 import type { LedgerEntry } from '../ledger/accountApi';
 import {
   afterMove,
@@ -12,7 +13,6 @@ import {
   mayPrint,
   movePart,
   overWholePay,
-  payWithCredits,
 } from './workOrderChanges';
 import type { WorkOrderDetails } from './workOrdersApi';
 
