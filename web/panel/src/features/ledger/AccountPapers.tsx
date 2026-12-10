@@ -6,14 +6,16 @@ import { t } from '../../shared/i18n/fa';
 import { Money } from '@yalfan/shared/ui/Money';
 import { PaperHeader, PrintSheet } from '../../shared/ui/PrintSheet';
 import { jobTitle } from '../production/issueSteps';
-import { balanceWord, entryTitle, type LedgerRow } from './account';
+import { statementOf, type LedgerRow as Row } from '@yalfan/shared/format/ledger';
+import { balanceWord, entryTitle } from './account';
 import { magnitude, sideOf } from '@yalfan/shared/format/balance';
-import type { ContractorAccount } from './accountApi';
+import type { ContractorAccount, LedgerEntry } from './accountApi';
 import { EntryDetail } from './LedgerTable';
 import type { Settlement } from './settling';
-import { statementOf } from './statement';
 
 const digits = (value: number) => toPersianDigits(String(value));
+
+type LedgerRow = Row<LedgerEntry>;
 
 /** The cells of a table on paper: the heading over a column, and a cell, each at the top of its row. */
 const head = 'py-2 pe-3 text-start align-bottom text-xs font-medium text-body last:pe-0';

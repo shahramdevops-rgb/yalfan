@@ -1,4 +1,4 @@
-import { ibanLastFour } from '../../shared/format/iban';
+import { ibanLastFour } from '../format/iban';
 
 /** The IBAN's last digits, which read left to right inside a Persian line. */
 export function MaskedIban({ masked }: { masked: string }) {

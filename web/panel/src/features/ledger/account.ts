@@ -1,70 +1,19 @@
-// What a contractor's account page works out (task 2.10): the ledger with its running balance, its sums,
-// which entries may be taken back, and what the payment's form says before it is sent, kept apart
-// from the components so it is tested without a browser. Every sum is a whole number of Rial, never a
-// floating-point one (ADR 0002). The API decides; the page only says it first.
+// What a contractor's account page works out (task 2.10): which entries may be taken back, whose the
+// balance is, and what the payment's form says before it is sent, kept apart from the components so it
+// is tested without a browser. The ledger's figures (the balance after each entry, the two columns'
+// sums) are web/shared's, which the contractor's app reads too (task 10.4e). Every sum is a whole number
+// of Rial, never a floating-point one (ADR 0002). The API decides; the page only says it first.
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { sideOf } from '@yalfan/shared/format/balance';
+import type { Sum } from '@yalfan/shared/format/ledger';
 import type { RialAmount } from '@yalfan/shared/format/money';
 import { t } from '../../shared/i18n/fa';
 import type { LedgerEntry } from './accountApi';
 
-/** A whole amount of Rial, as text: a sum may be larger than a number holds exactly. */
-type Sum = `${number}`;
-
 const asSum = (value: bigint) => value.toString() as Sum;
-const add = (entries: readonly Pick<LedgerEntry, 'amount'>[]) =>
-  entries.reduce((sum, entry) => sum + BigInt(entry.amount), 0n);
 
 /** His account's own page. */
 export const accountAddress = (contractorId: string) => `/contractors/${contractorId}/account`;
-
-/** Work and credits are what he earned; the rest is what was paid to him or taken from it (ADR 0037 point 2). */
-const isEarned = (kind: LedgerEntry['kind']) => kind === 'work' || kind === 'credit';
-
-/** One line of the ledger: the entry, what it did in its column, and the balance after it. */
-export interface LedgerRow {
-  entry: LedgerEntry;
-  /** The entry a reversal takes back, which says what it was. */
-  takesBack: LedgerEntry | null;
-  /** In the column of what he earned: negative on a reversal, so the column adds up to what stands. */
-  earned: Sum | null;
-  /** In the column of what he was paid or had taken off, typed positive; negative on a reversal. */
-  taken: Sum | null;
-  /** Everything up to and including it. */
-  balance: Sum;
-}
-
-/**
- * The ledger as the page shows it: the last entry first, so what was just recorded is at the top, each
- * with the balance after it. The account reads in the order the entries were saved (ADR 0037 point
- * 10), and the balance is added up in that order.
- */
-export function ledgerRows(entries: readonly LedgerEntry[]): LedgerRow[] {
-  const byId = new Map(entries.map((entry) => [entry.id, entry]));
-  let balance = 0n;
-  const rows = entries.map((entry): LedgerRow => {
-    const amount = BigInt(entry.amount);
-    balance += amount;
-    const earned = isEarned(entry.kind);
-    return {
-      entry,
-      takesBack: (entry.reverses && byId.get(entry.reverses)) || null,
-      earned: earned ? asSum(amount) : null,
-      taken: earned ? null : asSum(-amount),
-      balance: asSum(balance),
-    };
-  });
-
-  return rows.reverse();
-}
-
-/** The two columns added up, net of what was taken back: earned − taken is the balance. */
-export function accountSums(entries: readonly LedgerEntry[]): { earned: Sum; taken: Sum } {
-  return {
-    earned: asSum(add(entries.filter((entry) => isEarned(entry.kind)))),
-    taken: asSum(-add(entries.filter((entry) => !isEarned(entry.kind)))),
-  };
-}
 
 /** Whose the balance is, in words: what he is owed, what he owes, or nothing either way. */
 export function balanceWord(name: string, balance: RialAmount): string {

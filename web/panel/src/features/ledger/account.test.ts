@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  accountSums,
   balanceAfter,
   balanceWord,
   beyondBalance,
   earliestPaidOn,
   entryTitle,
-  ledgerRows,
   mayBeTakenBack,
   mayTakeBack,
   paidOnProblem,
@@ -46,53 +44,8 @@ const entries = [
   entry('credit', 'credit', 1_350_000, { workOrder: { id: 'w', number: 31 }, reason: 'نرخ کم بود' }),
 ];
 
-describe('the ledger', () => {
-  it('shows the last entry first, with the balance after each', () => {
-    const rows = ledgerRows(entries);
-    expect(rows.map((row) => row.entry.id)).toEqual(['credit', 'deduction', 'payment', 'back', 'advance', 'work']);
-    expect(rows.map((row) => row.balance)).toEqual([
-      '9100000',
-      '7750000',
-      '8250000',
-      '20250000',
-      '15250000',
-      '20250000',
-    ]);
-  });
-
-  it('puts work and credits in one column and the rest in the other, a reversal negative in its own', () => {
-    const columns = Object.fromEntries(ledgerRows(entries).map((row) => [row.entry.id, [row.earned, row.taken]]));
-    expect(columns).toEqual({
-      work: ['20250000', null],
-      advance: [null, '5000000'],
-      back: [null, '-5000000'],
-      payment: [null, '12000000'],
-      deduction: [null, '500000'],
-      credit: ['1350000', null],
-    });
-  });
-
-  it('says what a reversal takes back', () => {
-    const back = ledgerRows(entries).find((row) => row.entry.id === 'back')!;
-    expect(back.takesBack?.id).toBe('advance');
-    expect(ledgerRows(entries).find((row) => row.entry.id === 'payment')!.takesBack).toBeNull();
-  });
-
-  it('adds up each column net of what was taken back, so the two make the balance', () => {
-    const sums = accountSums(entries);
-    expect(sums).toEqual({ earned: '21600000', taken: '12500000' });
-    expect(BigInt(sums.earned) - BigInt(sums.taken)).toBe(BigInt(ledgerRows(entries)[0]!.balance));
-    expect(accountSums([])).toEqual({ earned: '0', taken: '0' });
-    const credit = entry('a', 'credit', 500, { reversedBy: 'b' });
-    expect(accountSums([credit, entry('b', 'credit', -500, { reverses: 'a' })]).earned).toBe('0');
-  });
-
-  it('adds up exactly beyond what a floating-point number holds', () => {
-    const large = Array.from({ length: 10 }, (_, index) => entry(String(index), 'work', 999_999_999_999_999));
-    expect(accountSums(large).earned).toBe('9999999999999990');
-    expect(ledgerRows(large)[0]!.balance).toBe('9999999999999990');
-  });
-
+// The balance after each entry and the two columns' sums moved to web/shared with the figures (10.4e).
+describe('an entry', () => {
   it('names each entry', () => {
     expect(entries.map(entryTitle)).toEqual([
       'کارکرد برگهٔ ۳۱',

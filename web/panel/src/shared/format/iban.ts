@@ -43,8 +43,3 @@ export function groupIbanDigits(digits: string): string {
 export function formatIban(iban: string): string {
   return `IR${groupIbanDigits(iban.replace(/^IR/i, ''))}`;
 }
-
-/** The last four digits of the masked IBAN the API sends ("IR** **** … **12 34"), in Persian: "۱۲۳۴". */
-export function ibanLastFour(masked: string): string {
-  return toPersianDigits(masked.replace(/\D/g, '').slice(-4));
-}

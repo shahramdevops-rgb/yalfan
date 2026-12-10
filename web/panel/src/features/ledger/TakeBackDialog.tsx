@@ -9,7 +9,7 @@ import { balanceAfter, entryTitle, reasonMaxLength, refusedAt } from './account'
 import { magnitude } from '@yalfan/shared/format/balance';
 import { accountApi, accountChanged, type ContractorAccount, type LedgerEntry } from './accountApi';
 import { Balance } from './Balance';
-import { MaskedIban } from './MaskedIban';
+import { MaskedIban } from '@yalfan/shared/ui/MaskedIban';
 
 interface TakeBackDialogProps {
   account: ContractorAccount;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatIban, groupIbanDigits, ibanDigitCount, ibanLastFour, readIbanInput } from './iban';
+import { formatIban, groupIbanDigits, ibanDigitCount, readIbanInput } from './iban';
 
 /** The Iranian example of the SWIFT IBAN registry, the one the API's tests use. */
 const iban = 'IR710570029971601460641001';
@@ -45,11 +45,5 @@ describe('readIbanInput', () => {
 describe('formatIban', () => {
   it('shows the whole number with IR and Persian digits, grouped as on a bank card', () => {
     expect(formatIban(iban)).toBe('IR۷۱ ۰۵۷۰ ۰۲۹۹ ۷۱۶۰ ۱۴۶۰ ۶۴۱۰ ۰۱');
-  });
-});
-
-describe('ibanLastFour', () => {
-  it('reads the last four digits of the masked form the API sends', () => {
-    expect(ibanLastFour('IR** **** **** **** **** **10 01')).toBe('۱۰۰۱');
   });
 });

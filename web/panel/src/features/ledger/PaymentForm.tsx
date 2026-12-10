@@ -34,7 +34,7 @@ import {
 import { sideOf } from '@yalfan/shared/format/balance';
 import { accountApi, accountChanged, type ContractorAccount } from './accountApi';
 import { Balance } from './Balance';
-import { MaskedIban } from './MaskedIban';
+import { MaskedIban } from '@yalfan/shared/ui/MaskedIban';
 
 interface PaymentFormProps {
   account: ContractorAccount;

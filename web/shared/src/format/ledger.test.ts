@@ -1,43 +1,104 @@
 import { describe, expect, it } from 'vitest';
-import type { LedgerEntry } from './accountApi';
-import type { Settlement } from './settling';
-import { instantKey, lastSettlement, statementOf } from './statement';
+import {
+  accountSums,
+  instantKey,
+  lastSettlement,
+  ledgerRows,
+  statementOf,
+  type EntryKind,
+  type LedgerFigures,
+} from './ledger';
+
+// Moved from the panel with the figures themselves (task 10.4e): the panel's account and statement and
+// the contractor's app read them from here.
 
 const entry = (
   id: string,
-  kind: LedgerEntry['kind'],
+  kind: EntryKind,
   amount: number,
   recordedAt: string,
-  more: Partial<LedgerEntry> = {},
-): LedgerEntry => ({
-  id,
-  kind,
-  amount,
-  recordedAt,
-  reverses: null,
-  reversedBy: null,
-  reason: null,
-  payLine: null,
-  transfer: null,
-  workOrder: null,
-  ...more,
-});
+  more: Partial<LedgerFigures> = {},
+): LedgerFigures => ({ id, kind, amount, recordedAt, reverses: null, ...more });
+
+interface Settlement {
+  id: string;
+  number: number;
+  recordedAt: string;
+  balance: number;
+}
 
 const settlement = (number: number, recordedAt: string, balance: number): Settlement => ({
   id: `s${String(number)}`,
   number,
   recordedAt,
-  work: 0,
   balance,
-  workOrders: [],
+});
+
+describe('the ledger', () => {
+  const at = '2026-11-20T08:30:00Z';
+  /** Work, an advance taken back, a payment, a deduction and a credit, as the account reads them. */
+  const ledger = [
+    entry('work', 'work', 20_250_000, at),
+    entry('advance', 'advance', -5_000_000, at),
+    entry('back', 'advance', 5_000_000, at, { reverses: 'advance' }),
+    entry('payment', 'payment', -12_000_000, at),
+    entry('deduction', 'deduction', -500_000, at),
+    entry('credit', 'credit', 1_350_000, at),
+  ];
+
+  it('shows the last entry first, with the balance after each', () => {
+    const rows = ledgerRows(ledger);
+    expect(rows.map((row) => row.entry.id)).toEqual(['credit', 'deduction', 'payment', 'back', 'advance', 'work']);
+    expect(rows.map((row) => row.balance)).toEqual([
+      '9100000',
+      '7750000',
+      '8250000',
+      '20250000',
+      '15250000',
+      '20250000',
+    ]);
+  });
+
+  it('puts work and credits in one column and the rest in the other, a reversal negative in its own', () => {
+    const columns = Object.fromEntries(ledgerRows(ledger).map((row) => [row.entry.id, [row.earned, row.taken]]));
+    expect(columns).toEqual({
+      work: ['20250000', null],
+      advance: [null, '5000000'],
+      back: [null, '-5000000'],
+      payment: [null, '12000000'],
+      deduction: [null, '500000'],
+      credit: ['1350000', null],
+    });
+  });
+
+  it('says what a reversal takes back', () => {
+    const back = ledgerRows(ledger).find((row) => row.entry.id === 'back')!;
+    expect(back.takesBack?.id).toBe('advance');
+    expect(ledgerRows(ledger).find((row) => row.entry.id === 'payment')!.takesBack).toBeNull();
+  });
+
+  it('adds up each column net of what was taken back, so the two make the balance', () => {
+    const sums = accountSums(ledger);
+    expect(sums).toEqual({ earned: '21600000', taken: '12500000' });
+    expect(BigInt(sums.earned) - BigInt(sums.taken)).toBe(BigInt(ledgerRows(ledger)[0]!.balance));
+    expect(accountSums([])).toEqual({ earned: '0', taken: '0' });
+    const credit = entry('a', 'credit', 500, at);
+    expect(accountSums([credit, entry('b', 'credit', -500, at, { reverses: 'a' })]).earned).toBe('0');
+  });
+
+  it('adds up exactly beyond what a floating-point number holds', () => {
+    const large = Array.from({ length: 10 }, (_, index) => entry(String(index), 'work', 999_999_999_999_999, at));
+    expect(accountSums(large).earned).toBe('9999999999999990');
+    expect(ledgerRows(large)[0]!.balance).toBe('9999999999999990');
+  });
 });
 
 /** Work, an advance later taken back, the settlement, a payment, the advance's reversal and more work. */
 const entries = [
   entry('work', 'work', 20_000_000, '2026-11-18T08:00:00Z'),
-  entry('advance', 'advance', -5_000_000, '2026-11-18T09:00:00Z', { reversedBy: 'back' }),
+  entry('advance', 'advance', -5_000_000, '2026-11-18T09:00:00Z'),
   entry('payment', 'payment', -12_000_000, '2026-11-20T09:00:00Z'),
-  entry('back', 'advance', 5_000_000, '2026-11-21T09:00:00Z', { reverses: 'advance', reason: 'اشتباه بود' }),
+  entry('back', 'advance', 5_000_000, '2026-11-21T09:00:00Z', { reverses: 'advance' }),
   entry('more', 'work', 3_000_000, '2026-11-22T09:00:00Z'),
 ];
 const seven = settlement(7, '2026-11-19T12:00:00Z', 15_000_000);

@@ -8,12 +8,15 @@ import { TextLink } from '../../shared/ui/Links';
 import { Money } from '@yalfan/shared/ui/Money';
 import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import { workOrderAddress } from '../production/receiveSteps';
-import { accountSums, entryTitle, ledgerRows, mayBeTakenBack, type LedgerRow } from './account';
+import { accountSums, ledgerRows, type LedgerRow as Row } from '@yalfan/shared/format/ledger';
+import { entryTitle, mayBeTakenBack } from './account';
 import { magnitude, sideOf } from '@yalfan/shared/format/balance';
 import type { ContractorAccount, LedgerEntry } from './accountApi';
-import { MaskedIban } from './MaskedIban';
+import { MaskedIban } from '@yalfan/shared/ui/MaskedIban';
 
 const digits = (value: number) => toPersianDigits(String(value));
+
+type LedgerRow = Row<LedgerEntry>;
 
 /** The work order an entry names, whose page it opens. */
 function workOrderOf(entry: LedgerEntry): string | null {
