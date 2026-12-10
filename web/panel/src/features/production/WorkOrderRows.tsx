@@ -3,7 +3,7 @@ import { toProblem } from '@yalfan/shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
 import { formatDate, formatTime } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
-import { t } from '../../shared/i18n/fa';
+import { reasonHint, t } from '../../shared/i18n/fa';
 import { Button } from '@yalfan/shared/ui/Button';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
 import { focusVisible } from '../../shared/ui/focusVisible';
@@ -282,7 +282,7 @@ function CorrectionForm({ row, workOrder, line, form, onSaved, onStale }: Change
           setReason(event.target.value);
           setError((before) => ({ counts: before.counts }));
         }}
-        hint={t('workOrder.reasonHint')}
+        hint={reasonHint('workOrder.reasonHint')}
         error={error.reason}
         disabled={busy}
       />

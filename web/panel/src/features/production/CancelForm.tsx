@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { toProblem } from '@yalfan/shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
-import { t } from '../../shared/i18n/fa';
+import { reasonHint, t } from '../../shared/i18n/fa';
 import { Button } from '@yalfan/shared/ui/Button';
 import { InsetForm } from '../../shared/ui/Form';
 import { Notice } from '@yalfan/shared/ui/Notice';
@@ -86,7 +86,7 @@ export function CancelForm({ workOrder, form, line, onSaved, onStale }: ChangeFo
           setReason(event.target.value);
           setError({});
         }}
-        hint={t('cancelWork.reasonHint')}
+        hint={reasonHint('cancelWork.reasonHint')}
         error={error.reason}
         disabled={form.busy}
       />

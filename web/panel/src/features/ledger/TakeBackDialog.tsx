@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import { toProblem } from '@yalfan/shared/api/problem';
 import { formatDate, formatDay } from '@yalfan/shared/format/dates';
-import { errorMessage, t } from '../../shared/i18n/fa';
+import { errorMessage, reasonHint, t } from '../../shared/i18n/fa';
 import { FormDialog } from '../../shared/ui/Dialog';
 import { Money } from '@yalfan/shared/ui/Money';
 import { TextField } from '@yalfan/shared/ui/TextField';
@@ -108,7 +108,7 @@ export function TakeBackDialog({
           setReason(event.target.value);
           setError({});
         }}
-        hint={t('account.takeBackReasonHint')}
+        hint={reasonHint('account.takeBackReasonHint')}
         error={error.reason}
         disabled={busy}
       />

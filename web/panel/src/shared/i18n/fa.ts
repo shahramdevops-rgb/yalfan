@@ -368,6 +368,7 @@ const messages = {
   'workOrder.reasonField': 'چرا اصلاح می‌شود؟',
   'workOrder.reasonHint': 'مثلاً «۵ تا خراب را سالم زده بودیم».',
   'workOrder.reasonMissing': 'دلیل را بنویسید.',
+  'reason.contractorSees': 'کنتراتی هم این را در اپ خودش می‌بیند.',
   'workOrder.same': 'چیزی عوض نشده است. عدد درست را بنویسید.',
   'workOrder.over': 'بیشتر از {out} تکه‌ای است که بدون این تحویل پیشش بود.',
   'workOrder.adds': 'به حساب {name} اضافه می‌شود',
@@ -993,6 +994,12 @@ export type MessageKey = keyof typeof messages;
 export function t(key: MessageKey, params?: Record<string, string | number>): string {
   return fillText(messages[key], params);
 }
+
+/**
+ * The hint under a reason the contractor reads in his app (ADR 0047 point 8): the field's own example,
+ * then that he sees it too, so the office writes it to be read by him (10.4c, ADR 0050).
+ */
+export const reasonHint = (key: MessageKey) => `${t(key)} ${t('reason.contractorSees')}`;
 
 /** The panel's message for an API error code. */
 export function errorMessage(code: string | undefined): string {

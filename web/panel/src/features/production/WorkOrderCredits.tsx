@@ -6,7 +6,7 @@ import { refusalMessage } from '../../shared/api/refusal';
 import { formatDate } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { formatRial, payWithCredits } from '@yalfan/shared/format/money';
-import { t } from '../../shared/i18n/fa';
+import { reasonHint, t } from '../../shared/i18n/fa';
 import { AmountField } from '../../shared/ui/AmountField';
 import { Button } from '@yalfan/shared/ui/Button';
 import { InsetForm } from '../../shared/ui/Form';
@@ -245,7 +245,7 @@ function CreditForm({ workOrder, account, form, line, reload }: CreditFormProps)
           setReason(event.target.value);
           setError((before) => ({ amount: before.amount }));
         }}
-        hint={t(settled ? 'credit.reasonHint' : 'credit.reasonHintOpen')}
+        hint={reasonHint(settled ? 'credit.reasonHint' : 'credit.reasonHintOpen')}
         error={error.reason}
         disabled={form.busy}
       />

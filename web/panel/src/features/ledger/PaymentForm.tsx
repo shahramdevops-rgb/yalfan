@@ -4,7 +4,7 @@ import { dayInTehran, formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { toJalali } from '@yalfan/shared/format/jalali';
 import type { RialAmount } from '@yalfan/shared/format/money';
-import { errorMessage, t } from '../../shared/i18n/fa';
+import { errorMessage, reasonHint, t } from '../../shared/i18n/fa';
 import { AmountField } from '../../shared/ui/AmountField';
 import { Button } from '@yalfan/shared/ui/Button';
 import { Chip } from '../../shared/ui/Chip';
@@ -251,7 +251,7 @@ export function PaymentForm({ account, busy, setBusy, onSaved, onStale, onClose,
                   setReason(event.target.value);
                   clear('reason');
                 }}
-                hint={t('pay.reasonHint')}
+                hint={reasonHint('pay.reasonHint')}
                 error={errors.reason}
                 disabled={busy}
               />
