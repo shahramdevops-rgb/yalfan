@@ -1,7 +1,13 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { formatWeekdayDay } from '../format/dates';
-import { toPersianDigits } from '../format/digits';
-import { daysInJalaliMonth, fromJalali, jalaliMonthNames, toJalali, type JalaliDay } from '../format/jalali';
+import { formatWeekdayDay } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
+import {
+  daysInJalaliMonth,
+  fromJalali,
+  jalaliMonthNames,
+  toJalali,
+  type JalaliDay,
+} from '@yalfan/shared/format/jalali';
 import { readTypedNumber, typedDigit } from '../format/typedNumber';
 import { t } from '../i18n/fa';
 import { FieldError } from './Form';

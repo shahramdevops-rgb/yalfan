@@ -1,8 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { toProblem } from '../../shared/api/problem';
+import { toProblem } from '@yalfan/shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
-import { formatDate, formatTime } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
+import { formatDate, formatTime } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { Card, CardHeader } from '../../shared/ui/Card';

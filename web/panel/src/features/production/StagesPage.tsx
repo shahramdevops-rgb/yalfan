@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { upsert } from '../../shared/api/listCache';
-import { fieldCode, toProblem } from '../../shared/api/problem';
+import { fieldCode, toProblem } from '@yalfan/shared/api/problem';
 import { attempt, refusalMessage } from '../../shared/api/refusal';
 import { t } from '../../shared/i18n/fa';
 import { AddNameForm } from '../../shared/ui/AddNameForm';

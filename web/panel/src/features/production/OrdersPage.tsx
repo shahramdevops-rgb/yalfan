@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { dayInTehran, formatDay } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
+import { dayInTehran, formatDay } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Card } from '../../shared/ui/Card';
 import { PagedTable, type Column } from '../../shared/ui/DataTable';

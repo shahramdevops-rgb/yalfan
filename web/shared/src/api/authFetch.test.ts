@@ -30,7 +30,7 @@ function apiAccepting(validToken: string) {
 describe('authFetch', () => {
   it('sends the access token', async () => {
     const { send, seen } = apiAccepting('t1');
-    const authFetch = createAuthFetch(fakeSession(['t1']), send);
+    const authFetch = createAuthFetch(fakeSession(['t1']), '/panel/auth', send);
 
     const response = await authFetch(new Request(`${api}/panel/auth/me`));
 
@@ -41,7 +41,7 @@ describe('authFetch', () => {
   it('renews an expired token once and sends the request again, body included', async () => {
     const { send, seen } = apiAccepting('t2');
     const session = fakeSession(['t1', 't2']);
-    const authFetch = createAuthFetch(session, send);
+    const authFetch = createAuthFetch(session, '/panel/auth', send);
 
     const response = await authFetch(
       new Request(`${api}/panel/users`, { method: 'POST', body: '{"fullName":"Zahra"}' }),
@@ -56,7 +56,7 @@ describe('authFetch', () => {
   it('returns the 401 when renewing fails, without sending again', async () => {
     const { send } = apiAccepting('t2');
     const session = fakeSession(['t1'], false);
-    const authFetch = createAuthFetch(session, send);
+    const authFetch = createAuthFetch(session, '/panel/auth', send);
 
     const response = await authFetch(new Request(`${api}/panel/auth/me`));
 
@@ -67,11 +67,25 @@ describe('authFetch', () => {
   it('never renews for a 401 from the login routes, where it means a wrong code', async () => {
     const { send } = apiAccepting('never');
     const session = fakeSession([]);
-    const authFetch = createAuthFetch(session, send);
+    const authFetch = createAuthFetch(session, '/panel/auth', send);
 
     const response = await authFetch(new Request(`${api}/panel/auth/login`, { method: 'POST', body: '{}' }));
 
     expect(response.status).toBe(401);
     expect(session.renew).not.toHaveBeenCalled();
+  });
+
+  it("at the app's door, its own login routes answer without renewing and its other routes renew", async () => {
+    const { send } = apiAccepting('t2');
+    const session = fakeSession(['t1', 't2']);
+    const authFetch = createAuthFetch(session, '/app/auth', send);
+
+    const login = await authFetch(new Request(`${api}/app/auth/login`, { method: 'POST', body: '{}' }));
+    expect(login.status).toBe(401);
+    expect(session.renew).not.toHaveBeenCalled();
+
+    const account = await authFetch(new Request(`${api}/app/account`));
+    expect(account.status).toBe(200);
+    expect(session.renew).toHaveBeenCalledOnce();
   });
 });

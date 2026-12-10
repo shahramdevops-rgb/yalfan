@@ -1,4 +1,4 @@
-import { fieldCode, type Problem } from '../../shared/api/problem';
+import { fieldCode, type Problem } from '@yalfan/shared/api/problem';
 
 /** How many Jalali years back a worker's start date offers: a worker may have been here for decades. */
 export const startYearsBack = 40;

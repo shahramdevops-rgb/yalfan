@@ -2,8 +2,8 @@
 // which entries may be taken back, and what the payment's form says before it is sent, kept apart
 // from the components so it is tested without a browser. Every sum is a whole number of Rial, never a
 // floating-point one (ADR 0002). The API decides; the page only says it first.
-import { toPersianDigits } from '../../shared/format/digits';
-import type { RialAmount } from '../../shared/format/money';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
+import type { RialAmount } from '@yalfan/shared/format/money';
 import { t } from '../../shared/i18n/fa';
 import type { LedgerEntry } from './accountApi';
 

@@ -1,6 +1,6 @@
 import { useContext, useId, useLayoutEffect, useRef, type ChangeEvent } from 'react';
 import { groupDigits, readAmountInput } from '../format/amountInput';
-import { tomanLine } from '../format/money';
+import { tomanLine } from '@yalfan/shared/format/money';
 import { t } from '../i18n/fa';
 import { FieldError } from './Form';
 import { EnterMovesOn } from './formKeys';

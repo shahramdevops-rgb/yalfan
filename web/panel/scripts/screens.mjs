@@ -17,11 +17,14 @@ const image = `mcr.microsoft.com/playwright:v${playwrightVersion}-noble@sha256:9
 const update = process.argv.includes('--update');
 
 // The real path, not the `subst` drive the check script runs from: Docker cannot share a subst drive.
+// The whole workspace is mounted, since the panel is built with the shared code and installed from
+// the workspace's one lock file (ADR 0048).
 const panel = realpathSync.native(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
+const web = resolve(panel, '..');
 
 // An upgrade that moved the package but not the image would fail inside it on a missing browser,
 // or take pictures with another Chromium: stop here and say what to change.
-const lock = JSON.parse(readFileSync(resolve(panel, 'package-lock.json'), 'utf8'));
+const lock = JSON.parse(readFileSync(resolve(web, 'package-lock.json'), 'utf8'));
 const locked = lock.packages?.['node_modules/@playwright/test']?.version;
 if (locked !== playwrightVersion) {
   console.error(
@@ -31,11 +34,12 @@ if (locked !== playwrightVersion) {
   process.exit(1);
 }
 
-const out = resolve(panel, '..', '..', 'artifacts', 'check', 'screens');
+const out = resolve(web, '..', 'artifacts', 'check', 'screens');
 mkdirSync(out, { recursive: true });
 
 // node_modules is a Docker volume with Linux builds of the packages, hiding the PC's own
-// (Windows) node_modules; it is installed again only when package-lock.json changes.
+// (Windows) node_modules; it is installed again only when package-lock.json changes. The
+// pictures are taken from the panel's folder.
 const steps = [
   'set -e',
   'lock=$(sha256sum package-lock.json | cut -d " " -f 1)',
@@ -43,6 +47,7 @@ const steps = [
   '  npm ci --no-audit --no-fund --loglevel=error',
   '  echo "$lock" > node_modules/.screens-lock',
   'fi',
+  'cd panel',
   `npx playwright test${update ? ' --update-snapshots=changed' : ''}`,
 ].join('\n');
 
@@ -56,7 +61,7 @@ const docker = spawnSync(
     // shares the host's instead; a larger memory of the container's own keeps it isolated.
     '--shm-size=1g',
     '-v',
-    `${panel}:/work`,
+    `${web}:/work`,
     '-v',
     'yalfan-screens-node-modules:/work/node_modules',
     '-v',

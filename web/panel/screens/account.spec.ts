@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { accountAddress } from '../src/features/ledger/account';
-import { formatRial } from '../src/shared/format/money';
+import { formatRial } from '@yalfan/shared/format/money';
 import { errorMessage, t } from '../src/shared/i18n/fa';
 import { onPage, onWholePixel } from './open';
 import * as sample from './sample';

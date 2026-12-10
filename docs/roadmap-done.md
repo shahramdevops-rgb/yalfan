@@ -2757,3 +2757,46 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
        ADR 0047 point 2, and asked of the developer.
   Left open: the answer to finding 4; whether the panel's reason fields should say the contractor
   reads them (10.4); a summary route if the app's home needs one (10.4).
+- **10.4 The two apps' shared base** (split on 1405/09/19 from 10.4, the contractor PWA, into 10.4
+  to 10.4d; the reason and the rest under 10.4 in the roadmap). `web/` becomes one npm workspace
+  with `web/shared` (ADR 0048): the panel reads the code the app will need from it (money and its
+  Toman words, dates, digits, the API's problems, the session and its renewal, the colours), and
+  lint, format and the unit tests run once over every frontend. Nothing of the panel changes.
+  *Done when:* every check is green, and every picture of the panel is unchanged.
+  **Done 1405/09/19** (ADR 0048). The plan and its split were approved («شروع کن»), with the
+  pictures asked for at the end; its question on the panel's reason fields was not answered and is
+  asked again in 10.4c. Delivered:
+    - `web/package.json` with the workspaces `shared` and `panel`, one lock file moved from the
+      panel (every one of 271 locked versions unchanged), one `web/node_modules`.
+    - `@yalfan/shared`, TypeScript source each app compiles (`exports`: `./*` to `src/*.ts`,
+      `./theme.css`): money and the number words, dates and Jalali, digits, the mobile's format; the
+      API's problems and `unwrap`; `authFetch`, now given the door's login prefix (`/panel/auth`,
+      `/app/auth`); the session store, generic over the door's session; the shared code's own words
+      (`i18n/fa.ts`, spread into the panel's messages); `theme.css` (the font, the colours by role,
+      the page's ground), which the panel's `index.css` imports, with `@source` for the shared code.
+      Moved with `git mv`, with their tests.
+    - One set of checks from `web/`: `eslint.config.js`, the Prettier configuration,
+      `vitest.config.ts` (projects `panel`, `shared`, `checks`), `tsconfig.json`; the colour check
+      moved to `web/checks/colours.test.ts`, per app, with a guard that the app's stylesheet names
+      every source outside its folder with `@source`.
+    - Tools: `check.ps1` (`web install`, `web lint`, `web format`, `web build`, `web test`,
+      `panel screens`; `-Only web`), CI's job `web`, the screenshots mounting `web/`, the proxy's
+      image built from the workspace, the stack check's Playwright from `web/node_modules`; Node in
+      `web/.nvmrc`.
+    - Docs: ADR 0048; notes in ADR 0014, 0015, 0017, 0028, 0029; docs/ARCHITECTURE.md (4, 9, 14),
+      docs/design/UI.md, README, CLAUDE.md, the checker agent; the roadmap's split of 10.4.
+  Checked: `scripts/check.ps1`: all 9 steps passed (1021 .NET tests, 300 web tests, 192 screen
+  tests, 35 stack checks). Every one of the 95 pictures unchanged; the panel's unit tests the same
+  298, with the app's door in `authFetch` and the `@source` guard added; the panel built before and
+  after compared: the same CSS but eight stray rules, the JS differing only in minified names. The
+  guard was seen red with the panel's `@source` line taken out.
+  Found while building: the colour check's own sample strings (`bg-[#fff]` and seven more) lived
+  in `web/panel`, so Tailwind's scan put eight unused rules into the panel's production CSS; out of
+  it they are gone.
+  Review (`reviewer` on sonnet, approved «اره»), no broken rule; two points, both acted on (ADR
+  0048, Review):
+    1. Tailwind did not scan `web/shared` while the colour check did, so a shared class could pass
+       the check and make no CSS: `@source` added now (the CSS byte for byte the same) and the
+       guard.
+    2. The new files had to be committed with the moves: they are.
+  Left open: nothing of 10.4; 10.4b is next.

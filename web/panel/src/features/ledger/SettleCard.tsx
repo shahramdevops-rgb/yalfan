@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { toProblem } from '../../shared/api/problem';
-import { toPersianDigits } from '../../shared/format/digits';
+import { toProblem } from '@yalfan/shared/api/problem';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { errorMessage, t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { Card, CardHeader } from '../../shared/ui/Card';

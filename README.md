@@ -23,11 +23,11 @@ dotnet build Yalfan.slnx
 dotnet test --solution Yalfan.slnx
 ```
 
-Or run every check CI runs, for .NET and the panel, with one line per step and only the errors
+Or run every check CI runs, for .NET and the frontends, with one line per step and only the errors
 of a failed step (full logs in `artifacts/check/`; ADR 0017):
 
 ```
-./scripts/check.ps1             # -Only dotnet, -Only panel or -Only stack for one part
+./scripts/check.ps1             # -Only dotnet, -Only web or -Only stack for one part
 ```
 
 CI (GitHub Actions, [.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the same build and
@@ -77,18 +77,20 @@ dotnet user-secrets set "Identity:Owners:1:MobileNumbers:0" "<developer's mobile
 dotnet run --project src/Yalfan.Api          # http://localhost:5080/health
 ```
 
-Run the panel (needs Node 24, see `web/panel/.nvmrc`; the API runs from the host as above). Vite
-cannot run from a path that contains `#`, so keep the checkout out of folders like `c#project`
-(ADR 0014):
+Run the panel (needs Node 24, see `web/.nvmrc`; the API runs from the host as above). The
+frontends are one npm workspace in `web/` (ADR 0048): the panel, and `web/shared`, the code the
+apps share. Vite cannot run from a path that contains `#`, so keep the checkout out of folders like
+`c#project` (ADR 0014):
 
 ```
-cd web/panel
+cd web
 npm ci                          # once, and after package-lock.json changes
-npm run dev                     # http://localhost:5173, /panel/* is forwarded to the API on :5080
-npm test
+npm test                        # every frontend's unit tests
 npm run build
 npm run lint                    # ESLint; any warning fails it
 npm run format                  # Prettier; CI checks it with npm run format:check
+cd panel
+npm run dev                     # http://localhost:5173, /panel/* is forwarded to the API on :5080
 ```
 
 Set `YALFAN_API_URL` to reach an API elsewhere, e.g. `http://localhost:8080` for the API in

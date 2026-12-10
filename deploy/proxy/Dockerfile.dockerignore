@@ -2,8 +2,11 @@
 # of the repository's .dockerignore, which leaves web/ out for the API's image.
 *
 !deploy/proxy/Caddyfile
+!web/package.json
+!web/package-lock.json
+!web/shared
 !web/panel
-web/panel/node_modules
+web/*/node_modules
 web/panel/dist
 web/panel/screens/__screenshots__
 web/panel/test-results

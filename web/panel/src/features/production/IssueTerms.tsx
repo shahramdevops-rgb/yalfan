@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { formatWeekdayDay } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
+import { formatWeekdayDay } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { Card, FormCard } from '../../shared/ui/Card';

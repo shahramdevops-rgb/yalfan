@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { toPersianDigits } from '../format/digits';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../i18n/fa';
 import { GripIcon } from './icons';
 import { dropIndex, shiftOf } from './sortable';

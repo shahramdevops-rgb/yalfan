@@ -1,6 +1,6 @@
 # Every check on each push: format, lint, build and every test, for the .NET solution and the
-# panel (ADR 0015). Build and tests since task 0.7, the panel since 0.8, format and lint since 0.9,
-# the production stack since 3.1b (ADR 0008).
+# frontends (ADR 0015). Build and tests since task 0.7, the panel since 0.8, format and lint since 0.9,
+# the production stack since 3.1b (ADR 0008), the frontends as one workspace since 10.4 (ADR 0048).
 name: CI
 
 on:
@@ -54,21 +54,23 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: dotnet test --solution Yalfan.slnx --no-build
 
-  panel:
+  # The frontends: one npm workspace in web/ (ADR 0048), so lint, format, build and the unit tests
+  # run once over every package.
+  web:
     runs-on: ubuntu-latest
     # The screenshots pull the Playwright image (about 1 GB) on each run.
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: web/panel
+        working-directory: web
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: web/panel/.nvmrc
+          node-version-file: web/.nvmrc
           cache: npm
-          cache-dependency-path: web/panel/package-lock.json
+          cache-dependency-path: web/package-lock.json
 
       # Exactly the versions in package-lock.json.
       - name: Install
@@ -85,7 +87,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run format:check
 
-      # Generates the API types from openapi/panel.json, type-checks, and bundles.
+      # Generates the API types from openapi/panel.json, type-checks every package, and bundles.
       - name: Build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
@@ -100,6 +102,7 @@ jobs:
       - name: Screens
         id: screens
         if: ${{ !cancelled() }}
+        working-directory: web/panel
         run: npm run screens
 
       # The expected, actual and diff pictures of each page that changed.
@@ -122,15 +125,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Only for the browser check, which drives the runner's Chrome with the panel's Playwright.
+      # Only for the browser check, which drives the runner's Chrome with the workspace's Playwright.
       - uses: actions/setup-node@v7
         with:
-          node-version-file: web/panel/.nvmrc
+          node-version-file: web/.nvmrc
           cache: npm
-          cache-dependency-path: web/panel/package-lock.json
+          cache-dependency-path: web/package-lock.json
 
       - name: Install
-        working-directory: web/panel
+        working-directory: web
         run: npm ci
 
       - name: Stack

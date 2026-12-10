@@ -1,5 +1,5 @@
 import { errorMessage } from '../i18n/fa';
-import { fieldCode, toProblem } from './problem';
+import { fieldCode, toProblem } from '@yalfan/shared/api/problem';
 
 /**
  * The panel's message for a refused request: the error of `field` when the API named one for

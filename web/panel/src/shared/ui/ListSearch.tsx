@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { toPersianDigits } from '../format/digits';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../i18n/fa';
 import { Button } from './Button';
 import { SearchIcon } from './icons';

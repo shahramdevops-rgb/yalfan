@@ -6,16 +6,21 @@ import { compile } from 'tailwindcss';
 import ts from 'typescript';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-// Every colour in the panel comes from the named colours in src/index.css (ADR 0029). Tailwind's
-// own palette is switched off there, so a raw colour such as `text-stone-500`, or a misspelt
-// name such as `hover:bg-subtel`, makes no CSS and nothing warns: the text simply loses its
-// colour. The screenshots would show a lost colour, but not under the pointer or the keyboard's
-// focus, which they never picture. This test hands every colour class in src to Tailwind's own
-// compiler, as the build does, and fails on each one that makes nothing.
+// Every colour in an app comes from the named colours of web/shared/src/theme.css (ADR 0029, ADR
+// 0048). Tailwind's own palette is switched off there, so a raw colour such as `text-stone-500`,
+// or a misspelt name such as `hover:bg-subtel`, makes no CSS and nothing warns: the text simply
+// loses its colour. The screenshots would show a lost colour, but not under the pointer or the
+// keyboard's focus, which they never picture. This test hands every colour class of each app's
+// code to Tailwind's own compiler, with the app's own stylesheet, as its build does, and fails on
+// each one that makes nothing.
 
-const panel = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const src = join(panel, 'src');
-const require = createRequire(import.meta.url);
+const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/**
+ * Each app: its stylesheet, and the code its pages are built from, its own and the shared code.
+ * `classes` is fewer than the app has, so a scan that read nothing fails.
+ */
+const apps = [{ name: 'panel', stylesheet: 'panel/src/index.css', sources: ['panel/src', 'shared/src'], classes: 50 }];
 
 /**
  * A utility that takes a colour, without its variants. Its other forms (`text-sm`, `ring-1`,
@@ -78,7 +83,7 @@ function sourceFiles(dir: string): string[] {
 
 /** Every string in the code, and every piece of a template string, where class names live. */
 function strings(path: string): Found[] {
-  const file = relative(panel, path).replaceAll('\\', '/');
+  const file = relative(web, path).replaceAll('\\', '/');
   const kind = path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const source = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, kind);
   const found: Found[] = [];
@@ -105,25 +110,54 @@ function selectorOf(name: string): RegExp {
   return new RegExp(`\\.${escaped.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?![\\w\\\\-])`);
 }
 
-let build: (candidates: string[]) => string;
+/** Tailwind's compiler with an app's stylesheet, its imports read as the build reads them. */
+async function compilerFor(stylesheet: string): Promise<(candidates: string[]) => string> {
+  const path = join(web, stylesheet);
+  const require = createRequire(path);
+  const loadStylesheet = (id: string, base: string) => {
+    const file = id.startsWith('.')
+      ? resolve(base, id)
+      : require.resolve(id === 'tailwindcss' ? 'tailwindcss/index.css' : id);
+    return Promise.resolve({ path: file, base: dirname(file), content: readFileSync(file, 'utf8') });
+  };
+  const compiler = await compile(readFileSync(path, 'utf8'), { base: dirname(path), loadStylesheet });
+  return (candidates) => compiler.build(candidates);
+}
+
+const builds = new Map<string, (candidates: string[]) => string>();
 
 beforeAll(async () => {
-  const loadStylesheet = (id: string, base: string) => {
-    const path = id === 'tailwindcss' ? require.resolve('tailwindcss/index.css') : resolve(base, id);
-    return Promise.resolve({ path, base: dirname(path), content: readFileSync(path, 'utf8') });
-  };
-  const css = readFileSync(join(src, 'index.css'), 'utf8');
-  const compiler = await compile(css, { base: src, loadStylesheet });
-  build = (candidates) => compiler.build(candidates);
+  for (const app of apps) {
+    builds.set(app.name, await compilerFor(app.stylesheet));
+  }
 });
 
 describe('colours', () => {
-  it('Tailwind makes CSS for a named colour, and none for its palette or a misspelt name', () => {
-    const css = build(['bg-subtle', 'text-stone-500', 'hover:bg-subtel']);
+  it.each(apps)(
+    'Tailwind makes CSS for a named colour in the $name, and none for its palette or a misspelt name',
+    (app) => {
+      const css = builds.get(app.name)!(['bg-subtle', 'text-stone-500', 'hover:bg-subtel']);
 
-    expect(css).toMatch(selectorOf('bg-subtle'));
-    expect(css).not.toMatch(selectorOf('text-stone-500'));
-    expect(css).not.toMatch(selectorOf('hover:bg-subtel'));
+      expect(css).toMatch(selectorOf('bg-subtle'));
+      expect(css).not.toMatch(selectorOf('text-stone-500'));
+      expect(css).not.toMatch(selectorOf('hover:bg-subtel'));
+    },
+  );
+
+  // Tailwind scans only the app's own folder by itself: a class in the shared code would pass the
+  // test below, which hands the classes to the compiler directly, yet the app's build would make no
+  // CSS for it (found by the review of 10.4, ADR 0048 point 9).
+  it.each(apps)("the $name's stylesheet names every source outside its own folder with @source", (app) => {
+    const stylesheet = join(web, app.stylesheet);
+    const own = join(web, app.name);
+    const css = readFileSync(stylesheet, 'utf8');
+    const missing = app.sources
+      .map((source) => join(web, source))
+      .filter((source) => relative(own, source).startsWith('..'))
+      .map((source) => relative(dirname(stylesheet), source).replaceAll('\\', '/'))
+      .filter((path) => !css.includes(`@source '${path}';`));
+
+    expect(missing).toEqual([]);
   });
 
   it('finds a colour class under any variant, and a class built from pieces', () => {
@@ -141,14 +175,16 @@ describe('colours', () => {
     expect(pieces).toEqual(['bg-']);
   });
 
-  it('every colour class in src is one of the named colours of index.css', () => {
-    const found = sourceFiles(src).flatMap(strings);
+  it.each(apps)('every colour class in the $name is one of the named colours', (app) => {
+    const found = app.sources.flatMap((source) => sourceFiles(join(web, source))).flatMap(strings);
     const problems: string[] = [];
     const classes = new Map<string, string>();
 
     for (const { file, text } of found) {
       if (writtenColour.test(text)) {
-        problems.push(`${file}: a colour written out, «${text.trim()}»: use a named colour from src/index.css`);
+        problems.push(
+          `${file}: a colour written out, «${text.trim()}»: use a named colour from web/shared/src/theme.css`,
+        );
       }
       const words = colourWords(text);
       for (const piece of words.pieces) {
@@ -161,15 +197,17 @@ describe('colours', () => {
       }
     }
 
-    const css = build([...classes.keys()]);
+    const css = builds.get(app.name)!([...classes.keys()]);
     for (const [name, file] of classes) {
       if (!selectorOf(name).test(css)) {
-        problems.push(`${file}: «${name}» makes no CSS: use a named colour from src/index.css (docs/design/UI.md)`);
+        problems.push(
+          `${file}: «${name}» makes no CSS: use a named colour from web/shared/src/theme.css (docs/design/UI.md)`,
+        );
       }
     }
 
     expect(problems).toEqual([]);
     // The scan reads the code at all: the panel has some eighty different colour classes.
-    expect(classes.size).toBeGreaterThan(50);
+    expect(classes.size).toBeGreaterThan(app.classes);
   });
 });

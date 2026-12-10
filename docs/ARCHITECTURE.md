@@ -85,11 +85,13 @@ Yalfan/
 │       ├── Endpoints/Store/      Public and customer endpoints
 │       ├── Endpoints/Device/     Attendance device ingest
 │       └── Hubs/                 SignalR: live workshop board
-├── web/
+├── web/                          One npm workspace, one lock file (ADR 0048)
 │   ├── panel/                    React + Vite, Persian, staff
 │   ├── contractor/               React + Vite PWA, Persian, phone-first
 │   ├── store/                    Next.js, fa/ar/en, server-rendered for search engines
-│   └── shared/                   Generated API types, money and date formatting
+│   ├── shared/                   What the apps share: money and date formatting, the session,
+│   │                             the API's problems, the colours (each app has its own API types)
+│   └── checks/                   Checks over every frontend (the colours)
 ├── tests/
 │   ├── Yalfan.Domain.Tests/
 │   └── Yalfan.Api.IntegrationTests/  In-memory API on a real PostgreSQL (Testcontainers)
@@ -489,7 +491,8 @@ Decisions:
   that cannot be undone, such as adding bags that get codes, collects the ticks and is saved
   with one button that says what it makes («افزودن ۶ کیف»), not on each tap (ADR 0023).
 - **The design system** (1.7, ADR 0028 and ADR 0029): colours named by their role in
-  `src/index.css` with Tailwind's palette switched off, a test that fails on any other colour,
+  `web/shared/src/theme.css` (in the panel's `src/index.css` until 10.4, ADR 0048) with
+  Tailwind's palette switched off, a test that fails on any other colour,
   shared page parts (`PageHeader`, `Card`, `StatusBadge`, `Notice`, the form layout), and
   screenshots of the main pages. The rules for building a screen are in `docs/design/UI.md`.
   The overlays (1.7c, ADR 0030) are the browser's own `<dialog>`, with no package: a question
@@ -503,7 +506,14 @@ Decisions:
   the table's totals row with the contractor's account (2.10, ADR 0032 point 7). Money is recorded in
   a contractor's account after a dialog that says all of it, and on the account's revision the page
   was opened on (2.10, ADR 0039 points 24 to 30).
-- `web/shared` is created with the second app (Phase 10), not before.
+- **`web` is one npm workspace** (10.4, ADR 0048): `web/shared` holds the code both apps show the
+  same way (money and its Toman words, dates, digits, the API's problems, the session and its
+  renewal, the colours), as TypeScript source each app compiles as its own, so it needs no build;
+  each app keeps its own pages, words and API types. One lock file, and lint, format, build and the
+  unit tests run once from `web/` over every package. Why a workspace and not the app inside the
+  panel's project: the shared code that draws (`Money`) needs React, which it finds only in one
+  `node_modules`, while each app keeps its own dependencies and build, and the app cannot import a
+  panel page.
 
 ## 10. Three languages
 
@@ -841,3 +851,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0044 | SMS through Kavenegar: the application's own words with «لغو11» last, one SMS each; every send recorded without its text; a code not sent answered as one sent; the key kept out of the logs | 3.0 (written) |
 | 0046 | Contractors log in to the app: an account linked to the profile, with no number of its own; two doors that never open for each other; `/app/*`; 30-day sessions; every route's door tested | 10.2 (written) |
 | 0047 | The contractor's API: his own rows, found from the token and checked active on every request; what his papers show, in records of their own; no browser cache for `/app` | 10.3 (written) |
+| 0048 | The frontends as one npm workspace: `web/shared` as source each app compiles, one lock file, one set of checks over every package | 10.4 (written) |

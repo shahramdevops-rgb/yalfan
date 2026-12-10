@@ -1,6 +1,6 @@
 import { useId, type RefObject } from 'react';
-import { formatDate } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
+import { formatDate } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { Card, CardHeader } from '../../shared/ui/Card';

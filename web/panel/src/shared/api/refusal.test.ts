@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { errorMessage } from '../i18n/fa';
-import { ProblemError } from './problem';
+import { ProblemError } from '@yalfan/shared/api/problem';
 import { refusalMessage } from './refusal';
 
 it('prefers the error the API gave the field', () => {

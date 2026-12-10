@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
-import { fieldCode, toProblem } from '../../shared/api/problem';
+import { fieldCode, toProblem } from '@yalfan/shared/api/problem';
 import { isReading } from '../../shared/api/reading';
 import { refusalMessage } from '../../shared/api/refusal';
-import { formatDate } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
-import { formatRial } from '../../shared/format/money';
+import { formatDate } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
+import { formatRial } from '@yalfan/shared/format/money';
 import { t } from '../../shared/i18n/fa';
 import { AmountField } from '../../shared/ui/AmountField';
 import { Button } from '../../shared/ui/Button';

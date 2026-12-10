@@ -1,9 +1,9 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
-import { toProblem } from '../../shared/api/problem';
-import { dayInTehran, formatWeekdayDay } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
-import { toJalali } from '../../shared/format/jalali';
-import type { RialAmount } from '../../shared/format/money';
+import { toProblem } from '@yalfan/shared/api/problem';
+import { dayInTehran, formatWeekdayDay } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
+import { toJalali } from '@yalfan/shared/format/jalali';
+import type { RialAmount } from '@yalfan/shared/format/money';
 import { errorMessage, t } from '../../shared/i18n/fa';
 import { AmountField } from '../../shared/ui/AmountField';
 import { Button } from '../../shared/ui/Button';

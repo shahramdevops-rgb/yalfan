@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { modelTitle } from '../src/features/production/orderForm';
-import { formatWeekdayDay } from '../src/shared/format/dates';
+import { formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { t } from '../src/shared/i18n/fa';
 import { onPage } from './open';
 import * as sample from './sample';

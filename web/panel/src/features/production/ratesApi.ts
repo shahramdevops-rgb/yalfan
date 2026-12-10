@@ -1,5 +1,5 @@
 import { api } from '../../shared/api/client';
-import { unwrap } from '../../shared/api/request';
+import { unwrap } from '@yalfan/shared/api/request';
 import type { components } from '../../shared/api/schema';
 
 export type RateCard = components['schemas']['RateCardDetails'];

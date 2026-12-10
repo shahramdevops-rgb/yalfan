@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useParams } from 'react-router';
-import { fieldCode, toProblem } from '../../shared/api/problem';
+import { fieldCode, toProblem } from '@yalfan/shared/api/problem';
 import { attempt, refusalMessage } from '../../shared/api/refusal';
 import { useSerialWrites, type Write } from '../../shared/api/serialWrites';
-import { toPersianDigits } from '../../shared/format/digits';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { AddNameForm } from '../../shared/ui/AddNameForm';
 import { Button } from '../../shared/ui/Button';

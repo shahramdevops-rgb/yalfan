@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { formatDate, formatWeekdayDay } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
+import { formatDate, formatWeekdayDay } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import type { ButtonVariant } from '../../shared/ui/buttonStyle';

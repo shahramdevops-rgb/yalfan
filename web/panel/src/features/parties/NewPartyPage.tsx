@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { toProblem } from '../../shared/api/problem';
-import { dayInTehran } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
+import { toProblem } from '@yalfan/shared/api/problem';
+import { dayInTehran } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { ibanDigitCount } from '../../shared/format/iban';
-import { toJalali } from '../../shared/format/jalali';
+import { toJalali } from '@yalfan/shared/format/jalali';
 import { errorMessage, t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { FormCard } from '../../shared/ui/Card';

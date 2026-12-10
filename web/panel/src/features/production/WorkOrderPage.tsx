@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useParams } from 'react-router';
-import { toProblem } from '../../shared/api/problem';
+import { toProblem } from '@yalfan/shared/api/problem';
 import { isReading } from '../../shared/api/reading';
-import { formatDate, formatWeekdayDay } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
+import { formatDate, formatWeekdayDay } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { Card, CardHeader } from '../../shared/ui/Card';

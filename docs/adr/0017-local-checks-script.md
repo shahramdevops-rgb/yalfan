@@ -36,7 +36,9 @@ Docker stopped printed 4,277 lines (528 KB, about 130,000 tokens), the same Test
 4. **The panel runs from a `subst` drive letter by itself** when the path contains `#`: an existing
    mapping when one covers the checkout, otherwise a free letter that is removed at the end.
 5. **`npm ci` runs only when `package-lock.json` is newer than the last install**, because it
-   deletes and rewrites `node_modules` every time.
+   deletes and rewrites `node_modules` every time. *Changed 1405/09/19 (ADR 0048):* the frontends'
+   steps run from `web/`, the workspace with its one lock file (`web install`, `web lint`, `web
+   format`, `web build`, `web test`, then `panel screens`), and `-Only web` replaces `-Only panel`.
 6. **PowerShell, compatible with Windows PowerShell 5.1**, because the developer's machine is
    Windows and needs nothing installed for it. The file stays ASCII: Windows PowerShell reads a
    file without a byte order mark in the ANSI code page.

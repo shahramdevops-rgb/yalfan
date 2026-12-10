@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { accountAddress } from '../src/features/ledger/account';
 import { workOrderAddress } from '../src/features/production/receiveSteps';
-import { toPersianDigits } from '../src/shared/format/digits';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../src/shared/i18n/fa';
 import { onPage } from './open';
 import * as sample from './sample';

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
-import { fieldCode, toProblem } from '../../shared/api/problem';
+import { fieldCode, toProblem } from '@yalfan/shared/api/problem';
 import { attempt, refusalMessage } from '../../shared/api/refusal';
 import { useSerialWrites, type Write } from '../../shared/api/serialWrites';
 import { errorMessage, t } from '../../shared/i18n/fa';

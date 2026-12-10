@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { logout } from '../features/auth/authApi';
 import { useSession } from '../features/auth/useSession';
-import { formatWeekdayDate } from '../shared/format/dates';
+import { formatWeekdayDate } from '@yalfan/shared/format/dates';
 import { t, type MessageKey } from '../shared/i18n/fa';
 import { Drawer } from '../shared/ui/Dialog';
 import {

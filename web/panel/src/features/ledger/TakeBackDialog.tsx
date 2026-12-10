@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
-import { toProblem } from '../../shared/api/problem';
-import { formatDate, formatDay } from '../../shared/format/dates';
+import { toProblem } from '@yalfan/shared/api/problem';
+import { formatDate, formatDay } from '@yalfan/shared/format/dates';
 import { errorMessage, t } from '../../shared/i18n/fa';
 import { FormDialog } from '../../shared/ui/Dialog';
 import { Money } from '../../shared/ui/Money';

@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
-import { toProblem } from '../../shared/api/problem';
+import { toProblem } from '@yalfan/shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
-import { toPersianDigits } from '../../shared/format/digits';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { InsetForm } from '../../shared/ui/Form';

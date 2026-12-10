@@ -1,4 +1,4 @@
-import { toPersianDigits } from '../../shared/format/digits';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t, type MessageKey } from '../../shared/i18n/fa';
 import { FieldError } from '../../shared/ui/Form';
 import { TextField } from '../../shared/ui/TextField';

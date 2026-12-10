@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { attempt } from '../../shared/api/refusal';
-import { formatDate, formatDay } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
-import { toJalali } from '../../shared/format/jalali';
+import { formatDate, formatDay } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
+import { toJalali } from '@yalfan/shared/format/jalali';
 import { t } from '../../shared/i18n/fa';
 import { AmountField } from '../../shared/ui/AmountField';
 import { Button } from '../../shared/ui/Button';

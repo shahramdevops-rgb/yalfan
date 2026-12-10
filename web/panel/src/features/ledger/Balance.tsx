@@ -1,4 +1,4 @@
-import type { RialAmount } from '../../shared/format/money';
+import type { RialAmount } from '@yalfan/shared/format/money';
 import { Money } from '../../shared/ui/Money';
 import { balanceWord, magnitude } from './account';
 

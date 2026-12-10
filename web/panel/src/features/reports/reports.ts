@@ -1,8 +1,8 @@
 // What the reports' screens work out (task 2.11b, ADR 0043), kept apart from the components so it is
 // tested without a browser. The API adds up every figure, the days late included; the page only takes
 // the quality's shares and says whose a balance is.
-import { toPersianDigits } from '../../shared/format/digits';
-import type { RialAmount } from '../../shared/format/money';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
+import type { RialAmount } from '@yalfan/shared/format/money';
 import { t } from '../../shared/i18n/fa';
 import { magnitude, sideOf } from '../ledger/account';
 import type { WorkOrderOut } from './reportsApi';

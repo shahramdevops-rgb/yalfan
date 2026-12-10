@@ -6,9 +6,11 @@ entry (ADR 0031), 1.7e the data table (ADR 0032). Printing came with its first u
 order slip (2.9d, ADR 0003 points 23 to 27). Read this before building or changing a screen.
 
 Where things are:
-- Colours: `web/panel/src/index.css`, the only place a colour value is written.
-- Shared parts: `web/panel/src/shared/ui/`.
-- The colour check: `web/panel/checks/colours.test.ts` (part of `npm test`).
+- Colours: `web/shared/src/theme.css`, the only place a colour value is written, shared with the
+  contractors' app (ADR 0048); each app's `src/index.css` imports it.
+- Shared parts: `web/panel/src/shared/ui/`; a part the contractors' app uses too moves to
+  `web/shared` (ADR 0048).
+- The colour check: `web/checks/colours.test.ts` (part of `npm test` from `web/`), for each app.
 - The screenshots of the main pages and the behaviour tests: `web/panel/screens/` (ADR 0028,
   ADR 0030).
 - The prototypes of Phase 2's daily flows, and the owner's choice among them: `docs/design/flows.md`
@@ -31,7 +33,7 @@ widths (ADR 0028).
 
 ## Colours
 
-Only these names, by what they are for. Tailwind's own palette is switched off: `text-stone-500`,
+Only these names, by what they are for (`web/shared/src/theme.css`). Tailwind's own palette is switched off: `text-stone-500`,
 `bg-white`, `bg-[#fff]` or a class built from pieces (`bg-${tone}`) fails the colour check.
 
 | Name | For |
@@ -67,7 +69,7 @@ Only these names, by what they are for. Tailwind's own palette is switched off: 
 - Text on the `page` ground (outside a card) is `body` or darker, never `muted`: `muted` on the
   cream is 4.26 to 1, below the 4.5 text needs; inside a white card it is 4.81.
 - A state is never told by colour alone: it always has a word (`StatusBadge`, `Notice`).
-- A new colour is a new name, added on purpose to `index.css` and to this table, never written
+- A new colour is a new name, added on purpose to `theme.css` and to this table, never written
   out in a page. There is no `info` colour yet (ADR 0029 point 4).
 - No dark theme; Chrome's Auto Dark Mode is left alone (ADR 0014).
 
@@ -129,7 +131,8 @@ this (only the colours are checked by a test); the review does.
 
 ## Rules
 
-- Every word comes from `src/shared/i18n/fa.ts` (the lint refuses Persian in a component).
+- Every word comes from `src/shared/i18n/fa.ts` (the lint refuses Persian in a component); the
+  shared code's own words, such as «ریال», from `web/shared/src/i18n/fa.ts`, spread into it (ADR 0048).
 - One `h1` per page; card titles are `h2`.
 - A form checks its own fields and says what is wrong in Persian (`noValidate`), and a refused
   save puts the focus on the first wrong field: one marked `aria-invalid`, or the first control
@@ -203,7 +206,7 @@ in the page:
 
 ## Checking a change
 
-- `npm test` runs the colour check with the other tests.
+- `npm test` (from `web/`) runs the colour check with the other tests.
 - `npm run screens` compares the main pages with their pictures, one changed pixel failing
   (ADR 0028). A change that should look the same must leave every picture as it is. A change
   meant to show is taken with `npm run screens:update`, looked at, and committed with its

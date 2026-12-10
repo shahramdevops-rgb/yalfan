@@ -1,7 +1,7 @@
 // What a production order's progress card works out (ADR 0042), kept apart from the components so
 // it is tested without a browser: the cut and ready counts typed, and the revision every save of
 // the order's page is sent from.
-import { toPersianDigits } from '../../shared/format/digits';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { typedDigits } from './orderForm';
 import type { OrderCounts, OrderDetails } from './ordersApi';

@@ -41,9 +41,9 @@ works alone; the workshop owner is his brother and is treated as a client.
 - Product names and descriptions live in translation rows, never in a single Persian column.
 - Use logical CSS utilities (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`), never `left`/`right`
   ones, because fa and ar are right-to-left and en is left-to-right.
-- Panel colours only by their role names in `web/panel/src/index.css` (`text-muted`,
-  `bg-danger-soft`; docs/design/UI.md, ADR 0029), never a Tailwind colour or a written-out one;
-  a raw colour fails the tests.
+- Panel colours only by their role names in `web/shared/src/theme.css` (`text-muted`,
+  `bg-danger-soft`; docs/design/UI.md, ADR 0029, ADR 0048), never a Tailwind colour or a
+  written-out one; a raw colour fails the tests.
 - The backend stores Gregorian UTC only. Jalali, Hijri or Gregorian is a display choice.
 - Money is Rial: stored, in the API, typed and shown (ADR 0002), and every amount shown is
   labelled «ریال». Under every Rial amount shown, a quieter line says it in words, in Toman,
@@ -103,9 +103,9 @@ works alone; the workshop owner is his brother and is treated as a client.
 
 ## Commands
 Run from the repository root. Keep this section up to date when commands change.
-- Check everything CI checks: `./scripts/check.ps1` (`-Only dotnet`, `-Only panel` or
-  `-Only stack`; the panel includes the screenshots, the stack is the production images run and
-  checked from outside). One line per step with the test counts, and for a failure only its errors, grouped; full logs in
+- Check everything CI checks: `./scripts/check.ps1` (`-Only dotnet`, `-Only web` or
+  `-Only stack`; web is every frontend with the panel's screenshots, the stack is the production
+  images run and checked from outside). One line per step with the test counts, and for a failure only its errors, grouped; full logs in
   `artifacts/check/` (ADR 0017). Use it instead of the separate build, test, lint and format
   checks below, so long output stays out of the conversation; read a log only when the summary
   is not enough. It sets up a `subst` drive itself only when the path contains `#` (ADR 0014);
@@ -174,10 +174,13 @@ Run from the repository root. Keep this section up to date when commands change.
 - Add a package: `dotnet add <project> package <name>`, then check `Directory.Packages.props`:
   Microsoft packages must stay on `10.0.x` (the command offers 11.x by default). The command
   also strips the blank lines from that file; restore them
-- Panel (from `web/panel`, Node 24): `npm ci`, `npm run dev` (`http://localhost:5173`, forwards
-  `/panel/*` to the API on 5080; `YALFAN_API_URL` overrides), `npm test`, `npm run build`,
-  `npm run lint` (ESLint, warnings fail it), `npm run format` (Prettier; CI runs
-  `npm run format:check`). Run format and lint before every commit (ADR 0015).
+- Frontends (from `web`, Node 24; one npm workspace, ADR 0048: `shared` and `panel`): `npm ci`,
+  `npm test`, `npm run build`, `npm run lint` (ESLint, warnings fail it), `npm run format`
+  (Prettier; CI runs `npm run format:check`), each once over every package. Run format and lint
+  before every commit (ADR 0015). The code both apps use is `web/shared` (`@yalfan/shared/...`,
+  TypeScript source with no build of its own); an app's own code stays in its folder.
+- Panel (from `web/panel`): `npm run dev` (`http://localhost:5173`, forwards `/panel/*` to the
+  API on 5080; `YALFAN_API_URL` overrides).
   Vite cannot run from a path containing `#` (ADR 0014); the checkout lives in `D:\Yalfan`
   since 1405/09/06, so `npm run dev` runs as it is. Never move it under a folder with `#`
 - Panel screenshots (from `web/panel`; ADR 0028): `npm run screens` compares the main pages at
@@ -199,5 +202,6 @@ Run from the repository root. Keep this section up to date when commands change.
 - Panel API types: generated from `web/panel/openapi/panel.json` before every dev, build and
   test run. When `PanelDocumentTests` fails, it has rewritten that file from the API: review and
   commit it
-- Add a panel package: `npm install --before=<date two weeks ago> <name>` (ADR 0014), never a
-  version published in the last days
+- Add a package (from `web`): `npm install --before=<date two weeks ago> <name> --workspace
+  panel` (ADR 0014), never a version published in the last days; one lock file,
+  `web/package-lock.json`, for every frontend

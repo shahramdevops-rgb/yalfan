@@ -17,8 +17,10 @@ export default defineConfig({
       '/panel': apiUrl,
     },
   },
+  // Run with every frontend's tests from web/ (`npm test`, ADR 0048).
   test: {
-    include: ['src/**/*.test.ts', 'checks/**/*.test.ts'],
+    name: 'panel',
+    include: ['src/**/*.test.ts'],
     // Far from Tehran on purpose: a formatter that leaned on the machine's time zone instead
     // of Asia/Tehran fails here (ADR 0005).
     env: { TZ: 'America/Los_Angeles' },

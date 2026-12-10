@@ -1,6 +1,6 @@
 // What a production order's form works out (ADR 0034), kept apart from the components so it is
 // tested without a browser: the due date typed as days, the pieces typed per bag, the bags shown.
-import { digitsOnly, toLatinDigits, toPersianDigits } from '../../shared/format/digits';
+import { digitsOnly, toLatinDigits, toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 
 /** «۱۰۱ · کوله شهری»: a model as it is written on paper, its number first. */

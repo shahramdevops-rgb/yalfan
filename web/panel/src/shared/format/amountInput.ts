@@ -1,5 +1,5 @@
 import { caretAfterDigits } from './caret';
-import { toLatinDigits, toPersianDigits } from './digits';
+import { toLatinDigits, toPersianDigits } from '@yalfan/shared/format/digits';
 
 // The amount field keeps what was typed as plain Latin digits and shows it grouped in threes in
 // Persian digits, as the amount is shown everywhere else (ADR 0002, ADR 0024).

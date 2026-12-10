@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { fieldCode, toProblem } from '../../shared/api/problem';
+import { fieldCode, toProblem } from '@yalfan/shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
-import { toPersianDigits } from '../../shared/format/digits';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { errorMessage, t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { FormCard } from '../../shared/ui/Card';

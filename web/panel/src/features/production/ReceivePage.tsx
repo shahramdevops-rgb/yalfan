@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import { toProblem } from '../../shared/api/problem';
+import { toProblem } from '@yalfan/shared/api/problem';
 import { isReading } from '../../shared/api/reading';
 import { refusalMessage } from '../../shared/api/refusal';
-import { formatDate, formatTime, formatWeekdayDay } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
+import { formatDate, formatTime, formatWeekdayDay } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t, type MessageKey } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { Card, CardHeader, FormCard } from '../../shared/ui/Card';

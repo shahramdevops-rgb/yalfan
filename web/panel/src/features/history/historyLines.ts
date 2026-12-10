@@ -1,7 +1,7 @@
-import { formatDay } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
-import { formatMobile } from '../../shared/format/mobile';
-import { formatRial } from '../../shared/format/money';
+import { formatDay } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
+import { formatMobile } from '@yalfan/shared/format/mobile';
+import { formatRial } from '@yalfan/shared/format/money';
 import { t, type MessageKey } from '../../shared/i18n/fa';
 import type { HistoryChange, HistoryField, HistoryFieldName } from './historyApi';
 

@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
-import { unwrap } from '../../shared/api/request';
+import { unwrap } from '@yalfan/shared/api/request';
 import type { components } from '../../shared/api/schema';
 import { accountKey } from '../ledger/accountApi';
 import { orderKey } from './ordersApi';

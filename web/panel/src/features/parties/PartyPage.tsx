@@ -1,13 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
-import { toProblem } from '../../shared/api/problem';
+import { toProblem } from '@yalfan/shared/api/problem';
 import { attempt } from '../../shared/api/refusal';
 import { useSerialWrites } from '../../shared/api/serialWrites';
-import { dayInTehran, formatDay } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
-import { toJalali } from '../../shared/format/jalali';
-import { formatMobile } from '../../shared/format/mobile';
+import { dayInTehran, formatDay } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
+import { toJalali } from '@yalfan/shared/format/jalali';
+import { formatMobile } from '@yalfan/shared/format/mobile';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';

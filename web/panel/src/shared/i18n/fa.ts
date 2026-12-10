@@ -1,7 +1,10 @@
 // Every text the panel shows lives here, never inside a component (CLAUDE.md). The panel is
-// Persian only, so one file and a small t() are enough; no i18n library (ADR 0014).
+// Persian only, so one file and a small t() are enough; no i18n library (ADR 0014). The words of
+// the shared code, such as «ریال», come from web/shared and are written there once (ADR 0048).
+import { fillText, sharedMessages } from '@yalfan/shared/i18n/fa';
 
 const messages = {
+  ...sharedMessages,
   'app.name': 'یلفان',
   'app.subtitle': 'پنل مدیریت کارگاه',
   'app.loading': 'در حال بارگذاری…',
@@ -85,11 +88,6 @@ const messages = {
   'users.nameMissing': 'نام را بنویسید.',
   'users.mobileMissing': 'شمارهٔ موبایل را بنویسید.',
   'users.added': '{name} اضافه شد و حالا می‌تواند وارد شود.',
-
-  'money.rial': 'ریال',
-  'money.toman': 'تومان',
-  'money.tomanAndRial': '{toman} تومان و {rial} ریال',
-  'money.negative': 'منفی {words}',
 
   'date.day': 'روز',
   'date.month': 'ماه',
@@ -1004,14 +1002,7 @@ export type MessageKey = keyof typeof messages;
 
 /** A panel text, with {name} placeholders filled in. */
 export function t(key: MessageKey, params?: Record<string, string | number>): string {
-  const text: string = messages[key];
-  if (!params) {
-    return text;
-  }
-
-  return text.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
-    name in params ? String(params[name]) : placeholder,
-  );
+  return fillText(messages[key], params);
 }
 
 /** The panel's message for an API error code. */

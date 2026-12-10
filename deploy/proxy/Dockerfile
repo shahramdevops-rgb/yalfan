@@ -3,21 +3,26 @@
 #   docker build -f deploy/proxy/Dockerfile .
 # What the build may see is listed in Dockerfile.dockerignore next to this file.
 
-FROM node:24-slim AS panel
-WORKDIR /panel
+FROM node:24-slim AS web
+WORKDIR /web
 
-# Packages first, so their layer is reused until package-lock.json changes.
-COPY web/panel/package.json web/panel/package-lock.json ./
+# Packages first, so their layer is reused until package-lock.json changes. The frontends are one
+# npm workspace with one lock file (ADR 0048), so each package's package.json comes too.
+COPY web/package.json web/package-lock.json ./
+COPY web/shared/package.json shared/
+COPY web/panel/package.json panel/
 RUN npm ci --no-audit --no-fund
 
-# Generates the API types from openapi/panel.json, type-checks and bundles, as CI does.
-COPY web/panel/ ./
-RUN npm run build
+# Generates the API types from openapi/panel.json, type-checks and bundles the panel with the
+# shared code, as CI does.
+COPY web/shared/ shared/
+COPY web/panel/ panel/
+RUN npm run build --workspace panel
 
 FROM caddy:2
 
 COPY deploy/proxy/Caddyfile /etc/caddy/Caddyfile
-COPY --from=panel /panel/dist /srv/panel
+COPY --from=web /web/panel/dist /srv/panel
 
 # A mistake in the Caddyfile fails the build here instead of the first start on the server. The
 # check runs with throwaway data folders, removed in the same step, so no key it makes stays in

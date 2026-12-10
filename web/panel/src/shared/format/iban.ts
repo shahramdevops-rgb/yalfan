@@ -1,5 +1,5 @@
 import { caretAfterDigits } from './caret';
-import { toLatinDigits, toPersianDigits } from './digits';
+import { toLatinDigits, toPersianDigits } from '@yalfan/shared/format/digits';
 
 // An Iranian IBAN (شبا) is IR and 24 digits (ADR 0019). The field shows IR fixed in front and
 // takes the 24 digits; they are grouped as on a bank card, «IR71 0570 0299 …»: the two check

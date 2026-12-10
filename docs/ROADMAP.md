@@ -39,7 +39,8 @@ paper (the developer's decision; reason under 3.4). 3.5, the go-live, waits for 
 1405/09/19: the contractors' half of Phase 10 comes next** (reason under Phase 10). **10.2 done
 1405/09/19** (a contractor logs in to the app at `/app/auth` with his profile's mobile; ADR 0046).
 **10.3 done 1405/09/19** (the contractor's own work orders and account, found from the token; ADR
-0047). **Next: 10.4.**
+0047). **10.4 split 1405/09/19** into 10.4 to 10.4d (reason under 10.4). **10.4 done 1405/09/19**
+(the frontends as one npm workspace with `web/shared`, ADR 0048). **Next: 10.4b.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -997,21 +998,38 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
   and `/app/account`, read only, the contractor found from the token and checked active on every
   request, showing what his papers show. Open: whether a new mobile should cut the old phone's
   token at once rather than within ten minutes (ADR 0047 point 2; asked, a task of its own if so).
-- **10.4 Contractor PWA.** `web/contractor`: three or four large, simple screens, installable.
-  *Done when:* a contractor with no training finds his balance.
-  Added 1405/09/19: **the panel is made installable beside it** (a manifest and the icon, and
-  whatever the proxy's security headers need for them), because the panel is the managers' app on
-  the phone too, with no app of its own (docs/ARCHITECTURE.md 9), and the same steps are learned
-  and done once for both.
-  From 10.2 (ADR 0046, Consequences): Caddy's second site, `APP_HOST`, forwarding `/app/*` only;
-  the API's `AllowedHosts` with both hosts; the DNS record and the certificate; the app's API
-  document (`app`, like `panel`); the Development login page showing the app's code (today's route
-  reads only the panel's kind); the app's refresh cookie is `yalfan_app_refresh` on `/app/auth`.
-  From 10.3 (ADR 0047, Consequences): the screens read its three routes; the app maps
-  `identity.contractor_inactive` and `production.work_order_not_found` to its words and, on any
-  401, renews and then shows the login; a summary route for the home screen is added here if the
-  screen needs one. Whatever the office types in a reason, the contractor reads: whether the
-  panel's reason fields should say so is asked here.
+- **10.4 Contractor PWA**, split on 1405/09/19 into four, approved by the developer («شروع کن»),
+  because it held a new app, the shared code planned for the second app, installing both apps and
+  the server's second site: one session each, and moving the panel's tools never mixed with a new
+  app's code in one diff. The whole: `web/contractor`, three or four large, simple screens,
+  installable. *Done when (10.4d):* a contractor with no training finds his balance.
+  - **10.4 The two apps' shared base. Done 1405/09/19** (ADR 0048): `web/` one npm workspace with
+    `web/shared`; lint, format, build and the unit tests once over every frontend from `web/`
+    (`check.ps1 -Only web`). Nothing open.
+  - **10.4b The app's skeleton, its login and its home.** `web/contractor` on the panel's stack;
+    the app's API document (`app`, like `panel`) and its committed contract; the Development login
+    page showing the app's code (today's route reads only the panel's kind); the login with an SMS
+    code; the home with his balance («طلب شما از کارگاه», «بدهی شما به کارگاه», or a settled
+    account), in Rial with the Toman words, and the work still with him. The screens read 10.3's
+    routes; a summary route for the home is added only if the screen needs one. The app maps
+    `identity.contractor_inactive` and `production.work_order_not_found` to its words and, on any
+    401, renews and then shows the login; its refresh cookie is `yalfan_app_refresh` on `/app/auth`
+    (ADR 0046, 0047, Consequences). The shared UI parts move to `web/shared` as the app needs them.
+    *Done when:* a sample contractor logs in on the developer's machine and finds his balance.
+  - **10.4c The other screens.** His work orders (with him, finished), a work order's page with its
+    rows and the office's reasons, his account's entries as his statement says them, and his
+    settlements as their receipts do. Whatever the office types in a reason, the contractor reads:
+    whether the panel's reason fields should say so («این را پیمانکار هم در اپ می‌بیند») was asked
+    on 10.4's plan (recommended: yes) and **not answered yet**; asked again here. *Done when:*
+    everything his slip and statement show is in the app.
+  - **10.4d Installed, and served at `app.yalfan.ir`.** A manifest and the icons for the app and,
+    added 1405/09/19, **for the panel too**, because the panel is the managers' app on the phone,
+    with no app of its own (docs/ARCHITECTURE.md 9), and the same steps are learned and done once
+    for both; whatever the proxy's security headers need for them. From 10.2 (ADR 0046,
+    Consequences): Caddy's second site, `APP_HOST`, forwarding `/app/*` only; the API's
+    `AllowedHosts` with both hosts; the proxy's image with both apps; the stack check on both hosts;
+    the DNS record and the certificate; deployed and checked on the server. *Done when:* the app
+    installs on a real phone and a test contractor finds his balance there.
 - **10.5 Notices.** SMS on work accepted, payment made, work overdue. Each kind can be turned off.
   *Done when:* each event sends exactly one message.
   Added 1405/09/08: overdue work also sends an SMS to the manager, not only to the contractor

@@ -1,4 +1,4 @@
-import { toProblem } from '../api/problem';
+import { toProblem } from '@yalfan/shared/api/problem';
 import { errorMessage, t } from '../i18n/fa';
 import { Button } from './Button';
 

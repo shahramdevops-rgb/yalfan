@@ -1,5 +1,5 @@
 import { useContext, useId } from 'react';
-import { toPersianDigits } from '../../shared/format/digits';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { FieldError } from '../../shared/ui/Form';
 import { EnterMovesOn } from '../../shared/ui/formKeys';

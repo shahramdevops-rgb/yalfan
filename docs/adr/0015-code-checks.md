@@ -51,6 +51,9 @@ already turns written rules into build errors where it can (`BannedSymbols.txt`,
      `src/shared/i18n`. The formatting helpers (`src/shared/format`, `.ts`) may still produce
      Persian such as «ریال».
    Both are `no-restricted-syntax` patterns in `eslint.config.js`; no extra plugin was needed.
+   *Changed 1405/09/19 (ADR 0048):* `eslint.config.js` and the Prettier configuration moved to
+   `web/`, and lint and format run once from there over every frontend's `src`, the shared code's
+   included.
 5. **Panel format is Prettier** with single quotes, 120 columns and the Tailwind plugin, which
    keeps class lists in one order. Why 120: it is how the panel was already written (at 120,
    Prettier rewrapped 7 of about 25 files; at 100 it would have been 12). Indentation comes from

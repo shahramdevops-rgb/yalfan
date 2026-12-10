@@ -1,6 +1,6 @@
-import { formatDate, formatDay } from '../../shared/format/dates';
-import { toPersianDigits } from '../../shared/format/digits';
-import type { RialAmount } from '../../shared/format/money';
+import { formatDate, formatDay } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
+import type { RialAmount } from '@yalfan/shared/format/money';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { DataTable, type Column } from '../../shared/ui/DataTable';

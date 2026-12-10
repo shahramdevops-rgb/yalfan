@@ -2,7 +2,7 @@
 // are ticked, what they earned together, why one cannot be settled yet, and where a refusal sends the
 // page. Kept apart from the components so it is tested without a browser. The API decides; the page
 // only says it first.
-import { toPersianDigits } from '../../shared/format/digits';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import type { ContractorAccount } from './accountApi';
 

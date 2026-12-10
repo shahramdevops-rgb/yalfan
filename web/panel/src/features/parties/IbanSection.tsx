@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
 import { refusalMessage } from '../../shared/api/refusal';
-import { toPersianDigits } from '../../shared/format/digits';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { formatIban, ibanDigitCount, ibanLastFour } from '../../shared/format/iban';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { formatMobile } from '../../shared/format/mobile';
+import { formatMobile } from '@yalfan/shared/format/mobile';
 import { t } from '../../shared/i18n/fa';
 import { Card } from '../../shared/ui/Card';
 import { PagedTable, type Column } from '../../shared/ui/DataTable';

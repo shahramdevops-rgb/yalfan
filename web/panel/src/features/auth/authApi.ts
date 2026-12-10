@@ -1,5 +1,5 @@
 import { publicApi, sessionStore } from '../../shared/api/client';
-import { NETWORK_UNREACHABLE, toProblem, type Problem } from '../../shared/api/problem';
+import { NETWORK_UNREACHABLE, toProblem, type Problem } from '@yalfan/shared/api/problem';
 
 export type ApiResult<T> = { ok: true; value: T } | { ok: false; problem: Problem };
 

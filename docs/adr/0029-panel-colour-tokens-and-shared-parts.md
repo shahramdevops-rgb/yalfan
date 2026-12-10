@@ -27,6 +27,9 @@ saying he leaves the look to the session.
    `brand-soft`, `on-brand`), and the states `danger-*`, `warning-*` and `success`. The table
    of what each one is for is in `docs/design/UI.md`. Why: a page says what a colour is for
    (`text-muted`, `bg-danger-soft`), and a colour is changed in one line for every page.
+   *Changed 1405/09/19 (ADR 0048):* they moved, unchanged, to `web/shared/src/theme.css`, which
+   each app's `src/index.css` imports, so the contractors' app has the same colours; the check
+   moved to `web/checks/colours.test.ts` and checks each app with its own stylesheet.
 2. **Each role first took the exact value it had**, Tailwind's own value written in the file with its
    old name in a comment. Why: the 28 screenshots of ADR 0028 then prove the move of 376 classes
    changed nothing; they passed with no pixel changed before any part was touched. Merging the

@@ -1,0 +1,72 @@
+/* The workshop's look, shared by the panel and the contractors' app (ADR 0048): the font, the
+   colours by role, and the page's ground and text. Each app's src/index.css imports it right
+   after Tailwind, then adds its own rules. Nothing here may depend on one app. */
+
+/* Vazirmatn is bundled with each app (its main.tsx imports @fontsource-variable/vazirmatn), not
+   loaded from a font CDN that may be slow or blocked in Iran (ADR 0014). Tahoma is the fallback
+   every Windows office PC has. */
+@theme {
+  --font-sans: 'Vazirmatn Variable', Tahoma, sans-serif;
+
+  /* The colours of every app, named by what they are for, not by their shade (ADR 0029,
+     docs/design/UI.md). Tailwind's own palette is switched off, so `text-stone-500` makes no CSS
+     and a raw colour cannot creep back; web/checks/colours.test.ts fails on one. Changing a colour is
+     one line here. Most values are Tailwind's (stone, red, amber, green), named in each comment,
+     so the move onto these names changed no pixel; the workshop's olive green and the cream of
+     the page come from its logo and business card (1405/09/06). */
+  --color-*: initial;
+
+  /* Grounds. */
+  --color-page: #f5f1e8; /* the cream of the business card: behind the cards */
+  --color-surface: #fff; /* a card, a field, the sidebar and the header */
+  --color-subtle: oklch(98.5% 0.001 106.423); /* stone-50: a row under the pointer, a sunken box */
+  --color-fill: oklch(97% 0.001 106.424); /* stone-100: a badge, a loading bar, a quiet button under the pointer */
+  --color-fill-strong: oklch(92.3% 0.003 48.717); /* stone-200 */
+  --color-fill-off: oklch(86.9% 0.005 56.366); /* stone-300: a switch turned off, a disabled button */
+
+  /* Lines. */
+  --color-line-soft: oklch(97% 0.001 106.424); /* stone-100: between the rows of a list */
+  --color-line: oklch(92.3% 0.003 48.717); /* stone-200: the edge of a card, the header and sidebar */
+  --color-line-strong: oklch(86.9% 0.005 56.366); /* stone-300: the edge of a field, a chip, a button */
+
+  /* Text. */
+  --color-ink: oklch(21.6% 0.006 56.043); /* stone-900: names, amounts, what is typed */
+  --color-ink-soft: oklch(26.8% 0.007 34.298); /* stone-800 */
+  --color-label: oklch(37.4% 0.01 67.558); /* stone-700: a field's label, a menu item */
+  --color-body: oklch(44.4% 0.011 73.639); /* stone-600: a sentence that is not the point of the page */
+  --color-muted: oklch(55.3% 0.013 58.071); /* stone-500: a hint, the line under a name */
+  --color-faint: oklch(70.9% 0.01 56.259); /* stone-400: inactive, disabled, a field's empty example */
+
+  /* The workshop's colour: the olive green of its logo. White on brand is 7.5 to 1. */
+  --color-brand: #4b5a34; /* the main button, a link, the focus ring */
+  --color-brand-strong: #3c4829; /* the logo's lettering: the main button under the pointer, a chosen item */
+  --color-brand-line: #6e7f52; /* the edge of the field being typed in */
+  --color-brand-edge: #d2dabf; /* the edge of a small form opened inside a card */
+  --color-brand-glow: #e5ebd8; /* the glow around the field being typed in */
+  --color-brand-soft: #f3f6ec; /* behind a chosen item */
+  --color-on-brand: #fff; /* text and marks on the workshop's colour */
+
+  /* Danger: a refusal, a wrong field, a step that takes something away. */
+  --color-danger: oklch(50.5% 0.213 27.518); /* red-700: text on a light ground */
+  --color-danger-strong: oklch(44.4% 0.177 26.899); /* red-800: text on danger-soft */
+  --color-danger-line: oklch(63.7% 0.237 25.331); /* red-500: the edge of a wrong field */
+  --color-danger-edge: oklch(88.5% 0.062 18.334); /* red-200: the edge of a danger button */
+  --color-danger-soft: oklch(97.1% 0.013 17.38); /* red-50 */
+
+  /* Warning: something to notice before going on, such as an inactive record. */
+  --color-warning: oklch(47.3% 0.137 46.201); /* amber-800: text on a light ground */
+  --color-warning-strong: oklch(41.4% 0.112 45.904); /* amber-900: text on warning-soft or warning-fill */
+  --color-warning-soft: oklch(98.7% 0.022 95.277); /* amber-50 */
+  --color-warning-fill: oklch(96.2% 0.059 95.617); /* amber-100: the bar across the top of a page */
+
+  /* Success: something saved that the page does not show by itself. */
+  --color-success: oklch(44.8% 0.119 151.328); /* green-800 */
+}
+
+@layer base {
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+}

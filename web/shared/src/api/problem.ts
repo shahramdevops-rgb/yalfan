@@ -1,8 +1,8 @@
-// Every API error is an RFC 9457 ProblemDetails with a stable code (ADR 0011). The panel shows
-// its own Persian text for the code (shared/i18n/fa.ts), never the API's wording.
+// Every API error is an RFC 9457 ProblemDetails with a stable code (ADR 0011). Each app shows its
+// own Persian text for the code (its src/shared/i18n/fa.ts), never the API's wording.
 
 export interface FieldProblem {
-  /** The JSON name the panel sent, such as "mobileNumber" or "lines[0].quantity". */
+  /** The JSON name the app sent, such as "mobileNumber" or "lines[0].quantity". */
   field: string;
   code: string;
   args?: Record<string, unknown> | null;

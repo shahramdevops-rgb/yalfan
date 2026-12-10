@@ -1,4 +1,4 @@
-import { fieldCode, type Problem } from '../../shared/api/problem';
+import { fieldCode, type Problem } from '@yalfan/shared/api/problem';
 import type { LoginNumber, StaffRole, StaffUser } from './usersApi';
 
 /** The two roles a user is given in the panel, the smaller first, as the new-user form offers them. */

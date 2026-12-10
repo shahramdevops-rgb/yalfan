@@ -16,7 +16,7 @@ From the repository root, run once:
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1
 ```
 
-Add `-Only dotnet` or `-Only panel` only if the request asks for one side. Allow it up to ten
+Add `-Only dotnet`, `-Only web` or `-Only stack` only if the request asks for one part. Allow it up to ten
 minutes; the integration tests start PostgreSQL in Docker.
 
 Do not re-run it to see whether a failure goes away, and do not run the separate `dotnet` or

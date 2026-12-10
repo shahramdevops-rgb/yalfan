@@ -1,4 +1,4 @@
-import { formatRial, tomanLine, type RialAmount } from '../format/money';
+import { formatRial, tomanLine, type RialAmount } from '@yalfan/shared/format/money';
 
 interface MoneyProps {
   amount: RialAmount;

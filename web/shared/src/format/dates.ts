@@ -61,8 +61,8 @@ const dayPartsInTehran = new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
 });
 
 /**
- * The workshop's calendar day at a moment, as the API writes a day: "2026-11-25". The panel uses
- * it only to bound what it offers (the years of a start date); the API checks against its own today.
+ * The workshop's calendar day at a moment, as the API writes a day: "2026-11-25". An app uses it
+ * only to bound what it offers (the years of a start date); the API checks against its own today.
  */
 export function dayInTehran(instant: Date = new Date()): string {
   const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};

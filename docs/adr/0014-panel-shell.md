@@ -77,6 +77,8 @@ decided here.
    the whole stack, database and SMS log included, in CI. *Changed 1405/09/05 (ADR 0028):*
    Playwright arrived in task 1.7 for screenshots of the main pages only, with the API answered
    by sample data in the browser; the flows with the whole stack still wait for 2.9.
+   *Done 1405/09/19 (10.4, ADR 0048):* with the second app, `web/` became one npm workspace with
+   `web/shared`.
 
 ## Consequences
 

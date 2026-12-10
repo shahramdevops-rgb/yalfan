@@ -1,14 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createSessionStore, REFRESH_SUPERSEDED, type RenewResult, type SessionResponse } from './sessionStore';
+import { createSessionStore, REFRESH_SUPERSEDED, type RenewResult } from './sessionStore';
 
-const session = (token: string): SessionResponse => ({
+/** A login's answer as the API sends it (the panel's `SessionResponse`). */
+interface TestSession {
+  accessToken: string;
+  accessTokenExpiresAt: string;
+  user: { id: string; fullName: string; role: string };
+}
+
+const session = (token: string): TestSession => ({
   accessToken: token,
   accessTokenExpiresAt: '2026-11-19T08:15:00Z',
   user: { id: '0193a000-0000-7000-8000-000000000001', fullName: 'Owner', role: 'owner' },
 });
 
-const ok = (token: string): RenewResult => ({ ok: true, session: session(token) });
-const failed = (code: string): RenewResult => ({ ok: false, code });
+const ok = (token: string): RenewResult<TestSession> => ({ ok: true, session: session(token) });
+const failed = (code: string): RenewResult<TestSession> => ({ ok: false, code });
 const noWait = () => Promise.resolve();
 
 describe('session store', () => {
@@ -34,7 +41,7 @@ describe('session store', () => {
 
   it('tries once more after "superseded", because another tab renewed first', async () => {
     const renew = vi
-      .fn<() => Promise<RenewResult>>()
+      .fn<() => Promise<RenewResult<TestSession>>>()
       .mockResolvedValueOnce(failed(REFRESH_SUPERSEDED))
       .mockResolvedValueOnce(ok('t2'));
     const wait = vi.fn(noWait);
@@ -78,7 +85,7 @@ describe('session store', () => {
 
   it('keeps an existing session when the API cannot be reached', async () => {
     const renew = vi
-      .fn<() => Promise<RenewResult>>()
+      .fn<() => Promise<RenewResult<TestSession>>>()
       .mockResolvedValueOnce(ok('t1'))
       .mockRejectedValueOnce(new TypeError('Failed to fetch'));
     const store = createSessionStore({ renew, wait: noWait });

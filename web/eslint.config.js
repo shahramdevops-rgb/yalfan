@@ -5,12 +5,13 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-// Lint for the panel (ADR 0015). `npm run lint` fails on any warning too, as the .NET build does.
+// Lint for every frontend, run once from web/ (ADR 0015, ADR 0048). `npm run lint` fails on any
+// warning too, as the .NET build does.
 
 // Letters of the Arabic script block, which holds Persian and Persian digits.
 const persianText = '/[\\u0600-\\u06FF]/';
 
-// Tailwind utilities tied to the physical left or right. The panel is right-to-left and the store
+// Tailwind utilities tied to the physical left or right. The panels are right-to-left and the store
 // will also be left-to-right, so only the logical ones are allowed: ms/me, ps/pe, start/end,
 // text-start/end, border-s/e, rounded-s/e, float-start/end, scroll-ms/me...
 const physicalDirection =
@@ -24,7 +25,7 @@ const inStrings = (pattern, message) => [
 
 export default defineConfig([
   // schema.d.ts is generated from openapi/panel.json (npm run api:types).
-  globalIgnores(['dist', 'src/shared/api/schema.d.ts']),
+  globalIgnores(['*/dist', 'panel/src/shared/api/schema.d.ts']),
 
   {
     files: ['**/*.{ts,tsx}'],
@@ -43,7 +44,7 @@ export default defineConfig([
   },
 
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['*/src/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -56,9 +57,10 @@ export default defineConfig([
   },
 
   {
-    // Components hold no text: every word the user reads comes from src/shared/i18n, so it can
-    // be found, reviewed and later translated in one place.
-    files: ['src/**/*.tsx'],
+    // Components hold no text: every word the user reads comes from the app's src/shared/i18n (or
+    // web/shared/src/i18n for the shared code's own), so it can be found, reviewed and later
+    // translated in one place.
+    files: ['*/src/**/*.tsx'],
     rules: {
       'no-restricted-syntax': [
         'error',

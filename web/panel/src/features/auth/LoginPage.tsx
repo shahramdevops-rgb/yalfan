@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { SplashScreen } from '../../app/SplashScreen';
-import { fieldCode, type Problem } from '../../shared/api/problem';
-import { digitsOnly, formatCountdown, toPersianDigits } from '../../shared/format/digits';
+import { fieldCode, type Problem } from '@yalfan/shared/api/problem';
+import { digitsOnly, formatCountdown, toPersianDigits } from '@yalfan/shared/format/digits';
 import { errorMessage, t } from '../../shared/i18n/fa';
 import { Button } from '../../shared/ui/Button';
 import { BagMark } from '../../shared/ui/icons';

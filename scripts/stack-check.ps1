@@ -312,12 +312,12 @@ function Invoke-Checks {
     Add-Result 'the proxy cannot reach the database' ($reach.ExitCode -ne 0 -and $reach.Output -match 'bad address') $reach.Output
 
     # The panel in a browser, under the proxy's Content-Security-Policy.
-    $playwright = Join-Path $repoRoot 'web\panel\node_modules\@playwright\test'
+    $playwright = Join-Path $repoRoot 'web\node_modules\@playwright\test'
     if (Test-Path -LiteralPath $playwright) {
         $browser = Invoke-Native node @((Join-Path $repoRoot 'web\panel\scripts\stack-browser.mjs'), "$httpsBase/")
         Add-Result 'the panel comes up in Chrome under its Content-Security-Policy' ($browser.ExitCode -eq 0) $browser.Output
     }
-    else { Add-Result 'the panel comes up in Chrome under its Content-Security-Policy' $false 'needs npm ci in web/panel' }
+    else { Add-Result 'the panel comes up in Chrome under its Content-Security-Policy' $false 'needs npm ci in web' }
 
     # Nothing above may have made the API or the migrate step log an error.
     $errors = @(@(Get-LoggedErrors 'migrate') + @(Get-LoggedErrors 'api') | Select-Object -First 5)

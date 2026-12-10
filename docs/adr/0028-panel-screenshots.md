@@ -36,7 +36,8 @@ Three things stand in the way of a picture that is the same on every run:
      is served by `vite preview`. So the PC's own `node_modules` and `dist` are never touched,
      and the `#` in the checkout's path (ADR 0014) does not matter inside the container. The
      script mounts the real path, not the `subst` drive the check script runs from, because
-     Docker cannot share a `subst` drive.
+     Docker cannot share a `subst` drive. *Changed 1405/09/19 (ADR 0048):* it mounts the whole
+     workspace, `web/`, installs it from its one lock file and takes the pictures from `panel/`.
    - Chromium only: the pictures are for seeing an unintended change of our own code, and a
      second browser would double them without finding more of our mistakes.
 2. **The API is answered in the browser by fixed sample data** (`screens/api.ts`,

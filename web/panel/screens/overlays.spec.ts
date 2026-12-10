@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { formatMobile } from '../src/shared/format/mobile';
+import { formatMobile } from '@yalfan/shared/format/mobile';
 import { t } from '../src/shared/i18n/fa';
 import { onPage, recordRequests } from './open';
 import * as sample from './sample';

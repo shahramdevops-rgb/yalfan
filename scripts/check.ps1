@@ -3,8 +3,9 @@
     Runs every check CI runs and prints only a summary and what failed.
 
 .DESCRIPTION
-    The steps of .github/workflows/ci.yml for .NET and the panel: format, lint, build, tests and
-    the panel's screenshots and behaviour tests (ADR 0028, ADR 0030); and the production stack,
+    The steps of .github/workflows/ci.yml for .NET and the frontends (web/, one npm workspace,
+    ADR 0048): format, lint, build, tests and the panel's screenshots and behaviour tests (ADR
+    0028, ADR 0030); and the production stack,
     built from its images and checked from outside (scripts/stack-check.ps1, ADR 0008), which CI
     also saves to the shipped file and loads back first.
     Each step's full output goes to artifacts/check/<step>.log. The console gets one line per
@@ -13,13 +14,13 @@
     printed 4,277 lines, the same error 104 times, because Docker was not running.
 
     As in CI, every step runs even when an earlier one failed; a step is skipped only when what it
-    needs is missing (the tests need the build, the panel steps need node_modules).
+    needs is missing (the tests need the build, the web steps need node_modules).
 
     Works in Windows PowerShell 5.1 and PowerShell 7. Keep this file ASCII: Windows PowerShell
     reads a file without a byte order mark in the ANSI code page.
 
 .PARAMETER Only
-    dotnet, panel or stack to run one part; all three by default.
+    dotnet, web or stack to run one part; all three by default.
 
 .EXAMPLE
     ./scripts/check.ps1
@@ -29,7 +30,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('all', 'dotnet', 'panel', 'stack')]
+    [ValidateSet('all', 'dotnet', 'web', 'stack')]
     [string]$Only = 'all'
 )
 
@@ -272,44 +273,47 @@ function Get-SubstRoot {
     }
     $used = @([IO.Directory]::GetLogicalDrives() | ForEach-Object { $_.Substring(0, 1).ToUpperInvariant() })
     $free = @('Z', 'Y', 'X', 'W', 'V', 'U', 'T', 'S', 'R', 'Q' | Where-Object { $used -notcontains $_ })
-    if ($free.Count -eq 0) { throw "No free drive letter for subst; the panel cannot run from '$repoRoot'." }
+    if ($free.Count -eq 0) { throw "No free drive letter for subst; the frontends cannot run from '$repoRoot'." }
     & subst "$($free[0]):" $repoRoot | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "subst $($free[0]): '$repoRoot' failed." }
     return @{ Root = "$($free[0]):"; Drive = "$($free[0]):" }
 }
 
-function Invoke-PanelChecks {
-    $names = @('panel lint', 'panel format', 'panel build', 'panel test', 'panel screens')
-    $panelOnDisk = Join-Path $repoRoot 'web\panel'
+function Invoke-WebChecks {
+    # The frontends are one npm workspace (ADR 0048): lint, format, build and the unit tests run
+    # once from web/ over every package; the screenshots from each app's folder.
+    $names = @('web lint', 'web format', 'web build', 'web test', 'panel screens')
+    $webOnDisk = Join-Path $repoRoot 'web'
     $npm = if ($env:OS -eq 'Windows_NT') { 'npm.cmd' } else { 'npm' }
     $subst = Get-SubstRoot
     try {
-        $panel = "$($subst.Root)\web\panel"
+        $web = "$($subst.Root)\web"
+        $panel = "$web\panel"
         if ($subst.Root -ne $repoRoot) { $roots.Add($subst.Root) }
 
         # npm ci only when package-lock.json is newer than the last install, because it deletes
         # and rewrites node_modules every time.
-        $installed = Join-Path $panelOnDisk 'node_modules\.package-lock.json'
-        $lock = Join-Path $panelOnDisk 'package-lock.json'
+        $installed = Join-Path $webOnDisk 'node_modules\.package-lock.json'
+        $lock = Join-Path $webOnDisk 'package-lock.json'
         if (-not (Test-Path -LiteralPath $installed) -or
             (Get-Item -LiteralPath $installed).LastWriteTimeUtc -lt (Get-Item -LiteralPath $lock).LastWriteTimeUtc) {
-            $install = Invoke-Logged -Name 'panel-install' -Directory $panel -Command $npm -Arguments @('ci')
+            $install = Invoke-Logged -Name 'web-install' -Directory $web -Command $npm -Arguments @('ci')
             if ($install.ExitCode -ne 0) {
-                Write-Step -Status FAIL -Name 'panel install' -Run $install -Details (Get-Shortened $install.Lines)
+                Write-Step -Status FAIL -Name 'web install' -Run $install -Details (Get-Shortened $install.Lines)
                 foreach ($name in $names) { Write-Step -Status SKIP -Name $name -Note 'needs npm ci' }
                 return
             }
-            Write-Step -Status PASS -Name 'panel install' -Run $install
+            Write-Step -Status PASS -Name 'web install' -Run $install
         }
 
         $steps = @(
-            @{ Name = $names[0]; Log = 'panel-lint'; Arguments = @('run', 'lint'); Fix = '' },
-            @{ Name = $names[1]; Log = 'panel-format'; Arguments = @('run', 'format:check'); Fix = 'fix: npm run format (in web/panel)' },
-            @{ Name = $names[2]; Log = 'panel-build'; Arguments = @('run', 'build'); Fix = '' },
-            @{ Name = $names[3]; Log = 'panel-test'; Arguments = @('test'); Fix = '' }
+            @{ Name = $names[0]; Log = 'web-lint'; Arguments = @('run', 'lint'); Fix = '' },
+            @{ Name = $names[1]; Log = 'web-format'; Arguments = @('run', 'format:check'); Fix = 'fix: npm run format (in web)' },
+            @{ Name = $names[2]; Log = 'web-build'; Arguments = @('run', 'build'); Fix = '' },
+            @{ Name = $names[3]; Log = 'web-test'; Arguments = @('test'); Fix = '' }
         )
         foreach ($step in $steps) {
-            $run = Invoke-Logged -Name $step.Log -Directory $panel -Command $npm -Arguments $step.Arguments
+            $run = Invoke-Logged -Name $step.Log -Directory $web -Command $npm -Arguments $step.Arguments
             if ($run.ExitCode -eq 0) {
                 # Vitest's own count line, e.g. "Tests 12 passed (12)".
                 $counts = @($run.Lines | Where-Object { $_ -match '^\s*Tests\s+\d' } | Select-Object -Last 1)
@@ -372,8 +376,8 @@ try {
     New-Item -ItemType Directory -Path $logDir -Force | Out-Null
     Get-ChildItem -LiteralPath $logDir -Filter '*.log' | Remove-Item -Force
     if ($Only -in 'all', 'dotnet') { Invoke-DotnetChecks }
-    if ($Only -in 'all', 'panel') { Invoke-PanelChecks }
-    # Last: its browser check uses the panel's packages, which the panel steps install.
+    if ($Only -in 'all', 'web') { Invoke-WebChecks }
+    # Last: its browser check uses the workspace's packages, which the web steps install.
     if ($Only -in 'all', 'stack') { Invoke-StackChecks }
 }
 finally {
