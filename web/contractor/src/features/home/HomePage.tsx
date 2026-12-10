@@ -8,12 +8,14 @@ import { LoadError, Skeleton } from '../../shared/ui/QueryStates';
 import { accountAddress } from '../account/account';
 import { Balance } from '../account/Balance';
 import { useSession } from '../auth/useSession';
+import { InstallCard } from '../install/InstallCard';
 import { workAddress, workWithHim } from '../work/work';
 import { WorkOrderList } from '../work/WorkOrderItem';
 
 /**
  * His home (10.4b, ADR 0049): what the workshop owes him, or he owes it, and the work still with
- * him. Two large parts and nothing to learn: a contractor with no training finds his balance.
+ * him. Two large parts and nothing to learn: a contractor with no training finds his balance. Above
+ * them, on a phone, the offer to install the app until it is installed or put off (10.4g).
  */
 export function HomePage() {
   const session = useSession();
@@ -22,6 +24,8 @@ export function HomePage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">{t('home.greeting', { name })}</h1>
+      {/* The offer to install the app, on a phone until it is installed (10.4g, ADR 0053). */}
+      <InstallCard />
       <BalanceCard />
       <WorkCard />
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { fieldCode, type Problem } from '../api/problem';
 import { digitsOnly, formatCountdown, toPersianDigits } from '../format/digits';
 import { t } from '../i18n/fa';
@@ -34,6 +34,8 @@ interface LoginFormProps {
   /** The app's words for an error code (each app maps the API's codes itself). */
   errorMessage: (code: string | undefined) => string;
   onSignedIn: () => void;
+  /** Under the form, the app's offer to install it (ADR 0053); the panel puts nothing there. */
+  after?: ReactNode;
 }
 
 type Step = { name: 'mobile' } | { name: 'code'; mobile: string; resendAt: number };
@@ -43,7 +45,16 @@ type Step = { name: 'mobile' } | { name: 'code'; mobile: string; resendAt: numbe
  * each, the mobile number, then the code from the SMS (ADR 0012). There is no password to forget.
  * One form for both, so the two doors behave alike and a fix reaches both.
  */
-export function LoginForm({ calls, name, subtitle, title, codeSentTo, errorMessage, onSignedIn }: LoginFormProps) {
+export function LoginForm({
+  calls,
+  name,
+  subtitle,
+  title,
+  codeSentTo,
+  errorMessage,
+  onSignedIn,
+  after,
+}: LoginFormProps) {
   const [step, setStep] = useState<Step>({ name: 'mobile' });
   const [mobile, setMobile] = useState('');
   const [code, setCode] = useState('');
@@ -176,6 +187,8 @@ export function LoginForm({ calls, name, subtitle, title, codeSentTo, errorMessa
             </form>
           )}
         </div>
+        {/* Hidden while what is given draws nothing, so the form stays where it was. */}
+        {after && <div className="mt-6 empty:hidden">{after}</div>}
       </div>
     </main>
   );

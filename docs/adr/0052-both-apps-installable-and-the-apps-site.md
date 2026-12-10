@@ -48,7 +48,9 @@ needs one with a `fetch` handler.
    shared phone for the next (ADR 0049 point 9); and the apps are of no use offline, since all
    they show is read from the API. What it would buy is only Chrome's own prompt. If contractors
    are found not to keep the app, a service worker whose `fetch` handler only passes the request
-   on, keeping nothing, brings that prompt; that is a task of its own.
+   on, keeping nothing, brings that prompt; that is a task of its own. *(ADR 0053, 10.4g: the app
+   now offers to install itself in a card of its own, and Chrome 158 makes its offer with no
+   service worker, so still none.)*
 3. **The icons are the workshop's logo: its bag and leaves, on the theme's cream** (chosen by the
    developer, above). The picture he sent, 772 × 701 on its own paper, is kept as
    `web/shared/brand/logo.png`; `web/scripts/icons.mjs` (`npm run icons` from `web/`) takes the bag
@@ -185,7 +187,8 @@ health check's escape is right. Four points, all acted on:
   abroad (Let's Encrypt reached it for the app's certificate), and once that was sorted on the
   phone the app installed with no badge. Nothing in the
   manifest causes it: the icon and the name under it are ours either way. What a contractor with
-  no VPN gets is 10.4g's question.
+  no VPN gets is 10.4g's question. *(Answered there, ADR 0053 point 9: the office installs it the
+  first time with a VPN on; an Android package of our own is a task of its own if needed.)*
 - **The designer's own file of the logo** (O.12b), when it comes, replaces `web/shared/brand/logo.png`;
   `npm run icons` draws again from it, after its crop (`mark` in the script) is measured again.
 - **A third app** (the wholesale buyers' panel, Phase 13) is a third site from the same snippet.

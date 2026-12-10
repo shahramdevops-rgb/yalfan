@@ -15,6 +15,22 @@ const messages = {
 
   'header.logout': 'خروج',
 
+  // Offering to install the app on his phone (10.4g, ADR 0053). On an iPhone the Share menu's steps,
+  // in no one browser's name: Safari and Chrome both add to the home screen. The English names are Safari's,
+  // for an iPhone set to English, each isolated so it does not turn the line around, and held on
+  // one line by no-break spaces, since one split across two lines reads backwards.
+  'install.title': 'نصب یلفان روی گوشی',
+  'install.hint': 'یلفان را مثل یک برنامه روی صفحهٔ گوشی‌تان داشته باشید تا با یک لمس باز شود.',
+  'install.install': 'نصب برنامه',
+  'install.later': 'بعداً',
+  'install.samsung':
+    'یلفان را با Chrome نصب کنید؛ گوشی نصب از مرورگر سامسونگ را ناامن می‌داند. این صفحه در Chrome باز می‌شود؛ آنجا دکمهٔ «نصب برنامه» را بزنید.',
+  'install.openInChrome': 'باز کردن در Chrome',
+  'install.appleShare': 'دکمهٔ اشتراک‌گذاری مرورگر را بزنید. اگر آن را نمی‌بینید، اول «⋯» را بزنید.',
+  'install.appleAdd':
+    'گزینهٔ «افزودن به صفحهٔ اصلی» یا \u2068Add\u00a0to\u00a0Home\u00a0Screen\u2069 را بزنید، بعد «افزودن» یا \u2068Add\u2069 را.',
+  'install.appleOpen': 'یلفان را از آیکونش روی صفحهٔ گوشی باز کنید و همان‌جا وارد شوید.',
+
   'home.greeting': 'سلام {name}',
   'home.owed': 'طلب شما از کارگاه',
   'home.owes': 'بدهی شما به کارگاه',

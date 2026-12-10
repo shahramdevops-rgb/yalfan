@@ -47,7 +47,8 @@ page, ADR 0050). **10.4e done 1405/09/19** (his account and his settlements' rec
 1405/09/19** into 10.4d and 10.4f (reason under 10.4d). **10.4d done 1405/09/19** (both apps
 installable, the app's site in the stack; ADR 0052). **10.4f done 1405/09/19** (the app's site on
 the server, each site's certificate checked; ADR 0052 point 16). **10.4g added 1405/09/19** from
-10.4f's phone (reason under 10.4g). **Next: 10.4g** (the app offers to install itself).
+10.4f's phone (reason under 10.4g). **10.4g built 1405/09/20** (the app offers to install itself, ADR
+0053); **next: its check on the developer's phone**, after the deploy.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1060,6 +1061,20 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
     the gym's way), or an Android package of our own (a Trusted Web Activity) from an Iranian
     store or a download link, which needs no Google and adds a signing key to keep. *Done when:*
     on a real phone the app's first opening offers to install it, and one tap installs it.
+    **Plan approved 1405/09/20** («اره درسته انجام بده»), the three questions left to their
+    defaults: (1) **the office installs it the first time with a VPN on** (the gym's way), no
+    package of our own for now, because it needs no code and no new secret, while an Android
+    package adds a signing key to keep, a store account and its review; how many contractors have
+    no VPN is known only once they start (after 3.0b), and the package, if needed then, is a task of
+    its own (10.4h) that keeps this card. (2) **The panel gets no card**: three people, installed
+    once by the developer from Chrome's menu. (3) **«بعداً» hides the card for 7 days**, not the
+    gym's 30, because a contractor opens the app once or twice a week, when he takes or brings
+    work. Found before the plan: Chrome 158 here fires `beforeinstallprompt` with no service worker
+    (and with an empty or a pass-through `fetch` handler alike), so none is added, against Chrome's
+    undated blog; Android is proven by the developer's phone.
+    **Built 1405/09/20** (ADR 0053): the card «نصب یلفان روی گوشی» on the login and at the top of the
+    home; checks green (all 10), `reviewer` on sonnet found no broken rule and four points, all acted
+    on. Waits for its *Done when* on the developer's phone, after the deploy.
 - **10.5 Notices.** SMS on work accepted, payment made, work overdue. Each kind can be turned off.
   *Done when:* each event sends exactly one message.
   Added 1405/09/08: overdue work also sends an SMS to the manager, not only to the contractor

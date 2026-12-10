@@ -525,6 +525,13 @@ Decisions:
   1405/09/19). Installed from the browser's menu, the first time by the office or the developer. Why no service worker: it would stand in front of every request, and one
   that keeps anything can show an old app or balance after a deploy, or one person's pages to the
   next on a shared phone, while the apps are no use offline; it would buy only Chrome's own prompt.
+- **The app offers to install itself** (10.4g, ADR 0053): a card on the login and at the top of the
+  home, on a phone only and never in the installed app: Chrome's offer, caught before the app is
+  drawn, as «نصب برنامه» on Android; the Share menu's steps on an iPhone; Chrome instead of Samsung
+  Internet; «بعداً» puts it off for 7 days. Still no service worker: Chrome 158 offers without one.
+  Why: a contractor will not look in the browser's menu himself. On Android with no VPN Chrome
+  still makes a badged shortcut; the office installs it the first time with a VPN on. The panel
+  has no card.
 - **`web` is one npm workspace** (10.4, ADR 0048): `web/shared` holds the code both apps show the
   same way (money and its Toman words, dates, digits, the API's problems, the session and its
   renewal, the colours), as TypeScript source each app compiles as its own, so it needs no build;
@@ -880,3 +887,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0050 | The contractors' app: his work orders and a work order's page as his slip says it, with the office's reasons; «بازگشت» back where he came from; the pay from the panel's code; the panel's reason fields say that he reads them | 10.4c (written) |
 | 0051 | The contractors' app: his account as his statement says it, the newest first, each settlement at its moment among the entries; a settlement's receipt by its number; the ledger's figures from the panel's code | 10.4e (written) |
 | 0052 | Both apps installable from a manifest, with no service worker; icons drawn from the theme; the app's site beside the panel's, each forwarding only its own door; both checked alike, with Chrome's own verdict | 10.4d (written) |
+| 0053 | The app offers to install itself: Chrome's offer caught early, the iPhone's Share steps, Samsung Internet sent to Chrome; on the login and the home, on a phone only; «بعداً» for 7 days; still no service worker; the office installs with a VPN on Android | 10.4g (written) |
