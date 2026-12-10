@@ -5,6 +5,8 @@ import { RouterProvider } from 'react-router/dom';
 import { startSession } from '../features/auth/authApi';
 import { LoginPage } from '../features/auth/LoginPage';
 import { HomePage } from '../features/home/HomePage';
+import { WorkListPage } from '../features/work/WorkListPage';
+import { WorkOrderPage } from '../features/work/WorkOrderPage';
 import { sessionStore } from '../shared/api/client';
 import { AppFrame } from './AppFrame';
 import { ErrorPage } from './ErrorPage';
@@ -21,8 +23,11 @@ const router = createBrowserRouter([
       {
         element: <AppFrame />,
         children: [
-          // His balance and the work still with him (10.4b); his work orders and account come in 10.4c.
+          // His balance and the work still with him (10.4b), and his work orders (10.4c); his account
+          // and his settlements come in 10.4e.
           { index: true, element: <HomePage /> },
+          { path: 'work', element: <WorkListPage /> },
+          { path: 'work/:id', element: <WorkOrderPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

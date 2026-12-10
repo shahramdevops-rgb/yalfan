@@ -41,7 +41,9 @@ paper (the developer's decision; reason under 3.4). 3.5, the go-live, waits for 
 **10.3 done 1405/09/19** (the contractor's own work orders and account, found from the token; ADR
 0047). **10.4 split 1405/09/19** into 10.4 to 10.4d (reason under 10.4). **10.4 done 1405/09/19**
 (the frontends as one npm workspace with `web/shared`, ADR 0048). **10.4b done 1405/09/19** (the
-contractors' app: its skeleton, its login and its home, ADR 0049). **Next: 10.4c.**
+contractors' app: its skeleton, its login and its home, ADR 0049). **10.4c split 1405/09/19** into
+10.4c and 10.4e (reason under 10.4e). **10.4c done 1405/09/19** (his work orders and a work order's
+page, ADR 0050). **Next: 10.4e.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1011,12 +1013,17 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
     with its `app` document, the Development code at each door, one login form for both doors, and
     the home (his balance, the work still with him). Open: whether the panel's «خروج» gets the app's
     pending note too (ADR 0049 point 9; an office PC is shared less, and its sessions last 7 days).
-  - **10.4c The other screens.** His work orders (with him, finished), a work order's page with its
-    rows and the office's reasons, his account's entries as his statement says them, and his
-    settlements as their receipts do. Whatever the office types in a reason, the contractor reads:
-    whether the panel's reason fields should say so («این را پیمانکار هم در اپ می‌بیند») was asked
-    on 10.4's plan (recommended: yes) and **not answered yet**; asked again here. *Done when:*
-    everything his slip and statement show is in the app.
+  - **10.4c His work orders. Done 1405/09/19** (ADR 0050; split on its plan, 10.4e from it): his
+    work orders and a work order's page as his slip says them, with the office's reasons; the
+    panel's reason fields say that he reads them. Nothing open.
+  - **10.4e His account and his settlements** (split from 10.4c on 1405/09/19, approved «بکن»,
+    because the account's running balance and the settlements' place among its entries are money
+    logic reviewed apart on opus; done before 10.4d). His account's entries as his statement says
+    them (each entry's words, the balance after it, what the columns add up to, the balance brought
+    forward from his last settlement), and his settlements as their receipts do (the work orders,
+    what they sew, pieces, rate and work, his balance at that moment, and that a settlement moves no
+    money), opened from the home's balance; a settled work order's page links to its receipt (ADR
+    0050, Consequences). *Done when:* everything his statement and his receipts show is in the app.
   - **10.4d Installed, and served at `app.yalfan.ir`.** A manifest and the icons for the app and,
     added 1405/09/19, **for the panel too**, because the panel is the managers' app on the phone,
     with no app of its own (docs/ARCHITECTURE.md 9), and the same steps are learned and done once

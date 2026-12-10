@@ -189,7 +189,8 @@ Run from the repository root. Keep this section up to date when commands change.
   desktop and phone width with the pictures in `screens/__screenshots__`, inside Playwright's
   pinned Docker image (Docker must be running; `check.ps1` runs it too). A failure leaves the
   expected, actual and diff pictures in `artifacts/check/screens/panel`. The contractors' app has
-  its own, the same way from `web/contractor` (its pages, and its login in `screens/login.spec.ts`;
+  its own, the same way from `web/contractor` (its pages, its login in `screens/login.spec.ts` and going
+  between its pages in `screens/work.spec.ts`;
   ADR 0049); both run `web/scripts/screens.mjs`, where the image's digest is written once. When a page changes on
   purpose, `npm run screens:update`, look at the new pictures and commit them with the change.
   A page that calls a new API route needs its answer in `screens/api.ts`. The same run holds the

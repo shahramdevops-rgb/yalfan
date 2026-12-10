@@ -221,8 +221,15 @@ rules are added for it, because its people are not the office's:
   word as well as its colour («دیر شده», `StatusBadge` `warning`), as in the panel.
 - **What he reads is his own:** nothing names another contractor, and nothing read for him stays in
   memory once he is signed out (a phone may be shared).
+- **A row of a list is one link** to its page, the whole row as tall as a thumb needs, its title in
+  the link's colour (`WorkOrderItem`); a link on a line of its own is at least 44 px tall
+  (`thumbLink`). No button per row (ADR 0050).
+- **«بازگشت» at the top of every page but the home** (`BackLink`) goes back where he came from, as
+  the phone's back does; a page opened from outside the app goes to the page above it. A page opens
+  at its top, and the one he goes back to where he left it (`ScrollRestoration`, ADR 0050).
 - **Its pictures** are taken at phone and desktop width like the panel's, from `web/contractor`
-  (`npm run screens`), with its login's behaviour in `screens/login.spec.ts`.
+  (`npm run screens`), with its login's behaviour in `screens/login.spec.ts` and going between its
+  pages in `screens/work.spec.ts`.
 
 ## Checking a change
 

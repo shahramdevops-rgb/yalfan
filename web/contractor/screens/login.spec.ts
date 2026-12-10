@@ -90,7 +90,7 @@ test('switched off by the office, he is sent to the login and nothing of his sta
     page,
     '/',
     { signedIn: true },
-    t('home.workOrder', { number: '۲۸' }),
+    t('work.workOrder', { number: '۲۸' }),
     async () => {
       // The office switches him off: his token still lives, his session is ended (ADR 0046 point 5).
       await page.unroute('**/app/account');
@@ -122,7 +122,7 @@ test('switched off by the office, he is sent to the login and nothing of his sta
 test("«خروج» ends his session at the app's door and shows the login", async ({ page }) => {
   oneWidth();
   const sent = recordRequests(page);
-  await onPage(page, '/', { signedIn: true }, t('home.workOrder', { number: '۲۸' }), async () => {
+  await onPage(page, '/', { signedIn: true }, t('work.workOrder', { number: '۲۸' }), async () => {
     await page.getByRole('button', { name: t('header.logout') }).click();
 
     await expect(page.getByRole('heading', { name: t('login.title') })).toBeVisible();
@@ -174,7 +174,7 @@ test('«خروج» with no network signs out at once, and the next start ends hi
 }) => {
   oneWidth();
   const sent = recordRequests(page);
-  await onPage(page, '/', { signedIn: true }, t('home.workOrder', { number: '۲۸' }), async () => {
+  await onPage(page, '/', { signedIn: true }, t('work.workOrder', { number: '۲۸' }), async () => {
     // The phone has no data when he leaves: the request never reaches the API.
     await page.route('**/app/auth/logout', (route) => route.abort('internetdisconnected'));
     await page.getByRole('button', { name: t('header.logout') }).click();

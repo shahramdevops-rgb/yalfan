@@ -513,6 +513,9 @@ Decisions:
   the words of his statement and the work still with him, read from the two routes of 10.3, which
   its other screens read too, so it has no summary route. Its login is the panel's form, shared;
   any 401 it cannot renew past shows the login, and once signed out nothing of his stays in memory.
+  His work orders and each one's page (10.4c, ADR 0050) say what his slip says, what came back,
+  the credits and every row with the office's reason, opened from the home; «بازگشت» goes back where
+  he came from. The pay is worked out by the panel's own code, moved to `web/shared`.
 - **`web` is one npm workspace** (10.4, ADR 0048): `web/shared` holds the code both apps show the
   same way (money and its Toman words, dates, digits, the API's problems, the session and its
   renewal, the colours), as TypeScript source each app compiles as its own, so it needs no build;
@@ -860,3 +863,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0047 | The contractor's API: his own rows, found from the token and checked active on every request; what his papers show, in records of their own; no browser cache for `/app` | 10.3 (written) |
 | 0048 | The frontends as one npm workspace: `web/shared` as source each app compiles, one lock file, one set of checks over every package | 10.4 (written) |
 | 0049 | The contractors' app: its skeleton on the panel's stack, its own API document, the Development code at each door, one login form for both doors, the home (his balance, the work still with him), the UI parts moved to `web/shared` | 10.4b (written) |
+| 0050 | The contractors' app: his work orders and a work order's page as his slip says it, with the office's reasons; «بازگشت» back where he came from; the pay from the panel's code; the panel's reason fields say that he reads them | 10.4c (written) |

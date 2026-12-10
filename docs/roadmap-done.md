@@ -2851,3 +2851,36 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     3. The Development route's absence from the documents was untested: tested in Development.
     4. The roadmap entry: moved with this report.
   Left open: whether the panel's «خروج» gets the same pending note (an office PC, 7-day sessions).
+- **10.4c His work orders** (split from «the other screens» on its plan, 1405/09/19, 10.4e from it:
+  his account and his settlements). His work orders (with him, finished) and a work order's page as
+  his slip says it, with its rows and the office's reasons. Whatever the office types in a reason,
+  the contractor reads: whether the panel's reason fields should say so was asked on 10.4's plan and
+  again here (recommended: yes). *Done when:* everything his slip shows is in the app.
+  **Done 1405/09/19** (ADR 0050). The plan was approved («بکن»): the split, `reviewer` on sonnet,
+  and the line under the reason fields. Delivered, in three commits:
+    - The move (its own commit): `payOf` and `payWithCredits` from the panel to
+      `web/shared/src/format/money.ts`, `payWithCredits` taking any work order with `accepted` and
+      `rate` and any credit with `amount` and `takenBack`; their tests in `web/shared`.
+    - The panel: «کنتراتی هم این را در اپ خودش می‌بیند.» after the example under the five fields whose
+      reason he reads (a check's correction, a cancellation, a credit, a deduction, taking back an
+      account's entry), `reasonHint`; «کنتراتی», the panel's word, not «پیمانکار». Its eight pictures
+      with such a field open updated; the other 87 unchanged.
+    - `web/contractor`: `/work`, his work orders in two cards (with him, the soonest due first;
+      all back, the newest first), each row one link; `/work/:id`, his slip (number and state, what it
+      sews, kind of work, order, count with the slip's line, given, return day, his rate), what came
+      back with the pay and the credits with their reasons, and every row with the office's reason, a
+      move never saying to whom; another's id read as not found and asked for once; the home's work
+      rows as links and «همهٔ برگه‌های شما»; «بازگشت» back where he came from; a page opening at its
+      top and the one he goes back to where he left it; the reads in `shared/api/own.ts`.
+    - Docs: ADR 0050; docs/ARCHITECTURE.md (9, the ADR table), docs/design/UI.md («The contractors'
+      app»), CLAUDE.md (the app's `screens/work.spec.ts`), the roadmap's split.
+  Checked: `scripts/check.ps1`: all 10 steps passed (1030 .NET tests, 320 web tests, 192 panel screen
+  tests, 29 app screen tests, 35 stack checks). The app's pictures were looked at: the list, a work
+  order with a corrected check, rework and pieces taken back, a cancelled one, a settled one with
+  two credits, and the home with its links, at phone and desktop width. Not checked against the real
+  API with sample data, as 10.4b was: the screens read the same three routes, typed by the committed
+  `app.json`, and the sample API's answers are typed by it too.
+  Review (`reviewer` on sonnet), no broken rule; two questions, answered with no change (ADR 0050,
+  Review): a cancelled work order never reads as with him or late, since its cancellation takes
+  back all that is out; «بازگشت» going back a step after a reload is the phone's own back.
+  Left open: nothing of 10.4c; 10.4e is next.

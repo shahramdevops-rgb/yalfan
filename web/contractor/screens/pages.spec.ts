@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { workOrderAddress } from '../src/features/work/work';
 import { t } from '../src/shared/i18n/fa';
 import type { SampleApi } from './api';
 import { onPage } from './open';
@@ -13,11 +14,14 @@ interface Screen {
   shows: string | null;
 }
 
+/** Shown on a work order's page only once it has loaded. */
+const rows = t('workOrder.rows');
+
 // The app's pages (ADR 0028, ADR 0049). A page added to the app is added here too.
 const screens: Screen[] = [
   { name: 'login', path: '/login', api: { signedIn: false }, shows: null },
   // He is owed; a late work order, one with pieces back for rework, a fresh one, and three done.
-  { name: 'home', path: '/', api: { signedIn: true }, shows: t('home.workOrder', { number: '۲۸' }) },
+  { name: 'home', path: '/', api: { signedIn: true }, shows: t('work.workOrder', { number: '۲۸' }) },
   // An advance larger than the work so far: his debt, and the line that says how it is paid back.
   { name: 'home-debt', path: '/', api: { signedIn: true, account: sample.owes }, shows: t('home.owes') },
   // Nothing either way, and nothing with him.
@@ -26,6 +30,24 @@ const screens: Screen[] = [
     path: '/',
     api: { signedIn: true, account: sample.even, work: sample.workDone },
     shows: t('home.noWork'),
+  },
+  // Every work order of his: those with him, the soonest due first, then those all back (10.4c).
+  { name: 'work', path: '/work', api: { signedIn: true }, shows: t('work.done') },
+  // A check corrected with the office's reason, pieces back for rework, ten taken back from him.
+  { name: 'work-order', path: workOrderAddress(sample.workOrderOf(33).id), api: { signedIn: true }, shows: rows },
+  // Cancelled, with the office's reason.
+  {
+    name: 'work-order-cancelled',
+    path: workOrderAddress(sample.workOrderOf(25).id),
+    api: { signedIn: true },
+    shows: rows,
+  },
+  // Settled, with two credits, one of them taken back with the office's reason.
+  {
+    name: 'work-order-settled',
+    path: workOrderAddress(sample.workOrderOf(31).id),
+    api: { signedIn: true },
+    shows: t('workOrder.payWithCredits'),
   },
 ];
 

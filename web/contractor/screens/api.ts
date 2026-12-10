@@ -6,7 +6,7 @@ interface Answer {
   body?: unknown;
 }
 
-/** What the sample API answers, per screen: his session, his work and his account. */
+/** What the sample API answers, per screen: his session, his work and his account; each work order from `sample.details`. */
 export interface SampleApi {
   signedIn: boolean;
   work?: unknown;
@@ -20,7 +20,7 @@ export interface SampleApi {
  */
 export async function answerApi(page: Page, api: SampleApi): Promise<string[]> {
   const unanswered: string[] = [];
-  const table: [method: string, path: RegExp, answer: () => Answer][] = [
+  const table: [method: string, path: RegExp, answer: (match: RegExpExecArray) => Answer][] = [
     [
       'POST',
       /^\/app\/auth\/refresh$/,
@@ -29,6 +29,14 @@ export async function answerApi(page: Page, api: SampleApi): Promise<string[]> {
     ['POST', /^\/app\/auth\/otp$/, () => ({ body: { expiresInSeconds: 120, resendAfterSeconds: 120 } })],
     ['POST', /^\/app\/auth\/logout$/, () => ({ status: 204 })],
     ['GET', /^\/app\/work-orders$/, () => ({ body: api.work ?? sample.work })],
+    [
+      'GET',
+      /^\/app\/work-orders\/([^/]+)$/,
+      ([, id = '']) => {
+        const details = sample.details[id];
+        return details ? { body: details } : { status: 404, body: { code: 'production.work_order_not_found' } };
+      },
+    ],
     ['GET', /^\/app\/account$/, () => ({ body: api.account ?? sample.owed })],
   ];
 
@@ -38,8 +46,9 @@ export async function answerApi(page: Page, api: SampleApi): Promise<string[]> {
     const request = route.request();
     const url = new URL(request.url());
     for (const [method, path, answer] of table) {
-      if (method === request.method() && path.test(url.pathname)) {
-        const { status = 200, body } = answer();
+      const match = path.exec(url.pathname);
+      if (method === request.method() && match) {
+        const { status = 200, body } = answer(match);
         await route.fulfill(body === undefined ? { status } : { status, json: body });
         return;
       }

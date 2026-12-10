@@ -1,16 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { magnitude, sideOf } from '@yalfan/shared/format/balance';
-import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
 import { Money } from '@yalfan/shared/ui/Money';
 import { Notice } from '@yalfan/shared/ui/Notice';
-import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import { useId } from 'react';
+import { ownApi, ownKeys, type OwnWorkOrder } from '../../shared/api/own';
 import { t } from '../../shared/i18n/fa';
+import { AppLink, thumbLink } from '../../shared/ui/Links';
 import { LoadError, Skeleton } from '../../shared/ui/QueryStates';
 import { useSession } from '../auth/useSession';
-import { balanceTitle, jobOf, outLine, returnLine, workWithHim } from './home';
-import { homeApi, queryKeys, type OwnWorkOrder } from './homeApi';
+import { workAddress, workWithHim } from '../work/work';
+import { WorkOrderList } from '../work/WorkOrderItem';
+import { balanceTitle } from './home';
 
 /**
  * His home (10.4b, ADR 0049): what the workshop owes him, or he owes it, and the work still with
@@ -32,7 +33,7 @@ export function HomePage() {
 /** His balance as his statement ends it, with no minus: the words say whose it is (ADR 0039). */
 function BalanceCard() {
   const titleId = useId();
-  const account = useQuery({ queryKey: queryKeys.account, queryFn: homeApi.account });
+  const account = useQuery({ queryKey: ownKeys.account, queryFn: ownApi.account });
 
   if (account.isPending || account.isError) {
     return (
@@ -54,10 +55,13 @@ function BalanceCard() {
   );
 }
 
-/** The work orders of which pieces are still with him, the soonest due first. */
+/**
+ * The work orders of which pieces are still with him, the soonest due first, each opening its own
+ * page; under them, every work order of his, the finished ones too (10.4c).
+ */
 function WorkCard() {
   const titleId = useId();
-  const work = useQuery({ queryKey: queryKeys.work, queryFn: homeApi.work });
+  const work = useQuery({ queryKey: ownKeys.work, queryFn: ownApi.work });
 
   return (
     <Card labelledBy={titleId} gap={4}>
@@ -67,32 +71,19 @@ function WorkCard() {
       ) : work.isError ? (
         <LoadError error={work.error} onRetry={() => void work.refetch()} />
       ) : (
-        <WorkList workOrders={workWithHim(work.data.workOrders)} />
+        <WithHim workOrders={workWithHim(work.data.workOrders)} />
       )}
+      <AppLink to={workAddress} className={thumbLink}>
+        {t('home.allWork')}
+      </AppLink>
     </Card>
   );
 }
 
-function WorkList({ workOrders }: { workOrders: OwnWorkOrder[] }) {
-  if (workOrders.length === 0) {
-    return <p className="text-body">{t('home.noWork')}</p>;
-  }
-
-  return (
-    <ul className="flex flex-col divide-y divide-line-soft">
-      {workOrders.map((workOrder) => (
-        <li key={workOrder.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-bold text-ink">
-              {t('home.workOrder', { number: toPersianDigits(String(workOrder.number)) })}
-            </span>
-            {workOrder.isLate && <StatusBadge tone="warning">{t('home.late')}</StatusBadge>}
-          </div>
-          <p className="text-ink-soft">{jobOf(workOrder)}</p>
-          <p className="text-sm text-body">{outLine(workOrder)}</p>
-          <p className={`text-sm ${workOrder.isLate ? 'text-warning' : 'text-muted'}`}>{returnLine(workOrder)}</p>
-        </li>
-      ))}
-    </ul>
+function WithHim({ workOrders }: { workOrders: OwnWorkOrder[] }) {
+  return workOrders.length === 0 ? (
+    <p className="text-body">{t('home.noWork')}</p>
+  ) : (
+    <WorkOrderList workOrders={workOrders} />
   );
 }
