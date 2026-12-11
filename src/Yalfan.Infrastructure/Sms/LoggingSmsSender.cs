@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Sms;
 using Yalfan.Domain.Common;
+using Yalfan.Domain.Notifications;
 
 namespace Yalfan.Infrastructure.Sms;
 
@@ -14,15 +15,20 @@ namespace Yalfan.Infrastructure.Sms;
 /// Development (ADR 0012). <see cref="SmsOptionsValidator"/> keeps it out of production, except on
 /// the server until <see cref="SmsOptions.LogUntil"/>; from that instant it writes no code and
 /// fails every send, so the door closes even while the API keeps running (ADR 0044 point 16).
+/// Each message gets an id of its own and is reported delivered when asked, so Development shows
+/// the queue's whole path (ADR 0054).
 /// </summary>
 internal sealed partial class LoggingSmsSender(
     ILogger<LoggingSmsSender> logger,
     IClock clock,
     IOptionsMonitor<SmsOptions> options) : ISmsSender, ISmsOutbox
 {
-    public const string Name = SmsProviders.Log;
+    /// <summary>The status code it reports: not Kavenegar's, so a delivery it reports is never mistaken for a real one.</summary>
+    public const string DeliveredCode = "log";
 
     private readonly ConcurrentDictionary<(string Mobile, string Kind), KeptSms> _kept = new();
+
+    public string Name => SmsProviders.Log;
 
     public Task<SmsReceipt> SendAsync(SmsMessage message, CancellationToken cancellationToken)
     {
@@ -38,7 +44,14 @@ internal sealed partial class LoggingSmsSender(
         var text = SmsTexts.For(message, SmsHosts.From(settings, "localhost"));
         LogMessage(logger, Masked(message.To), message.Kind, text);
         _kept[(message.To.Value, message.Kind)] = new KeptSms(message, clock.UtcNow);
-        return Task.FromResult(SmsReceipt.Accepted(Name, null));
+        return Task.FromResult(SmsReceipt.Accepted(Name, Guid.NewGuid().ToString("N")));
+    }
+
+    public Task<IReadOnlyList<SmsDeliveryReport>> CheckAsync(IReadOnlyCollection<string> providerMessageIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(providerMessageIds);
+        return Task.FromResult<IReadOnlyList<SmsDeliveryReport>>(
+            [.. providerMessageIds.Select(id => new SmsDeliveryReport(id, SmsDelivery.Delivered, DeliveredCode))]);
     }
 
     public KeptSms? Last(MobileNumber to, string kind) =>

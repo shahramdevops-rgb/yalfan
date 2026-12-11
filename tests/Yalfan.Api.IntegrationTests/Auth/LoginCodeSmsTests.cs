@@ -1,6 +1,9 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Yalfan.Api.IntegrationTests.Infrastructure;
+using Yalfan.Application.Common.Sms;
+using Yalfan.Domain.Common;
 using Yalfan.Domain.Identity;
 using static Yalfan.Api.IntegrationTests.Auth.AuthTestHelpers;
 
@@ -8,7 +11,8 @@ namespace Yalfan.Api.IntegrationTests.Auth;
 
 /// <summary>
 /// Every login code handed to the provider is recorded without its text, and a provider that
-/// does not take it changes nothing in the answer (ADR 0044).
+/// does not take it changes nothing in the answer (ADR 0044). The answer comes before the send,
+/// so a slow provider changes nothing in its time either (ADR 0054).
 /// </summary>
 public sealed class LoginCodeSmsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -61,6 +65,45 @@ public sealed class LoginCodeSmsTests(ApiFactory factory) : IClassFixture<ApiFac
     }
 
     [Fact]
+    public async Task The_answer_comes_before_the_code_is_sent_and_the_send_is_recorded_after()
+    {
+        var mobile = await factory.CreateUserAsync(Role.Operator);
+        factory.Sms.HoldFor(mobile);
+
+        // The provider has not answered, yet the person has his answer, the body a stranger gets.
+        // Released in any case: a hold left behind would keep every later code of this class waiting.
+        try
+        {
+            var staff = await _client.RequestCode(mobile);
+            var stranger = await _client.RequestCode(ApiFactory.NextMobile());
+
+            Assert.Equal(HttpStatusCode.OK, staff.StatusCode);
+            Assert.Equal((await stranger.Body()).ToString(), (await staff.Body()).ToString());
+            Assert.Empty(factory.Sms.SentTo(mobile));
+        }
+        finally
+        {
+            factory.Sms.Release(mobile);
+        }
+
+        var row = Assert.Single(await SentTo(mobile));
+        Assert.Equal("Accepted", row.Outcome);
+        Assert.Equal(HttpStatusCode.OK, (await _client.Login(mobile, factory.Sms.LastCodeFor(mobile))).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_login_code_is_never_queued_with_the_business_messages()
+    {
+        // Queued, its code would be stored in the row (ADR 0054).
+        await using var scope = factory.Services.CreateAsyncScope();
+        var outgoing = scope.ServiceProvider.GetRequiredService<IOutgoingSms>();
+        var code = new SmsMessage(MobileNumber.Create(ApiFactory.NextMobile()).Value, SmsKinds.LoginCode, new Dictionary<string, string> { ["code"] = "123456" });
+
+        Assert.Throws<ArgumentException>(() => outgoing.Add(code));
+        Assert.Throws<ArgumentException>(() => outgoing.Add(code with { Kind = SmsKinds.AppLoginCode }));
+    }
+
+    [Fact]
     public async Task A_number_with_no_account_gets_no_sms_and_no_row()
     {
         var stranger = ApiFactory.NextMobile();
@@ -72,12 +115,13 @@ public sealed class LoginCodeSmsTests(ApiFactory factory) : IClassFixture<ApiFac
 
     private async Task<List<SentRow>> SentTo(string mobile)
     {
+        await factory.WaitForLoginCodesAsync();
         await using var connection = new NpgsqlConnection(factory.ConnectionString);
         await connection.OpenAsync(Cancel);
         await using var command = new NpgsqlCommand(
             """
             select kind, provider, outcome, provider_message_id, failure, row_to_json(s)::text
-            from sent_sms s where mobile_number = @m order by sent_at
+            from sent_sms s where mobile_number = @m order by queued_at
             """,
             connection);
         command.Parameters.AddWithValue("m", mobile);

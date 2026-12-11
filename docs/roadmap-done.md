@@ -3076,3 +3076,44 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   how the Share menu's steps look on one when he has it, and the steps change then if they need
   to. An Android package of our own (10.4h) only if contractors without a VPN need it, known once
   they start (after 3.0b).
+- **10.1 The queue, the words and the delivery status** (split on its plan, 1405/09/20, from 10.1,
+  the SMS sending, with 10.1b, the owner's SMS page, and 10.1c, the same words in both apps; the
+  whole entry and its answers stay in docs/ROADMAP.md under 10.1). The API only: a business message
+  queued in the same save as its event, sent by a background worker, tried again with Kavenegar's
+  `localid` so a retry never sends twice; the login code handed over in memory, never stored, and
+  answered before it is sent; every message of `docs/design/sms.md` worded in `SmsTexts`; each
+  message's delivery fetched onto its row; whether `sent_sms` stays out of the audit. *Done when:*
+  a payment notice is queued, sent through the stand-in, delivered and its status recorded.
+  **Plan approved 1405/09/20** with every answer as proposed («همه درست هستش میتونی شروع کنی»): the
+  split; the queue in our own table, not Hangfire (a notice saved apart from its event, a login
+  code readable in a job table, a schema the API's role cannot create); «کم‌پرداخت» and «برگهٔ کار»
+  in the apps too (10.1c); a message past 70 characters sent as two parts; one switch per group and
+  the list of messages sent (10.1b). Before the plan, the same day: «کم‌پرداخت» confirmed for the
+  credit («آره بنویس کم پرداخت») and «برگهٔ کار» for «برگه» in every message («برگه هم بشه برگه کار»),
+  recorded in `docs/design/sms.md`.
+  **Done 1405/09/20** (ADR 0054). `sent_sms` is the queue: a `Queued` row with its values as JSON
+  and a random local id below 2^53 (a wiped database never reuses one), added through
+  `IOutgoingSms` before the caller's `SaveChanges`; `SmsQueueDispatcher` runs a round every five
+  seconds, never two at once: the due messages oldest first, each saved after its own send, waits
+  of 1, 5 and 30 minutes then an hour, given up after a day, a refusal of the message itself (411,
+  413, 422) given up at once, a failure worth trying again ending the round's sending; then every
+  message on its way asked about every five minutes (`sms/status`, 500 ids a call) until delivered,
+  not delivered or unknown, unknown past 48 hours. The login code: `ILoginCodeSender`, a channel
+  read by `LoginCodeDispatcher`, the answer given once the code is saved and handed over, the send
+  and its row after (`SendLoginCode`), so ADR 0044 point 10's timing gap is closed; the Development
+  login page waits up to two seconds for it. The log provider gives ids and reports «delivered»
+  with its own code. Every message worded, with Persian digits, «٬» and the Jalali day; a login code
+  one part, the rest two at most. `sent_sms` stays out of the audit (ADR 0013 amended). The
+  migration fills the old login rows (`queued_at = sent_at`, one attempt). ARCHITECTURE.md 12 no
+  longer names Hangfire. Checks green: all 10 (1118 .NET tests, 355 web, 192 panel and 51
+  contractor screens, 53 stack checks), and after the review's fixes the .NET checks (1121 tests)
+  and the stack (53) again. `reviewer` on sonnet (the developer's choice over the proposed opus)
+  found no broken rule and four points, all acted on: a message whose values cannot be worded
+  would have held the queue for a day (now given up at once as `error`, the next sent in the same
+  round; the test provider words each message as the real ones do); an id repeated in a status
+  answer would have stopped the asking (now read once); the held-send test now releases in any case;
+  and the ADR's claim on the login's time narrowed to what the test shows. Found while building, a
+  task of its own by the developer's choice: NuGet warns of a known flaw in
+  `Microsoft.Bcl.Cryptography` 10.0.2 (3.8). Left open, for 3.0b on the real line: `localid` on a
+  real send, the statuses 2, 5, 6 and 14 (read from a summary of the documentation, not its
+  table), and whether a contractor who replies `11` is blocked from the service line.

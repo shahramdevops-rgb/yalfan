@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Logging;
 using Yalfan.Api.IntegrationTests.Infrastructure;
 using Yalfan.Application.Common.Sms;
+using Yalfan.Domain.Notifications;
 using Yalfan.Infrastructure;
 using Yalfan.Infrastructure.Sms;
 
@@ -55,6 +56,44 @@ public sealed class KavenegarSmsSenderTests
         Assert.Equal(Mobile, form["receptor"]);
         Assert.Equal("2000660110", form["sender"]);
         Assert.Equal($"کد ورود یلفان\nاین کد را به کسی ندهید.\n@panel.yalfan.ir #{Code}\nلغو11", form["message"]);
+
+        // A login code is never tried again, so it carries no local id (ADR 0054).
+        Assert.Null(form["localid"]);
+    }
+
+    [Fact]
+    public async Task A_queued_message_carries_its_local_id_so_kavenegar_never_sends_it_twice()
+    {
+        var kavenegar = new StubKavenegar((_, _) => Answer(HttpStatusCode.OK, Approved));
+        await using var services = Services(kavenegar, new CapturingLoggerProvider());
+        var payment = new SmsMessage(LoginCode.To, SmsKinds.Payment, new Dictionary<string, string> { ["amount"] = "18000000" }, 8_123_456_789_012_345);
+
+        await services.GetRequiredService<ISmsSender>().SendAsync(payment, Cancel);
+
+        var form = HttpUtility.ParseQueryString(Assert.Single(kavenegar.Requests).Body);
+        Assert.Equal("8123456789012345", form["localid"]);
+        Assert.Equal("یلفان: ۱۸٬۰۰۰٬۰۰۰ ریال به شبای شما واریز شد.\nلغو11", form["message"]);
+    }
+
+    [Theory]
+    [InlineData(411, false)]
+    [InlineData(413, false)]
+    [InlineData(422, false)]
+    [InlineData(418, true)]
+    [InlineData(403, true)]
+    [InlineData(409, true)]
+    [InlineData(412, true)]
+    public async Task Only_a_refusal_of_the_message_itself_is_not_tried_again(int status, bool retryable)
+    {
+        // A wrong number or text stays wrong; the key, the line or the credit can be put right
+        // within the day the queue keeps trying (ADR 0054).
+        var kavenegar = new StubKavenegar((_, _) => Answer(
+            (HttpStatusCode)status, $$"""{"return":{"status":{{status}},"message":"خطا"},"entries":null}"""));
+        await using var services = Services(kavenegar, new CapturingLoggerProvider());
+
+        var receipt = await services.GetRequiredService<ISmsSender>().SendAsync(LoginCode, Cancel);
+
+        Assert.Equal(retryable, receipt.Retryable);
     }
 
     [Fact]
@@ -138,6 +177,7 @@ public sealed class KavenegarSmsSenderTests
         var receipt = await services.GetRequiredService<ISmsSender>().SendAsync(LoginCode, Cancel);
 
         Assert.Equal("network", receipt.Failure);
+        Assert.True(receipt.Retryable);
     }
 
     [Fact]
@@ -152,6 +192,7 @@ public sealed class KavenegarSmsSenderTests
         var receipt = await services.GetRequiredService<ISmsSender>().SendAsync(LoginCode, Cancel);
 
         Assert.Equal("timeout", receipt.Failure);
+        Assert.True(receipt.Retryable);
     }
 
     [Fact]
@@ -177,6 +218,81 @@ public sealed class KavenegarSmsSenderTests
         Assert.Contains(logs.Lines, line => line.Contains("status 418", StringComparison.Ordinal));
         Assert.DoesNotContain(logs.Lines, line => line.Contains(ApiKey, StringComparison.Ordinal));
         Assert.DoesNotContain(logs.Lines, line => line.Contains(Code, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Where_the_messages_are_is_asked_by_post_with_their_ids_and_each_status_is_read()
+    {
+        var kavenegar = new StubKavenegar((_, _) => Answer(HttpStatusCode.OK, """
+            {"return":{"status":200,"message":"تایید شد"},"entries":[
+            {"messageid":85463238,"status":10,"statustext":"رسیده به گیرنده"},
+            {"messageid":85463239,"status":4,"statustext":"ارسال به مخابرات"},
+            {"messageid":85463240,"status":11,"statustext":"نرسیده به گیرنده"},
+            {"messageid":85463241,"status":100,"statustext":"شناسه نامعتبر"}]}
+            """));
+        await using var services = Services(kavenegar, new CapturingLoggerProvider());
+
+        var reports = await services.GetRequiredService<ISmsSender>()
+            .CheckAsync(["85463238", "85463239", "85463240", "85463241"], Cancel);
+
+        var (request, body) = Assert.Single(kavenegar.Requests);
+        Assert.Equal(HttpMethod.Post, request.Method);
+        Assert.Equal(new Uri($"https://api.kavenegar.com/v1/{ApiKey}/sms/status.json"), request.RequestUri);
+        Assert.Equal("85463238,85463239,85463240,85463241", HttpUtility.ParseQueryString(body)["messageid"]);
+        Assert.Equal(
+            [
+                new SmsDeliveryReport("85463238", SmsDelivery.Delivered, "10"),
+                new SmsDeliveryReport("85463239", SmsDelivery.Pending, "4"),
+                new SmsDeliveryReport("85463240", SmsDelivery.NotDelivered, "11"),
+                new SmsDeliveryReport("85463241", SmsDelivery.Unknown, "100"),
+            ],
+            reports);
+    }
+
+    [Theory]
+    [InlineData(1, SmsDelivery.Pending)]
+    [InlineData(2, SmsDelivery.Pending)]
+    [InlineData(5, SmsDelivery.Pending)]
+    [InlineData(6, SmsDelivery.NotDelivered)]
+    [InlineData(10, SmsDelivery.Delivered)]
+    [InlineData(13, SmsDelivery.NotDelivered)]
+    [InlineData(14, SmsDelivery.NotDelivered)]
+    [InlineData(100, SmsDelivery.Unknown)]
+    [InlineData(7, SmsDelivery.Pending)]
+    public void Each_of_kavenegars_statuses_means_a_delivery(int status, SmsDelivery delivery)
+    {
+        // A status its documentation does not list is still on its way, and is asked about again.
+        Assert.Equal(delivery, KavenegarSmsSender.DeliveryOf(status));
+    }
+
+    [Fact]
+    public async Task A_status_kavenegar_refuses_to_give_is_logged_and_asked_again_later_with_the_key_in_no_log()
+    {
+        var logs = new CapturingLoggerProvider();
+        var kavenegar = new StubKavenegar((_, _) => Answer(
+            HttpStatusCode.Forbidden, """{"return":{"status":403,"message":"کلید نامعتبر"},"entries":null}"""));
+        await using var services = Services(kavenegar, logs);
+
+        var reports = await services.GetRequiredService<ISmsSender>().CheckAsync(["85463238"], Cancel);
+
+        Assert.Empty(reports);
+        Assert.Contains(logs.Lines, line => line.Contains("status 403, the API key is wrong", StringComparison.Ordinal));
+        Assert.DoesNotContain(logs.Lines, line => line.Contains(ApiKey, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_unreachable_kavenegar_gives_no_status_and_nothing_is_asked_for_no_ids()
+    {
+        var kavenegar = new StubKavenegar((_, _) =>
+            throw new HttpRequestException(HttpRequestError.NameResolutionError, "No such host is known."));
+        await using var services = Services(kavenegar, new CapturingLoggerProvider());
+        var sender = services.GetRequiredService<ISmsSender>();
+
+        Assert.Empty(await sender.CheckAsync(["85463238"], Cancel));
+        Assert.Single(kavenegar.Requests);
+
+        Assert.Empty(await sender.CheckAsync([], Cancel));
+        Assert.Single(kavenegar.Requests);
     }
 
     [Fact]

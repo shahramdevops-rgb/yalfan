@@ -56,7 +56,7 @@ users and a small store do not need them, and a monolith keeps money and stock i
                                     └──────┬───────┘
                          ┌─────────────────┼──────────────────┐
                          ▼                 ▼                  ▼
-                    PostgreSQL        Hangfire jobs      Outside services
+                    PostgreSQL      background jobs      Outside services
                                                          (SMS, Iranian payment gateway)
 ```
 
@@ -135,7 +135,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Payroll** | PayPeriod, Payslip, Advance | Reads Attendance and Production, writes to Ledger |
 | **Payouts** | PayeeBankAccount, PayoutAccount, PayoutBatch, PayoutItem | Pays workers and contractors through a bank or provider. See 7.5 |
 | **Sales** | SalesOrder, OrderLine, Proforma, Shipment, Return | One order model for every channel. See 7.4 |
-| **Notifications** | SentSms | OTP, settlement notices, order status. Every SMS handed to the provider is a `SentSms` row, never its text; the words live in the application, not as provider templates, and every message ends with «لغو11» (ADR 0044). The queue, the delivery status and the on/off switches come in 10.1 |
+| **Notifications** | SentSms | OTP, settlement notices, order status. Every SMS handed to the provider is a `SentSms` row, never its text; the words live in the application, not as provider templates, and every message ends with «لغو11» (ADR 0044). The queue in the same table, the login code through memory, each delivery fetched (ADR 0054); the on/off switches per group come in 10.1b |
 | **Reports** | Read-only queries, no entities | Dashboard, cost and profit per model, contractor statements. The contractors' reports (ADR 0043): owed per contractor, the two sides apart; work orders with pieces still out, the late ones first; good, rework and rejected pieces over all time, the shares taken of the pieces finished. Every staff role reads them; added up from the ledger and the work orders, nothing stored |
 | **Audit** | AuditEntry | Who changed what, when, old and new value |
 
@@ -653,7 +653,14 @@ A future `Assistant` module would call existing handlers. It needs no change to 
     keep than "secrets are fine when they are only for development".
   - The development database listens on `127.0.0.1:5433` only: 5432 is usually taken by another
     project's PostgreSQL, and a development database has no reason to be on the network.
-- **Jobs:** Hangfire on PostgreSQL (SMS sending, cheque due reminders, nightly attendance close).
+- **Jobs:** background services inside the API, their work in our own tables (decided in task
+  10.1, ADR 0054, instead of Hangfire, named in the first plan): the SMS queue, `sent_sms`, a
+  business message stored by the same save as its event, sent in a round every five seconds,
+  tried again with Kavenegar's `localid` so it is never sent twice, each delivery fetched; the
+  login code through memory, never stored, answered before it is sent. Why not Hangfire: a
+  notice saved apart from its event, a login code readable in its job table, and a schema the
+  API's role cannot create. Later jobs (cheque due reminders, the nightly attendance close) are
+  background services of the same kind.
 - **Logging:** Serilog, structured, configured in appsettings; Seq in development
   (`http://localhost:5342`). One line per request; bodies and query strings are never logged
   (ADR 0011).
@@ -783,7 +790,7 @@ Why the step is safe: the provider must allow a plan upgrade without reinstallin
 | Part | RAM |
 |---|---|
 | PostgreSQL | about 1–1.5 GB |
-| API (.NET, Hangfire, SignalR) | about 0.5–1 GB |
+| API (.NET, background jobs, SignalR) | about 0.5–1 GB |
 | Store (Next.js) | about 300–500 MB |
 | Caddy (HTTPS, panels' static files) | about 100 MB |
 | OS and Docker | about 500 MB |
@@ -888,3 +895,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0051 | The contractors' app: his account as his statement says it, the newest first, each settlement at its moment among the entries; a settlement's receipt by its number; the ledger's figures from the panel's code | 10.4e (written) |
 | 0052 | Both apps installable from a manifest, with no service worker; icons drawn from the theme; the app's site beside the panel's, each forwarding only its own door; both checked alike, with Chrome's own verdict | 10.4d (written) |
 | 0053 | The app offers to install itself: Chrome's offer caught early, the iPhone's Share steps, Samsung Internet sent to Chrome; on the login and the home, on a phone only; «بعداً» for 7 days; still no service worker; the office installs with a VPN on Android | 10.4g (written) |
+| 0054 | The SMS queue: our own table, not Hangfire; a notice saved with its event; the login code in memory, answered first; tried again for a day with Kavenegar's `localid`; each delivery fetched; every message's words, two parts at most | 10.1 (written) |

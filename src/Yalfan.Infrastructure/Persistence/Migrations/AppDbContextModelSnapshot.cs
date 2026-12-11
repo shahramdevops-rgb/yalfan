@@ -615,6 +615,24 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("Delivery")
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("delivery");
+
+                    b.Property<DateTimeOffset?>("DeliveryCheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivery_checked_at");
+
+                    b.Property<string>("DeliveryCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("delivery_code");
+
                     b.Property<string>("Failure")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
@@ -626,11 +644,19 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("kind");
 
+                    b.Property<long?>("LocalId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("local_id");
+
                     b.Property<string>("MobileNumber")
                         .IsRequired()
                         .HasMaxLength(11)
                         .HasColumnType("character varying(11)")
                         .HasColumnName("mobile_number");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
 
                     b.Property<string>("Outcome")
                         .IsRequired()
@@ -639,7 +665,6 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnName("outcome");
 
                     b.Property<string>("Provider")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("provider");
@@ -649,19 +674,41 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("provider_message_id");
 
-                    b.Property<DateTimeOffset>("SentAt")
+                    b.Property<DateTimeOffset>("QueuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("queued_at");
+
+                    b.Property<DateTimeOffset?>("SentAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("sent_at");
+
+                    b.Property<string>("Values")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("values");
 
                     b.HasKey("Id")
                         .HasName("pk_sent_sms");
 
-                    b.HasIndex("MobileNumber", "SentAt")
-                        .HasDatabaseName("ix_sent_sms_mobile_number_sent_at");
+                    b.HasIndex("LocalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sent_sms_local_id");
+
+                    b.HasIndex("NextAttemptAt")
+                        .HasDatabaseName("ix_sent_sms_next_attempt_at")
+                        .HasFilter("outcome = 'Queued'");
+
+                    b.HasIndex("SentAt")
+                        .HasDatabaseName("ix_sent_sms_sent_at")
+                        .HasFilter("outcome = 'Accepted' AND (delivery IS NULL OR delivery = 'Pending')");
+
+                    b.HasIndex("MobileNumber", "QueuedAt")
+                        .HasDatabaseName("ix_sent_sms_mobile_number_queued_at");
 
                     b.ToTable("sent_sms", null, t =>
                         {
-                            t.HasCheckConstraint("ck_sent_sms_outcome", "(outcome = 'Accepted' AND failure IS NULL) OR (outcome = 'Failed' AND failure IS NOT NULL AND provider_message_id IS NULL)");
+                            t.HasCheckConstraint("ck_sent_sms_outcome", "(outcome = 'Queued' AND sent_at IS NULL AND provider_message_id IS NULL AND next_attempt_at IS NOT NULL AND delivery IS NULL) OR (outcome = 'Accepted' AND sent_at IS NOT NULL AND provider IS NOT NULL AND failure IS NULL AND next_attempt_at IS NULL) OR (outcome = 'Failed' AND sent_at IS NOT NULL AND failure IS NOT NULL AND provider_message_id IS NULL AND next_attempt_at IS NULL AND delivery IS NULL)");
+
+                            t.HasCheckConstraint("ck_sent_sms_values", "(local_id IS NULL) = (\"values\" IS NULL)");
                         });
 
                     b.HasAnnotation("Yalfan:Audit:Excluded", true);

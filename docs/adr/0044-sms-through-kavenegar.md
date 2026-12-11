@@ -60,7 +60,8 @@ The plan was answered on 1405/09/17: no key yet, as the line is not active («ا
    is usually written, because the reply that cancels is `11`.
 5. **Every message fits in one SMS: 70 Persian characters** (Kavenegar's documentation: longer
    goes as parts of 67, each paid for). A test checks every kind with the real host; the login
-   code is 68.
+   code is 68. **Since 10.1 (ADR 0054 point 14), a login code only**: a business message may take
+   two parts with its largest numbers.
 
 ### Sending
 
@@ -98,6 +99,8 @@ The plan was answered on 1405/09/17: no key yet, as the line is not active («ا
     gets a code and notices; the tries are limited to five codes per IP in ten minutes (ADR 0008)
     and five per number in an hour (ADR 0026); and the owner's number is on his business card. A
     delay added to every answer instead would slow every login and only blur the gap.
+    **Closed in 10.1 (ADR 0054 point 5):** the code goes through memory and the answer comes
+    before it is sent.
 
 ### What is recorded
 
@@ -115,7 +118,8 @@ The plan was answered on 1405/09/17: no key yet, as the line is not active («ا
 12. **Whether a message was delivered is not fetched yet; it comes with 10.1's queue**, whose
     "done when" already asks for it. Why: for a login code the person is at the screen and asks
     again; fetching the status needs a background job, which 10.1 brings anyway (Hangfire,
-    ARCHITECTURE.md 12). Recommended in the plan on 1405/09/17; not objected to.
+    ARCHITECTURE.md 12). Recommended in the plan on 1405/09/17; not objected to. **Built in 10.1
+    (ADR 0054 point 9)**, by a background service of our own instead of Hangfire.
 
 ### Settings and the start
 
@@ -141,7 +145,9 @@ The plan was answered on 1405/09/17: no key yet, as the line is not active («ا
     to switch. The design is kept for 10.1, the first message that can be switched off: a row per
     kind of message, changed only by the people allowed, in the audit; the login code has no row
     and the code refuses one. **Who may turn them is asked again in 10.1's plan**; the 3.0 plan
-    proposed the owner only, and it was not answered.
+    proposed the owner only, and it was not answered. **Answered 1405/09/20**
+    (`docs/design/sms.md`): the owner only, one switch per group of messages rather than per kind,
+    built in 10.1b.
 
 ### The log provider on the server, until the key comes (3.1c)
 

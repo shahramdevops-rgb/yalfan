@@ -48,9 +48,11 @@ page, ADR 0050). **10.4e done 1405/09/19** (his account and his settlements' rec
 installable, the app's site in the stack; ADR 0052). **10.4f done 1405/09/19** (the app's site on
 the server, each site's certificate checked; ADR 0052 point 16). **10.4g added 1405/09/19** from
 10.4f's phone (reason under 10.4g). **10.4g done 1405/09/20** (the app offers to install itself, ADR
-0053; checked on the developer's Android phone, an iPhone still to see). **Next: 10.1** (the SMS
-queue and the other kinds of message; their words agreed 1405/09/20 in `docs/design/sms.md`), then
-10.5 (the notices).
+0053; checked on the developer's Android phone, an iPhone still to see). **10.1 split 1405/09/20**
+into 10.1, 10.1b and 10.1c (reason under 10.1). **10.1 done 1405/09/20** (the SMS queue in our own table,
+every message's words, each delivery fetched; ADR 0054). **3.8 added 1405/09/20** (a package with a
+known flaw, in a session of its own, before the go-live). **Next: 10.1b** (the owner's SMS page),
+then 10.1c (the same words in both apps) and 10.5 (the notices).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -824,6 +826,14 @@ on, on the day the developer names.
   is watched in silence; every hesitation is noted. Repeated after each later go-live. Why: a
   few short sessions like this find most of what no code review can. *Done when:* the notes are
   turned into tasks or into changes to `docs/design/UI.md`.
+- **3.8 A package with a known flaw (added 1405/09/20).** Found while building 10.1: NuGet's audit
+  warns that `Microsoft.Bcl.Cryptography` 10.0.2, which the API gets through another package
+  (it is not in `Directory.Packages.props`), has a known high-severity flaw (GHSA-jhxf-6qff-p2jg).
+  The developer chose a session of its own for it («اون مشکل هم در جلسه جدا حل بشه»), so the
+  SMS queue's diff and review stay about the queue. To find in it: which package brings it, whether
+  the flaw touches what the API does with it, and the fixed version within Microsoft's `10.0.x`
+  (CLAUDE.md, "Add a package"). Why before the go-live: a known high-severity flaw should not reach
+  real data. *Done when:* the build shows no NuGet audit warning, with the checks green.
 
 ## Phase 4 — Attendance, live
 
@@ -1012,6 +1022,27 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
   the developer did not know «جبران»; a list of the messages sent with their status. Kavenegar is
   not ready yet, so it is built and checked against the stand-in (ADR 0044), which the developer
   approved so the work does not wait («اگه با شبیه ساز انجام میشه پس میتونیم انجام بدیم»).
+  **Split 1405/09/20 on its plan** into 10.1, 10.1b and 10.1c, approved by the developer with every
+  answer of the plan («همه درست هستش میتونی شروع کنی»), because the queue, the owner's page and the
+  words in both apps are three diffs, each reviewed on its own. Answered on the plan: «کم‌پرداخت»
+  and «برگهٔ کار» in the panel and the app too (10.1c); a message past 70 characters goes as two
+  parts; one switch per group and the list of messages sent (10.1b); the queue in our own table,
+  not Hangfire (reasons in its ADR).
+  - **10.1 The queue, the words and the delivery status. Done 1405/09/20** (ADR 0054; report in
+    docs/roadmap-done.md): a business message queued by the save of its event (`IOutgoingSms`),
+    sent in a round every five seconds, tried again for a day with Kavenegar's `localid`; the login
+    code through memory, answered before it is sent; every message of `docs/design/sms.md` worded;
+    each delivery fetched; `sent_sms` stays out of the audit. Open, for 3.0b on the real line:
+    `localid` on a real send, the statuses 2, 5, 6 and 14, whether a reply of `11` blocks the line.
+  - **10.1b The owner's SMS page.** In the panel, for the owner only: one switch per group of
+    messages (`docs/design/sms.md`, «کار پیمانکار», «پول پیمانکار», «دیرکرد»), each in the audit,
+    the login code in none; and the messages sent, newest first, with whether each was delivered,
+    filtered by group. *Done when:* a switched-off group queues nothing, and the owner finds why a
+    contractor got no message.
+  - **10.1c The same words in both apps.** «جبران» becomes «کم‌پرداخت» and «برگه» becomes
+    «برگهٔ کار» in the panel and the contractors' app, as in the messages, before 10.5 sends the
+    first one. *Done when:* neither app says «جبران» or a bare «برگه», and the screenshots show the
+    new words.
 - **10.2 OTP login. Done 1405/09/19** (ADR 0046): the contractor's account linked to his profile,
   `/app/auth`, sessions of 30 days. Nothing open (`APP_HOST` set and deployed in 10.4f;
   Kavenegar's key is 3.0b's).

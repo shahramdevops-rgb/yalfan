@@ -22,6 +22,7 @@ using Yalfan.Domain.Common;
 using Yalfan.Domain.Identity;
 using Yalfan.Infrastructure;
 using Yalfan.Infrastructure.Persistence;
+using Yalfan.Infrastructure.Sms;
 
 namespace Yalfan.Api.IntegrationTests;
 
@@ -84,7 +85,25 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         }.ConnectionString;
 
         await MigrateAsOwnerAsync(_connectionString);
+
+        // A login code is sent a moment after the login answers (ADR 0054): reading the captured
+        // codes first waits for it, so a test reads the code its request asked for.
+        Sms.WaitForLoginCodes = () => WaitForLoginCodesAsync().GetAwaiter().GetResult();
     }
+
+    /// <summary>Waits, ten seconds at most, until every login code handed over has been sent and recorded.</summary>
+    public async Task WaitForLoginCodesAsync()
+    {
+        using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await Services.GetRequiredService<ILoginCodeSender>().WhenIdleAsync(wait.Token);
+    }
+
+    /// <summary>
+    /// One round of the SMS queue now (ADR 0054): the due messages sent, the deliveries asked
+    /// about. The worker also runs one every few seconds; rounds never overlap.
+    /// </summary>
+    public Task RunSmsRoundAsync() =>
+        Services.GetRequiredService<SmsQueueDispatcher>().RunOnceAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Creates and migrates the database as its owner, through the same code as the deployment's

@@ -149,6 +149,16 @@ public static class DependencyInjection
         services.AddTransient<ISmsOutbox>(provider => UsesKavenegar(provider) || !InDevelopmentOrTesting(provider)
             ? EmptySmsOutbox.Instance
             : provider.GetRequiredService<LoggingSmsSender>());
+
+        // The two background senders (ADR 0054), started after the migrator: the login codes from
+        // memory, as they come; the queued business messages, and every message's delivery, from
+        // the database in a round every few seconds. One instance each, so the tests can run a
+        // round of the same worker.
+        services.AddSingleton<LoginCodeSender>();
+        services.AddSingleton<ILoginCodeSender>(provider => provider.GetRequiredService<LoginCodeSender>());
+        services.AddHostedService<LoginCodeDispatcher>();
+        services.AddSingleton<SmsQueueDispatcher>();
+        services.AddHostedService(provider => provider.GetRequiredService<SmsQueueDispatcher>());
     }
 
     private static bool UsesKavenegar(IServiceProvider provider) =>

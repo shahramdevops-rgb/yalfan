@@ -51,6 +51,7 @@ public sealed class DevelopmentLoginCodeTests(ApiFactory factory) : IClassFixtur
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync(Route, new { mobileNumber = "x" }, Cancel)).StatusCode);
 
         await client.RequestCode(mobile);
+        await SentAsync(development);
         factory.Time.Advance(OtpCode.Lifetime);
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync(Route, new { mobileNumber = mobile }, Cancel)).StatusCode);
@@ -105,6 +106,7 @@ public sealed class DevelopmentLoginCodeTests(ApiFactory factory) : IClassFixtur
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync(AppRoute, new { mobileNumber = staff }, Cancel)).StatusCode);
 
         await client.RequestAppCode(contractor);
+        await SentAsync(development);
         factory.Time.Advance(OtpCode.Lifetime);
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync(AppRoute, new { mobileNumber = contractor }, Cancel)).StatusCode);
@@ -193,6 +195,13 @@ public sealed class DevelopmentLoginCodeTests(ApiFactory factory) : IClassFixtur
             services.AddSingleton<ISmsSender>(provider => provider.GetRequiredService<LoggingSmsSender>());
         });
     });
+
+    /// <summary>
+    /// Waits until the codes asked for are sent: the code is sent a moment after the answer (ADR
+    /// 0054), and the clock must move past its lifetime only once it is kept.
+    /// </summary>
+    private static Task SentAsync(WebApplicationFactory<Program> api) =>
+        api.Services.GetRequiredService<ILoginCodeSender>().WhenIdleAsync(Cancel);
 
     private static HttpClient BrowserClient(WebApplicationFactory<Program> api) =>
         api.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });

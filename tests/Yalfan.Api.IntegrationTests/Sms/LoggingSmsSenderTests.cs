@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Yalfan.Api.IntegrationTests.Infrastructure;
 using Yalfan.Application.Common.Sms;
+using Yalfan.Domain.Notifications;
 using Yalfan.Infrastructure;
 using Yalfan.Infrastructure.Sms;
 
@@ -62,6 +63,9 @@ public sealed class LoggingSmsSenderTests
 
         Assert.False(receipt.IsAccepted);
         Assert.Equal("closed", receipt.Failure);
+
+        // A queued notice waits for Kavenegar's key, within its day (ADR 0054).
+        Assert.True(receipt.Retryable);
         Assert.DoesNotContain(logs.Lines, line => line.Contains("771204", StringComparison.Ordinal));
         Assert.Contains(logs.Lines, line => line.Contains("Error", StringComparison.Ordinal)
             && line.Contains("log provider closed", StringComparison.Ordinal));
@@ -85,6 +89,25 @@ public sealed class LoggingSmsSenderTests
 
         Assert.Equal("closed", receipt.Failure);
         Assert.DoesNotContain(logs.Lines, line => line.Contains(Code, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Each_message_gets_an_id_of_its_own_and_is_reported_delivered()
+    {
+        // So Development shows a queued message's whole path, to «delivered» (ADR 0054).
+        await using var services = Services(new CapturingLoggerProvider(), new FakeTimeProvider(Until.AddDays(-1)));
+        var sender = services.GetRequiredService<ISmsSender>();
+
+        var first = await sender.SendAsync(LoginCode, Cancel);
+        var second = await sender.SendAsync(LoginCode, Cancel);
+        var reports = await sender.CheckAsync([first.ProviderMessageId!, second.ProviderMessageId!], Cancel);
+
+        Assert.NotNull(first.ProviderMessageId);
+        Assert.NotEqual(first.ProviderMessageId, second.ProviderMessageId);
+        Assert.Equal(SmsProviders.Log, sender.Name);
+        Assert.All(reports, report => Assert.Equal(SmsDelivery.Delivered, report.Delivery));
+        Assert.Equal([first.ProviderMessageId, second.ProviderMessageId], reports.Select(report => report.ProviderMessageId));
+        Assert.All(reports, report => Assert.Equal(LoggingSmsSender.DeliveredCode, report.Code));
     }
 
     [Fact]

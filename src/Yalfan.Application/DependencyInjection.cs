@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Application.Common.Sms;
 using Yalfan.Application.Identity.Sessions;
 
 namespace Yalfan.Application;
@@ -15,6 +16,12 @@ public static class DependencyInjection
         ValidatorOptions.Global.DefaultRuleLevelCascadeMode = CascadeMode.Stop;
 
         services.AddScoped<SessionIssuer>();
+
+        // The SMS queue (ADR 0054): a business message joins the caller's save; the background
+        // worker in Infrastructure runs the rounds and sends the login codes through these.
+        services.AddScoped<IOutgoingSms, OutgoingSms>();
+        services.AddScoped<SmsQueueWork>();
+        services.AddScoped<SendLoginCode>();
 
         return services.AddUseCases(typeof(DependencyInjection).Assembly);
     }

@@ -1,7 +1,8 @@
 # The contractors' SMS: their words, their groups and who turns them off
 
 Written 1405/09/20, before task 10.1, from the developer's answers in chat. Tasks 10.1 (the
-queue, the kinds and their switches) and 10.5 (sending each on its event) build from it. Once
+queue and the words), 10.1b (the switches and the list of messages sent), 10.1c (the same words in
+both apps) and 10.5 (sending each on its event) build from it. Once
 10.1 is built, the words live in `SmsTexts` (ADR 0044) and its ADR; this page keeps why.
 
 ## The rules every message follows
@@ -11,6 +12,10 @@ queue, the kinds and their switches) and 10.5 (sending each on its event) build 
   that the SMS cost does not matter, so a message that only goes past 70 with very large numbers
   (the delivery and its correction with their pay, a very large credit) is left whole and goes as
   two parts then, rather than losing the pay, which is the figure a contractor cares about most.
+  **1405/09/20:** with «برگهٔ کار» (below) five messages run past 70 even with everyday numbers
+  (72 to 76 characters). **They go as two parts** (the developer, 1405/09/20, on 10.1's plan: the
+  phone shows them as one message and only the cost doubles, which does not matter), rather than
+  cutting other words; a login code stays one part, since it is the message sent most.
 - **An amount is its Rial figure only, with no Toman words under it**: an exception to ADR 0002
   point 9, approved by the developer on 1405/09/20 («بقیه همه درست هستند»). Why: the words can
   take 40 characters on their own («یک میلیون و هشتصد و چهل و پنج هزار تومان») and push a message
@@ -21,13 +26,19 @@ queue, the kinds and their switches) and 10.5 (sending each on its event) build 
 - **A reason is never in the message**: the office's reason can be any length; the message links
   to the app, where it is.
 - **Every message starts with «یلفان»** so he knows who sent it, and ends with «لغو11».
-- **The app's own words**: «برگه» for a work order, «تکه» for a piece, «سالم», «تعمیر», «خراب»,
-  «شبا», as the app says them (`web/contractor/src/shared/i18n/fa.ts`).
+- **The app's own words**: «تکه» for a piece, «سالم», «تعمیر», «خراب», «شبا», as the app says
+  them (`web/contractor/src/shared/i18n/fa.ts`). **A work order is «برگهٔ کار»**, not the app's
+  «برگه» (the developer, 1405/09/20: «برگه هم بشه برگه کار»). Why: an SMS is read alone among his
+  other messages, where «برگه» says nothing, and «برگه کار» is the workshop's word in the first
+  description of the system (`docs/client/yalfan-vision-fa.html`). The panel and the app say
+  it too from task 10.1c (approved on 10.1's plan), so a contractor reads the same words in a
+  message and in the app.
 
 ## The messages
 
-Approved by the developer on 1405/09/20 («بقیه همه درست هستند»), except the credit's words, which
-were changed after his question (below). The numbers are examples.
+Approved by the developer on 1405/09/20 («بقیه همه درست هستند»); the credit's words, changed
+after his question, were confirmed the same day (below), and «برگه» became «برگهٔ کار» in every
+message. The numbers are examples.
 
 ### Work: to the contractor
 
@@ -36,7 +47,7 @@ to him. Why: he has the count he took and the return day in writing the same day
 disagreement over the count comes up then, not at the settlement.
 
 ```
-یلفان: برگهٔ ۱۲۳ برای شما نوشته شد.
+یلفان: برگهٔ کار ۱۲۳ برای شما نوشته شد.
 ۶۰ تکه، برگشت تا ۲۵ آذر
 لغو11
 ```
@@ -45,7 +56,7 @@ disagreement over the count comes up then, not at the settlement.
 out. The pay is the check's pay line: its good pieces × the work order's rate (ADR 0038).
 
 ```
-یلفان، تحویل برگهٔ ۱۲۳:
+یلفان، تحویل برگهٔ کار ۱۲۳:
 ۳۸ سالم، ۲ تعمیر
 مزد ۱۷٬۱۰۰٬۰۰۰ ریال
 لغو11
@@ -55,7 +66,7 @@ out. The pay is the check's pay line: its good pieces × the work order's rate (
 message he kept says counts that are no longer true.
 
 ```
-یلفان، اصلاح برگهٔ ۱۲۳:
+یلفان، اصلاح برگهٔ کار ۱۲۳:
 ۳۷ سالم، ۳ تعمیر
 مزد ۱۶٬۶۵۰٬۰۰۰ ریال
 لغو11
@@ -65,7 +76,7 @@ message he kept says counts that are no longer true.
 for him, so he must be told it no longer is.
 
 ```
-یلفان: برگهٔ ۱۲۳ باطل شد.
+یلفان: برگهٔ کار ۱۲۳ باطل شد.
 app.yalfan.ir
 لغو11
 ```
@@ -99,12 +110,13 @@ him too little, when the work order can no longer be corrected (it is settled, o
 wrong, and a rate is never changed). The mirror of a deduction; it moves no money, the next
 payment does. The developer did not understand the word «جبران» (1405/09/20, «من اصلا نفهمیدم
 که جبران چیه»), so the message says what happened instead of naming the kind, in «کم‌پرداخت»
-(underpaid); one SMS unless the amount runs to hundreds of millions of Rial. **Proposed
-1405/09/20; confirmed in 10.1's plan**, with whether the panel and the app say «کم‌پرداخت»
-instead of «جبران» too (if the developer did not know the word, the operator may not either).
+(underpaid); one SMS unless the amount runs to hundreds of millions of Rial. **Confirmed by
+the developer on 1405/09/20** («آره بنویس کم پرداخت»). The panel and the app say
+«کم‌پرداخت» instead of «جبران» too from task 10.1c (approved on 10.1's plan), since if the
+developer did not know the word, the operator may not either.
 
 ```
-یلفان: ۴۵۰٬۰۰۰ ریال کم‌پرداخت برگهٔ ۱۲۳ به حساب شما اضافه شد.
+یلفان: ۴۵۰٬۰۰۰ ریال کم‌پرداخت برگهٔ کار ۱۲۳ به حساب شما اضافه شد.
 لغو11
 ```
 
@@ -125,7 +137,7 @@ while pieces are still with him (late as ADR 0042 defines it). Once, because the
 event sends exactly one message (10.5).
 
 ```
-یلفان: روز برگشت برگهٔ ۱۲۳ گذشته است.
+یلفان: روز برگشت برگهٔ کار ۱۲۳ گذشته است.
 ۲۰ تکه هنوز پیش شماست.
 لغو11
 ```
@@ -135,7 +147,7 @@ Why one summary: ten late work orders would be ten messages, and the panel's hom
 them (2.11b).
 
 ```
-یلفان: ۳ برگه از روز برگشت گذشته است.
+یلفان: ۳ برگهٔ کار از روز برگشت گذشته است.
 panel.yalfan.ir
 لغو11
 ```
@@ -152,7 +164,8 @@ panel.yalfan.ir
 دسترسی ها رو داشته باشه»). Giving other staff their own permissions, one by one, is a task of its
 own (Q.16), not part of 10.1.
 
-**Proposed 1405/09/20, confirmed in 10.1's plan: one switch per group, never one per message.**
+**Decided 1405/09/20 on 10.1's plan: one switch per group, never one per message** (built in
+10.1b).
 The developer asked how so many messages are kept in order, since many more will come, without a
 long list that confuses whoever reads it («نمیخام یه لیست خیلی بلند از پیامک رو داشته باشم که
 مدیر گیج بشه»). So messages are grouped by what they are about, and the owner turns a group on or
@@ -168,6 +181,6 @@ off; under each group's name a quiet line says which messages it holds, so nothi
 - **A new message joins a group**; a new group is added only for a new kind of reader. The
   in-house workers (10.6: attendance, payslips) and the store's customers (Phases 12 and 13) each
   add one or two groups when they come, so the list stays a few lines long.
-- **Proposed for 10.1's plan, not decided**: the messages sent, newest first, each with whether it
+- **Decided on 10.1's plan (1405/09/20), built in 10.1b**: the messages sent, newest first, each with whether it
   was delivered (Kavenegar's status, 10.1), filtered by the same groups, so when a contractor says
   he got nothing the office can see what happened.
