@@ -95,14 +95,19 @@ internal static class SmsTexts
 
     /// <summary>
     /// A delivery checked, or its check corrected: the counts with a zero left out, then the pay,
-    /// left out too when it is zero (nothing came back good).
+    /// left out too when it is zero (nothing came back good). A correction with no count at all
+    /// only took the check back (it was typed on the wrong work order), and says so (decided on
+    /// 10.5's plan, 1405/09/21), so the message he kept no longer says pieces the work order does
+    /// not have; a check always has a count.
     /// </summary>
     private static string Check(string what, IReadOnlyDictionary<string, string> values)
     {
         var counts = new[] { (values["accepted"], "سالم"), (values["rework"], "تعمیر"), (values["rejected"], "خراب") }
             .Where(count => long.Parse(count.Item1, CultureInfo.InvariantCulture) > 0)
-            .Select(count => $"{Number(count.Item1)} {count.Item2}");
-        var lines = new List<string> { $"یلفان، {what} {WorkOrder} {Number(values["number"])}:", string.Join("، ", counts) };
+            .Select(count => $"{Number(count.Item1)} {count.Item2}")
+            .ToList();
+        var said = counts.Count > 0 ? string.Join("، ", counts) : "تحویل قبلی اشتباه بود و پس گرفته شد.";
+        var lines = new List<string> { $"یلفان، {what} {WorkOrder} {Number(values["number"])}:", said };
         if (long.Parse(values["pay"], CultureInfo.InvariantCulture) > 0)
         {
             lines.Add($"مزد {Rial(values["pay"])}");

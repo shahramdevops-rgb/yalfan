@@ -150,6 +150,20 @@ public sealed class SmsTextsTests
         Assert.Equal("یلفان، تحویل برگهٔ کار ۷:\n۴ خراب\nلغو11", text);
     }
 
+    [Fact]
+    public void A_check_corrected_to_nothing_says_it_was_taken_back()
+    {
+        // Typed on the wrong work order and taken back with no right counts (decided on 10.5's
+        // plan). One SMS up to work order 999; past it two parts, as five other messages take with
+        // «برگهٔ کار» (ADR 0054 point 14).
+        var text = Text(SmsKinds.CheckCorrected, Check("123", "0", "0", "0", "0"));
+        var largest = Text(SmsKinds.CheckCorrected, Check("999999", "0", "0", "0", "0"));
+
+        Assert.Equal("یلفان، اصلاح برگهٔ کار ۱۲۳:\nتحویل قبلی اشتباه بود و پس گرفته شد.\nلغو11", text);
+        Assert.True(text.Length <= SmsTexts.OnePart, $"{text.Length} characters");
+        Assert.True(largest.Length <= SmsTexts.TwoParts, $"{largest.Length} characters");
+    }
+
     [Theory]
     [InlineData("2026-03-21", "۱ فروردین")]
     [InlineData("2026-05-10", "۲۰ اردیبهشت")]

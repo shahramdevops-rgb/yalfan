@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Application.Notifications;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Ledger;
 
@@ -30,7 +31,7 @@ public sealed class ReverseEntryValidator : AbstractValidator<ReverseEntryComman
 /// 2.6). The API's policy checks it, and the audit records who. A work entry is refused with a
 /// code of its own, because only its delivery's correction takes it back (ADR 0038).
 /// </summary>
-internal sealed class ReverseEntryHandler(IAppDbContext db, IClock clock)
+internal sealed class ReverseEntryHandler(IAppDbContext db, ContractorNotices notices, IClock clock)
     : ICommandHandler<ReverseEntryCommand, ContractorAccount>
 {
     public async Task<Result<ContractorAccount>> Handle(ReverseEntryCommand command, CancellationToken cancellationToken)
@@ -74,6 +75,9 @@ internal sealed class ReverseEntryHandler(IAppDbContext db, IClock clock)
         }
 
         db.LedgerEntries.Add(reversal.Value);
+
+        // Otherwise he believes he was paid, or charged, what he was not (task 10.5).
+        await notices.EntryReversedAsync(entry, cancellationToken);
 
         var saved = await LedgerRecords.SaveTypedAsync(db, command.ContractorId, revision, cancellationToken);
         if (saved.IsFailure)

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Common.Sms;
 using Yalfan.Application.Identity.Sessions;
+using Yalfan.Application.Notifications;
 
 namespace Yalfan.Application;
 
@@ -22,6 +23,10 @@ public static class DependencyInjection
         services.AddScoped<IOutgoingSms, OutgoingSms>();
         services.AddScoped<SmsQueueWork>();
         services.AddScoped<SendLoginCode>();
+
+        // A contractor's messages on the events of his work and his money, queued by each use case
+        // in its own save (task 10.5, ADR 0056).
+        services.AddScoped<ContractorNotices>();
 
         return services.AddUseCases(typeof(DependencyInjection).Assembly);
     }

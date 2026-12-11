@@ -2,6 +2,7 @@ using FluentValidation;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Ledger;
+using Yalfan.Application.Notifications;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Ledger;
 using Yalfan.Domain.Production;
@@ -40,7 +41,7 @@ public sealed class CorrectDeliveryValidator : AbstractValidator<CorrectDelivery
 /// records who. A settled work order refuses it (ADR 0040): its fix is then an entry in the
 /// account with its reason.
 /// </summary>
-internal sealed class CorrectDeliveryHandler(IAppDbContext db, IClock clock)
+internal sealed class CorrectDeliveryHandler(IAppDbContext db, ContractorNotices notices, IClock clock)
     : ICommandHandler<CorrectDeliveryCommand, WorkOrderDetails>
 {
     public async Task<Result<WorkOrderDetails>> Handle(CorrectDeliveryCommand command, CancellationToken cancellationToken)
@@ -66,6 +67,9 @@ internal sealed class CorrectDeliveryHandler(IAppDbContext db, IClock clock)
         {
             return posted.Error == LedgerErrors.EntryReversed ? ProductionErrors.WorkOrderChanged : posted.Error;
         }
+
+        // The right counts and their pay, so the message he kept from the check is put right.
+        await notices.CheckCorrectedAsync(workOrder, corrected.Value, cancellationToken);
 
         var saved = await WorkOrderRecords.SaveAsync(db, workOrder.Id, command.Revision!.Value, cancellationToken);
         if (saved.IsFailure)

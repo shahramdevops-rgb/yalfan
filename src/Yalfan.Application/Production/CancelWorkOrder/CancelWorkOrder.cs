@@ -1,6 +1,7 @@
 using FluentValidation;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Application.Notifications;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Production;
 
@@ -27,7 +28,7 @@ public sealed class CancelWorkOrderValidator : AbstractValidator<CancelWorkOrder
 /// work order came back, so no money moves, and whoever issued a mistaken one puts it right at
 /// once; the audit records who. A closed order does not refuse it, because it gives nothing out.
 /// </summary>
-internal sealed class CancelWorkOrderHandler(IAppDbContext db, IClock clock)
+internal sealed class CancelWorkOrderHandler(IAppDbContext db, ContractorNotices notices, IClock clock)
     : ICommandHandler<CancelWorkOrderCommand, WorkOrderDetails>
 {
     public async Task<Result<WorkOrderDetails>> Handle(CancelWorkOrderCommand command, CancellationToken cancellationToken)
@@ -43,6 +44,9 @@ internal sealed class CancelWorkOrderHandler(IAppDbContext db, IClock clock)
         {
             return cancelled.Error;
         }
+
+        // He was told it was written for him, so he is told it no longer is (task 10.5).
+        await notices.WorkOrderCancelledAsync(workOrder, cancellationToken);
 
         // The raised revision is in the same save: a delivery or a move since the work order was
         // loaded makes this one change nothing, and it says so.

@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Application.Notifications;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Production;
 
@@ -43,7 +44,7 @@ public sealed class MoveWorkValidator : AbstractValidator<MoveWorkCommand>
 /// ever with nobody, and the new work order passes every rule of issuing, the contractor's
 /// included. A closed order refuses it, because closing means nothing more is given out from it.
 /// </summary>
-internal sealed class MoveWorkHandler(IAppDbContext db, IWorkOrderNumbers numbers, IClock clock)
+internal sealed class MoveWorkHandler(IAppDbContext db, IWorkOrderNumbers numbers, ContractorNotices notices, IClock clock)
     : ICommandHandler<MoveWorkCommand, WorkOrderDetails>
 {
     public async Task<Result<WorkOrderDetails>> Handle(MoveWorkCommand command, CancellationToken cancellationToken)
@@ -95,6 +96,11 @@ internal sealed class MoveWorkHandler(IAppDbContext db, IWorkOrderNumbers number
         }
 
         db.WorkOrders.Add(moved.Value);
+
+        // To the new contractor it is a new work order with its own count and return day, told as
+        // an issue is; the one who hands the pieces back is in the workshop and is told nothing
+        // (decided on 10.5's plan).
+        await notices.WorkOrderIssuedAsync(moved.Value, cancellationToken);
 
         // Both raised revisions are in the same save: a change of either since it was loaded makes
         // this one change nothing, and the answer says which.

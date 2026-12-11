@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Application.Notifications;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Ledger;
 using Yalfan.Domain.Production;
@@ -33,7 +34,7 @@ public sealed class RecordCreditValidator : AbstractValidator<RecordCreditComman
 /// It reads the work order through the shared database and changes nothing on it (ARCHITECTURE.md
 /// 5): a settled work order takes no change, and the credit fixes its pay in the account instead.
 /// </summary>
-internal sealed class RecordCreditHandler(IAppDbContext db, IClock clock)
+internal sealed class RecordCreditHandler(IAppDbContext db, ContractorNotices notices, IClock clock)
     : ICommandHandler<RecordCreditCommand, ContractorAccount>
 {
     public async Task<Result<ContractorAccount>> Handle(RecordCreditCommand command, CancellationToken cancellationToken)
@@ -74,6 +75,7 @@ internal sealed class RecordCreditHandler(IAppDbContext db, IClock clock)
         }
 
         db.LedgerEntries.Add(entry.Value);
+        await notices.EntryTypedAsync(entry.Value, workOrder.Number, cancellationToken);
 
         var saved = await LedgerRecords.SaveTypedAsync(db, command.ContractorId, revision, cancellationToken);
         if (saved.IsFailure)

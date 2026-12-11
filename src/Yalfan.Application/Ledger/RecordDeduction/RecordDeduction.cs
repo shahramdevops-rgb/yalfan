@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Application.Notifications;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Ledger;
 
@@ -29,7 +30,7 @@ public sealed class RecordDeductionValidator : AbstractValidator<RecordDeduction
 /// contractor anything, and the operator may type it; the audit records who (decided on the plan
 /// of 2.6). Taking it back is the owner's or the manager's.
 /// </summary>
-internal sealed class RecordDeductionHandler(IAppDbContext db, IClock clock)
+internal sealed class RecordDeductionHandler(IAppDbContext db, ContractorNotices notices, IClock clock)
     : ICommandHandler<RecordDeductionCommand, ContractorAccount>
 {
     public async Task<Result<ContractorAccount>> Handle(RecordDeductionCommand command, CancellationToken cancellationToken)
@@ -52,6 +53,7 @@ internal sealed class RecordDeductionHandler(IAppDbContext db, IClock clock)
         }
 
         db.LedgerEntries.Add(entry.Value);
+        await notices.EntryTypedAsync(entry.Value, workOrderNumber: null, cancellationToken);
 
         var saved = await LedgerRecords.SaveTypedAsync(db, command.ContractorId, revision, cancellationToken);
         if (saved.IsFailure)

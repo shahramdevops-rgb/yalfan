@@ -2,7 +2,8 @@
 
 Written 1405/09/20, before task 10.1, from the developer's answers in chat. Tasks 10.1 (the
 queue and the words), 10.1b (the switches and the list of messages sent), 10.1c (the same words in
-both apps) and 10.5 (sending each on its event) build from it. Once
+both apps), 10.5 (sending each message of work and money on its event; ADR 0056) and 10.5b (the
+late messages) build from it. Once
 10.1 is built, the words live in `SmsTexts` (ADR 0044) and its ADR; this page keeps why.
 
 ## The rules every message follows
@@ -44,7 +45,9 @@ message. The numbers are examples.
 
 **A new work order** (an addition to the roadmap's list, approved): when a work order is issued
 to him. Why: he has the count he took and the return day in writing the same day, so a
-disagreement over the count comes up then, not at the settlement.
+disagreement over the count comes up then, not at the settlement. **Pieces moved to him** on a new
+work order (ADR 0036) send him the same message, with the pieces moved (decided on 10.5's plan,
+1405/09/21): to him it is a new work order with its own count and return day.
 
 ```
 یلفان: برگهٔ کار ۱۲۳ برای شما نوشته شد.
@@ -69,6 +72,16 @@ message he kept says counts that are no longer true.
 یلفان، اصلاح برگهٔ کار ۱۲۳:
 ۳۷ سالم، ۳ تعمیر
 مزد ۱۶٬۶۵۰٬۰۰۰ ریال
+لغو11
+```
+
+A check typed on the wrong work order is taken back with no right counts (ADR 0035); then the
+counts line says so instead (decided on 10.5's plan, 1405/09/21, in the words of an entry taken
+back), one SMS up to work order 999:
+
+```
+یلفان، اصلاح برگهٔ کار ۱۲۳:
+تحویل قبلی اشتباه بود و پس گرفته شد.
 لغو11
 ```
 
@@ -155,8 +168,15 @@ panel.yalfan.ir
 ### No message
 
 - **A settlement**: its payment has a message of its own, and its receipt is in the app.
-- **Pieces moved to another contractor** (ADR 0036): he is in the workshop and hands them back
-  himself at that moment.
+- **Pieces moved to another contractor** (ADR 0036), to the one who hands them back: he is in the
+  workshop and hands them back himself at that moment. The one they go to is told (above).
+
+## Who receives them
+
+**Decided on 10.5's plan (1405/09/21; ADR 0056)**: a contractor's messages go to the mobile on his
+profile at the moment of the event, **whether he is active or not**: a payment or a deduction is
+true for him either way, and the last payment for his work is what a contractor who stopped
+working waits for.
 
 ## Groups and their switches
 

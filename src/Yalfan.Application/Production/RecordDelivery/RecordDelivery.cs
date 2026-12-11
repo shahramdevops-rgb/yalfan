@@ -2,6 +2,7 @@ using FluentValidation;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Ledger;
+using Yalfan.Application.Notifications;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Production;
 
@@ -31,7 +32,7 @@ public sealed class RecordDeliveryValidator : AbstractValidator<RecordDeliveryCo
 /// or a switched-off contractor does not refuse it, because the pieces are sewn and he is owed
 /// for them (decided on the plan of 2.3).
 /// </summary>
-internal sealed class RecordDeliveryHandler(IAppDbContext db, IClock clock)
+internal sealed class RecordDeliveryHandler(IAppDbContext db, ContractorNotices notices, IClock clock)
     : ICommandHandler<RecordDeliveryCommand, WorkOrderDetails>
 {
     public async Task<Result<WorkOrderDetails>> Handle(RecordDeliveryCommand command, CancellationToken cancellationToken)
@@ -52,6 +53,7 @@ internal sealed class RecordDeliveryHandler(IAppDbContext db, IClock clock)
         // Its good pieces are credited to his account in the same save (task 2.5, ADR 0038), so the
         // account never lacks a check's pay, nor holds pay for a check that was not saved.
         PayLines.PostCheck(db, workOrder, recorded.Value);
+        await notices.DeliveryCheckedAsync(workOrder, recorded.Value, cancellationToken);
 
         // The raised revision is in the same save: another delivery or correction since the work
         // order was loaded makes this one change nothing, and it says so.

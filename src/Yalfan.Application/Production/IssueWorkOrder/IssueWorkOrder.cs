@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Application.Notifications;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Production;
 
@@ -43,7 +44,7 @@ public sealed class IssueWorkOrderValidator : AbstractValidator<IssueWorkOrderCo
 /// the plan of 2.2). A deactivated model or a switched-off kind of work does not refuse: the order
 /// is open and its pieces are cut, and switching them off stops new work, not work under way.
 /// </summary>
-internal sealed class IssueWorkOrderHandler(IAppDbContext db, IWorkOrderNumbers numbers, IClock clock)
+internal sealed class IssueWorkOrderHandler(IAppDbContext db, IWorkOrderNumbers numbers, ContractorNotices notices, IClock clock)
     : ICommandHandler<IssueWorkOrderCommand, WorkOrderDetails>
 {
     public async Task<Result<WorkOrderDetails>> Handle(IssueWorkOrderCommand command, CancellationToken cancellationToken)
@@ -97,6 +98,10 @@ internal sealed class IssueWorkOrderHandler(IAppDbContext db, IWorkOrderNumbers 
         }
 
         db.WorkOrders.Add(workOrder.Value);
+
+        // He has the count and the return day in writing the same day (task 10.5), queued in the
+        // same save, so a refused issue tells him nothing.
+        await notices.WorkOrderIssuedAsync(workOrder.Value, cancellationToken);
 
         // The order's raised revision is in the same save: another issue or change of the order
         // since it was loaded makes this one change nothing, and it says so.

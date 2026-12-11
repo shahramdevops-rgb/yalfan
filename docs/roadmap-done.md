@@ -3203,3 +3203,34 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   at (tables, titles and the phone's width: nothing cut or crowded). Docs: UI.md's rules, ADR 0041
   amended, ARCHITECTURE.md, `docs/design/sms.md`. Checks green: all 10 (1141 .NET tests, 379 web
   with the four new ones, 204 panel and 51 contractor screens, 53 stack checks). Nothing open.
+
+- **10.5 The notices of work and money** (split on its plan, 1405/09/21, from 10.5, the notices,
+  with 10.5b, the late messages; the split and its answers stay in docs/ROADMAP.md under 10.5).
+  Each event of `docs/design/sms.md`'s groups «کار پیمانکار» and «پول پیمانکار» queues its message
+  in the save of the event (`IOutgoingSms.AddAsync`), to the mobile on his profile: a work order
+  issued or moved to him, a delivery checked, a check corrected, a work order cancelled, a payment,
+  an advance, a deduction, a credit, an entry taken back. *Done when:* each event sends exactly one
+  message, and a refused one none.
+  **Plan approved 1405/09/21** («شروع کن») with every answer as proposed: the split (the notices add
+  one line each to use cases that move money and production; the late messages are a job with a
+  table, a migration and a timing of their own); pieces moved send the contractor they go to «برگهٔ
+  کار … برای شما نوشته شد»; a check corrected to nothing says «تحویل قبلی اشتباه بود و پس گرفته
+  شد.»; a deactivated contractor still gets his messages. 10.5b's three questions are written under
+  it, to ask in its plan.
+  **Done 1405/09/21** (ADR 0056). `ContractorNotices` (Application, Notifications), the module's own
+  way in for Production and the Ledger: one method per event, the values in the queue's shape in one
+  place, the mobile read from his profile, called after the change and before the save, so a refused
+  event queues nothing and a group off nothing. Wired into `IssueWorkOrder`, `MoveWork` (the new
+  contractor only), `RecordDelivery` and `CorrectDelivery` (the pay is `WorkOrder.PayFor`, the figure
+  of the pay line posted in the same save), `CancelWorkOrder`, `RecordTransfer`, `RecordDeduction`,
+  `RecordCredit` (with the work order's number) and `ReverseEntry` (the entry's own kind and amount,
+  unsigned). `SmsTexts` says a correction with no count as the check taken back: one SMS up to work
+  order 999, two parts past it. No screen and no migration changed. Docs: ADR 0056,
+  `docs/design/sms.md` (the move, the words, who receives them), ARCHITECTURE.md (Notifications, the
+  ADR list). Checks green: all 10 (1152 .NET tests, 379 web, 204 panel and 51 contractor screens, 53
+  stack checks), and after the review's point the .NET checks again. `reviewer` on sonnet (the
+  developer's choice over the proposed opus) found no broken rule and two points: only four events
+  were tested refused from a stale page (now eight: a move, a cancellation, a delivery, a
+  correction, a payment, a deduction, a credit, an entry taken back; an issue sends no revision);
+  `SingleAsync` throws for a contractor not found (kept: a contractor is never deleted and each use
+  case read or checked him first, so none is a bug, not a business refusal). Nothing open.

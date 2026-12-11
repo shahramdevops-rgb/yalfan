@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Application.Notifications;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Ledger;
 
@@ -38,7 +39,7 @@ public sealed class RecordTransferValidator : AbstractValidator<RecordTransferCo
 /// advance beyond the work is his debt (1405/09/06), and holding money back is the owner's call,
 /// so the page warns and the API does not. A switched-off contractor is still paid what he is owed.
 /// </summary>
-internal sealed class RecordTransferHandler(IAppDbContext db, IClock clock)
+internal sealed class RecordTransferHandler(IAppDbContext db, ContractorNotices notices, IClock clock)
     : ICommandHandler<RecordTransferCommand, ContractorAccount>
 {
     public async Task<Result<ContractorAccount>> Handle(RecordTransferCommand command, CancellationToken cancellationToken)
@@ -79,6 +80,7 @@ internal sealed class RecordTransferHandler(IAppDbContext db, IClock clock)
 
         db.BankTransfers.Add(transfer.Value);
         db.LedgerEntries.Add(entry.Value);
+        await notices.EntryTypedAsync(entry.Value, workOrderNumber: null, cancellationToken);
 
         var saved = await LedgerRecords.SaveTypedAsync(db, command.ContractorId, revision, cancellationToken);
         if (saved.IsFailure)
