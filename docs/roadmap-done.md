@@ -3182,3 +3182,24 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   a throwaway database with a message in every state: the turns audited with the owner's name, the
   queue sending a message just queued, the notice over a group off, a search by part of a number.
   Nothing open.
+
+- **10.1c The same words in both apps.** «جبران» becomes «کم‌پرداخت» and «برگه» becomes
+  «برگهٔ کار» in the panel and the contractors' app, as in the messages, before 10.5 sends the
+  first one. *Done when:* neither app says «جبران» or a bare «برگه», and the screenshots show the
+  new words.
+  **Plan approved 1405/09/20** («انجام بده»), with its table of words as proposed; **no `reviewer`
+  run** (the developer: «فقط یه تعویض اسمه، پس بازبینی هم نمیخاد»: only words change, no rule
+  of money, access or the audit is touched).
+  **Done 1405/09/20.** About ninety messages of the panel and twenty of the app: «برگهٔ کار ۳۱»,
+  «برگه‌های کار علی رضایی», «هیچ برگهٔ کاری»; «کم‌پرداخت برگهٔ کار ۳۱», «ثبت کم‌پرداخت», «مزد
+  با کم‌پرداخت‌ها», «کارکرد و کم‌پرداخت», «با کسر یا کم‌پرداخت». Where the new words would be said
+  twice in a row, the sentence was eased: «انتقال تکه‌های برگهٔ کار ۳۱» (not «انتقال کار برگهٔ
+  کار»), «۲ تا از ۴ برگهٔ کار بیرون دیرکرد دارد», «به نرخ خودش», «آن را دوباره باز کنید». The
+  printed slip, receipt and statement say it too. The tests' hand-written texts and the sample
+  reasons follow («۲ تکهٔ خراب برگهٔ کار ۱۹»), as do the comments that quote a screen, the
+  backend's included. A new check, `web/checks/words.test.ts`, reads every string of each app's
+  code, the shared code included, and fails on «جبران» or a «برگه» not followed by «کار»; it was
+  seen failing on the app's messages as they were. 70 screenshots of both apps retaken and looked
+  at (tables, titles and the phone's width: nothing cut or crowded). Docs: UI.md's rules, ADR 0041
+  amended, ARCHITECTURE.md, `docs/design/sms.md`. Checks green: all 10 (1141 .NET tests, 379 web
+  with the four new ones, 204 panel and 51 contractor screens, 53 stack checks). Nothing open.

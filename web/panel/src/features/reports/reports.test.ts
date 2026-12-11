@@ -33,12 +33,12 @@ describe('the work out', () => {
 
   it('says how many of the work orders out are late', () => {
     expect(workOutSummary([workOrder(28, 5), workOrder(30, 2), workOrder(31, 0)])).toBe(
-      '۲ برگه از ۳ برگهٔ بیرون دیرکرد دارد.',
+      '۲ تا از ۳ برگهٔ کار بیرون دیرکرد دارد.',
     );
   });
 
   it('says so when none is late', () => {
-    expect(workOutSummary([workOrder(31, 0)])).toBe('۱ برگه بیرون است و هیچ‌کدام دیرکرد ندارد.');
+    expect(workOutSummary([workOrder(31, 0)])).toBe('۱ برگهٔ کار بیرون است و هیچ‌کدام دیرکرد ندارد.');
   });
 });
 

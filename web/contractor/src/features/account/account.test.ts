@@ -155,19 +155,19 @@ describe('an entry', () => {
 
   it('is named as his statement names it', () => {
     expect(entries.map(entryTitle)).toEqual([
-      'کارکرد برگهٔ ۲۲',
+      'کارکرد برگهٔ کار ۲۲',
       'پیش‌پرداخت',
       'پرداخت',
-      'کارکرد برگهٔ ۳۱',
-      'جبران برگهٔ ۳۱',
-      'جبران',
+      'کارکرد برگهٔ کار ۳۱',
+      'کم‌پرداخت برگهٔ کار ۳۱',
+      'کم‌پرداخت',
       'کسر',
     ]);
   });
 
   it('names a reversal by what it takes back and of when', () => {
     const back = rowOf('back');
-    expect(back.kind === 'entry' && lineTitle(back.row)).toBe('برگشت جبران برگهٔ ۳۱، ۳۰ آبان ۱۴۰۵');
+    expect(back.kind === 'entry' && lineTitle(back.row)).toBe('برگشت کم‌پرداخت برگهٔ کار ۳۱، ۳۰ آبان ۱۴۰۵');
   });
 
   it('says what work pays, the bank’s number of a transfer, and why', () => {

@@ -22,7 +22,7 @@ public enum LedgerEntryKind
     Deduction,
 
     /// <summary>
-    /// «جبران»: an amount added to what he is owed for a work order that paid him too little, with
+    /// «کم‌پرداخت»: an amount added to what he is owed for a work order that paid him too little, with
     /// its reason, such as good pieces typed as rejected or the wrong rate copied (task 2.7b, ADR 0041).
     /// The mirror of a deduction, which fixes too much.
     /// </summary>

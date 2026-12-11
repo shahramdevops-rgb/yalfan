@@ -359,7 +359,7 @@ test.describe('one width', () => {
       await save(page, 'deduction').click();
       await expect(page.getByText(t('pay.reasonMissing'))).toBeVisible();
       await expect(payForm(page).getByLabel(t('pay.reason'))).toBeFocused();
-      await page.keyboard.type('یک تکهٔ خراب برگهٔ ۱۹');
+      await page.keyboard.type('یک تکهٔ خراب برگهٔ کار ۱۹');
       await page.keyboard.press('Enter');
       await page.keyboard.press('Enter');
 
@@ -368,7 +368,7 @@ test.describe('one width', () => {
       await expect(question(page)).not.toContainText(t('account.reworkNote', { name: him, count: '۱۰' }));
       await confirm(page, 'pay.save', 'deduction').click();
       await expect(page.getByText(t('pay.done', { kind: kindName('deduction') }))).toBeVisible();
-      expect(sent).toEqual([['deductions', { revision: 9, amount: 400_000, reason: 'یک تکهٔ خراب برگهٔ ۱۹' }]]);
+      expect(sent).toEqual([['deductions', { revision: 9, amount: 400_000, reason: 'یک تکهٔ خراب برگهٔ کار ۱۹' }]]);
     };
     await onPage(page, path, title, steps, () => answerAccount(page, noIban));
   });
@@ -587,7 +587,7 @@ test.describe('one width', () => {
         'href',
         `/work-orders/${account.unsettledWorkOrders[0]!.id}`,
       );
-      await expect(tick(page, '۳۳')).toHaveAccessibleName('برگهٔ ۳۳ · تنه، ۱۰۲ · کیف مدرسه‌ای دو زیپ');
+      await expect(tick(page, '۳۳')).toHaveAccessibleName('برگهٔ کار ۳۳ · تنه، ۱۰۲ · کیف مدرسه‌ای دو زیپ');
       await expect(tick(page, '۳۵')).toHaveAccessibleDescription(
         t('settle.piecesRejected', { count: '۱۸', rejected: '۲' }),
       );
@@ -614,9 +614,9 @@ test.describe('one width', () => {
       // The question: which, what they earned, the balance it leaves as it is; «انصراف» has the focus.
       await page.keyboard.press('Enter');
       await expect(question(page)).toContainText(t('settle.askTitle', { count: '۲', name: him }));
-      await expect(question(page)).toContainText('برگهٔ ۳۳ · تنه، ۱۰۲ · کیف مدرسه‌ای دو زیپ');
-      await expect(question(page)).toContainText('برگهٔ ۳۵ · تنه، ۱۰۴ · کیف دستی زنانه');
-      await expect(question(page)).not.toContainText('برگهٔ ۳۱');
+      await expect(question(page)).toContainText('برگهٔ کار ۳۳ · تنه، ۱۰۲ · کیف مدرسه‌ای دو زیپ');
+      await expect(question(page)).toContainText('برگهٔ کار ۳۵ · تنه، ۱۰۴ · کیف دستی زنانه');
+      await expect(question(page)).not.toContainText('برگهٔ کار ۳۱');
       await expect(question(page)).toContainText(formatRial(5_700_000));
       await expect(question(page)).toContainText(formatRial(17_900_000));
       await expect(question(page)).toContainText(t('settle.askNote'));

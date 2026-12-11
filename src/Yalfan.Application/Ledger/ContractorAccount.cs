@@ -52,13 +52,13 @@ public sealed record LedgerEntryDetails(
 /// <summary>
 /// What a work entry pays (task 2.5, ADR 0038): the delivery row of a work order, its good
 /// <see cref="Pieces"/> and the work order's copied <see cref="Rate"/> in Rial, so the entry reads
-/// «برگه‌ی ۱۲، تحویل ۲، ۹۲ تکه × ۱۲۰٬۰۰۰ ریال» and the contractor can check it against his slip.
+/// «برگهٔ کار ۱۲، تحویل ۲، ۹۲ تکه × ۱۲۰٬۰۰۰ ریال» and the contractor can check it against his slip.
 /// Pieces × rate is the entry's amount, negated on a reversal, whose row repeats its check's counts.
 /// </summary>
 public sealed record PayLine(Guid WorkOrderId, int WorkOrderNumber, int DeliveryNumber, int Pieces, long Rate);
 
 /// <summary>
-/// The work order a credit makes right (task 2.7b, ADR 0041), so the entry reads «جبران برگه‌ی ۱۲»
+/// The work order a credit makes right (task 2.7b, ADR 0041), so the entry reads «کم‌پرداخت برگهٔ کار ۱۲»
 /// and the contractor finds it on his slip. Its reversal names none: the entry it takes back does.
 /// </summary>
 public sealed record EntryWorkOrder(Guid Id, int Number);
@@ -118,7 +118,7 @@ public sealed record SettlementDetails(
     IReadOnlyList<SettledWorkOrder> WorkOrders);
 
 /// <summary>
-/// One work order of a settlement, as its receipt reads it: «برگه‌ی ۱۲، دسته‌ی کوله‌ی ۱۴، ۹۲ تکه ×
+/// One work order of a settlement, as its receipt reads it: «برگهٔ کار ۱۲، دسته‌ی کوله‌ی ۱۴، ۹۲ تکه ×
 /// ۱۲۰٬۰۰۰ ریال». <see cref="Pieces"/> are its good pieces and <see cref="Work"/> their pay, from its
 /// pay lines.
 /// </summary>

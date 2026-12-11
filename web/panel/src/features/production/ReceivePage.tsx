@@ -62,7 +62,7 @@ const stepNames: Record<ReceiveStep, MessageKey> = {
 
 /**
  * Receiving work (task 2.9b, ADR 0035), as drawn in 2.0 and chosen by the owner: «چه کسی کار آورده؟»,
- * «کدام برگه را آورده؟», «چند تا آورده؟», then a page that says what was recorded. The choices so far
+ * «کدام برگهٔ کار را آورده؟», «چند تا آورده؟», then a page that says what was recorded. The choices so far
  * are in the address, as issuing keeps them; the counts typed never are, so nothing is recorded
  * from an address alone.
  */
@@ -154,7 +154,7 @@ function WhoStep() {
 }
 
 /**
- * Step 2, «کدام برگه را آورده؟»: his work orders with pieces with him, the one due first at the top,
+ * Step 2, «کدام برگهٔ کار را آورده؟»: his work orders with pieces with him, the one due first at the top,
  * then those all back and not settled, greyed, which open their page (decided on the plan of 2.9b:
  * a wrong check of theirs is found there). The focus goes to the first, so the keyboard picks it
  * with Enter.

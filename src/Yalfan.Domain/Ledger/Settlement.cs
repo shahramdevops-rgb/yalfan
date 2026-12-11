@@ -22,7 +22,7 @@ namespace Yalfan.Domain.Ledger;
 /// </summary>
 public sealed class Settlement : Entity
 {
-    /// <summary>The first settlement number: written after the word «تسویه‌ی», as a work order's after «برگه‌ی».</summary>
+    /// <summary>The first settlement number: written after the word «تسویه‌ی», as a work order's after «برگهٔ کار».</summary>
     public const int FirstNumber = 1;
 
     /// <summary>

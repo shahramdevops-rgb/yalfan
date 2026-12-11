@@ -12,7 +12,7 @@ export type Settlement = ContractorAccount['settlements'][number];
 const digits = (value: number) => toPersianDigits(String(value));
 
 /**
- * The work orders ticked: every settleable one, as the owner chose in 2.0 («برگه‌ای که تمام شده و بررسی
+ * The work orders ticked: every settleable one, as the owner chose in 2.0 («برگهٔ کاری که تمام شده و بررسی
  * شده تیک خورده است»), but those the person unticked. The page keeps what was unticked, not what was
  * ticked, so a work order finished while the page was open comes ticked, as on a page opened afresh.
  */

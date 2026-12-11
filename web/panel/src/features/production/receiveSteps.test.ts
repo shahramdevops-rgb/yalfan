@@ -65,9 +65,9 @@ describe('workItems', () => {
   it('lists those with pieces with them first, a switched-off one too', () => {
     const items = workItems(rows, '');
     expect(items.map((item) => item.id)).toEqual(['c2', 'c3', 'c1']);
-    expect(items[0]!.detail).toBe('۲ برگهٔ باز · ۶۵ تکه پیشش · ۱۰ تعمیری · دیرکرد · ۱ برگهٔ تمام‌شده');
-    expect(items[1]!.detail).toBe('۱ برگهٔ باز · ۳۰ تکه پیشش · غیرفعال');
-    expect(items[2]!.detail).toBe('۱ برگهٔ تمام‌شده');
+    expect(items[0]!.detail).toBe('۲ برگهٔ کار باز · ۶۵ تکه پیشش · ۱۰ تعمیری · دیرکرد · ۱ برگهٔ کار تمام‌شده');
+    expect(items[1]!.detail).toBe('۱ برگهٔ کار باز · ۳۰ تکه پیشش · غیرفعال');
+    expect(items[2]!.detail).toBe('۱ برگهٔ کار تمام‌شده');
     expect(items[0]!.to).toBe(receiveAddress.which('c2'));
   });
 
@@ -78,7 +78,7 @@ describe('workItems', () => {
 
   it('finds a work order by the number on its slip, the exact one first, in any digits', () => {
     expect(workItems(rows, '1').map((item) => item.id)).toEqual(['w1', 'w12', 'w130']);
-    expect(workItems(rows, '۳۱').map((item) => item.title)).toEqual(['برگهٔ ۳۱، علی کاظمی']);
+    expect(workItems(rows, '۳۱').map((item) => item.title)).toEqual(['برگهٔ کار ۳۱، علی کاظمی']);
     expect(workItems(rows, '9')).toEqual([]);
   });
 

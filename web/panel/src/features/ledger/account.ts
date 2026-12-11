@@ -27,7 +27,7 @@ export function balanceWord(name: string, balance: RialAmount): string {
   }
 }
 
-/** What an entry is, in one line: «کارکرد برگهٔ ۳۱», «جبران برگهٔ ۳۱», «پرداخت», «کسر». */
+/** What an entry is, in one line: «کارکرد برگهٔ کار ۳۱», «کم‌پرداخت برگهٔ کار ۳۱», «پرداخت», «کسر». */
 export function entryTitle(entry: LedgerEntry): string {
   if (entry.payLine) {
     return t('account.workOf', { number: toPersianDigits(String(entry.payLine.workOrderNumber)) });

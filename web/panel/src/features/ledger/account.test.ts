@@ -48,12 +48,12 @@ const entries = [
 describe('an entry', () => {
   it('names each entry', () => {
     expect(entries.map(entryTitle)).toEqual([
-      'کارکرد برگهٔ ۳۱',
+      'کارکرد برگهٔ کار ۳۱',
       'پیش‌پرداخت',
       'پیش‌پرداخت',
       'پرداخت',
       'کسر',
-      'جبران برگهٔ ۳۱',
+      'کم‌پرداخت برگهٔ کار ۳۱',
     ]);
   });
 });

@@ -45,7 +45,7 @@ interface Refusal {
 }
 
 /**
- * «برگه‌های تسویه‌نشده» (task 2.10b, ADR 0040, as drawn in 2.0): his work orders not settled yet, the
+ * «برگه‌های کار تسویه‌نشده» (task 2.10b, ADR 0040, as drawn in 2.0): his work orders not settled yet, the
  * finished ones ticked, the others with why not yet; what the ticked earned together, and the settlement
  * after a question, because nobody takes a settlement back. Every staff role settles (ADR 0040 point 10).
  * A plain list, not a `DataTable`, whose rows are drawn twice: each work order would have two ticks.

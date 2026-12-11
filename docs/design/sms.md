@@ -31,7 +31,7 @@ both apps) and 10.5 (sending each on its event) build from it. Once
   «برگه» (the developer, 1405/09/20: «برگه هم بشه برگه کار»). Why: an SMS is read alone among his
   other messages, where «برگه» says nothing, and «برگه کار» is the workshop's word in the first
   description of the system (`docs/client/yalfan-vision-fa.html`). The panel and the app say
-  it too from task 10.1c (approved on 10.1's plan), so a contractor reads the same words in a
+  it too since task 10.1c (approved on 10.1's plan; `web/checks/words.test.ts` keeps it), so a contractor reads the same words in a
   message and in the app.
 
 ## The messages
@@ -112,7 +112,7 @@ payment does. The developer did not understand the word «جبران» (1405/09/
 که جبران چیه»), so the message says what happened instead of naming the kind, in «کم‌پرداخت»
 (underpaid); one SMS unless the amount runs to hundreds of millions of Rial. **Confirmed by
 the developer on 1405/09/20** («آره بنویس کم پرداخت»). The panel and the app say
-«کم‌پرداخت» instead of «جبران» too from task 10.1c (approved on 10.1's plan), since if the
+«کم‌پرداخت» instead of «جبران» too since task 10.1c (approved on 10.1's plan), since if the
 developer did not know the word, the operator may not either.
 
 ```

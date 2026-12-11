@@ -3,6 +3,9 @@
 - Status: accepted
 - Date: 2026-12-02 (1405/09/11)
 - Written in: roadmap task 2.7b; the work order's page (points 11 to 16) in 2.9c
+- Amended: 2026-12-11 (1405/09/20), in task 10.1c: the panel and the app say «کم‌پرداخت», not
+  «جبران» (point 1), and «برگهٔ کار» for a work order, as the SMS does (`docs/design/sms.md`): the
+  developer did not know the word «جبران», so the operator may not either. The code keeps `Credit`.
 - Builds on: ADR 0003 (the rate copied onto a work order never changes), ADR 0036 (a work order is
   cancelled only while no check stands), ADR 0037 (the ledger: kinds signed by their direction, a
   mistake reversed once), ADR 0038 (work is never typed; point 2 left any other credit to an entry

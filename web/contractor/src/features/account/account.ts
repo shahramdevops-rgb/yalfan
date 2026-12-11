@@ -69,7 +69,7 @@ export function accountLines(account: Pick<OwnAccount, 'entries' | 'settlements'
   return lines.reverse();
 }
 
-/** What an entry is, in one line: «کارکرد برگهٔ ۳۱», «جبران برگهٔ ۳۱», «پرداخت», «کسر», as his statement names it. */
+/** What an entry is, in one line: «کارکرد برگهٔ کار ۳۱», «کم‌پرداخت برگهٔ کار ۳۱», «پرداخت», «کسر», as his statement names it. */
 export function entryTitle(entry: Pick<OwnLedgerEntry, 'kind' | 'payLine' | 'workOrder'>): string {
   if (entry.payLine) {
     return t('account.workOf', { number: digits(entry.payLine.workOrderNumber) });
@@ -82,7 +82,7 @@ export function entryTitle(entry: Pick<OwnLedgerEntry, 'kind' | 'payLine' | 'wor
   return t(`account.kind.${entry.kind}`);
 }
 
-/** A line's name: the entry's, or for a reversal what it takes back and of when: «برگشت جبران برگهٔ ۳۱، ۳۰ آبان ۱۴۰۵». */
+/** A line's name: the entry's, or for a reversal what it takes back and of when: «برگشت کم‌پرداخت برگهٔ کار ۳۱، ۳۰ آبان ۱۴۰۵». */
 export function lineTitle({ entry, takesBack }: Pick<LedgerRow<OwnLedgerEntry>, 'entry' | 'takesBack'>): string {
   return takesBack
     ? t('account.reversalOf', { title: entryTitle(takesBack), date: formatDate(takesBack.recordedAt) })

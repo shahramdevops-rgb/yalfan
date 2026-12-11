@@ -141,6 +141,9 @@ this (only the colours are checked by a test); the review does.
 
 - Every word comes from `src/shared/i18n/fa.ts` (the lint refuses Persian in a component); the
   shared code's own words, such as «ریال», from `web/shared/src/i18n/fa.ts`, spread into it (ADR 0048).
+- Both apps and the SMS say the workshop's words alike: a work order is «برگهٔ کار», never a bare
+  «برگه», and a credit is «کم‌پرداخت», never «جبران» (task 10.1c, `docs/design/sms.md`);
+  `web/checks/words.test.ts` refuses either old word in any string of either app.
 - One `h1` per page; card titles are `h2`.
 - A form checks its own fields and says what is wrong in Persian (`noValidate`), and a refused
   save puts the focus on the first wrong field: one marked `aria-invalid`, or the first control

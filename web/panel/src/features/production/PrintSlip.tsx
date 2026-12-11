@@ -13,7 +13,7 @@ import type { WorkOrderDetails } from './workOrdersApi';
 const digits = (value: number) => toPersianDigits(String(value));
 
 /**
- * «چاپ برگه» and the paper it prints (task 2.9d, ADR 0003 points 23 to 27). Printing is optional: the
+ * «چاپ برگهٔ کار» and the paper it prints (task 2.9d, ADR 0003 points 23 to 27). Printing is optional: the
  * workshop may never do it, so it never opens by itself, never takes the focus and records nothing.
  * Nothing is drawn for a work order that has nothing out.
  */

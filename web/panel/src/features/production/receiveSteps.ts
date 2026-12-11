@@ -58,7 +58,7 @@ export interface WorkItem {
   to: string;
 }
 
-/** «۲ برگهٔ باز · ۶۵ تکه پیشش · ۱۰ تعمیری · دیرکرد»: what a contractor has, as step 1 says it. */
+/** «۲ برگهٔ کار باز · ۶۵ تکه پیشش · ۱۰ تعمیری · دیرکرد»: what a contractor has, as step 1 says it. */
 function workOf(row: ContractorOpenWork): string {
   const open = row.workOrders.filter((workOrder) => workOrder.outstanding > 0);
   const finished = row.workOrders.length - open.length;

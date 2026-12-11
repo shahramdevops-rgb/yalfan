@@ -53,8 +53,9 @@ into 10.1, 10.1b and 10.1c (reason under 10.1). **10.1 done 1405/09/20** (the SM
 every message's words, each delivery fetched; ADR 0054). **3.8 added 1405/09/20** (a package with a
 known flaw, in a session of its own, before the go-live). **10.1b split 1405/09/20** into 10.1b and 10.1d
 (reason under 10.1). **10.1b done 1405/09/20** (the owner's SMS switches and the messages sent, the
-API; ADR 0055). **10.1d done 1405/09/20** (the owner's SMS page, ADR 0055 points 12 to 19). **Next:
-10.1c** (the same words in both apps), then 10.5 (the notices).
+API; ADR 0055). **10.1d done 1405/09/20** (the owner's SMS page, ADR 0055 points 12 to 19). **10.1c
+done 1405/09/20** («برگهٔ کار» and «کم‌پرداخت» in both apps, kept by a check). **Next: 10.5** (the
+notices).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1054,10 +1055,10 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
     pages in the address, each state and reason in the workshop's words, and over a group that is
     off since when nothing of it was sent. Answered on its plan: no Toman line under an amount
     quoted from a message; the groups named «کار کنتراتی» and «پول کنتراتی». Nothing open.
-  - **10.1c The same words in both apps.** «جبران» becomes «کم‌پرداخت» and «برگه» becomes
-    «برگهٔ کار» in the panel and the contractors' app, as in the messages, before 10.5 sends the
-    first one. *Done when:* neither app says «جبران» or a bare «برگه», and the screenshots show the
-    new words.
+  - **10.1c The same words in both apps. Done 1405/09/20** (report in docs/roadmap-done.md): «برگهٔ
+    کار» and «کم‌پرداخت» in every message of the panel and the app, the printed papers included;
+    `web/checks/words.test.ts` fails on «جبران» or a bare «برگه» in either app's code. No `reviewer`
+    run, at the developer's word (only words changed). Nothing open.
 - **10.2 OTP login. Done 1405/09/19** (ADR 0046): the contractor's account linked to his profile,
   `/app/auth`, sessions of 30 days. Nothing open (`APP_HOST` set and deployed in 10.4f;
   Kavenegar's key is 3.0b's).

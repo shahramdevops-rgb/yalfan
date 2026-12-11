@@ -142,7 +142,7 @@ const entries = [
   { ...paid(15, 33, 1, 30, '2026-11-21T08:00:00Z'), reversedBy: id(916) },
   entry(1, {
     amount: 600_000,
-    reason: 'نرخ برگه را کم نوشته بودیم',
+    reason: 'نرخ برگهٔ کار را کم نوشته بودیم',
     workOrder: { id: id(131), number: 31 },
   }),
   entry(2, {

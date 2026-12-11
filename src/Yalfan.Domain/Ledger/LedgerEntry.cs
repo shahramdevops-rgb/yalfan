@@ -99,7 +99,7 @@ public sealed class LedgerEntry : Entity
 
     /// <summary>
     /// Why: on a reversal, why the entry was taken back; on a deduction or a credit, what it is for
-    /// («۲ تکه‌ی خراب برگه‌ی ۱۹», «نرخ ۱۲۰٬۰۰۰ بود نه ۱۰۰٬۰۰۰»). Set exactly on those three.
+    /// («۲ تکه‌ی خراب برگهٔ کار ۱۹», «نرخ ۱۲۰٬۰۰۰ بود نه ۱۰۰٬۰۰۰»). Set exactly on those three.
     /// </summary>
     public string? Reason { get; private init; }
 

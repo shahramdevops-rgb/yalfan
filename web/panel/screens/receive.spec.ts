@@ -279,7 +279,7 @@ test.describe('one width', () => {
       await field(page, 'receive.accepted').fill('0');
       await field(page, 'receive.rework').fill('0');
       await field(page, 'receive.rejected').fill('0');
-      await page.getByLabel(t('workOrder.reasonField')).fill('روی برگهٔ اشتباه زده شد');
+      await page.getByLabel(t('workOrder.reasonField')).fill('روی برگهٔ کار اشتباه زده شد');
       await page.getByRole('button', { name: t('workOrder.takeBack', { number: '۳' }) }).click();
       await expect(page.getByText(t('workOrder.reversal', { number: '۳' }))).toBeVisible();
       expect(sent).toHaveLength(1);

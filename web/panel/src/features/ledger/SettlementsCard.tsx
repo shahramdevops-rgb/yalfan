@@ -75,7 +75,7 @@ function Row({ settlement, name, onPrint, printDisabled }: RowProps) {
         <span className="text-sm text-muted">{formatDate(recordedAt)}</span>
         <span className="flex flex-wrap items-baseline gap-x-1">
           {workOrders.map((workOrder, index) => (
-            // The comma holds on to the number before it, as in writing: «برگهٔ ۲، برگهٔ ۳». The link's own
+            // The comma holds on to the number before it, as in writing: «برگهٔ کار ۲، برگهٔ کار ۳». The link's own
             // size, so the line is as tall as the link and not the page's larger text.
             <span key={workOrder.id} className="text-sm">
               <TextLink to={workOrderAddress(workOrder.id)}>

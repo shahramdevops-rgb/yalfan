@@ -7,7 +7,7 @@ type Schemas = components['schemas'];
 export type ContractorAccount = Schemas['ContractorAccount'];
 export type LedgerEntry = Schemas['LedgerEntryDetails'];
 
-/** «جبران» (ADR 0041): what it names, in Rial, and what it is for. */
+/** «کم‌پرداخت» (ADR 0041): what it names, in Rial, and what it is for. */
 export interface NewCredit {
   workOrderId: string;
   amount: number;

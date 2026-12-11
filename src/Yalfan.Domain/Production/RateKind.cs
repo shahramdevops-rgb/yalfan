@@ -12,7 +12,7 @@ public enum RateKind
     /// <summary>The model's rate for the part in force on the day of issue («همین نرخ»).</summary>
     Model = 1,
 
-    /// <summary>Another rate, for this work order only («نرخ دیگر برای این برگه»).</summary>
+    /// <summary>Another rate, for this work order only («نرخ دیگر برای این برگهٔ کار»).</summary>
     Other = 2,
 }
 

@@ -34,7 +34,7 @@ interface CreditsProps {
 /**
  * The credits of a work order under its pay (ADR 0041), read from its contractor's account: for
  * every staff role, because the pay reads short without them, and so that the same underpayment is
- * not made right twice; and «جبران», for the owner and the manager. Its form belongs to the account
+ * not made right twice; and «کم‌پرداخت», for the owner and the manager. Its form belongs to the account
  * it was opened on: another entry typed since closes it, and says so.
  */
 export function WorkOrderCredits({ workOrder, form, canCredit }: CreditsProps) {
@@ -143,7 +143,7 @@ interface CreditFormProps {
 }
 
 /**
- * «جبران» (ADR 0041): the amount, which only the owner or the manager knows, and what it is for. On a
+ * «کم‌پرداخت» (ADR 0041): the amount, which only the owner or the manager knows, and what it is for. On a
  * work order still open it says that it is for the rate only, because its counts are corrected. An
  * amount over the whole work order's pay is warned of, never refused. What it adds, to whose
  * account and for which work order, is said before the save, the summary a money action has (ADR

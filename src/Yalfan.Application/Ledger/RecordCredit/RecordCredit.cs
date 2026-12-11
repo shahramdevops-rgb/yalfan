@@ -9,7 +9,7 @@ using Yalfan.Domain.Production;
 namespace Yalfan.Application.Ledger.RecordCredit;
 
 /// <summary>
-/// «جبران» (task 2.7b, ADR 0041): an amount in Rial added to what a contractor is owed for his work
+/// «کم‌پرداخت» (task 2.7b, ADR 0041): an amount in Rial added to what a contractor is owed for his work
 /// order that paid him too little, such as good pieces typed as rejected after it was settled, or
 /// the wrong rate copied onto it, with what it is for and the account's revision the page was
 /// showing. Too much is fixed by a deduction (task 2.6).

@@ -3,7 +3,7 @@ using Yalfan.Domain.Common;
 namespace Yalfan.Domain.Production;
 
 /// <summary>
-/// A work order (برگه): one outside part of a production order's model, given to one contractor,
+/// A work order (برگهٔ کار): one outside part of a production order's model, given to one contractor,
 /// so many pieces for all the order's colours counted as one number, at a rate copied onto it on
 /// the day it is issued, due back on a day (ADR 0003). Issued only through
 /// <see cref="ProductionOrder.IssueWork"/>, whose rules (an open order, no more pieces than
@@ -31,7 +31,7 @@ public sealed class WorkOrder : Entity
 {
     /// <summary>
     /// The first work order number. From 1, as on the prototype the owner chose from: the number
-    /// is always written after the word «برگه‌ی», so it does not read as a quantity.
+    /// is always written after the word «برگهٔ کار», so it does not read as a quantity.
     /// </summary>
     public const int FirstNumber = 1;
 

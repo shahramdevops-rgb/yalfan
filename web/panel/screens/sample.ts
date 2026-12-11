@@ -948,7 +948,7 @@ export const account: Schemas['ContractorAccount'] = {
     }),
     accountEntry(54, 'deduction', -400_000, {
       recordedAt: '2026-11-25T05:40:00Z',
-      reason: '۲ تکهٔ خراب برگهٔ ۱۹',
+      reason: '۲ تکهٔ خراب برگهٔ کار ۱۹',
     }),
     accountEntry(55, 'payment', -12_000_000, {
       recordedAt: '2026-11-25T06:10:00Z',
@@ -1049,7 +1049,7 @@ export const settling: Schemas['ContractorAccount'] = {
 };
 
 /** The longest reason the API takes (200 characters), with places to break. */
-export const longestReason = 'دو تکهٔ خراب برگهٔ ۱۹ که دیر رسید و دوباره بریده شد؛ '.repeat(5).slice(0, 200);
+export const longestReason = 'دو تکهٔ خراب برگهٔ کار ۱۹ که دیر رسید و دوباره بریده شد؛ '.repeat(5).slice(0, 200);
 
 const busyEntries = [
   ...settlingEntries,

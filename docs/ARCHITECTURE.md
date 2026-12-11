@@ -292,7 +292,7 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
   is a document whose work (its work orders' pay lines) and balance (every entry recorded up to its
   moment) are added up from the entries, never stored. It moves no money and takes no account
   revision; what is owed is still the balance, paid by an entry of 2.6.
-- **A credit makes right a work order that paid too little** (ADR 0041, task 2.7b): «جبران», a
+- **A credit makes right a work order that paid too little** (ADR 0041, task 2.7b): «کم‌پرداخت» (named «جبران» until 10.1c), a
   typed entry of its own that adds to what he is owed, with its reason, naming his work order (not
   cancelled, with a piece back, settled or not), for good pieces typed as rejected after the
   settlement or a wrong rate, which nothing else can fix. Only the owner and the manager record it

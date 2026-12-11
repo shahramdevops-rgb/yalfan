@@ -40,7 +40,7 @@ public sealed record OwnLedgerEntry(
 
 /// <summary>
 /// What a work entry pays: the row of his work order, its good <see cref="Pieces"/> and the work
-/// order's copied <see cref="Rate"/> in Rial, «برگهٔ ۱۲، تحویل ۲، ۹۲ تکه × ۱۲۰٬۰۰۰ ریال».
+/// order's copied <see cref="Rate"/> in Rial, «برگهٔ کار ۱۲، تحویل ۲، ۹۲ تکه × ۱۲۰٬۰۰۰ ریال».
 /// </summary>
 public sealed record OwnPayLine(Guid WorkOrderId, int WorkOrderNumber, int DeliveryNumber, int Pieces, long Rate);
 
@@ -50,7 +50,7 @@ public sealed record OwnPayLine(Guid WorkOrderId, int WorkOrderNumber, int Deliv
 /// </summary>
 public sealed record OwnTransfer(DateOnly PaidOn, string MaskedIban, string? BankReference);
 
-/// <summary>The work order of his a credit makes right (ADR 0041): «جبران برگهٔ ۱۲».</summary>
+/// <summary>The work order of his a credit makes right (ADR 0041): «کم‌پرداخت برگهٔ کار ۱۲».</summary>
 public sealed record OwnEntryWorkOrder(Guid Id, int Number);
 
 /// <summary>
@@ -67,7 +67,7 @@ public sealed record OwnSettlement(
 
 /// <summary>
 /// One work order of a settlement: what it sews, as the model and part read now, its good pieces,
-/// its copied rate and their pay, «برگهٔ ۱۲، دستهٔ کولهٔ ۱۴، ۹۲ تکه × ۱۲۰٬۰۰۰ ریال».
+/// its copied rate and their pay, «برگهٔ کار ۱۲، دستهٔ کولهٔ ۱۴، ۹۲ تکه × ۱۲۰٬۰۰۰ ریال».
 /// </summary>
 public sealed record OwnSettledWorkOrder(
     Guid Id,
