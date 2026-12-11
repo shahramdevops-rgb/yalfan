@@ -10,6 +10,7 @@ using Yalfan.Application.Common;
 using Yalfan.Application.Common.Security;
 using Yalfan.Application.Common.Sms;
 using Yalfan.Application.Ledger;
+using Yalfan.Application.Notifications;
 using Yalfan.Application.Production;
 using Yalfan.Infrastructure.Catalog;
 using Yalfan.Infrastructure.Identity;
@@ -162,6 +163,19 @@ public static class DependencyInjection
 
         // The owner's list of messages words each one again (ADR 0055).
         services.AddSingleton<ISmsWords, SmsWords>();
+
+        // The day's late messages (task 10.5b, ADR 0057): the summary's numbers from the settings,
+        // never the repository; a number that is not a mobile stops the start, since it would
+        // otherwise never get a summary and nobody would notice. The worker asks every minute.
+        services.AddOptions<LateNoticeOptions>()
+            .Bind(configuration.GetSection(LateNoticeOptions.SectionName))
+            .Validate(
+                late => late.SummaryNumbers() is not null,
+                "LateNotices:SummaryTo: a number is not an Iranian mobile number (numbers are separated by commas).")
+            .ValidateOnStart();
+        services.AddSingleton(provider => new LateSummaryRecipients(
+            provider.GetRequiredService<IOptions<LateNoticeOptions>>().Value.SummaryNumbers()!));
+        services.AddHostedService<LateNoticeDispatcher>();
     }
 
     private static bool UsesKavenegar(IServiceProvider provider) =>

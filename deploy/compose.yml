@@ -112,6 +112,8 @@ services:
       Identity__Owners__1__FullName: ${DEVELOPER_FULL_NAME:-}
       Identity__Owners__1__MobileNumbers__0: ${DEVELOPER_MOBILE:-}
       Identity__Owners__1__MobileNumbers__1: ${DEVELOPER_MOBILE_2:-}
+      # The day's late summary's numbers, separated by commas (ADR 0057); empty sends it to nobody.
+      LateNotices__SummaryTo: ${LATE_SUMMARY_TO:-}
     # The database's network and the proxy's; only the second leads out, for the SMS provider.
     networks: [data, proxy]
     depends_on:

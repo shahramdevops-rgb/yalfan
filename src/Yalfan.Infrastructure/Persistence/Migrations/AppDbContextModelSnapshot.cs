@@ -609,6 +609,53 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Notifications.LateNotice", b =>
+                {
+                    b.Property<Guid>("WorkOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_order_id");
+
+                    b.Property<DateOnly>("FoundOn")
+                        .HasColumnType("date")
+                        .HasColumnName("found_on");
+
+                    b.Property<bool>("Told")
+                        .HasColumnType("boolean")
+                        .HasColumnName("told");
+
+                    b.HasKey("WorkOrderId")
+                        .HasName("pk_late_notices");
+
+                    b.ToTable("late_notices", (string)null);
+
+                    b.HasAnnotation("Yalfan:Audit:Excluded", true);
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Notifications.LateNoticeDay", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<int>("LateCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("late_count");
+
+                    b.Property<DateTimeOffset>("RanAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ran_at");
+
+                    b.HasKey("Day")
+                        .HasName("pk_late_notice_days");
+
+                    b.ToTable("late_notice_days", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_late_notice_days_late_count", "late_count >= 0");
+                        });
+
+                    b.HasAnnotation("Yalfan:Audit:Excluded", true);
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Notifications.SentSms", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1571,6 +1618,16 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_settlements_contractors_contractor_id");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Notifications.LateNotice", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Production.WorkOrder", null)
+                        .WithMany()
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_late_notices_work_orders_work_order_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Parties.Contractor", b =>

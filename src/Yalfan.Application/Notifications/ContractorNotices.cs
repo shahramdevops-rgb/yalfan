@@ -10,8 +10,9 @@ namespace Yalfan.Application.Notifications;
 
 /// <summary>
 /// A contractor's messages on the events of his work and his money (task 10.5, ADR 0056;
-/// `docs/design/sms.md`): the Notifications module's own way in for Production's and the Ledger's
-/// use cases, as pay lines are the Ledger's for Production (ARCHITECTURE.md 5). Each use case calls
+/// `docs/design/sms.md`), and on a work order of his found late (task 10.5b, ADR 0057): the
+/// Notifications module's own way in for Production's and the Ledger's use cases, as pay lines are
+/// the Ledger's for Production (ARCHITECTURE.md 5). Each use case calls
 /// it after its change is made and before its save, so the message is stored by the same save as
 /// the event (ADR 0054): a refused event queues nothing. The message goes to the mobile on his
 /// profile now, whether he is active or not (decided on 10.5's plan: a payment or a deduction is
@@ -72,7 +73,19 @@ internal sealed class ContractorNotices(IAppDbContext db, IOutgoingSms sms)
             new() { ["entry"] = KindOf(entry), ["amount"] = Amount(entry) },
             cancellationToken);
 
-    private async Task AddAsync(Guid contractorId, string kind, Dictionary<string, string> values, CancellationToken cancellationToken)
+    /// <summary>
+    /// A work order past its return day with pieces still with him (task 10.5b, ADR 0057): its
+    /// number and those pieces, rework included, as the work not returned lists them (ADR 0043).
+    /// Answers whether it was queued: not while «دیرکرد» is off.
+    /// </summary>
+    public Task<bool> WorkOrderLateAsync(WorkOrder workOrder, CancellationToken cancellationToken) =>
+        AddAsync(
+            workOrder.ContractorId,
+            SmsKinds.WorkOrderLate,
+            new() { ["number"] = Whole(workOrder.Number), ["pieces"] = Whole(workOrder.Outstanding) },
+            cancellationToken);
+
+    private async Task<bool> AddAsync(Guid contractorId, string kind, Dictionary<string, string> values, CancellationToken cancellationToken)
     {
         // A contractor is never deleted, so the one an event names is found.
         var mobile = await db.Contractors.AsNoTracking()
@@ -80,7 +93,7 @@ internal sealed class ContractorNotices(IAppDbContext db, IOutgoingSms sms)
             .Select(contractor => contractor.MobileNumber)
             .SingleAsync(cancellationToken);
 
-        await sms.AddAsync(new SmsMessage(mobile, kind, values), cancellationToken);
+        return await sms.AddAsync(new SmsMessage(mobile, kind, values), cancellationToken);
     }
 
     private static Dictionary<string, string> CheckValues(WorkOrder workOrder, WorkOrderDelivery? check) => new()

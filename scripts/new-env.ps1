@@ -10,9 +10,10 @@
     passwords the database knows and the only key that reads the stored IBANs.
 
     What this machine sends, on ssh's standard input rather than its command line (so it is not
-    in the server's process list): the owner accounts' lines (OWNER_*, DEVELOPER_*) from the
-    repository's own .env, copied without being shown, because the real numbers live only in the
-    two .env files and user-secrets (ADR 0026); PANEL_HOST; and, with -SmsLogUntil, the two lines
+    in the server's process list): the owner accounts' lines (OWNER_*, DEVELOPER_*) and the late
+    summary's numbers (LATE_SUMMARY_TO, ADR 0057) from the repository's own .env, copied without
+    being shown, because the real numbers live only in the two .env files and user-secrets (ADR
+    0026); PANEL_HOST; and, with -SmsLogUntil, the two lines
     that write login codes to the API's log until Kavenegar's key comes (ADR 0044 point 16).
 
     Afterwards: the first deploy writes YALFAN_TAG (scripts/deploy.ps1); Kavenegar's key is
@@ -60,12 +61,12 @@ if ($SmsLogUntil -and $SmsLogUntil -cnotmatch '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d
     throw "-SmsLogUntil must be a UTC time such as 2027-01-07T00:00:00Z, not '$SmsLogUntil'."
 }
 
-# The owner accounts, from this repository's .env. Never written to the screen.
+# The owner accounts and the late summary's numbers, from this repository's .env. Never written to the screen.
 $localEnv = Join-Path $repoRoot '.env'
 if (-not (Test-Path -LiteralPath $localEnv)) { throw "No .env in $repoRoot to take the owner accounts from." }
 $owners = @([IO.File]::ReadAllLines($localEnv, [Text.Encoding]::UTF8) |
         ForEach-Object { $_.TrimStart([char]0xFEFF).TrimEnd([char]13) } |
-        Where-Object { $_ -cmatch '^(OWNER|DEVELOPER)_[A-Z0-9_]*=\S' })
+        Where-Object { $_ -cmatch '^((OWNER|DEVELOPER)_[A-Z0-9_]*|LATE_SUMMARY_TO)=\S' })
 foreach ($required in 'OWNER_FULL_NAME', 'OWNER_MOBILE') {
     if (-not ($owners | Where-Object { $_.StartsWith("$required=") })) { throw "$required is empty in $localEnv; the panel would have no owner to log in." }
 }

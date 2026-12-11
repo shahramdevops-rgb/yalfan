@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using Yalfan.Api.Common.Endpoints;
@@ -18,6 +19,7 @@ using Yalfan.Api.IntegrationTests.Infrastructure;
 using Yalfan.Api.IntegrationTests.Sample;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Common.Sms;
+using Yalfan.Application.Notifications;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Identity;
 using Yalfan.Infrastructure;
@@ -41,6 +43,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     /// <summary>A second owner account with one number, as the developer's is.</summary>
     public const string SeededSecondOwnerMobile = "09120000008";
+
+    /// <summary>
+    /// In the day's late summary's numbers beside the seeded owner's first (ADR 0057); no user has
+    /// it until a test gives it to one.
+    /// </summary>
+    public const string LateSummaryStaffMobile = "09120000007";
+
+    /// <summary>In the day's late summary's numbers too, and never any user's: it never gets one.</summary>
+    public const string LateSummaryStrangerMobile = "09120000006";
 
     /// <summary>
     /// One IBAN key for every test class, unlike the JWT key: the IBAN cipher lives inside the EF
@@ -106,6 +117,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         Services.GetRequiredService<SmsQueueDispatcher>().RunOnceAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
+    /// Asks whether the day's late messages are due and runs them if so (ADR 0057), in a scope of
+    /// its own, as the worker does every minute in the real API; answers whether it ran. The worker
+    /// itself is left out of the tests (<see cref="ConfigureWebHost"/>).
+    /// </summary>
+    public async Task<bool> RunLateNoticesAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ILateNoticeRun>().RunIfDueAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
     /// Creates and migrates the database as its owner, through the same code as the deployment's
     /// <c>migrate</c> command (ADR 0008). The application role exists already (PostgresServer), so
     /// the migrations grant it its rights.
@@ -136,9 +158,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         "0912" + Interlocked.Increment(ref _nextMobile).ToString("D7", CultureInfo.InvariantCulture);
 
     /// <summary>Adds a user straight to the database; returns his mobile.</summary>
-    public async Task<string> CreateUserAsync(Role role)
+    public Task<string> CreateUserAsync(Role role) => CreateUserAsync(role, NextMobile());
+
+    /// <summary>Adds a user with this mobile straight to the database; returns the mobile.</summary>
+    public async Task<string> CreateUserAsync(Role role, string mobile)
     {
-        var mobile = NextMobile();
         await using var scope = Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         db.Users.Add(User.Create($"Test {role}", MobileNumber.Create(mobile).Value, role, Time.GetUtcNow()).Value);
@@ -259,6 +283,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Identity:Owners:0:MobileNumbers:1", SeededOwnerSecondMobile);
         builder.UseSetting("Identity:Owners:1:FullName", "Second Owner");
         builder.UseSetting("Identity:Owners:1:MobileNumbers:0", SeededSecondOwnerMobile);
+        builder.UseSetting("LateNotices:SummaryTo", $"{SeededOwnerMobile}, {LateSummaryStaffMobile},{LateSummaryStrangerMobile}");
 
         builder.ConfigureTestServices(services =>
         {
@@ -266,6 +291,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<TimeProvider>(Time);
             services.RemoveAll<ISmsSender>();
             services.AddSingleton<ISmsSender>(Sms);
+
+            // The late messages' worker would run a day's run whenever a test moves the clock past
+            // a return day after 09:00, and queue messages that test never asked for; the tests run
+            // the day's run themselves (RunLateNoticesAsync).
+            services.Remove(services.Single(service =>
+                service.ServiceType == typeof(IHostedService) && service.ImplementationType == typeof(LateNoticeDispatcher)));
 
             services.AddUseCases(typeof(ApiFactory).Assembly);
             services.AddSingleton<IEndpointModule, SampleEndpoints>();

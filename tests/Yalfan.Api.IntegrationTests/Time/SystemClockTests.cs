@@ -33,6 +33,24 @@ public sealed class SystemClockTests(ApiFactory factory) : IClassFixture<ApiFact
         Assert.Equal(DateOnly.ParseExact(expectedDay, "yyyy-MM-dd", CultureInfo.InvariantCulture), clock.Today);
     }
 
+    [Theory]
+    // The late messages go at 09:00 in Tehran, 05:30 UTC (ADR 0057); its day is Today's.
+    [InlineData("2026-11-19T05:30:00Z", "2026-11-19T09:00:00+03:30")]
+    [InlineData("2026-11-18T20:30:00Z", "2026-11-19T00:00:00+03:30")]
+    // A past summer with daylight saving: 09:00 was 04:30 UTC.
+    [InlineData("2021-06-21T04:30:00Z", "2021-06-21T09:00:00+04:30")]
+    public void WorkshopNow_is_the_wall_clock_in_Tehran_and_its_day_is_Today(string utc, string expected)
+    {
+        var clock = new SystemClock(new FakeTimeProvider(Instant(utc)));
+
+        var workshopNow = clock.WorkshopNow;
+
+        var wanted = DateTimeOffset.Parse(expected, CultureInfo.InvariantCulture);
+        Assert.Equal(wanted.DateTime, workshopNow.DateTime);
+        Assert.Equal(wanted.Offset, workshopNow.Offset);
+        Assert.Equal(DateOnly.FromDateTime(wanted.DateTime), clock.Today);
+    }
+
     [Fact]
     public void UtcNow_is_the_time_provider_instant_in_utc()
     {

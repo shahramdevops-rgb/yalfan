@@ -56,8 +56,10 @@ known flaw, in a session of its own, before the go-live). **10.1b split 1405/09/
 API; ADR 0055). **10.1d done 1405/09/20** (the owner's SMS page, ADR 0055 points 12 to 19). **10.1c
 done 1405/09/20** («برگهٔ کار» and «کم‌پرداخت» in both apps, kept by a check). **10.5 split
 1405/09/21** into 10.5 and 10.5b (reason under 10.5). **10.5 done 1405/09/21** (each event of a
-contractor's work and money queues his one message in its own save; ADR 0056). **Next: 10.5b** (the
-late messages).
+contractor's work and money queues his one message in its own save; ADR 0056). **10.5b done
+1405/09/21** (the late messages once a day from 09:00, the summary to the owner's number for now;
+ADR 0057); the contractors' half of Phase 10 is all done. **Next: 3.8** (the package with a known
+flaw, before the go-live); 3.0b waits for Kavenegar's key, and 3.5 for 3.0b, O.4 and 3.3c.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1113,7 +1115,9 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
   (shown in the panel from 2.11 until then).
   **1405/09/20:** its events and their words are `docs/design/sms.md`'s (the four added kinds
   included); the late message goes once per work order at 09:00 the day after its return day, and
-  the manager gets one summary a day, not one message per late work order.
+  the manager gets one summary a day, not one message per late work order. **1405/09/21, on
+  10.5b's plan:** the summary goes to the owner's one number for now, not the managers («فقط فعلا
+  مالک بره»); another reader is added to the setting later (ADR 0057 point 6).
   **Split 1405/09/21 on its plan** into 10.5 and 10.5b, approved by the developer with every answer
   as proposed («شروع کن»), because the notices of work and money add one line each to use cases
   that move money and production, while the late messages are a new background job with a table,
@@ -1129,14 +1133,12 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
     docs/roadmap-done.md): nine use cases each queue one message in their own save through
     `ContractorNotices`, to the mobile on his profile, active or not; pieces moved told to the one
     they go to; a check taken back alone says «تحویل قبلی اشتباه بود و پس گرفته شد.». Nothing open.
-  - **10.5b The late messages.** At 09:00 Tehran time, once per work order, to its contractor on
-    the day after its return day while pieces are still with him (ADR 0042), and one summary a day
-    to the manager, only when a work order is late; group «دیرکرد». To ask in its plan, proposed on
-    10.5's plan: whether the summary goes to the managers only or to the owner too; no message
-    after 20:00 (the day's run waits for the next morning), so an SMS never wakes anyone; a work
-    order that became late while «دیرکرد» was off gets no message once it is turned on, as a group
-    off stops only what comes after (ADR 0055). *Done when:* a late work order sends its
-    contractor exactly one message, and the manager gets one summary a day only when one is late.
+  - **10.5b The late messages. Done 1405/09/21** (ADR 0057; report in docs/roadmap-done.md): once a
+    workshop day from 09:00 Tehran time and never from 20:00, in one save with the day's row; each
+    late work order told to its contractor once ever; the day's summary, only when one is late, to
+    the numbers of `LATE_SUMMARY_TO` that an active staff user logs in with (the owner's one number
+    for now, the developer's choice); a work order found late while «دیرکرد» is off stays untold.
+    Open: `LATE_SUMMARY_TO` in the server's `.env` before the go-live (3.5; docs/server.md, part 2).
 - **10.6 Worker view.** The same app for in-house workers: today's and this month's attendance,
   lateness and overtime, piecework, advances, payslips and payments, always up to date.
   *Done when:* tests prove one worker can never read another's data.

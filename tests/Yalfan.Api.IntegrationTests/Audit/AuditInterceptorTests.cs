@@ -178,6 +178,8 @@ public sealed class AuditInterceptorTests : IAsyncLifetime
         public DateTimeOffset UtcNow => Now;
 
         public DateOnly Today => DateOnly.FromDateTime(Now.UtcDateTime);
+
+        public DateTimeOffset WorkshopNow => Now;
     }
 
     private sealed class AuditTestDbContext(DbContextOptions<AuditTestDbContext> options) : DbContext(options)

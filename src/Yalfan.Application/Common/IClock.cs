@@ -15,4 +15,12 @@ public interface IClock
     /// would call "today": due dates, attendance days, the date on a work order.
     /// </summary>
     DateOnly Today { get; }
+
+    /// <summary>
+    /// The current instant as the workshop's wall clock shows it, in Asia/Tehran. Use it for a time
+    /// of day the workshop keeps, such as the late messages at 09:00 (ADR 0057); its day is
+    /// <see cref="Today"/>, read from the same instant. Never stored: what is stored is
+    /// <see cref="UtcNow"/>.
+    /// </summary>
+    DateTimeOffset WorkshopNow { get; }
 }

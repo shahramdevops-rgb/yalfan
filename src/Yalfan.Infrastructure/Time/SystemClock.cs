@@ -9,6 +9,7 @@ internal sealed class SystemClock(TimeProvider timeProvider) : IClock
 
     public DateTimeOffset UtcNow => timeProvider.GetUtcNow();
 
-    public DateOnly Today =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(UtcNow, BusinessTimeZone).DateTime);
+    public DateOnly Today => DateOnly.FromDateTime(WorkshopNow.DateTime);
+
+    public DateTimeOffset WorkshopNow => TimeZoneInfo.ConvertTime(UtcNow, BusinessTimeZone);
 }

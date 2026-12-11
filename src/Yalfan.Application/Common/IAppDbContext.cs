@@ -66,6 +66,12 @@ public interface IAppDbContext
     /// <summary>One on/off switch per group of messages, turned by the owner (ADR 0055).</summary>
     DbSet<SmsSwitch> SmsSwitches { get; }
 
+    /// <summary>The work orders the day's run found late, one row each, ever (ADR 0057).</summary>
+    DbSet<LateNotice> LateNotices { get; }
+
+    /// <summary>The days the late messages ran, one row each (ADR 0057).</summary>
+    DbSet<LateNoticeDay> LateNoticeDays { get; }
+
     /// <summary>
     /// The audit, to read only: not a DbSet, so a use case can neither add nor change an entry
     /// (ADR 0013); the interceptor alone writes it. Read without tracking.

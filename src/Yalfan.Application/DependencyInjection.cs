@@ -28,6 +28,10 @@ public static class DependencyInjection
         // in its own save (task 10.5, ADR 0056).
         services.AddScoped<ContractorNotices>();
 
+        // The day's late messages (task 10.5b, ADR 0057), run by a background worker in
+        // Infrastructure, which also gives the summary's numbers from the settings.
+        services.AddScoped<ILateNoticeRun, LateNoticeRun>();
+
         return services.AddUseCases(typeof(DependencyInjection).Assembly);
     }
 }

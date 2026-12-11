@@ -252,8 +252,8 @@ powershell -NoProfile -File scripts/new-env.ps1 -SmsLogUntil <a UTC time at most
 ```
 
 It writes `/opt/yalfan/.env` on the server from `deploy/.env.example`: the database passwords and
-the keys are made there and never leave it; the owner accounts' lines come from this machine's
-`.env` without being shown; `-SmsLogUntil` writes login codes to the API's log until Kavenegar's
+the keys are made there and never leave it; the owner accounts' lines and the late summary's
+numbers (`LATE_SUMMARY_TO`, ADR 0057) come from this machine's `.env` without being shown; `-SmsLogUntil` writes login codes to the API's log until Kavenegar's
 key comes (part 2). It never replaces an existing `.env` (ADR 0008 point 41). Once Kavenegar's key
 exists, leave `-SmsLogUntil` out and put the key in as part 2 says.
 
@@ -406,6 +406,12 @@ and installing the backup's units.
 - **When Kavenegar's key comes:** in the server's `.env`, set `SMS_PROVIDER=Kavenegar`, empty
   `SMS_LOG_UNTIL`, fill `KAVENEGAR_API_KEY` (and `KAVENEGAR_SENDER`), then `docker compose up -d`.
   The key is typed only there.
+- **The late summary's numbers** (`LATE_SUMMARY_TO`, ADR 0057; the owner's one number for now):
+  optional, so a deploy does not stop without it, but until the server's `.env` has it the day's
+  summary of late work orders goes to nobody, and the API logs a warning each day one is late. It
+  holds no secret; from here, in Git Bash, copied from this machine's `.env` without being shown:
+  `grep '^LATE_SUMMARY_TO=' .env | ssh yalfan 'cd /opt/yalfan && grep -q "^LATE_SUMMARY_TO=" .env || cat >> .env'`,
+  then `docker compose up -d` in `/opt/yalfan` (or the next deploy).
 - **Reboot after security updates:** the deploy and the checks say when
   `/var/run/reboot-required` exists; on the server, at a quiet hour, `sudo reboot`. The stack
   starts by itself (`restart: unless-stopped`); run the check afterwards.

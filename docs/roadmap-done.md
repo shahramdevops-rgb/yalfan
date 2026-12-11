@@ -3234,3 +3234,42 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   correction, a payment, a deduction, a credit, an entry taken back; an issue sends no revision);
   `SingleAsync` throws for a contractor not found (kept: a contractor is never deleted and each use
   case read or checked him first, so none is a bug, not a business refusal). Nothing open.
+- **10.5b The late messages** (split on its plan, 1405/09/21, from 10.5; the split stays in
+  docs/ROADMAP.md under 10.5). At 09:00 Tehran time, once per work order, to its contractor on
+  the day after its return day while pieces are still with him (ADR 0042), and one summary a day
+  to the manager, only when a work order is late; group «دیرکرد». To ask in its plan, proposed on
+  10.5's plan: whether the summary goes to the managers only or to the owner too; no message
+  after 20:00 (the day's run waits for the next morning), so an SMS never wakes anyone; a work
+  order that became late while «دیرکرد» was off gets no message once it is turned on, as a group
+  off stops only what comes after (ADR 0055). *Done when:* a late work order sends its
+  contractor exactly one message, and the manager gets one summary a day only when one is late.
+  **Plan approved 1405/09/21** («بقیه پیشنهاداتت درسته») with one change: the summary goes, for now,
+  to the owner's one number only, his 0912 number («فقط فعلا مالک بره، همون شماره 0912 … نیاز بود
+  بعدا اضافه میکنیم که به فلانی هم بره»), not the managers. As proposed: nothing from 20:00, the day's
+  run waiting for the next morning; a work order found late while «دیرکرد» was off stays untold once
+  it is on; `reviewer` on sonnet, since the task moves no money and changes no access or login.
+  **Done 1405/09/21** (ADR 0057). `LateNoticeRun` (Application, Notifications) behind
+  `ILateNoticeRun`, asked every minute by `LateNoticeDispatcher` (Infrastructure, beside the SMS
+  queue's worker): due from 09:00 to 20:00 Tehran time when the day has no run; in one save, each
+  work order late today (`WorkOrder.IsLateOn`) and never found before queues its contractor's
+  message through `ContractorNotices.WorkOrderLateAsync` (its number and the pieces still out, rework
+  included) and gets a `late_notices` row keyed by its id, `told` false when the group is off; one
+  summary with the count of every late work order to each number of `LateNotices:SummaryTo` that an
+  active staff user logs in with by an active number; the day's row in `late_notice_days`, keyed by
+  the day. `IClock.WorkshopNow`, Tehran's wall clock, gives the day and the hour from one instant.
+  The setting is `LATE_SUMMARY_TO` in both `.env` files and both compose files, carried by
+  `scripts/new-env.ps1` with the owner accounts; a number that is not a mobile stops the start; it
+  was put in this machine's `.env` and user-secrets from the owner's second slot without being
+  shown. One migration (`LateNotices`), both tables out of the audit as `sent_sms` is. No screen
+  changed: the owner's SMS page lists both messages already. The tests leave the worker out of the
+  API (`ApiFactory`), so it never queues messages in other test classes, and run the day's run
+  themselves. Docs: ADR 0057, `docs/design/sms.md` (the plan's decisions, who receives the summary),
+  ARCHITECTURE.md (Jobs, Notifications, the ADR list), docs/server.md (step 13; the setting on the
+  server as it is). Checks green: all 10 (1168 .NET tests, 379 web, 204 panel and 51 contractor
+  screens, 53 stack checks). `reviewer` on sonnet found no broken rule and three questions, none a
+  change: the first run's backlog (none: the system starts with new orders only, 3.4 dropped; written
+  in ADR 0057, Consequences), the audit left out for two tables (ADR 0057 point 9, and the comment
+  of `ExcludeFromAudit` now names system records), and the day spent while the group is off
+  (decided on the plan). No local look: no screen changed, and a late work order cannot be made in
+  the running app without moving its clock. Open: `LATE_SUMMARY_TO` in the server's `.env` before
+  the go-live (3.5; docs/server.md, part 2).

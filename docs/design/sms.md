@@ -3,7 +3,7 @@
 Written 1405/09/20, before task 10.1, from the developer's answers in chat. Tasks 10.1 (the
 queue and the words), 10.1b (the switches and the list of messages sent), 10.1c (the same words in
 both apps), 10.5 (sending each message of work and money on its event; ADR 0056) and 10.5b (the
-late messages) build from it. Once
+late messages; ADR 0057) build from it. Once
 10.1 is built, the words live in `SmsTexts` (ADR 0044) and its ADR; this page keeps why.
 
 ## The rules every message follows
@@ -155,7 +155,8 @@ event sends exactly one message (10.5).
 لغو11
 ```
 
-**To the workshop manager**: one summary a day at 09:00, only when there is a late work order.
+**To the workshop manager** (to the owner's number for now, below): one summary a day at 09:00,
+only when there is a late work order.
 Why one summary: ten late work orders would be ten messages, and the panel's home already lists
 them (2.11b).
 
@@ -164,6 +165,21 @@ them (2.11b).
 panel.yalfan.ir
 لغو11
 ```
+
+**Decided on 10.5b's plan (1405/09/21; ADR 0057):**
+
+- **The summary goes, for now, to the owner's one number only** (the developer: «فقط فعلا مالک
+  بره، همون شماره 0912 … نیاز بود بعدا اضافه میکنیم که به فلانی هم بره»), not to the managers as
+  first proposed, and not to every owner account, which would send it to his other phone and to the
+  developer's account too. The number is a setting (`LATE_SUMMARY_TO` in the server's `.env`), never
+  in the repository; a second reader is one more number there. A number gets it only while an
+  active user of the panel logs in with it, so one of someone who has left gets nothing.
+- **No late message from 20:00 on**, so an SMS never wakes anyone: a day the server was down from
+  09:00 until 20:00 tells its late work orders the next morning and sends no summary that day.
+- **A work order found late while «دیرکرد» was off is not told once the group is on again**, as a
+  group off stops only what comes after (ADR 0055); the summaries count it while it is late.
+- The summary counts **every** work order late that day, as the home page lists them, not only the
+  ones found that day; a work order is told once ever, even if it is late again later.
 
 ### No message
 
@@ -195,7 +211,7 @@ off; under each group's name a quiet line says which messages it holds, so nothi
 |---|---|---|
 | «کار پیمانکار» | a new work order, a delivery checked, a check corrected, a work order cancelled | the contractor |
 | «پول پیمانکار» | a payment, an advance, a deduction, a credit, an entry taken back | the contractor |
-| «دیرکرد» | a late work order; the day's summary | the contractor; the manager |
+| «دیرکرد» | a late work order; the day's summary | the contractor; the owner's number for now (10.5b) |
 
 - **The login code is in no group and never off**: without it nobody logs in (ADR 0044).
 - **A new message joins a group**; a new group is added only for a new kind of reader. The

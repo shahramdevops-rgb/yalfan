@@ -135,7 +135,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Payroll** | PayPeriod, Payslip, Advance | Reads Attendance and Production, writes to Ledger |
 | **Payouts** | PayeeBankAccount, PayoutAccount, PayoutBatch, PayoutItem | Pays workers and contractors through a bank or provider. See 7.5 |
 | **Sales** | SalesOrder, OrderLine, Proforma, Shipment, Return | One order model for every channel. See 7.4 |
-| **Notifications** | SentSms, SmsSwitch | OTP, settlement notices, order status. Every SMS handed to the provider is a `SentSms` row, never its text; the words live in the application, not as provider templates, and every message ends with «لغو11» (ADR 0044). The queue in the same table, the login code through memory, each delivery fetched (ADR 0054). One switch per group of messages, turned by the owner and audited, a group off queuing nothing; the business messages sent listed for the owner, never a login code (ADR 0055). Each event of a contractor's work and money queues its one message in its own save, through `ContractorNotices`, the module's way in for Production and the Ledger (ADR 0056) |
+| **Notifications** | SentSms, SmsSwitch, LateNotice, LateNoticeDay | OTP, settlement notices, order status. Every SMS handed to the provider is a `SentSms` row, never its text; the words live in the application, not as provider templates, and every message ends with «لغو11» (ADR 0044). The queue in the same table, the login code through memory, each delivery fetched (ADR 0054). One switch per group of messages, turned by the owner and audited, a group off queuing nothing; the business messages sent listed for the owner, never a login code (ADR 0055). Each event of a contractor's work and money queues its one message in its own save, through `ContractorNotices`, the module's way in for Production and the Ledger (ADR 0056). The late messages once a day from 09:00, each work order told once (`LateNotice`, `LateNoticeDay`), the summary to the numbers in the settings (ADR 0057) |
 | **Reports** | Read-only queries, no entities | Dashboard, cost and profit per model, contractor statements. The contractors' reports (ADR 0043): owed per contractor, the two sides apart; work orders with pieces still out, the late ones first; good, rework and rejected pieces over all time, the shares taken of the pieces finished. Every staff role reads them; added up from the ledger and the work orders, nothing stored |
 | **Audit** | AuditEntry | Who changed what, when, old and new value |
 
@@ -660,7 +660,10 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   tried again with Kavenegar's `localid` so it is never sent twice, each delivery fetched; the
   login code through memory, never stored, answered before it is sent. Why not Hangfire: a
   notice saved apart from its event, a login code readable in its job table, and a schema the
-  API's role cannot create. Later jobs (cheque due reminders, the nightly attendance close) are
+  API's role cannot create. The late messages (task 10.5b, ADR 0057) are the first job on the
+  workshop's clock: a worker asks every minute whether the day's run is due (09:00 to 20:00 Tehran
+  time, the day not yet run), and the run, its messages and the day's row are one save, the day's
+  key keeping a second run out. Later jobs (cheque due reminders, the nightly attendance close) are
   background services of the same kind.
 - **Logging:** Serilog, structured, configured in appsettings; Seq in development
   (`http://localhost:5342`). One line per request; bodies and query strings are never logged
@@ -899,3 +902,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0054 | The SMS queue: our own table, not Hangfire; a notice saved with its event; the login code in memory, answered first; tried again for a day with Kavenegar's `localid`; each delivery fetched; every message's words, two parts at most | 10.1 (written) |
 | 0055 | The owner's SMS switches: one per group, a row each from its migration, audited, checked when a message is queued; the business messages sent, newest first, found by name or number, worded again; never a login code | 10.1b (written) |
 | 0056 | A contractor's notices on his work and his money: one message per event, queued in the event's own save through `ContractorNotices`, to the mobile on his profile whether active or not; pieces moved told to the one they go to; a check taken back alone said in words of its own | 10.5 (written) |
+| 0057 | The late messages: once a workshop day from 09:00 Tehran time and never from 20:00, in one save with the day's row; once per work order ever, kept by its key; the summary to the numbers in the settings (the owner's one for now) that an active staff user logs in with; a work order found late while «دیرکرد» is off stays untold | 10.5b (written) |
