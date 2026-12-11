@@ -110,7 +110,7 @@ this (only the colours are checked by a test); the review does.
 | `Field` | A label over something that is not one text field: chips, a name edited in place, a date. It is a group named by the label; never put a `TextField` in it, which has its own |
 | `FieldError` | What is wrong with one field, under it |
 | `Notice` | A sentence in a soft box: `warning` before going on, `danger` for a refused save |
-| `StatusBadge` | A short state beside a name: «غیرفعال» (`muted`), «جاری» (`brand`), «از آینده» (`warning`) |
+| `StatusBadge` | A short state beside a name: «غیرفعال» (`muted`), «جاری» (`brand`), «از آینده» (`warning`), an SMS that was not sent or did not arrive (`danger`, ADR 0055 point 14) |
 | `Button` | An action: `primary` (one per form), `secondary`, `danger` (a step that takes something away), `link` |
 | `ButtonLink` | A link to another page that looks like a button («مدل جدید») |
 | `TextLink` | A quiet link to another page («بازگشت به فهرست», «تاریخچه») |
@@ -152,7 +152,9 @@ this (only the colours are checked by a test); the review does.
   amount on its button and no dialog (ADR 0041 point 15); a rate, corrected from its part's row, has none, and its form warns of an amount
   five times the one it is measured against, or a fifth of it (ADR 0031).
 - A list with columns is a `DataTable`, never a table or a list of links written in the page; a
-  list edited where it stands (a model's bags: a switch and a refusal per row) stays a list. No
+  list edited where it stands (a model's bags: a switch and a refusal per row) stays a list, and so
+  does a log whose entries hold several lines of text that open nothing (a record's history, ADR
+  0027; the SMS sent, each with its words as the phone shows them, ADR 0055 point 14). No
   sorting by a heading: each list has the workshop's order and a search box. A column that is added
   up says its sum in the totals row (`footer`), net of what was taken back; sums of money are added
   up as whole numbers (BigInt), never as floating-point ones.

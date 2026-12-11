@@ -1206,3 +1206,145 @@ export const quality: Schemas['ContractorQuality'][] = [
   checked(contractorList[0]!, 600, 2, 1),
   checked(contractorList[3]!, 0, 6, 0),
 ];
+
+// The owner's SMS page (10.1d, ADR 0055). The groups in the API's order: the work on and never
+// turned, the money switched off yesterday by the owner, the late work turned back on.
+export const smsGroups: Schemas['SmsGroupDetails'][] = [
+  {
+    group: 'contractor_work',
+    isOn: true,
+    kinds: ['work_order_issued', 'delivery_checked', 'check_corrected', 'work_order_cancelled'],
+    lastChange: null,
+  },
+  {
+    group: 'contractor_money',
+    isOn: false,
+    kinds: ['payment', 'advance', 'deduction', 'credit', 'entry_reversed'],
+    lastChange: { at: '2026-11-24T13:30:00Z', by: owner.fullName },
+  },
+  {
+    group: 'late',
+    isOn: true,
+    kinds: ['work_order_late', 'late_summary'],
+    lastChange: { at: '2026-11-22T05:45:00Z', by: owner.fullName },
+  },
+];
+
+type SentSmsItem = Schemas['SentSmsListItem'];
+const sentSmsItem = (
+  n: number,
+  to: { fullName: string; mobileNumber: string } | string,
+  kind: string,
+  group: string,
+  queuedAt: string,
+  text: string,
+  where: Partial<SentSmsItem>,
+): SentSmsItem => ({
+  id: id(7100 + n),
+  queuedAt,
+  mobileNumber: typeof to === 'string' ? to : to.mobileNumber,
+  recipient: typeof to === 'string' ? null : to.fullName,
+  kind,
+  group,
+  text,
+  state: 'delivered',
+  attempts: 1,
+  nextAttemptAt: null,
+  sentAt: queuedAt,
+  failure: null,
+  deliveryCode: null,
+  ...where,
+});
+
+const manager = { fullName: users[2]!.fullName, mobileNumber: users[2]!.loginNumbers[0]!.mobileNumber };
+
+/**
+ * The messages sent, the newest first, one in each state the list can show, worded as `SmsTexts`
+ * words them: a check just queued, a new work order tried again, a cancellation on its way, the
+ * manager's summary delivered, a late work order its contractor blocked, a payment delivered, a
+ * deduction to a number nobody has now that the provider refused, an advance given up after a day
+ * with no credit, and a credit whose delivery the provider no longer knows.
+ */
+export const sentSms: SentSmsItem[] = [
+  sentSmsItem(
+    1,
+    contractorList[1]!,
+    'delivery_checked',
+    'contractor_work',
+    '2026-11-25T06:29:55Z',
+    'یلفان، تحویل برگهٔ کار ۳۱:\n۳۸ سالم، ۲ تعمیر\nمزد ۱۷٬۱۰۰٬۰۰۰ ریال\nلغو11',
+    { state: 'queued', attempts: 0, sentAt: null },
+  ),
+  sentSmsItem(
+    2,
+    contractorList[0]!,
+    'work_order_issued',
+    'contractor_work',
+    '2026-11-25T06:18:00Z',
+    'یلفان: برگهٔ کار ۳۳ برای شما نوشته شد.\n۶۰ تکه، برگشت تا ۱۵ آذر\nلغو11',
+    { state: 'retrying', attempts: 2, sentAt: null, failure: 'timeout', nextAttemptAt: '2026-11-25T06:50:00Z' },
+  ),
+  sentSmsItem(
+    3,
+    contractorList[3]!,
+    'work_order_cancelled',
+    'contractor_work',
+    '2026-11-25T06:10:00Z',
+    'یلفان: برگهٔ کار ۲۹ باطل شد.\napp.yalfan.ir\nلغو11',
+    { state: 'onItsWay' },
+  ),
+  sentSmsItem(
+    4,
+    manager,
+    'late_summary',
+    'late',
+    '2026-11-25T05:30:00Z',
+    'یلفان: ۳ برگهٔ کار از روز برگشت گذشته است.\npanel.yalfan.ir\nلغو11',
+    { deliveryCode: '10' },
+  ),
+  sentSmsItem(
+    5,
+    contractorList[2]!,
+    'work_order_late',
+    'late',
+    '2026-11-25T05:30:00Z',
+    'یلفان: روز برگشت برگهٔ کار ۲۸ گذشته است.\n۲۰ تکه هنوز پیش شماست.\nلغو11',
+    { state: 'notDelivered', deliveryCode: '14' },
+  ),
+  sentSmsItem(
+    6,
+    contractorList[1]!,
+    'payment',
+    'contractor_money',
+    '2026-11-24T12:00:00Z',
+    'یلفان: ۱۸٬۰۰۰٬۰۰۰ ریال به شبای شما واریز شد.\nلغو11',
+    { deliveryCode: '10' },
+  ),
+  sentSmsItem(
+    7,
+    '09120000199',
+    'deduction',
+    'contractor_money',
+    '2026-11-24T09:40:00Z',
+    'یلفان: ۵۰۰٬۰۰۰ ریال از حساب شما کسر شد.\nدلیلش: app.yalfan.ir\nلغو11',
+    { state: 'failed', failure: '411' },
+  ),
+  sentSmsItem(
+    8,
+    contractorList[3]!,
+    'advance',
+    'contractor_money',
+    '2026-11-23T08:00:00Z',
+    'یلفان: ۵٬۰۰۰٬۰۰۰ ریال مساعده به شبای شما واریز شد.\nلغو11',
+    { state: 'failed', attempts: 27, sentAt: '2026-11-24T08:00:00Z', failure: '418' },
+  ),
+  sentSmsItem(
+    9,
+    contractorList[0]!,
+    'credit',
+    'contractor_money',
+    '2026-11-22T07:15:00Z',
+    'یلفان: ۴۵۰٬۰۰۰ ریال کم‌پرداخت برگهٔ کار ۲۴ به حساب شما اضافه شد.\nلغو11',
+    { state: 'unknown', deliveryCode: '100' },
+  ),
+];

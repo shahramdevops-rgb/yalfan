@@ -123,6 +123,16 @@ export function KeyIcon({ className = 'size-5' }: { className?: string }) {
   );
 }
 
+/** The SMS page (ADR 0055): a speech bubble with lines of text. */
+export function MessageIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+      <path d="M7.5 9.5h9M7.5 12.5h6" />
+    </svg>
+  );
+}
+
 /** The in-house workers: people working together. */
 export function WorkersIcon({ className = 'size-5' }: { className?: string }) {
   return (

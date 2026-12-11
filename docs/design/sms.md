@@ -191,3 +191,8 @@ off; under each group's name a quiet line says which messages it holds, so nothi
   since its event happened while the group was on. Under each switch the page says when it was last
   turned and by whom (from the audit), which answers "why did he get nothing" for a group that is
   off.
+- **Decided on 10.1d's plan (1405/09/20; ADR 0055 points 18 and 19)**: the panel names the groups
+  in its own word, **«کار کنتراتی», «پول کنتراتی»** and «دیرکرد», not «پیمانکار» as in the table
+  above, because the owner reads «کنتراتی» in the sidebar and on every other page; and the page
+  quotes each message as it went to the phone, **with no Toman line under its Rial figure**, since
+  the Toman words of the same amount are on his account's page and in the app.

@@ -6,13 +6,15 @@ const typingPause = 300;
 
 /**
  * What a searched list shows, kept in the page's address so a reload or the back button keeps
- * it: `?q=…&page=2&inactive=1`.
+ * it: `?q=…&page=2&inactive=1&group=late`.
  */
 export interface ListAddress {
   search: string;
   page: number;
   /** The inactive rows are shown too (contractors and workers, ADR 0025). */
   withInactive: boolean;
+  /** The list narrowed to one group of its rows, or '' for all of them (the messages sent, ADR 0055). */
+  group: string;
 }
 
 /** The list's state from the address; anything missing or odd falls back to the first page of everything active. */
@@ -21,6 +23,7 @@ export function readListAddress(params: URLSearchParams): ListAddress {
     search: params.get('q')?.trim() ?? '',
     page: Math.max(1, Math.floor(Number(params.get('page'))) || 1),
     withInactive: params.get('inactive') === '1',
+    group: params.get('group')?.trim() ?? '',
   };
 }
 
@@ -58,23 +61,24 @@ export function pageCount(totalCount: number, pageSize: number): number {
 }
 
 /** The address of a list's state, leaving out what is the default, so a plain list has a plain address. */
-export function writeListAddress({ search, page, withInactive }: ListAddress): Record<string, string> {
+export function writeListAddress({ search, page, withInactive, group }: ListAddress): Record<string, string> {
   return {
     ...(search && { q: search }),
     ...(page > 1 && { page: String(page) }),
     ...(withInactive && { inactive: '1' }),
+    ...(group && { group }),
   };
 }
 
 /**
  * A searched, paged list's state in the address, and the search box's text. The search is sent
- * when typing pauses and starts again from the first page; it and the inactive switch replace the
- * address, so the back button leaves the list instead of undoing letters, while a page change
- * adds a step, so the back button returns to the page before.
+ * when typing pauses and starts again from the first page; it, the inactive switch and the group
+ * replace the address, so the back button leaves the list instead of undoing letters, while a page
+ * change adds a step, so the back button returns to the page before.
  */
 export function useListAddress() {
   const [params, setParams] = useSearchParams();
-  const { search, page, withInactive } = readListAddress(params);
+  const { search, page, withInactive, group } = readListAddress(params);
   const [box, setBox] = useState<SearchBox>({ typed: search, followed: search, sent: null });
   const typed = box.typed;
 
@@ -92,26 +96,31 @@ export function useListAddress() {
 
     const timer = setTimeout(() => {
       setBox((before) => ({ ...before, sent: typed.trim() }));
-      setParams(writeListAddress({ search: typed.trim(), page: 1, withInactive }), { replace: true });
+      setParams(writeListAddress({ search: typed.trim(), page: 1, withInactive, group }), { replace: true });
     }, typingPause);
     return () => clearTimeout(timer);
-  }, [typed, search, withInactive, setParams]);
+  }, [typed, search, withInactive, group, setParams]);
 
   return {
     search,
     page,
     withInactive,
+    group,
     typed,
     setTyped: (text: string) => setBox((before) => ({ ...before, typed: text })),
     /** Another page: on a phone it must start from its top, not where the finger left the last one. */
     goToPage: (next: number) => {
-      setParams(writeListAddress({ search, page: next, withInactive }));
+      setParams(writeListAddress({ search, page: next, withInactive, group }));
       window.scrollTo({ top: 0 });
     },
     showInactive: (show: boolean) =>
-      setParams(writeListAddress({ search, page: 1, withInactive: show }), { replace: true }),
+      setParams(writeListAddress({ search, page: 1, withInactive: show, group }), { replace: true }),
+    /** One group of the rows, or '' for all; from the first page, as a new search starts. */
+    showGroup: (next: string) =>
+      setParams(writeListAddress({ search, page: 1, withInactive, group: next }), { replace: true }),
     /** Another page in place of this one, with no step for the back button. */
-    replacePage: (next: number) => setParams(writeListAddress({ search, page: next, withInactive }), { replace: true }),
+    replacePage: (next: number) =>
+      setParams(writeListAddress({ search, page: next, withInactive, group }), { replace: true }),
   };
 }
 

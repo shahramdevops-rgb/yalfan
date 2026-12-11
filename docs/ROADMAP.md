@@ -53,8 +53,8 @@ into 10.1, 10.1b and 10.1c (reason under 10.1). **10.1 done 1405/09/20** (the SM
 every message's words, each delivery fetched; ADR 0054). **3.8 added 1405/09/20** (a package with a
 known flaw, in a session of its own, before the go-live). **10.1b split 1405/09/20** into 10.1b and 10.1d
 (reason under 10.1). **10.1b done 1405/09/20** (the owner's SMS switches and the messages sent, the
-API; ADR 0055). **Next: 10.1d** (the owner's SMS page), then 10.1c (the same words in both apps) and
-10.5 (the notices).
+API; ADR 0055). **10.1d done 1405/09/20** (the owner's SMS page, ADR 0055 points 12 to 19). **Next:
+10.1c** (the same words in both apps), then 10.5 (the notices).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1048,15 +1048,12 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
     already queued still goes; `/panel/sms` for the owner only: the groups, their turns, and the
     business messages newest first, by group, name or part of a number, worded again, never a
     login code. Nothing open; 10.1d builds the page.
-  - **10.1d The owner's SMS page.** In the panel, for the owner only, from 10.1b's routes: «پیامک‌ها»
-    in the sidebar; the three switches, under each the words of its messages and its last turn
-    («خاموش از … به دست …»), saved as they are turned; the messages sent with the groups as a
-    filter, a search and pages, each state and reason in workshop words (a wrong number, the SMS
-    panel's credit used up, the provider not answering, a day gone by); the words for
-    `sms.group_not_found`; its screenshots. *Done when:* the owner finds on the page why a
-    contractor got no message. To ask in its plan (from 10.1b's review): a message's words carry its
-    Rial figure with no Toman words (the SMS's own exception, `docs/design/sms.md`); does the page
-    show the Toman line under an amount quoted from a message (ADR 0002 point 9, ADR 0024)?
+  - **10.1d The owner's SMS page. Done 1405/09/20** (ADR 0055 points 12 to 19; report in
+    docs/roadmap-done.md): «پیامک‌ها» in the owner's sidebar; the three groups switched where they
+    stand, each with its messages and its last turn; the messages sent with the group, a search and
+    pages in the address, each state and reason in the workshop's words, and over a group that is
+    off since when nothing of it was sent. Answered on its plan: no Toman line under an amount
+    quoted from a message; the groups named «کار کنتراتی» and «پول کنتراتی». Nothing open.
   - **10.1c The same words in both apps.** «جبران» becomes «کم‌پرداخت» and «برگه» becomes
     «برگهٔ کار» in the panel and the contractors' app, as in the messages, before 10.5 sends the
     first one. *Done when:* neither app says «جبران» or a bare «برگه», and the screenshots show the

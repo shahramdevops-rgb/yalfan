@@ -89,6 +89,14 @@ const screens: Screen[] = [
   { name: 'workers', path: '/workers', shows: sample.workerList[0]!.fullName },
   { name: 'worker', path: `/workers/${sample.workerDetails.id}`, shows: sample.workerDetails.fullName },
   { name: 'users', path: '/users', shows: sample.users[2]!.fullName },
+  // The owner's SMS page (10.1d): the messages have loaded, one of each state; and one group that
+  // is off, with what the list says over it.
+  { name: 'sms', path: '/sms', shows: t('sms.state.notDelivered') },
+  {
+    name: 'sms-group-off',
+    path: '/sms?group=contractor_money',
+    shows: t('sms.state.unknown'),
+  },
 ];
 
 for (const screen of screens) {

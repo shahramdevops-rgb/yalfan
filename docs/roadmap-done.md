@@ -3148,3 +3148,37 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   found» (now its row is made); `AddAsync` must be awaited one call at a time in 10.5 (said on the
   interface); whether 10.1d shows the Toman line under an amount quoted from a message (left to its
   plan, in the roadmap). Nothing open.
+
+- **10.1d The owner's SMS page** (split on its plan, 1405/09/20, from 10.1b; the split stays in
+  docs/ROADMAP.md under 10.1). In the panel, for the owner only, from 10.1b's routes: «پیامک‌ها»
+  in the sidebar; the three switches, under each the words of its messages and its last turn
+  («خاموش از … به دست …»), saved as they are turned; the messages sent with the groups as a
+  filter, a search and pages, each state and reason in workshop words (a wrong number, the SMS
+  panel's credit used up, the provider not answering, a day gone by); the words for
+  `sms.group_not_found`; its screenshots. *Done when:* the owner finds on the page why a
+  contractor got no message. To ask in its plan (from 10.1b's review): a message's words carry its
+  Rial figure with no Toman words (the SMS's own exception, `docs/design/sms.md`); does the page
+  show the Toman line under an amount quoted from a message (ADR 0002 point 9, ADR 0024)?
+  **Plan approved 1405/09/20** («درسته انجام بده»), with both of its answers as proposed: **no Toman
+  line under an amount quoted from a message** (the page quotes the message as it went to his phone;
+  the Toman words are on his account's page and in the app; ADR 0055 point 18), and **the groups
+  named in the panel's word, «کار کنتراتی» and «پول کنتراتی»**, not «پیمانکار» (point 19).
+  **Done 1405/09/20** (ADR 0055 points 12 to 19). `/sms`, «پیامک‌ها» in the owner's sidebar above
+  «کاربران», «not found» to anyone else (the API's owner policy is the guard). The groups card: each
+  group a switch saved as it is tapped, under its name the messages it holds and its last turn
+  («خاموش از …، به دست …»), a refusal under its group. The messages card: the groups as chips, a
+  search by a name or part of a number, twenty a page, all three in the address (`useListAddress`
+  gained `group`; an unknown group sent to all before it is asked for); each message a block, not a
+  `DataTable` row, since its words are several lines (UI.md's rule amended): to whom (a number nobody
+  has now says so), its kind and when, its state in a badge (`StatusBadge` gained a `danger` tone),
+  the reason in the workshop's words (`sms.ts`: Kavenegar's codes grouped by what the owner can do,
+  a day of tries told apart from a refusal of the message itself), its words; over a group that is
+  off, since when nothing of it was sent. The page already says «برگهٔ کار» and «کم‌پرداخت». Every
+  desktop picture of the panel changed with the sidebar's new item, and the phone's menu. Checks
+  green: all 10 (1141 .NET tests, 375 web, 204 panel and 51 contractor screens, 53 stack checks).
+  `reviewer` on sonnet (the developer agreed: a page, no money or access rule changed) found no
+  broken rule and one point, acted on: «تا دو روز» in the unknown state's words follows
+  `SentSms.DeliveryKnownFor`, now said in the ADR and beside the code. Seen against the real API on
+  a throwaway database with a message in every state: the turns audited with the owner's name, the
+  queue sending a message just queued, the notice over a group off, a search by part of a number.
+  Nothing open.

@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-11 (1405/09/20)
 - Written in: roadmap task 10.1b (the API of the owner's SMS page; split on its plan into 10.1b
-  and 10.1d, the page)
+  and 10.1d, the page); points 12 to 19 in task 10.1d (the page, 1405/09/20)
 - Builds on: ADR 0054 (the SMS queue: `sent_sms`, `IOutgoingSms`, the delivery status), ADR 0044
   (the words in the application), ADR 0013 (the audit), ADR 0026 (owner accounts),
   `docs/design/sms.md` (the groups, decided 1405/09/20)
@@ -96,6 +96,59 @@ codes are not listed at all (point 9).
     rather than failing the page.
 11. **An index on `sent_sms.queued_at`** for the newest first, a page at a time.
 
+### The page (10.1d)
+
+The plan of 10.1d was approved by the developer on 1405/09/20 («درسته انجام بده»), with both of
+its answers as proposed (points 18 and 19).
+
+12. **At `/sms`, for the owner only**: «پیامک‌ها» in the sidebar, above «کاربران», hidden from the
+    others as the users are, and the page answers «not found» to them. The API's owner policy
+    (point 6) is the guard; the panel only spares them a page that would be refused.
+13. **A group is turned where it stands**: a switch, saved as it is tapped, with no save button and
+    no question first, since turning it back is one tap too; the line under it says at once since
+    when and by whom (point 4), and under its name the messages it holds, so turning it off
+    guesses nothing. A refused turn is said under its group, and the switch stays where the API
+    has it.
+14. **The messages as blocks in a list, not a `DataTable`**: an exception to the panel's rule
+    that a list with columns is a data table (`docs/design/UI.md`). Why: a message's words are
+    several lines, as the phone shows them, which neither a table's column nor the one line of
+    details on a phone's card holds; the change history (ADR 0027) is the same kind of log, drawn
+    the same way. Each says to whom (the name, then the number left to right; a number nobody has
+    now says so), its kind and when it was queued, where it is as a word in a badge, the line
+    saying why, and its words. «فرستاده نشد» and «نرسید» are in a new `danger` tone of
+    `StatusBadge`, so they stand apart from «رسید»; the word is always there, the colour only helps.
+15. **The group, the search and the page in the address** (`?group=…&q=…&page=…`,
+    `useListAddress`), as the other lists, so a reload or the back button keeps them. A group the
+    API does not have (an old link) is replaced by all of them before it is asked for, as an
+    unknown tab is sent to the first one.
+16. **A group that is off is said over its messages**: the list cannot show what was never queued
+    (point 5), so narrowed to a group that is off it says since when nothing of it was sent. That
+    is the answer to "why did he get nothing" when the reason is the switch, which this task is
+    done by.
+17. **Each state and reason in the workshop's words** (`web/panel/src/features/sms/sms.ts`),
+    Kavenegar's codes grouped by what the owner can do about them: a wrong number (411); the SMS
+    panel's credit used up (418); the provider not answering (`network`, `timeout`, 409, an answer
+    that could not be read, `http_…`); the settings, to tell the developer (401, 403, 412, 501,
+    `closed`); the text, to tell the developer (413, 422, `error`); any other code named as it is.
+    A message given up for its own fault (411, 413, 422, `error`; ADR 0054) says that reason; any
+    other failed one says a day of tries went by, with the last reason; `expired`, that it waited a
+    day untried. Not delivered: 14, the owner of the number blocked the line; 6 and 11, the
+    operator could not deliver it; 13, cancelled. Unknown says «تا دو روز», the 48 hours the
+    provider keeps a status (`SentSms.DeliveryKnownFor`), written into the words since the API does
+    not send it: a change to that window changes these words too (found by the review of 10.1d).
+    A group or a kind the panel does not know yet
+    reads «گروه دیگر» or «پیامک دیگر», never its key, as an unknown error code reads as the
+    unknown error.
+18. **No Toman words under an amount in a message's words**: an exception to ADR 0002 point 9 and
+    ADR 0024, decided on 10.1d's plan. Why: the page quotes the message exactly as it went to his
+    phone, where the Rial figure stands alone (`docs/design/sms.md`), and the Toman words of the
+    same amount are on his account's page and in the app; writing them here would also need the
+    API to send the amount apart from the words.
+19. **The panel's word, «کنتراتی», in the groups' names**: «کار کنتراتی», «پول کنتراتی» and
+    «دیرکرد», decided on 10.1d's plan, not `docs/design/sms.md`'s «پیمانکار», because the owner
+    reads «کنتراتی» in the sidebar and on every other page. The page already says «برگهٔ کار» and
+    «کم‌پرداخت», as the messages do, so 10.1c need not change it again.
+
 ### Tested
 
 The groups: every business message in exactly one group, a login code in none, the three groups
@@ -112,14 +165,26 @@ search by a name, by part of a number and by a staff user's number, a name no on
 user stored with Arabic letters found by Persian and by Arabic ones; a login
 code never listed; the page, its size and the search checked.
 
+The page (10.1d): the words of every group, kind, state and reason, the last turn and the notice
+over a group that is off, and the list's empty sentences (`sms.test.ts`); the group in the
+address (`listAddress.test.ts`); its pictures at both widths, all of it and one group that is off
+(`sms`, `sms-group-off`); a group turned off and on where it stands with since when and by whom,
+the others left alone; a refused turn said under its group; the list narrowed to a group in the
+address, with the notice over the group that is off; found by a staff user's name and by part of a
+number in Persian digits, and a name no one has; an old group's address sent to all; the item in
+the owner's sidebar, and neither the item nor the page for the manager or the operator
+(`screens/sms.spec.ts`).
+
 ## Consequences
 
-- 10.1d builds the page from these routes: the three switches with the words of each group's
-  messages and its last turn, the list with its filter, search and pages, each state and reason in
-  Persian, and the words for `sms.group_not_found`. Asked in its plan (raised by the review of
-  10.1b): a message's words carry its Rial figure without the Toman words, an exception made for
-  the SMS's length (`docs/design/sms.md`); whether the page shows the Toman line under an amount
-  quoted from a message (ADR 0002 point 9, ADR 0024) is not decided yet.
+- 10.1d built the page from these routes (points 12 to 19): the three switches with the words of
+  each group's messages and its last turn, the list with its filter, search and pages, each state
+  and reason in Persian, and the words for `sms.group_not_found`. The question its plan was left
+  (raised by the review of 10.1b) is answered by point 18: no Toman line under an amount quoted
+  from a message.
+- A new reason or delivery code Kavenegar sends shows on the page as «سرویس پیامک آن را نپذیرفت
+  (کد …)» until `sms.ts` says it in words; a new group or kind, as «گروه دیگر» or «پیامک دیگر»
+  until the panel's messages name it. Each is added with the task that adds it.
 - 10.5 calls `await IOutgoingSms.AddAsync(...)` before its `SaveChanges`; a message of a group that
   is off is not queued and needs nothing more from the caller.
 - A later group (the in-house workers' in 10.6, the customers' in Phases 12 and 13) comes with a

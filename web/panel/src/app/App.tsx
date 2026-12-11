@@ -21,6 +21,7 @@ import { ReceivePage } from '../features/production/ReceivePage';
 import { StagesPage } from '../features/production/StagesPage';
 import { WorkOrderPage } from '../features/production/WorkOrderPage';
 import { ReportsPage } from '../features/reports/ReportsPage';
+import { SmsPage } from '../features/sms/SmsPage';
 import { UsersPage } from '../features/users/UsersPage';
 import { sessionStore } from '../shared/api/client';
 import { Toaster } from '../shared/ui/Toaster';
@@ -71,6 +72,8 @@ const router = createBrowserRouter([
           { path: 'lists', element: <Navigate to="/lists/fabrics" replace /> },
           { path: 'lists/:kind', element: <CatalogListsPage /> },
           { path: 'stages', element: <StagesPage /> },
+          // Owner only, like the users: the SMS switches and the messages sent (ADR 0055).
+          { path: 'sms', element: <SmsPage /> },
           // Owner only: the page shows «not found» to anyone else, and the API refuses them.
           { path: 'users', element: <UsersPage /> },
           { path: '*', element: <NotFoundPage /> },

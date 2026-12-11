@@ -16,6 +16,7 @@ import {
   ListIcon,
   LogoutIcon,
   MenuIcon,
+  MessageIcon,
   OrdersIcon,
   ReceiveIcon,
   ReportsIcon,
@@ -41,6 +42,9 @@ const navigation: { to: string; label: MessageKey; icon: typeof HomeIcon; ownerO
   { to: '/workers', label: 'nav.workers', icon: WorkersIcon },
   { to: '/lists', label: 'nav.lists', icon: ListIcon },
   { to: '/stages', label: 'nav.stages', icon: StagesIcon },
+  // Only an owner turns the SMS on and off and reads what was sent (ADR 0055); like the users,
+  // the others do not see the item, and the API refuses them.
+  { to: '/sms', label: 'nav.sms', icon: MessageIcon, ownerOnly: true },
   // Only an owner manages users (ADR 0012); the others do not see the item at all.
   { to: '/users', label: 'nav.users', icon: KeyIcon, ownerOnly: true },
 ];

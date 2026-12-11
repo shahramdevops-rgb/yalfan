@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { toLatinDigits } from '@yalfan/shared/format/digits';
 import type { components } from '../src/shared/api/schema';
 import * as sample from './sample';
 
@@ -46,6 +47,22 @@ const ofStage = (items: typeof sample.contractorList, query: URLSearchParams) =>
   return stage ? items.filter((item) => item.stages.some((each) => each.id === stage)) : items;
 };
 
+/**
+ * The messages sent as the API finds them (ADR 0055 point 7): of one group, and by part of the name
+ * of whoever got them or part of the number.
+ */
+const sentSmsFound = (query: URLSearchParams) => {
+  const group = query.get('group');
+  const search = query.get('search') ?? '';
+  const digits = toLatinDigits(search);
+  const byNumber = /^\d+$/.test(digits);
+  return sample.sentSms.filter(
+    (sms) =>
+      (!group || sms.group === group) &&
+      (!search || sms.recipient?.includes(search) || (byNumber && sms.mobileNumber.includes(digits))),
+  );
+};
+
 /** «isActive=true» is how a list asks for the active people only (ADR 0025). */
 const activeOnly = <T extends { isActive: boolean }>(items: T[], query: URLSearchParams) =>
   query.get('isActive') === 'true' ? items.filter((item) => item.isActive) : items;
@@ -74,6 +91,9 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
 
   // His account, as this page's own entries left it.
   let account = sample.account;
+
+  // The SMS groups as this page's own turns left them.
+  let smsGroups = sample.smsGroups;
 
   return [
     [
@@ -170,6 +190,9 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         id === sample.workerDetails.id ? { body: sample.workerDetails } : notFound('parties.worker_not_found'),
     ],
     ['GET', /^\/panel\/users$/, () => ({ body: sample.users })],
+    // The owner's SMS page (10.1d, ADR 0055).
+    ['GET', /^\/panel\/sms\/groups$/, () => ({ body: smsGroups })],
+    ['GET', /^\/panel\/sms\/messages$/, (_, query) => ({ body: paged(sentSmsFound(query), query) })],
     // The contractors' reports (2.11b), read only.
     ['GET', /^\/panel\/reports\/contractors\/balances$/, () => ({ body: sample.balances })],
     ['GET', /^\/panel\/reports\/contractors\/work-out$/, () => ({ body: sample.workOut })],
@@ -333,6 +356,25 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
               },
             }
           : notFound('identity.user_not_found');
+      },
+    ],
+    [
+      'POST',
+      /^\/panel\/sms\/groups\/([a-z_]+)\/(on|off)$/,
+      ([, key, to]) => {
+        const group = smsGroups.find((each) => each.group === key);
+        if (!group) {
+          return notFound('sms.group_not_found');
+        }
+
+        // A turn to where it already is changes nothing and writes nothing (ADR 0055 point 4).
+        const isOn = to === 'on';
+        if (group.isOn !== isOn) {
+          const turned = { ...group, isOn, lastChange: { at: sample.now.toISOString(), by: sample.owner.fullName } };
+          smsGroups = smsGroups.map((each) => (each.group === key ? turned : each));
+        }
+
+        return { body: smsGroups.find((each) => each.group === key) };
       },
     ],
     ['POST', /^\/panel\/auth\/logout$/, () => ({ status: 204 })],
