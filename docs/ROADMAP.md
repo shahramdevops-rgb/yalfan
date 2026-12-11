@@ -49,7 +49,8 @@ installable, the app's site in the stack; ADR 0052). **10.4f done 1405/09/19** (
 the server, each site's certificate checked; ADR 0052 point 16). **10.4g added 1405/09/19** from
 10.4f's phone (reason under 10.4g). **10.4g done 1405/09/20** (the app offers to install itself, ADR
 0053; checked on the developer's Android phone, an iPhone still to see). **Next: 10.1** (the SMS
-queue and the other kinds of message), then 10.5 (the notices).
+queue and the other kinds of message; their words agreed 1405/09/20 in `docs/design/sms.md`), then
+10.5 (the notices).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1000,6 +1001,17 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
   number's answer no longer takes longer than a stranger's (ADR 0044 point 10); and whether
   `sent_sms` stays out of the audit once business notices are in it (ADR 0013). *Done when:* a
   notice is queued, delivered and its status recorded.
+  **Answered 1405/09/20, before its plan** (`docs/design/sms.md`): the contractors' messages and
+  their words, approved by the developer, with four kinds the list above did not name (a new work
+  order, a check corrected, a work order cancelled, an entry taken back) and an amount as its Rial
+  figure only, no Toman words (an exception to ADR 0002 point 9, for the length); **only the owner
+  turns them on and off** («صاحب کارگاه بتونه که همه دسترسی ها رو داشته باشه»), and other staff's
+  own permissions are Q.16, not this task. Asked in its plan, proposed in that page: one switch per
+  group of messages, never per message, so the list stays short as kinds are added («نمیخام یه
+  لیست خیلی بلند از پیامک رو داشته باشم که مدیر گیج بشه»); the credit's words, «کم‌پرداخت», since
+  the developer did not know «جبران»; a list of the messages sent with their status. Kavenegar is
+  not ready yet, so it is built and checked against the stand-in (ADR 0044), which the developer
+  approved so the work does not wait («اگه با شبیه ساز انجام میشه پس میتونیم انجام بدیم»).
 - **10.2 OTP login. Done 1405/09/19** (ADR 0046): the contractor's account linked to his profile,
   `/app/auth`, sessions of 30 days. Nothing open (`APP_HOST` set and deployed in 10.4f;
   Kavenegar's key is 3.0b's).
@@ -1050,6 +1062,9 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
   *Done when:* each event sends exactly one message.
   Added 1405/09/08: overdue work also sends an SMS to the manager, not only to the contractor
   (shown in the panel from 2.11 until then).
+  **1405/09/20:** its events and their words are `docs/design/sms.md`'s (the four added kinds
+  included); the late message goes once per work order at 09:00 the day after its return day, and
+  the manager gets one summary a day, not one message per late work order.
 - **10.6 Worker view.** The same app for in-house workers: today's and this month's attendance,
   lateness and overtime, piecework, advances, payslips and payments, always up to date.
   *Done when:* tests prove one worker can never read another's data.
@@ -1247,3 +1262,4 @@ are paid today and how (cash, card transfer); who besides the owner may approve.
 | Q.13 | Two users saving the same record from two open pages: is "the last save wins" accepted (three office users, every change audited), or does each edit carry the row's version so a save from a stale page is refused? Found by the review of 1.6.4 (ADR 0025). **Answered 1405/09/06:** a record holding counts or money refuses a save from a stale page; the Phase 1 lists keep "the last save wins" | Before Phase 2 |
 | Q.14 | A worker's purchases from the workshop charged to his account (said 1405/09/09, again 1405/09/16): who buys (in-house workers, contractors or both), at which price (retail, wholesale, cost), whether it is a sales order whose customer is the worker, and whether in-house workers have an account by then (Phase 5) | Phase 8 |
 | Q.15 | Loans to a worker, paid back from his account (said 1405/09/16; only noted, nothing decided): who can get one (in-house workers, contractors or both); how it differs from an advance (2.6 for contractors, 5.3 for in-house workers), which comes off the balance at once: paid back in instalments or not, and who sets each instalment; whether an instalment can be skipped in a hard month; what happens to the rest when the worker leaves. Until it is decided, a loan to a contractor can only be typed as an advance. **1405/09/19:** the developer named loans to workers, «چ ثابت چ کنتراتی», among what is added little by little after the contractor's app, so both may get one; the rest is still open | Phase 5 (earlier if contractors get loans) |
+| Q.16 | Each staff member's own permissions, given by the owner (said 1405/09/20, for the SMS switches: «صاحب کارگاه بتونه که همه دسترسی ها رو داشته باشه … بقیه باید جدا بهشون دسترسی های خاص خودشون داده بشه»). Today the panel has three fixed roles (Owner, Manager, Operator; docs/ARCHITECTURE.md, "Fine-grained permissions on top"). Open: which rights are given one by one, whether the owner gives them from a screen, and whether it is needed before the go-live (3.5); a task of its own once answered | 3.5 (asked) |

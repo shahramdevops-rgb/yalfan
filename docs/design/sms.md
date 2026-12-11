@@ -1,0 +1,173 @@
+# The contractors' SMS: their words, their groups and who turns them off
+
+Written 1405/09/20, before task 10.1, from the developer's answers in chat. Tasks 10.1 (the
+queue, the kinds and their switches) and 10.5 (sending each on its event) build from it. Once
+10.1 is built, the words live in `SmsTexts` (ADR 0044) and its ADR; this page keeps why.
+
+## The rules every message follows
+
+- **One SMS where it can**: 70 Persian characters, «لغو11» included (ADR 0044 point 5). Each
+  draft below was counted with the largest numbers it can carry. The developer said on 1405/09/19
+  that the SMS cost does not matter, so a message that only goes past 70 with very large numbers
+  (the delivery and its correction with their pay, a very large credit) is left whole and goes as
+  two parts then, rather than losing the pay, which is the figure a contractor cares about most.
+- **An amount is its Rial figure only, with no Toman words under it**: an exception to ADR 0002
+  point 9, approved by the developer on 1405/09/20 («بقیه همه درست هستند»). Why: the words can
+  take 40 characters on their own («یک میلیون و هشتصد و چهل و پنج هزار تومان») and push a message
+  into a second part, the bank's own deposit SMS shows a figure too, and the app shows the words.
+- **Persian digits with «٬» between thousands**, as the app shows figures; «لغو11» keeps its Latin
+  digits (ADR 0044 point 4), and so does a login code.
+- **No name**: the message goes to his own phone, and a long name pushes it past one SMS.
+- **A reason is never in the message**: the office's reason can be any length; the message links
+  to the app, where it is.
+- **Every message starts with «یلفان»** so he knows who sent it, and ends with «لغو11».
+- **The app's own words**: «برگه» for a work order, «تکه» for a piece, «سالم», «تعمیر», «خراب»,
+  «شبا», as the app says them (`web/contractor/src/shared/i18n/fa.ts`).
+
+## The messages
+
+Approved by the developer on 1405/09/20 («بقیه همه درست هستند»), except the credit's words, which
+were changed after his question (below). The numbers are examples.
+
+### Work: to the contractor
+
+**A new work order** (an addition to the roadmap's list, approved): when a work order is issued
+to him. Why: he has the count he took and the return day in writing the same day, so a
+disagreement over the count comes up then, not at the settlement.
+
+```
+یلفان: برگهٔ ۱۲۳ برای شما نوشته شد.
+۶۰ تکه، برگشت تا ۲۵ آذر
+لغو11
+```
+
+**A delivery checked**: when pieces come back and are checked (ADR 0035). A count of zero is left
+out. The pay is the check's pay line: its good pieces × the work order's rate (ADR 0038).
+
+```
+یلفان، تحویل برگهٔ ۱۲۳:
+۳۸ سالم، ۲ تعمیر
+مزد ۱۷٬۱۰۰٬۰۰۰ ریال
+لغو11
+```
+
+**A check corrected** (an addition, approved): the right counts and their pay. Why: otherwise the
+message he kept says counts that are no longer true.
+
+```
+یلفان، اصلاح برگهٔ ۱۲۳:
+۳۷ سالم، ۳ تعمیر
+مزد ۱۶٬۶۵۰٬۰۰۰ ریال
+لغو11
+```
+
+**A work order cancelled** (an addition, approved; ADR 0036). Why: he was told it was written
+for him, so he must be told it no longer is.
+
+```
+یلفان: برگهٔ ۱۲۳ باطل شد.
+app.yalfan.ir
+لغو11
+```
+
+### Money: to the contractor
+
+**A payment** (ADR 0039):
+
+```
+یلفان: ۱۸٬۰۰۰٬۰۰۰ ریال به شبای شما واریز شد.
+لغو11
+```
+
+**An advance** (ADR 0039):
+
+```
+یلفان: ۵٬۰۰۰٬۰۰۰ ریال مساعده به شبای شما واریز شد.
+لغو11
+```
+
+**A deduction** (ADR 0039); the reason is in the app:
+
+```
+یلفان: ۵۰۰٬۰۰۰ ریال از حساب شما کسر شد.
+دلیلش: app.yalfan.ir
+لغو11
+```
+
+**A credit** («جبران», ADR 0041): an amount added to what he is owed for a work order that paid
+him too little, when the work order can no longer be corrected (it is settled, or its rate was
+wrong, and a rate is never changed). The mirror of a deduction; it moves no money, the next
+payment does. The developer did not understand the word «جبران» (1405/09/20, «من اصلا نفهمیدم
+که جبران چیه»), so the message says what happened instead of naming the kind, in «کم‌پرداخت»
+(underpaid); one SMS unless the amount runs to hundreds of millions of Rial. **Proposed
+1405/09/20; confirmed in 10.1's plan**, with whether the panel and the app say «کم‌پرداخت»
+instead of «جبران» too (if the developer did not know the word, the operator may not either).
+
+```
+یلفان: ۴۵۰٬۰۰۰ ریال کم‌پرداخت برگهٔ ۱۲۳ به حساب شما اضافه شد.
+لغو11
+```
+
+**An entry taken back** (an addition, approved): when the owner or the manager takes back a
+payment, an advance, a deduction or a credit typed by mistake (ADR 0039, ADR 0041). The first
+word is the entry's kind («واریز», «مساعدهٔ», «کسر», «کم‌پرداخت»). Why: otherwise he believes
+he was paid, or charged, what he was not.
+
+```
+یلفان: واریز ۱۸٬۰۰۰٬۰۰۰ ریال اشتباه بود و پس گرفته شد.
+لغو11
+```
+
+### Late work
+
+**To the contractor**: once per work order, at 09:00 Tehran time on the day after its return day,
+while pieces are still with him (late as ADR 0042 defines it). Once, because the roadmap says each
+event sends exactly one message (10.5).
+
+```
+یلفان: روز برگشت برگهٔ ۱۲۳ گذشته است.
+۲۰ تکه هنوز پیش شماست.
+لغو11
+```
+
+**To the workshop manager**: one summary a day at 09:00, only when there is a late work order.
+Why one summary: ten late work orders would be ten messages, and the panel's home already lists
+them (2.11b).
+
+```
+یلفان: ۳ برگه از روز برگشت گذشته است.
+panel.yalfan.ir
+لغو11
+```
+
+### No message
+
+- **A settlement**: its payment has a message of its own, and its receipt is in the app.
+- **Pieces moved to another contractor** (ADR 0036): he is in the workshop and hands them back
+  himself at that moment.
+
+## Groups and their switches
+
+**Decided 1405/09/20: only the owner turns messages on and off** («صاحب کارگاه بتونه که همه
+دسترسی ها رو داشته باشه»). Giving other staff their own permissions, one by one, is a task of its
+own (Q.16), not part of 10.1.
+
+**Proposed 1405/09/20, confirmed in 10.1's plan: one switch per group, never one per message.**
+The developer asked how so many messages are kept in order, since many more will come, without a
+long list that confuses whoever reads it («نمیخام یه لیست خیلی بلند از پیامک رو داشته باشم که
+مدیر گیج بشه»). So messages are grouped by what they are about, and the owner turns a group on or
+off; under each group's name a quiet line says which messages it holds, so nothing is guessed.
+
+| Group | Its messages | Who receives them |
+|---|---|---|
+| «کار پیمانکار» | a new work order, a delivery checked, a check corrected, a work order cancelled | the contractor |
+| «پول پیمانکار» | a payment, an advance, a deduction, a credit, an entry taken back | the contractor |
+| «دیرکرد» | a late work order; the day's summary | the contractor; the manager |
+
+- **The login code is in no group and never off**: without it nobody logs in (ADR 0044).
+- **A new message joins a group**; a new group is added only for a new kind of reader. The
+  in-house workers (10.6: attendance, payslips) and the store's customers (Phases 12 and 13) each
+  add one or two groups when they come, so the list stays a few lines long.
+- **Proposed for 10.1's plan, not decided**: the messages sent, newest first, each with whether it
+  was delivered (Kavenegar's status, 10.1), filtered by the same groups, so when a contractor says
+  he got nothing the office can see what happened.
