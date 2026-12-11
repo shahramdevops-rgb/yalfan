@@ -3271,5 +3271,7 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   in ADR 0057, Consequences), the audit left out for two tables (ADR 0057 point 9, and the comment
   of `ExcludeFromAudit` now names system records), and the day spent while the group is off
   (decided on the plan). No local look: no screen changed, and a late work order cannot be made in
-  the running app without moving its clock. Open: `LATE_SUMMARY_TO` in the server's `.env` before
-  the go-live (3.5; docs/server.md, part 2).
+  the running app without moving its clock. Afterwards, at the developer's word («انجامش بده»), the
+  line `LATE_SUMMARY_TO` was appended to the server's `.env` from this machine's without being shown
+  (docs/server.md, part 2), checked by its first four digits and the file's mode, `600 yalfan`; the
+  release on the server does not read it yet, so it takes effect with 10.5b's first deploy.

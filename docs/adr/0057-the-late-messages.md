@@ -114,7 +114,8 @@ setting: read by commas, empty is nobody, a number that is not a mobile stops th
   needed no change.
 - **The server's `.env` needs `LATE_SUMMARY_TO` before the go-live** (3.5): a line with no secret,
   appended without reading the file (docs/server.md, part 2), or carried by `scripts/new-env.ps1`
-  for a new server. Until then the summary goes to nobody, and the API logs it each day.
+  for a new server. Until then the summary goes to nobody, and the API logs it each day. **Added to
+  the server's `.env` on 1405/09/21**, read by its first deploy of this release.
 - **The first run has no backlog to send** (asked by the review of 10.5b): the system starts with
   new production orders only (3.4 dropped), so at the go-live no work order is late yet, and the
   first runs tell only those late since. On the server's test data a test work order already late

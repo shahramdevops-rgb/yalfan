@@ -1138,7 +1138,8 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
     late work order told to its contractor once ever; the day's summary, only when one is late, to
     the numbers of `LATE_SUMMARY_TO` that an active staff user logs in with (the owner's one number
     for now, the developer's choice); a work order found late while «دیرکرد» is off stays untold.
-    Open: `LATE_SUMMARY_TO` in the server's `.env` before the go-live (3.5; docs/server.md, part 2).
+    `LATE_SUMMARY_TO` added to the server's `.env` the same day; it takes effect with the release's
+    first deploy. Nothing else open.
 - **10.6 Worker view.** The same app for in-house workers: today's and this month's attendance,
   lateness and overtime, piecework, advances, payslips and payments, always up to date.
   *Done when:* tests prove one worker can never read another's data.
