@@ -159,6 +159,9 @@ public static class DependencyInjection
         services.AddHostedService<LoginCodeDispatcher>();
         services.AddSingleton<SmsQueueDispatcher>();
         services.AddHostedService(provider => provider.GetRequiredService<SmsQueueDispatcher>());
+
+        // The owner's list of messages words each one again (ADR 0055).
+        services.AddSingleton<ISmsWords, SmsWords>();
     }
 
     private static bool UsesKavenegar(IServiceProvider provider) =>

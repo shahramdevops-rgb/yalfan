@@ -63,6 +63,9 @@ public interface IAppDbContext
     /// <summary>Every SMS handed to the provider and what it said, never the text (ADR 0044).</summary>
     DbSet<SentSms> SentSms { get; }
 
+    /// <summary>One on/off switch per group of messages, turned by the owner (ADR 0055).</summary>
+    DbSet<SmsSwitch> SmsSwitches { get; }
+
     /// <summary>
     /// The audit, to read only: not a DbSet, so a use case can neither add nor change an entry
     /// (ADR 0013); the interceptor alone writes it. Read without tracking.

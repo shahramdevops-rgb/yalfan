@@ -3246,6 +3246,137 @@
         }
       }
     },
+    "/panel/sms/groups": {
+      "get": {
+        "tags": [
+          "Sms"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SmsGroupDetails"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/sms/groups/{group}/on": {
+      "post": {
+        "tags": [
+          "Sms"
+        ],
+        "parameters": [
+          {
+            "name": "group",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsGroupDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/sms/groups/{group}/off": {
+      "post": {
+        "tags": [
+          "Sms"
+        ],
+        "parameters": [
+          {
+            "name": "group",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsGroupDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/sms/messages": {
+      "get": {
+        "tags": [
+          "Sms"
+        ],
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedListOfSentSmsListItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/users": {
       "get": {
         "tags": [
@@ -5387,6 +5518,35 @@
           }
         }
       },
+      "PagedListOfSentSmsListItem": {
+        "required": [
+          "items",
+          "totalCount",
+          "page",
+          "pageSize"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentSmsListItem"
+            }
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "PagedListOfWorkerListItem": {
         "required": [
           "items",
@@ -6163,6 +6323,99 @@
           "contractor"
         ]
       },
+      "SentSmsListItem": {
+        "required": [
+          "id",
+          "queuedAt",
+          "mobileNumber",
+          "recipient",
+          "kind",
+          "group",
+          "text",
+          "state",
+          "attempts",
+          "nextAttemptAt",
+          "sentAt",
+          "failure",
+          "deliveryCode"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "queuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mobileNumber": {
+            "type": "string"
+          },
+          "recipient": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/SentSmsState"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "sentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "failure": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "deliveryCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SentSmsState": {
+        "enum": [
+          "queued",
+          "retrying",
+          "onItsWay",
+          "delivered",
+          "notDelivered",
+          "unknown",
+          "failed"
+        ]
+      },
       "SessionResponse": {
         "required": [
           "accessToken",
@@ -6299,6 +6552,58 @@
             "items": {
               "$ref": "#/components/schemas/SettledWorkOrderRequest"
             }
+          }
+        }
+      },
+      "SmsGroupDetails": {
+        "required": [
+          "group",
+          "isOn",
+          "kinds",
+          "lastChange"
+        ],
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "isOn": {
+            "type": "boolean"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lastChange": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SmsSwitchChange"
+              }
+            ]
+          }
+        }
+      },
+      "SmsSwitchChange": {
+        "required": [
+          "at",
+          "by"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7210,6 +7515,9 @@
     },
     {
       "name": "Reports"
+    },
+    {
+      "name": "Sms"
     },
     {
       "name": "Users"

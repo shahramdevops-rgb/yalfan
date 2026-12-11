@@ -51,8 +51,10 @@ the server, each site's certificate checked; ADR 0052 point 16). **10.4g added 1
 0053; checked on the developer's Android phone, an iPhone still to see). **10.1 split 1405/09/20**
 into 10.1, 10.1b and 10.1c (reason under 10.1). **10.1 done 1405/09/20** (the SMS queue in our own table,
 every message's words, each delivery fetched; ADR 0054). **3.8 added 1405/09/20** (a package with a
-known flaw, in a session of its own, before the go-live). **Next: 10.1b** (the owner's SMS page),
-then 10.1c (the same words in both apps) and 10.5 (the notices).
+known flaw, in a session of its own, before the go-live). **10.1b split 1405/09/20** into 10.1b and 10.1d
+(reason under 10.1). **10.1b done 1405/09/20** (the owner's SMS switches and the messages sent, the
+API; ADR 0055). **Next: 10.1d** (the owner's SMS page), then 10.1c (the same words in both apps) and
+10.5 (the notices).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1034,11 +1036,27 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
     code through memory, answered before it is sent; every message of `docs/design/sms.md` worded;
     each delivery fetched; `sent_sms` stays out of the audit. Open, for 3.0b on the real line:
     `localid` on a real send, the statuses 2, 5, 6 and 14, whether a reply of `11` blocks the line.
-  - **10.1b The owner's SMS page.** In the panel, for the owner only: one switch per group of
-    messages (`docs/design/sms.md`, «کار پیمانکار», «پول پیمانکار», «دیرکرد»), each in the audit,
-    the login code in none; and the messages sent, newest first, with whether each was delivered,
-    filtered by group. *Done when:* a switched-off group queues nothing, and the owner finds why a
-    contractor got no message.
+  **10.1b split 1405/09/20 on its plan** into 10.1b (the API) and 10.1d (the page), approved by the
+  developer («بقیه درسته»), because the switches with the list's query and the page are two diffs,
+  each reviewed on its own, as 2.11 and 2.11b were. Answered on the plan: **a login code is never
+  listed** («کد ورود رو نیاز نداریم، کسی دسترسی داشته باشه میتونه وارد بشه، پس اصلا نباید بهش
+  دسترسی داشته باشه کسی»), though its code was never stored; the list is found by a name or part of
+  a number; a group turned off stops only the messages after it, one already queued still goes.
+  - **10.1b The owner's SMS page, the API. Done 1405/09/20** (ADR 0055; report in
+    docs/roadmap-done.md): `sms_switches`, one row per group from its migration, each turn audited
+    and shown with when and by whom; a group off queues nothing (`IOutgoingSms.AddAsync`), one
+    already queued still goes; `/panel/sms` for the owner only: the groups, their turns, and the
+    business messages newest first, by group, name or part of a number, worded again, never a
+    login code. Nothing open; 10.1d builds the page.
+  - **10.1d The owner's SMS page.** In the panel, for the owner only, from 10.1b's routes: «پیامک‌ها»
+    in the sidebar; the three switches, under each the words of its messages and its last turn
+    («خاموش از … به دست …»), saved as they are turned; the messages sent with the groups as a
+    filter, a search and pages, each state and reason in workshop words (a wrong number, the SMS
+    panel's credit used up, the provider not answering, a day gone by); the words for
+    `sms.group_not_found`; its screenshots. *Done when:* the owner finds on the page why a
+    contractor got no message. To ask in its plan (from 10.1b's review): a message's words carry its
+    Rial figure with no Toman words (the SMS's own exception, `docs/design/sms.md`); does the page
+    show the Toman line under an amount quoted from a message (ADR 0002 point 9, ADR 0024)?
   - **10.1c The same words in both apps.** «جبران» becomes «کم‌پرداخت» and «برگه» becomes
     «برگهٔ کار» in the panel and the contractors' app, as in the messages, before 10.5 sends the
     first one. *Done when:* neither app says «جبران» or a bare «برگه», and the screenshots show the

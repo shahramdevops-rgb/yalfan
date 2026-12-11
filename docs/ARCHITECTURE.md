@@ -135,7 +135,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Payroll** | PayPeriod, Payslip, Advance | Reads Attendance and Production, writes to Ledger |
 | **Payouts** | PayeeBankAccount, PayoutAccount, PayoutBatch, PayoutItem | Pays workers and contractors through a bank or provider. See 7.5 |
 | **Sales** | SalesOrder, OrderLine, Proforma, Shipment, Return | One order model for every channel. See 7.4 |
-| **Notifications** | SentSms | OTP, settlement notices, order status. Every SMS handed to the provider is a `SentSms` row, never its text; the words live in the application, not as provider templates, and every message ends with «لغو11» (ADR 0044). The queue in the same table, the login code through memory, each delivery fetched (ADR 0054); the on/off switches per group come in 10.1b |
+| **Notifications** | SentSms, SmsSwitch | OTP, settlement notices, order status. Every SMS handed to the provider is a `SentSms` row, never its text; the words live in the application, not as provider templates, and every message ends with «لغو11» (ADR 0044). The queue in the same table, the login code through memory, each delivery fetched (ADR 0054). One switch per group of messages, turned by the owner and audited, a group off queuing nothing; the business messages sent listed for the owner, never a login code (ADR 0055) |
 | **Reports** | Read-only queries, no entities | Dashboard, cost and profit per model, contractor statements. The contractors' reports (ADR 0043): owed per contractor, the two sides apart; work orders with pieces still out, the late ones first; good, rework and rejected pieces over all time, the shares taken of the pieces finished. Every staff role reads them; added up from the ledger and the work orders, nothing stored |
 | **Audit** | AuditEntry | Who changed what, when, old and new value |
 
@@ -605,7 +605,8 @@ A future `Assistant` module would call existing handlers. It needs no change to 
 - **Audit (decided in task 0.6, ADR 0013):** every create, change and reversal records user,
   time, trace id, old and new value. An EF interceptor writes the entry in the same save as the
   change; the table is append-only (a trigger refuses UPDATE, DELETE, TRUNCATE). Security
-  records (login codes, session tokens) and the record of sent SMS (ADR 0044) are excluded; secrets such as IBANs are recorded as
+  records (login codes, session tokens) and the record of sent SMS (ADR 0044) are excluded (the
+  SMS switches, which people turn, are audited, ADR 0055); secrets such as IBANs are recorded as
   "changed" without values, only whether there was one (ADR 0027). `ExecuteUpdate`,
   `ExecuteDelete` and raw SQL writes are build errors because they skip the audit. The owner
   reads the change history of a model, a contractor and a worker in the panel (1.6.6, ADR 0027):
@@ -896,3 +897,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0052 | Both apps installable from a manifest, with no service worker; icons drawn from the theme; the app's site beside the panel's, each forwarding only its own door; both checked alike, with Chrome's own verdict | 10.4d (written) |
 | 0053 | The app offers to install itself: Chrome's offer caught early, the iPhone's Share steps, Samsung Internet sent to Chrome; on the login and the home, on a phone only; «بعداً» for 7 days; still no service worker; the office installs with a VPN on Android | 10.4g (written) |
 | 0054 | The SMS queue: our own table, not Hangfire; a notice saved with its event; the login code in memory, answered first; tried again for a day with Kavenegar's `localid`; each delivery fetched; every message's words, two parts at most | 10.1 (written) |
+| 0055 | The owner's SMS switches: one per group, a row each from its migration, audited, checked when a message is queued; the business messages sent, newest first, found by name or number, worded again; never a login code | 10.1b (written) |

@@ -3117,3 +3117,34 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   `Microsoft.Bcl.Cryptography` 10.0.2 (3.8). Left open, for 3.0b on the real line: `localid` on a
   real send, the statuses 2, 5, 6 and 14 (read from a summary of the documentation, not its
   table), and whether a contractor who replies `11` is blocked from the service line.
+
+- **10.1b The owner's SMS page, the API** (split on its plan, 1405/09/20, from 10.1b, the owner's SMS
+  page, with 10.1d, the page; the split and its answers stay in docs/ROADMAP.md under 10.1). For the
+  owner only: one switch per group of messages (`docs/design/sms.md`, «کار پیمانکار», «پول پیمانکار»,
+  «دیرکرد»), each turn in the audit, the login code in none; a group off queues nothing; and the
+  business messages sent, newest first, with their words and whether each was delivered, filtered
+  by group, found by a name or part of a number. *Done when:* a switched-off group queues nothing,
+  and the list says where each message is and why one did not arrive.
+  **Plan approved 1405/09/20** («بقیه درسته»), with the split and a group off stopping only the
+  messages after it; changed on the plan: **a login code is never listed** («کد ورود رو نیاز نداریم،
+  کسی دسترسی داشته باشه میتونه وارد بشه، پس اصلا نباید بهش دسترسی داشته باشه کسی»), though its code
+  was never stored and the row said only when a code went to which number.
+  **Done 1405/09/20** (ADR 0055). `SmsGroups` puts every business message in exactly one of three
+  groups and a login code in none; `sms_switches` holds one row per group, keyed by its name,
+  inserted on by the migration `SmsSwitches` (as the stages were), audited unlike `sent_sms`.
+  `IOutgoingSms.Add` became `AddAsync`: it reads the group's switch and queues nothing when it is
+  off (a group with no row reads as on); a message already queued still goes. `/panel/sms`, owner
+  only on the whole group: `GET /groups` (each group's state, its kinds and its last turn from the
+  audit, when and by whom), `POST /groups/{group}/on|off` (a turn to where it is writes nothing; a
+  missing row is made), `GET /messages` (the kinds of the groups only, so never a login code; newest
+  first, twenty a page, by group, by a contractor's or staff user's name or part of the number;
+  each with whose number it is today, its words again from its values through `ISmsWords`, its
+  state, tries, next try, reason and delivery code). An index on `sent_sms.queued_at`. Checks green:
+  all 10 (1139 .NET tests, 355 web, 192 panel and 51 contractor screens, 53 stack checks), and after
+  the review's fixes the .NET checks again (1141 tests). `reviewer` on opus (the developer agreed:
+  access and the audit) found no broken rule and five points, all acted on: a staff user stored with
+  Arabic letters could not be found by name (now normalized before comparing, in memory; tested);
+  "a group with no row reads as on" had no test (now tested); turning such a group answered «not
+  found» (now its row is made); `AddAsync` must be awaited one call at a time in 10.5 (said on the
+  interface); whether 10.1d shows the Toman line under an amount quoted from a message (left to its
+  plan, in the roadmap). Nothing open.

@@ -169,7 +169,9 @@ largest numbers, each starting with «یلفان» and ending with «لغو11».
   its `SaveChanges`), and the daily late messages at 09:00 Tehran time on a timer of its own,
   beside this worker.
 - 10.1b reads `sent_sms` for the owner's list: the text of a business message can be worded again
-  from its kind and values; a login code's cannot, by design.
+  from its kind and values; a login code's cannot, by design. **Built in 10.1b (ADR 0055)**: the
+  list words each message again and leaves the login codes out altogether (the developer's
+  decision); `IOutgoingSms.Add` became `AddAsync`, which queues nothing for a group switched off.
 - 3.0b, with the real line: Kavenegar's `localid` on a real send (a second send with the same id
   sends nothing), the statuses 2, 5, 6 and 14, which were read from a summary of the documentation
   and not its table, and whether a contractor who replies `11` is blocked from the service line

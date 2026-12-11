@@ -59,8 +59,8 @@ public sealed class SmsQueueTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
-            scope.ServiceProvider.GetRequiredService<IOutgoingSms>()
-                .Add(new SmsMessage(MobileNumber.Create(mobile).Value, SmsKinds.Payment, Payment));
+            Assert.True(await scope.ServiceProvider.GetRequiredService<IOutgoingSms>()
+                .AddAsync(new SmsMessage(MobileNumber.Create(mobile).Value, SmsKinds.Payment, Payment), Cancel));
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             db.Users.Add(User.Create("Second", MobileNumber.Create(taken).Value, Role.Operator, factory.Time.GetUtcNow()).Value);
             await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Cancel));
@@ -298,14 +298,15 @@ public sealed class SmsQueueTests(ApiFactory factory) : IClassFixture<ApiFactory
         await using var scope = factory.Services.CreateAsyncScope();
         var outgoing = scope.ServiceProvider.GetRequiredService<IOutgoingSms>();
 
-        Assert.Throws<ArgumentException>(() => outgoing.Add(
-            new SmsMessage(MobileNumber.Create(ApiFactory.NextMobile()).Value, "no_such_kind", Payment)));
+        await Assert.ThrowsAsync<ArgumentException>(() => outgoing.AddAsync(
+            new SmsMessage(MobileNumber.Create(ApiFactory.NextMobile()).Value, "no_such_kind", Payment), Cancel));
     }
 
     private async Task QueueAsync(string mobile, string kind, Dictionary<string, string> values)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<IOutgoingSms>().Add(new SmsMessage(MobileNumber.Create(mobile).Value, kind, values));
+        Assert.True(await scope.ServiceProvider.GetRequiredService<IOutgoingSms>()
+            .AddAsync(new SmsMessage(MobileNumber.Create(mobile).Value, kind, values), Cancel));
         await scope.ServiceProvider.GetRequiredService<AppDbContext>().SaveChangesAsync(Cancel);
     }
 

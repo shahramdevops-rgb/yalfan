@@ -184,3 +184,10 @@ off; under each group's name a quiet line says which messages it holds, so nothi
 - **Decided on 10.1's plan (1405/09/20), built in 10.1b**: the messages sent, newest first, each with whether it
   was delivered (Kavenegar's status, 10.1), filtered by the same groups, so when a contractor says
   he got nothing the office can see what happened.
+- **Decided on 10.1b's plan (1405/09/20; ADR 0055)**: the list holds only the business messages,
+  **never a login code** (the developer: «کد ورود رو نیاز نداریم، کسی دسترسی داشته باشه میتونه
+  وارد بشه، پس اصلا نباید بهش دسترسی داشته باشه کسی»); it is found by a name or part of a number;
+  and **a group turned off stops only what comes after**: a message already queued still goes,
+  since its event happened while the group was on. Under each switch the page says when it was last
+  turned and by whom (from the audit), which answers "why did he get nothing" for a group that is
+  off.

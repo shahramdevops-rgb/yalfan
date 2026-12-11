@@ -99,8 +99,8 @@ public sealed class LoginCodeSmsTests(ApiFactory factory) : IClassFixture<ApiFac
         var outgoing = scope.ServiceProvider.GetRequiredService<IOutgoingSms>();
         var code = new SmsMessage(MobileNumber.Create(ApiFactory.NextMobile()).Value, SmsKinds.LoginCode, new Dictionary<string, string> { ["code"] = "123456" });
 
-        Assert.Throws<ArgumentException>(() => outgoing.Add(code));
-        Assert.Throws<ArgumentException>(() => outgoing.Add(code with { Kind = SmsKinds.AppLoginCode }));
+        await Assert.ThrowsAsync<ArgumentException>(() => outgoing.AddAsync(code, Cancel));
+        await Assert.ThrowsAsync<ArgumentException>(() => outgoing.AddAsync(code with { Kind = SmsKinds.AppLoginCode }, Cancel));
     }
 
     [Fact]

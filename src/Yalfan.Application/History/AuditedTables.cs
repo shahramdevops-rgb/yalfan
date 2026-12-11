@@ -36,4 +36,7 @@ public static class AuditedTables
     public const string Workers = "workers";
 
     public const string WorkerStages = "worker_stages";
+
+    /// <summary>The owner's on/off switch of each group of messages (ADR 0055).</summary>
+    public const string SmsSwitches = "sms_switches";
 }

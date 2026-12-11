@@ -64,6 +64,9 @@ internal sealed class SentSmsConfiguration : IEntityTypeConfiguration<SentSms>
         // "What was sent to this number lately", when a code did not arrive.
         builder.HasIndex(sms => new { sms.MobileNumber, sms.QueuedAt });
 
+        // The owner's list of messages, the newest first a page at a time (ADR 0055).
+        builder.HasIndex(sms => sms.QueuedAt);
+
         // The queue's round: the messages due, and the ones on their way to ask about.
         builder.HasIndex(sms => sms.NextAttemptAt).HasFilter("outcome = 'Queued'");
         builder.HasIndex(sms => sms.SentAt).HasFilter("outcome = 'Accepted' AND (delivery IS NULL OR delivery = 'Pending')");

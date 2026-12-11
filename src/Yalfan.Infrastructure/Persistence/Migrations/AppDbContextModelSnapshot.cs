@@ -697,6 +697,9 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_sent_sms_next_attempt_at")
                         .HasFilter("outcome = 'Queued'");
 
+                    b.HasIndex("QueuedAt")
+                        .HasDatabaseName("ix_sent_sms_queued_at");
+
                     b.HasIndex("SentAt")
                         .HasDatabaseName("ix_sent_sms_sent_at")
                         .HasFilter("outcome = 'Accepted' AND (delivery IS NULL OR delivery = 'Pending')");
@@ -712,6 +715,23 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
 
                     b.HasAnnotation("Yalfan:Audit:Excluded", true);
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Notifications.SmsSwitch", b =>
+                {
+                    b.Property<string>("Group")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("group");
+
+                    b.Property<bool>("IsOn")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_on");
+
+                    b.HasKey("Group")
+                        .HasName("pk_sms_switches");
+
+                    b.ToTable("sms_switches", (string)null);
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Parties.Contractor", b =>
