@@ -107,7 +107,9 @@ The plan asked three questions; the developer approved it as it stood on 1405/09
     and back after seven days; `install-iphone` on the login with the Share menu's steps and no button but
     «بعداً»; `install-samsung` with the link to Chrome. The earlier pictures are unchanged.
 12. **Done when, on a real phone**: the app's first opening offers to install it, and one tap
-    installs it.
+    installs it. **Checked 1405/09/20** on the developer's Android phone, after the deploy: the app
+    installed and works. The iPhone's steps are not yet seen on a real iPhone; the developer says
+    how they look when he has one.
 
 ## Review
 

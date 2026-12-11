@@ -3034,3 +3034,45 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   the gym app does («باید خودش به کاربر پیشنهاد نصب بده»), and what a contractor with no VPN gets
   (the developer: «این باید درست بشه»). Left open: the test contractor and his model stay on the
   server, which holds test data only. 10.4g is next.
+- **10.4g The app offers to install itself** (added 1405/09/19, in 10.4f). On his phone the
+  developer found the test contractor's balance but did not install, and said the app must offer
+  installing the first time it is opened, as his gym app does («برای اینکه برای اولین بار وارد اپ
+  میشی باید خودش به کاربر پیشنهاد نصب بده، مثل اپ باشگاه که ساختم»). Why: a contractor will not
+  look in Chrome's menu by himself, and the office is not beside him each time one opens the
+  link. This is the word ADR 0052 point 2 waited for. Built after the gym app's
+  `web/src/site/install` (`D:\GymManagement`): `beforeinstallprompt` caught early in `main.tsx`
+  and kept, the app's own card «نصب برنامه» once he is logged in; on an iPhone a short guide to
+  Safari's Share → «افزودن به صفحهٔ اصلی»; Samsung Internet sent to Chrome (Play Protect blocks
+  its packages); nothing in the installed app or on a computer. Why a task of its own, not inside
+  10.4f: a new card with its pictures, tests and review, while 10.4f was the server. Asked in its
+  plan: whether Chrome's prompt still needs a service worker with a `fetch` handler (ADR 0052
+  says so; read again then, and such a worker keeps nothing, ADR 0049 points 9 and 13), whether
+  the panel gets the card too, and when a dismissed card comes back. Also asked, from 10.4f's
+  phone: on Android the install is built by Google's server, which does not answer from Iran, so
+  without a VPN Chrome makes a shortcut with its own badge on the icon instead of the app (ADR
+  0052, Consequences); the developer wants no badge («این باید درست بشه»). The choices for a
+  contractor with no VPN: the office installs it on his phone the first time with one (no code;
+  the gym's way), or an Android package of our own (a Trusted Web Activity) from an Iranian
+  store or a download link, which needs no Google and adds a signing key to keep. *Done when:*
+  on a real phone the app's first opening offers to install it, and one tap installs it.
+  **Plan approved 1405/09/20** («اره درسته انجام بده»), the three questions left to their
+  defaults: (1) **the office installs it the first time with a VPN on** (the gym's way), no
+  package of our own for now, because it needs no code and no new secret, while an Android
+  package adds a signing key to keep, a store account and its review; how many contractors have
+  no VPN is known only once they start (after 3.0b), and the package, if needed then, is a task of
+  its own (10.4h) that keeps this card. (2) **The panel gets no card**: three people, installed
+  once by the developer from Chrome's menu. (3) **«بعداً» hides the card for 7 days**, not the
+  gym's 30, because a contractor opens the app once or twice a week, when he takes or brings
+  work. Found before the plan: Chrome 158 here fires `beforeinstallprompt` with no service worker
+  (and with an empty or a pass-through `fetch` handler alike), so none is added, against Chrome's
+  undated blog; Android is proven by the developer's phone.
+  **Built 1405/09/20** (ADR 0053): the card «نصب یلفان روی گوشی» on the login and at the top of the
+  home; checks green (all 10), `reviewer` on sonnet found no broken rule and four points, all acted
+  on.
+  **Done 1405/09/20** (ADR 0053 point 12). Checked on the developer's Android phone, after the
+  deploy: the app installed and works («برنامه رو گوشی الان نصب شده و اوکی هستش»). The server's
+  app was confirmed to carry the offer from here (its script holds `beforeinstallprompt`).
+  Left open: an iPhone, which the developer has not had to hand («به ایفون دسترسی ندارم»); he says
+  how the Share menu's steps look on one when he has it, and the steps change then if they need
+  to. An Android package of our own (10.4h) only if contractors without a VPN need it, known once
+  they start (after 3.0b).

@@ -47,8 +47,9 @@ page, ADR 0050). **10.4e done 1405/09/19** (his account and his settlements' rec
 1405/09/19** into 10.4d and 10.4f (reason under 10.4d). **10.4d done 1405/09/19** (both apps
 installable, the app's site in the stack; ADR 0052). **10.4f done 1405/09/19** (the app's site on
 the server, each site's certificate checked; ADR 0052 point 16). **10.4g added 1405/09/19** from
-10.4f's phone (reason under 10.4g). **10.4g built 1405/09/20** (the app offers to install itself, ADR
-0053); **next: its check on the developer's phone**, after the deploy.
+10.4f's phone (reason under 10.4g). **10.4g done 1405/09/20** (the app offers to install itself, ADR
+0053; checked on the developer's Android phone, an iPhone still to see). **Next: 10.1** (the SMS
+queue and the other kinds of message), then 10.5 (the notices).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1040,41 +1041,11 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
     on both hosts with each site's certificate, a test contractor's balance found and the app
     installed on the developer's phone. Open: the test contractor «پیمانکار آزمایشی» and his model
     stay on the server, which holds test data only.
-  - **10.4g The app offers to install itself** (added 1405/09/19, in 10.4f). On his phone the
-    developer found the test contractor's balance but did not install, and said the app must offer
-    installing the first time it is opened, as his gym app does («برای اینکه برای اولین بار وارد اپ
-    میشی باید خودش به کاربر پیشنهاد نصب بده، مثل اپ باشگاه که ساختم»). Why: a contractor will not
-    look in Chrome's menu by himself, and the office is not beside him each time one opens the
-    link. This is the word ADR 0052 point 2 waited for. Built after the gym app's
-    `web/src/site/install` (`D:\GymManagement`): `beforeinstallprompt` caught early in `main.tsx`
-    and kept, the app's own card «نصب برنامه» once he is logged in; on an iPhone a short guide to
-    Safari's Share → «افزودن به صفحهٔ اصلی»; Samsung Internet sent to Chrome (Play Protect blocks
-    its packages); nothing in the installed app or on a computer. Why a task of its own, not inside
-    10.4f: a new card with its pictures, tests and review, while 10.4f was the server. Asked in its
-    plan: whether Chrome's prompt still needs a service worker with a `fetch` handler (ADR 0052
-    says so; read again then, and such a worker keeps nothing, ADR 0049 points 9 and 13), whether
-    the panel gets the card too, and when a dismissed card comes back. Also asked, from 10.4f's
-    phone: on Android the install is built by Google's server, which does not answer from Iran, so
-    without a VPN Chrome makes a shortcut with its own badge on the icon instead of the app (ADR
-    0052, Consequences); the developer wants no badge («این باید درست بشه»). The choices for a
-    contractor with no VPN: the office installs it on his phone the first time with one (no code;
-    the gym's way), or an Android package of our own (a Trusted Web Activity) from an Iranian
-    store or a download link, which needs no Google and adds a signing key to keep. *Done when:*
-    on a real phone the app's first opening offers to install it, and one tap installs it.
-    **Plan approved 1405/09/20** («اره درسته انجام بده»), the three questions left to their
-    defaults: (1) **the office installs it the first time with a VPN on** (the gym's way), no
-    package of our own for now, because it needs no code and no new secret, while an Android
-    package adds a signing key to keep, a store account and its review; how many contractors have
-    no VPN is known only once they start (after 3.0b), and the package, if needed then, is a task of
-    its own (10.4h) that keeps this card. (2) **The panel gets no card**: three people, installed
-    once by the developer from Chrome's menu. (3) **«بعداً» hides the card for 7 days**, not the
-    gym's 30, because a contractor opens the app once or twice a week, when he takes or brings
-    work. Found before the plan: Chrome 158 here fires `beforeinstallprompt` with no service worker
-    (and with an empty or a pass-through `fetch` handler alike), so none is added, against Chrome's
-    undated blog; Android is proven by the developer's phone.
-    **Built 1405/09/20** (ADR 0053): the card «نصب یلفان روی گوشی» on the login and at the top of the
-    home; checks green (all 10), `reviewer` on sonnet found no broken rule and four points, all acted
-    on. Waits for its *Done when* on the developer's phone, after the deploy.
+  - **10.4g The app offers to install itself. Done 1405/09/20** (ADR 0053): the card «نصب یلفان روی
+    گوشی» on the login and at the top of the home, Chrome's offer on Android, the Share menu's steps
+    on an iPhone, Samsung Internet sent to Chrome; checked on the developer's Android phone. Open:
+    the steps on a real iPhone, which the developer has not had to hand (he says how they look when
+    he has one); an Android package of our own (10.4h) only if contractors without a VPN need it.
 - **10.5 Notices.** SMS on work accepted, payment made, work overdue. Each kind can be turned off.
   *Done when:* each event sends exactly one message.
   Added 1405/09/08: overdue work also sends an SMS to the manager, not only to the contractor
