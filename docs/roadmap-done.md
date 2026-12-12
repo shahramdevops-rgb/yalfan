@@ -2702,8 +2702,8 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   whether `WARN` was seen working (the run above). Left open: which image the server runs and on
   which runtime, read over ssh (the developer's agent was not running); an image built before
   Microsoft's fix of 2026-12-08 would need a deploy; a routine for .NET
-  fixes after the go-live (3.5); ADR 0045's row is missing from ARCHITECTURE.md's ADR list, found
-  here and left for the developer's word.
+  fixes after the go-live (3.5). ADR 0045's row, found missing from ARCHITECTURE.md's ADR list, was
+  added after the commit at the developer's word («اضافه کن»).
 
 ## Phase 10 — Worker and contractor app, and SMS
 
