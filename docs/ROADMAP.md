@@ -60,8 +60,10 @@ contractor's work and money queues his one message in its own save; ADR 0056). *
 1405/09/21** (the late messages once a day from 09:00, the summary to the owner's number for now;
 ADR 0057); the contractors' half of Phase 10 is all done. **3.8 done 1405/09/21** (a package with a
 known flaw pinned to its fix, the runtime's part already fixed in the image; ADR 0058; 3.8b split
-from it). **Next: 3.8b** (the development tools' known flaws); 3.0b waits for Kavenegar's key, and
-3.5 for 3.0b, O.4 and 3.3c.
+from it). **3.8b done 1405/09/22** (npm's known flaws: none high or critical left, `web audit` in the
+checks; ADR 0059; 3.8c split from it). **Next: 3.8c**, not before 1405/09/24 (minimatch's low flaw,
+its fix inside the two-week wait until then); 3.0b waits for Kavenegar's key, and 3.5 for 3.0b, O.4
+and 3.3c.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -848,16 +850,21 @@ on, on the day the developer names.
   from it on its plan. Still open: which image the server runs and on which runtime, read over ssh
   with the developer's agent (an image built before 2026-12-08 needs a deploy); a routine for .NET
   fixes after the go-live (under 3.5).
-- **3.8b The development tools' known flaws (split from 3.8 on its plan, 1405/09/21).** `npm audit`
-  in `web` that day: the packages that reach a browser have none; the development tools have ten,
-  one critical: `cross-spawn` 7.0.6 under `eslint` 10.14.0 (command injection on Windows;
-  GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f), nine moderate through `minimatch`
-  under ESLint and typescript-eslint. They run only on the developer's machine and in CI, on our
-  own files, so no data is at risk. Split so that 3.8's diff stays about NuGet, and because the
-  upgrade keeps ADR 0014's two-week wait, which needs its own look. To find in it: a fixed version
-  published more than two weeks ago, whether an ESLint upgrade changes the lint's rules, and whether
-  `npm audit` belongs in the checks as `WARN`, like NuGet's (ADR 0058 point 8), or waits for 14.1.
-  *Done when:* `npm audit` in `web` lists no high or critical flaw, with the checks green.
+- **3.8b The development tools' known flaws.** Done 1405/09/22 (ADR 0059; report in
+  docs/roadmap-done.md): ESLint 10.16.0 and typescript-eslint 8.74.0 (the nine moderate ones),
+  `cross-spawn` 7.1.1 in the lock alone (the critical one), each published more than two weeks
+  before; the lint's printed config and both apps' build output unchanged; `check.ps1` has a step
+  `web audit`, `WARN` for any finding or an answer it cannot read. 3.8c split from it. Still open:
+  `minimatch`'s low flaw (3.8c).
+- **3.8c `minimatch`'s low flaw (split from 3.8b while it was built, 1405/09/22).** 3.8b's ESLint
+  upgrade brought `minimatch` 11.0.9 in three places (beneath `eslint`, `@eslint/config-array` and
+  `@typescript-eslint/typescript-estree`, development tools only), with a low flaw of its own,
+  GHSA-3924-r96c-gp9w. Its fix, 11.0.10, was published on 2026-11-30, so ADR 0014's wait lets it in
+  from 2026-12-15 (1405/09/24), not before. All three ask for `^11`, so the lock alone moves (ADR 0059
+  point 1): `npm update minimatch --before=<two weeks ago>` from `web`, then see that all three copies
+  moved. Why a task of its own: the wait; and until it is done, `web audit` is `WARN` in every task's
+  evidence. *Done when:* `npm audit` in `web` lists nothing and `web audit` is `PASS`, with the checks
+  green.
 
 ## Phase 4 — Attendance, live
 

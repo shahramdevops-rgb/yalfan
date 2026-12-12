@@ -2704,6 +2704,52 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Microsoft's fix of 2026-12-08 would need a deploy; a routine for .NET
   fixes after the go-live (3.5). ADR 0045's row, found missing from ARCHITECTURE.md's ADR list, was
   added after the commit at the developer's word («اضافه کن»).
+- **3.8b The development tools' known flaws (split from 3.8 on its plan, 1405/09/21).** `npm audit`
+  in `web` that day: the packages that reach a browser have none; the development tools have ten,
+  one critical: `cross-spawn` 7.0.6 under `eslint` 10.14.0 (command injection on Windows;
+  GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f), nine moderate through `minimatch`
+  under ESLint and typescript-eslint. They run only on the developer's machine and in CI, on our
+  own files, so no data is at risk. Split so that 3.8's diff stays about NuGet, and because the
+  upgrade keeps ADR 0014's two-week wait, which needs its own look. To find in it: a fixed version
+  published more than two weeks ago, whether an ESLint upgrade changes the lint's rules, and whether
+  `npm audit` belongs in the checks as `WARN`, like NuGet's (ADR 0058 point 8), or waits for 14.1.
+  *Done when:* `npm audit` in `web` lists no high or critical flaw, with the checks green.
+  **Plan approved 1405/09/21** («شروع کن», `reviewer` on sonnet: «با سانت»). It split the critical
+  flaw into a 3.8c for the next day, because `cross-spawn` 7.1.1 was published on 2026-11-28 at 23:09
+  UTC, a few hours short of two weeks; the build ran past midnight, the wait had passed, and so it was
+  fixed here instead, and 3.8c was given the low flaw found while building (below).
+  **Done 1405/09/22** (ADR 0059). Found: ESLint runs a program only for `--inspect-config` and
+  `--env-info`, with fixed arguments, so `npm run lint` never reaches the critical flaw; `cross-spawn`
+  came in a burst of seven releases on three major lines in two days, which is why the wait got no
+  exception (ADR 0059 point 2); ESLint 10.16.0, `@eslint/config-array` 0.23.7 and typescript-eslint
+  8.74.0 ask for `minimatch` `^11`, whose 11.0.9 has both moderate fixes but a low flaw of its own
+  (GHSA-3924-r96c-gp9w, fixed in 11.0.10 of 2026-11-30, inside the wait until 2026-12-15: 3.8c); Windows
+  PowerShell cannot read `package-lock.json` (its root key is the empty string). Built: `npm install -D
+  --before=2026-11-28 eslint@^10.16.0 typescript-eslint@^8.74.0` (21 packages in the lock, one new:
+  `@isaacs/nonrecursive-glob-match` 1.1.0, from `minimatch`'s own author; every new version
+  published by 2026-11-27, all of them development tools); `npm update cross-spawn --before=2026-11-29`
+  (7.1.1, the lock alone); in `scripts/check.ps1` the step `web audit` (`Get-NpmAuditReport`): one
+  line per advisory, the most severe first, with the installed version and «development tools only»
+  or «an app depends on it» from `node_modules/.package-lock.json`, `WARN` for a finding and for an
+  answer it cannot read, `PASS` only for a readable zero; not in CI (ADR 0059 point 7). Docs: ADR
+  0059, ARCHITECTURE.md (the ADR list), CLAUDE.md (the check's `web audit`; moving a flawed npm
+  package), `.claude/agents/checker.md`, the roadmap (3.8c). Checked: `eslint --print-config` for a
+  `.ts`, a `.tsx` and an `.mjs` file before and after differs only in the plugin's and parser's
+  version names; both apps' build output identical file by file by SHA-256 (12 and 12); `npm audit`
+  lists one low flaw, development tools only. The parser was run on its own in Windows PowerShell
+  5.1 on six answers: today's (the one low line), the ten of before the upgrade (from the old lock:
+  cross-spawn's three advisories with their own severities, then minimatch's two), a clean one
+  (`PASS`), the registry not reached (`WARN` with npm's own lines), no JSON (`WARN`), and a count
+  with no advisory under it (`WARN`, «npm counts 1»). Checks: all 11 passed, with a warning in `web
+  audit` (the low flaw): 1168 .NET tests, 379 web, 204 panel and 51 contractor screens, 53 stack
+  checks. `reviewer` on sonnet found no broken rule: it checked every new version in the lock
+  against its publish time (none on or after 2026-11-29), the «development tools only» mark in the
+  unsafe direction (none), and no path to a silent `PASS`. Its three notes were taken: an advisory
+  with no `nodes` list threw and was marked development tools only, so nulls are dropped and it reads
+  «an app depends on it» (a seventh answer in the parser's run); the two new lines of CLAUDE.md got
+  their reasons on the line; ADR 0059 point 8 says when the install is refreshed and that a stale one
+  can only mislabel a line, never lose one. After the fix, `check.ps1 -Only web`: all 7 passed, with
+  the same warning in `web audit`. Left open: `minimatch`'s low flaw (3.8c, from 1405/09/24).
 
 ## Phase 10 — Worker and contractor app, and SMS
 

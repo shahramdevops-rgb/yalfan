@@ -107,7 +107,10 @@ Run from the repository root. Keep this section up to date when commands change.
   `-Only stack`; web is every frontend with the panel's screenshots, the stack is the production
   images run and checked from outside). One line per step with the test counts, and for a failure only its errors, grouped; full logs in
   `artifacts/check/` (ADR 0017). A build with NuGet audit warnings (a package with a known flaw)
-  is `WARN` with them under it, and the run still passes: report them, never pass them by (ADR 0058). Use it instead of the separate build, test, lint and format
+  is `WARN` with them under it, and the run still passes: report them, never pass them by (ADR 0058).
+  So is `web audit`, the frontends' known flaws from `npm audit`, development tools included, each
+  marked «development tools only» or «an app depends on it» (ADR 0059; not in CI, whose `npm ci`
+  prints the count already, and where a step would fail yesterday's pass or go unread). Use it instead of the separate build, test, lint and format
   checks below, so long output stays out of the conversation; read a log only when the summary
   is not enough. It sets up a `subst` drive itself only when the path contains `#` (ADR 0014);
   Docker must be running
@@ -217,5 +220,8 @@ Run from the repository root. Keep this section up to date when commands change.
   `web/contractor/openapi/app.json` (ADR 0049), before every dev, build and test run. When
   `ApiDocumentTests` fails, it has rewritten that file from the API: review and commit it
 - Add a package (from `web`): `npm install --before=<date two weeks ago> <name> --workspace
-  panel` (ADR 0014), never a version published in the last days; one lock file,
-  `web/package-lock.json`, for every frontend
+  panel` (ADR 0014), never a version published in the last days, a fix included (a burst of fixes
+  looks the same as a hijacked release, ADR 0059); one lock file,
+  `web/package-lock.json`, for every frontend. A package with a known flaw beneath another moves by
+  the smallest step: `npm update <name> --before=...` when the one above accepts the fix, else that
+  one upgraded, else `overrides` (ADR 0059)

@@ -18,7 +18,9 @@
 
     A build that passes with NuGet audit warnings (a package with a known flaw) is WARN, with the
     warnings under it: it does not fail the run, since a new advisory must not break what passed
-    yesterday (ADR 0001), but it is not hidden either (ADR 0058).
+    yesterday (ADR 0001), but it is not hidden either (ADR 0058). The frontends' packages get the
+    same from `npm audit` (web audit, ADR 0059), a step CI does not have: its `npm ci` prints the
+    count, and a step of its own would either fail what passed yesterday or pass unread.
 
     Works in Windows PowerShell 5.1 and PowerShell 7. Keep this file ASCII: Windows PowerShell
     reads a file without a byte order mark in the ANSI code page.
@@ -145,6 +147,70 @@ function Get-AuditWarnings([string[]]$Lines) {
         $projects = $found[$text]
         if ($projects.Count -gt 0) { "$text (in $($projects -join ', '))" } else { $text }
     }
+}
+
+function Get-Property($Object, [string]$Name) {
+    # A JSON property that may be missing, read under StrictMode.
+    $property = $Object.PSObject.Properties[$Name]
+    if ($property) { return $property.Value }
+    return $null
+}
+
+function Get-NpmAuditReport([string[]]$Lines, [int]$ExitCode, [string]$InstalledLock) {
+    # npm audit's findings (ADR 0059), one line per advisory, the most severe first: the package,
+    # its installed version, whether only the development tools hold it, and the advisory. npm
+    # prints its warnings on stderr, which Invoke-Logged mixes in, so the JSON is cut out first.
+    # An answer that cannot be read is a finding of its own, never a pass: no answer is not a
+    # clean one. Versions and holders come from npm's record of node_modules, because Windows
+    # PowerShell cannot read package-lock.json (its root package's key is the empty string).
+    $start = [Array]::IndexOf([string[]]$Lines, '{')
+    $end = [Array]::LastIndexOf([string[]]$Lines, '}')
+    $audit = $null
+    if ($start -ge 0 -and $end -gt $start) {
+        try { $audit = ($Lines[$start..$end] -join "`n") | ConvertFrom-Json } catch { $audit = $null }
+    }
+    $metadata = if ($audit) { Get-Property $audit 'metadata' } else { $null }
+    $counts = if ($metadata) { Get-Property $metadata 'vulnerabilities' } else { $null }
+    $total = if ($counts) { Get-Property $counts 'total' } else { $null }
+    $vulnerabilities = if ($audit) { Get-Property $audit 'vulnerabilities' } else { $null }
+    if ($null -eq $total -or $null -eq $vulnerabilities -or ($ExitCode -ne 0 -and $total -eq 0)) {
+        $said = @($Lines | Where-Object { $_ -match '^npm (warn|error)' })
+        if ($said.Count -eq 0) { $said = @(Get-Shortened $Lines) }
+        return [pscustomobject]@{ Total = -1; Details = $said }
+    }
+
+    $installed = @{}
+    try {
+        $lock = Get-Content -Raw -LiteralPath $InstalledLock | ConvertFrom-Json
+        foreach ($package in $lock.packages.PSObject.Properties) { $installed[$package.Name] = $package.Value }
+    }
+    catch { Write-Verbose "No record of node_modules: $($_.Exception.Message)" }
+
+    $rank = @{ critical = 0; high = 1; moderate = 2; low = 3; info = 4 }
+    $found = foreach ($vulnerability in $vulnerabilities.PSObject.Properties) {
+        # Without nulls: a missing list must read as 'an app depends on it', never as dev only.
+        $nodes = @(Get-Property $vulnerability.Value 'nodes' | Where-Object { $_ })
+        $versions = @($nodes | Where-Object { $installed.ContainsKey($_) } |
+                ForEach-Object { Get-Property $installed[$_] 'version' } | Select-Object -Unique)
+        $version = if ($versions.Count -gt 0) { $versions -join ', ' } else { Get-Property $vulnerability.Value 'range' }
+        # Only dev: true is dev; devOptional, optional or no record may reach an app, so it says so.
+        $devOnly = $nodes.Count -gt 0 -and
+            @($nodes | Where-Object { -not ($installed.ContainsKey($_) -and (Get-Property $installed[$_] 'dev') -eq $true) }).Count -eq 0
+        $holder = if ($devOnly) { 'development tools only' } else { 'an app depends on it' }
+        # The packages listed only because they depend on a flawed one carry no advisory of their own.
+        foreach ($advisory in @(Get-Property $vulnerability.Value 'via' | Where-Object { $_ -isnot [string] })) {
+            $severity = [string](Get-Property $advisory 'severity')
+            $id = ([string](Get-Property $advisory 'url') -split '/')[-1]
+            $order = if ($rank.ContainsKey($severity)) { $rank[$severity] } else { 5 }
+            [pscustomobject]@{
+                Order = $order
+                Text  = "$($vulnerability.Name) $version ($severity, $holder): $id $(Get-Property $advisory 'title')"
+            }
+        }
+    }
+    $details = @($found | Sort-Object Order, Text | ForEach-Object { $_.Text } | Select-Object -Unique)
+    if ($total -gt 0 -and $details.Count -eq 0) { $details = @("npm counts $total; run npm audit (in web) to see them") }
+    [pscustomobject]@{ Total = [int]$total; Details = $details }
 }
 
 function Get-ShortTestName([string]$FullName) {
@@ -309,7 +375,7 @@ function Invoke-WebChecks {
     # The frontends are one npm workspace (ADR 0048): lint, format, build and the unit tests run
     # once from web/ over every package; the screenshots from each app's folder.
     $apps = @('panel', 'contractor')
-    $names = @('web lint', 'web format', 'web build', 'web test') + @($apps | ForEach-Object { "$_ screens" })
+    $names = @('web audit', 'web lint', 'web format', 'web build', 'web test') + @($apps | ForEach-Object { "$_ screens" })
     $webOnDisk = Join-Path $repoRoot 'web'
     $npm = if ($env:OS -eq 'Windows_NT') { 'npm.cmd' } else { 'npm' }
     $subst = Get-SubstRoot
@@ -332,11 +398,24 @@ function Invoke-WebChecks {
             Write-Step -Status PASS -Name 'web install' -Run $install
         }
 
+        # Known flaws in the frontends' packages, development tools included (ADR 0059): WARN, as
+        # NuGet's are for the build (ADR 0058), because a new advisory comes from outside.
+        $audit = Invoke-Logged -Name 'web-audit' -Directory $web -Command $npm -Arguments @('audit', '--json')
+        $report = Get-NpmAuditReport $audit.Lines $audit.ExitCode (Join-Path $webOnDisk 'node_modules\.package-lock.json')
+        if ($report.Total -eq 0) { Write-Step -Status PASS -Name $names[0] -Run $audit }
+        elseif ($report.Total -gt 0) {
+            Write-Step -Status WARN -Name $names[0] -Run $audit -Note 'npm audit: see ADR 0059' -Details $report.Details
+        }
+        else {
+            Write-Step -Status WARN -Name $names[0] -Run $audit -Note 'npm audit: the advisories could not be read' `
+                -Details ($report.Details + @("log: $(Format-Line $audit.Log)"))
+        }
+
         $steps = @(
-            @{ Name = $names[0]; Log = 'web-lint'; Arguments = @('run', 'lint'); Fix = '' },
-            @{ Name = $names[1]; Log = 'web-format'; Arguments = @('run', 'format:check'); Fix = 'fix: npm run format (in web)' },
-            @{ Name = $names[2]; Log = 'web-build'; Arguments = @('run', 'build'); Fix = '' },
-            @{ Name = $names[3]; Log = 'web-test'; Arguments = @('test'); Fix = '' }
+            @{ Name = $names[1]; Log = 'web-lint'; Arguments = @('run', 'lint'); Fix = '' },
+            @{ Name = $names[2]; Log = 'web-format'; Arguments = @('run', 'format:check'); Fix = 'fix: npm run format (in web)' },
+            @{ Name = $names[3]; Log = 'web-build'; Arguments = @('run', 'build'); Fix = '' },
+            @{ Name = $names[4]; Log = 'web-test'; Arguments = @('test'); Fix = '' }
         )
         foreach ($step in $steps) {
             $run = Invoke-Logged -Name $step.Log -Directory $web -Command $npm -Arguments $step.Arguments
