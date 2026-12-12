@@ -31,6 +31,16 @@
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
   </ItemGroup>
 
+  <!-- Pins of packages we do not use ourselves, raised over what a package above them asks for,
+       because that version has a known flaw (ADR 0058). Each is referenced in the lowest project
+       that holds it, and removed once the package above asks for a fixed version itself
+       (`dotnet nuget why <project> <package>` shows who asks for what). -->
+  <ItemGroup Label="Security pins">
+    <!-- GHSA-jhxf-6qff-p2jg (CVE-2026-128145): 10.0.0 to 10.0.15. Microsoft.IdentityModel.Tokens
+         8.25.0 still asks for 10.0.2 or later. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
   <!-- Serilog.AspNetCore 11.x follows the .NET 11 packages; 10.0.x matches net10.0. -->
   <ItemGroup Label="Logging">
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />

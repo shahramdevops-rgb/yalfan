@@ -58,8 +58,10 @@ done 1405/09/20** («برگهٔ کار» and «کم‌پرداخت» in both app
 1405/09/21** into 10.5 and 10.5b (reason under 10.5). **10.5 done 1405/09/21** (each event of a
 contractor's work and money queues his one message in its own save; ADR 0056). **10.5b done
 1405/09/21** (the late messages once a day from 09:00, the summary to the owner's number for now;
-ADR 0057); the contractors' half of Phase 10 is all done. **Next: 3.8** (the package with a known
-flaw, before the go-live); 3.0b waits for Kavenegar's key, and 3.5 for 3.0b, O.4 and 3.3c.
+ADR 0057); the contractors' half of Phase 10 is all done. **3.8 done 1405/09/21** (a package with a
+known flaw pinned to its fix, the runtime's part already fixed in the image; ADR 0058; 3.8b split
+from it). **Next: 3.8b** (the development tools' known flaws); 3.0b waits for Kavenegar's key, and
+3.5 for 3.0b, O.4 and 3.3c.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -827,20 +829,35 @@ on, on the day the developer names.
   how-to. *Done when:* one full week of real work orders is in the system and paper is kept only
   as a safety copy. **Changed 1405/09/19 with 3.4:** the week's work orders are those of new
   production orders; the old orders finish on paper, which is kept for them until they are done.
+  **Open point added 1405/09/21 (3.8, ADR 0058 point 7):** a .NET security fix reaches the server
+  only with a deploy of an image built after it (`build-images.ps1 -Save` pulls the base images
+  fresh). While the system is built, deploys come every few days; after the go-live they may not
+  come for months. Before the go-live, decide a routine (for example a deploy each month after
+  Microsoft's monthly fixes, the second Tuesday) and how the same commit is built again on a newer
+  base image, since an image's tag is its commit.
 - **3.6 First-week fixes.** Whatever the operator trips over. *Done when:* the operator's list is
   empty.
 - **3.7 Usability session (added 1405/09/04).** The operator gets a real task with no help and
   is watched in silence; every hesitation is noted. Repeated after each later go-live. Why: a
   few short sessions like this find most of what no code review can. *Done when:* the notes are
   turned into tasks or into changes to `docs/design/UI.md`.
-- **3.8 A package with a known flaw (added 1405/09/20).** Found while building 10.1: NuGet's audit
-  warns that `Microsoft.Bcl.Cryptography` 10.0.2, which the API gets through another package
-  (it is not in `Directory.Packages.props`), has a known high-severity flaw (GHSA-jhxf-6qff-p2jg).
-  The developer chose a session of its own for it («اون مشکل هم در جلسه جدا حل بشه»), so the
-  SMS queue's diff and review stay about the queue. To find in it: which package brings it, whether
-  the flaw touches what the API does with it, and the fixed version within Microsoft's `10.0.x`
-  (CLAUDE.md, "Add a package"). Why before the go-live: a known high-severity flaw should not reach
-  real data. *Done when:* the build shows no NuGet audit warning, with the checks green.
+- **3.8 A package with a known flaw.** Done 1405/09/21 (ADR 0058; report in docs/roadmap-done.md):
+  `Microsoft.Bcl.Cryptography` pinned to 10.0.16 in `Yalfan.Infrastructure`, beneath the login's
+  token library; the flaw reaches the API through the runtime, and the image shipped last runs the
+  fixed runtime, 10.0.16; `check.ps1` marks a build with NuGet audit warnings `WARN`. 3.8b split
+  from it on its plan. Still open: which image the server runs and on which runtime, read over ssh
+  with the developer's agent (an image built before 2026-12-08 needs a deploy); a routine for .NET
+  fixes after the go-live (under 3.5).
+- **3.8b The development tools' known flaws (split from 3.8 on its plan, 1405/09/21).** `npm audit`
+  in `web` that day: the packages that reach a browser have none; the development tools have ten,
+  one critical: `cross-spawn` 7.0.6 under `eslint` 10.14.0 (command injection on Windows;
+  GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f), nine moderate through `minimatch`
+  under ESLint and typescript-eslint. They run only on the developer's machine and in CI, on our
+  own files, so no data is at risk. Split so that 3.8's diff stays about NuGet, and because the
+  upgrade keeps ADR 0014's two-week wait, which needs its own look. To find in it: a fixed version
+  published more than two weeks ago, whether an ESLint upgrade changes the lint's rules, and whether
+  `npm audit` belongs in the checks as `WARN`, like NuGet's (ADR 0058 point 8), or waits for 14.1.
+  *Done when:* `npm audit` in `web` lists no high or critical flaw, with the checks green.
 
 ## Phase 4 — Attendance, live
 

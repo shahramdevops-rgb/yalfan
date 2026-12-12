@@ -32,7 +32,11 @@ Do not re-run it to see whether a failure goes away, and do not run the separate
   `artifacts/check/<step>.log` and quote the few lines that matter.
 - If the failure is the environment rather than the code, say so first and plainly: Docker not
   running, `node_modules` missing, a port in use, PowerShell refusing the script.
+- For a step marked `WARN` (a build with NuGet audit warnings: a package with a known flaw),
+  copy the lines the script printed under it, word for word. It does not fail the run, but the
+  session must see it (ADR 0058).
 
 End with exactly one of:
-- `ALL GREEN` and the total number of tests passed
+- `ALL GREEN` and the total number of tests passed, then `WARNINGS:` and the names of the steps
+  marked `WARN`, if any
 - `FAILED:` and the names of the failed steps

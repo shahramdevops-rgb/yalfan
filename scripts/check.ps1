@@ -16,6 +16,10 @@
     As in CI, every step runs even when an earlier one failed; a step is skipped only when what it
     needs is missing (the tests need the build, the web steps need node_modules).
 
+    A build that passes with NuGet audit warnings (a package with a known flaw) is WARN, with the
+    warnings under it: it does not fail the run, since a new advisory must not break what passed
+    yesterday (ADR 0001), but it is not hidden either (ADR 0058).
+
     Works in Windows PowerShell 5.1 and PowerShell 7. Keep this file ASCII: Windows PowerShell
     reads a file without a byte order mark in the ANSI code page.
 
@@ -125,6 +129,24 @@ function Get-Diagnostics([string[]]$Lines) {
     return @($found[0..($maxLines - 1)]) + "... $($found.Count - $maxLines) more, see the log ..."
 }
 
+function Get-AuditWarnings([string[]]$Lines) {
+    # NuGet audit's warnings (NU1900 to NU1904: a package with a known flaw, or the advisories not
+    # reachable). They do not fail the build (ADR 0001), so without this a passing build hid them
+    # and one was seen only by chance (ADR 0058). Once each: NuGet repeats one per project.
+    $found = [ordered]@{}
+    foreach ($line in $Lines) {
+        if ($line -notmatch ':\s*warning (NU190[0-4])\s*:\s*(.+?)\s*(\[[^\[\]]+\])?\s*$') { continue }
+        $text = "$($Matches[1]): $($Matches[2])"
+        $project = if ($line -match '([^\\/]+)\.csproj\s*:') { $Matches[1] } else { '' }
+        if (-not $found.Contains($text)) { $found[$text] = [System.Collections.Generic.List[string]]::new() }
+        if ($project -and -not $found[$text].Contains($project)) { $found[$text].Add($project) }
+    }
+    foreach ($text in $found.Keys) {
+        $projects = $found[$text]
+        if ($projects.Count -gt 0) { "$text (in $($projects -join ', '))" } else { $text }
+    }
+}
+
 function Get-ShortTestName([string]$FullName) {
     # Namespace.Class.Method(arguments) -> Class.Method(arguments)
     $paren = $FullName.IndexOf('(')
@@ -232,7 +254,11 @@ function Invoke-DotnetChecks {
     }
 
     $build = Invoke-Logged -Name 'dotnet-build' -Directory $repoRoot -Command 'dotnet' -Arguments @('build', 'Yalfan.slnx')
-    if ($build.ExitCode -eq 0) { Write-Step -Status PASS -Name 'dotnet build' -Run $build }
+    $audit = @(Get-AuditWarnings $build.Lines)
+    if ($build.ExitCode -eq 0 -and $audit.Count -eq 0) { Write-Step -Status PASS -Name 'dotnet build' -Run $build }
+    elseif ($build.ExitCode -eq 0) {
+        Write-Step -Status WARN -Name 'dotnet build' -Run $build -Note 'NuGet audit: see ADR 0058' -Details $audit
+    }
     else {
         Write-Step -Status FAIL -Name 'dotnet build' -Run $build -Details (Get-Diagnostics $build.Lines)
         Write-Step -Status SKIP -Name 'dotnet test' -Note 'needs a passing build'
@@ -390,7 +416,15 @@ finally {
     try { [Console]::OutputEncoding = $originalEncoding } catch { Write-Verbose 'No console to reset.' }
 }
 
-$notPassed = @($results | Where-Object { $_.Status -ne 'PASS' })
+# WARN passes: what it reports comes from outside (a new advisory), and must not fail a run that
+# passed yesterday (ADR 0001), but it is named in the last line so it is not missed (ADR 0058).
+$notPassed = @($results | Where-Object { $_.Status -notin 'PASS', 'WARN' })
+$warned = @($results | Where-Object { $_.Status -eq 'WARN' })
+if ($notPassed.Count -eq 0 -and $warned.Count -gt 0) {
+    $list = @($warned | ForEach-Object { $_.Name }) -join ', '
+    Write-Host "All $($results.Count) checks passed, with warnings in: $list." -ForegroundColor Yellow
+    exit 0
+}
 if ($notPassed.Count -eq 0) {
     Write-Host "All $($results.Count) checks passed." -ForegroundColor Green
     exit 0

@@ -106,7 +106,8 @@ Run from the repository root. Keep this section up to date when commands change.
 - Check everything CI checks: `./scripts/check.ps1` (`-Only dotnet`, `-Only web` or
   `-Only stack`; web is every frontend with the panel's screenshots, the stack is the production
   images run and checked from outside). One line per step with the test counts, and for a failure only its errors, grouped; full logs in
-  `artifacts/check/` (ADR 0017). Use it instead of the separate build, test, lint and format
+  `artifacts/check/` (ADR 0017). A build with NuGet audit warnings (a package with a known flaw)
+  is `WARN` with them under it, and the run still passes: report them, never pass them by (ADR 0058). Use it instead of the separate build, test, lint and format
   checks below, so long output stays out of the conversation; read a log only when the summary
   is not enough. It sets up a `subst` drive itself only when the path contains `#` (ADR 0014);
   Docker must be running
@@ -174,7 +175,10 @@ Run from the repository root. Keep this section up to date when commands change.
 - Database: PostgreSQL on `127.0.0.1:5433`, database and user `yalfan`
 - Add a package: `dotnet add <project> package <name>`, then check `Directory.Packages.props`:
   Microsoft packages must stay on `10.0.x` (the command offers 11.x by default). The command
-  also strips the blank lines from that file; restore them
+  also strips the blank lines from that file; restore them. A package with a known flaw that
+  comes beneath another is pinned in the group «Security pins» there and referenced in the lowest
+  project that holds it (`dotnet nuget why <project> <package>`; ADR 0058); on each upgrade, see
+  whether a pin can go
 - Frontends (from `web`, Node 24; one npm workspace, ADR 0048: `shared`, `panel`, `contractor`): `npm ci`,
   `npm test`, `npm run build`, `npm run lint` (ESLint, warnings fail it), `npm run format`
   (Prettier; CI runs `npm run format:check`), each once over every package. Run format and lint

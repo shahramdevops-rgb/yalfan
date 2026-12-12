@@ -21,4 +21,11 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
+  <!-- Security pin (ADR 0058, Directory.Packages.props): no code here uses it. It comes with
+       Microsoft.IdentityModel.JsonWebTokens, and this is the lowest project that holds it, so the
+       Api and the tests get the fixed version through their reference to this project. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+  </ItemGroup>
+
 </Project>

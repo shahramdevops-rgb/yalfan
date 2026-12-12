@@ -2661,6 +2661,50 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   for the restore; asked to save it); a restore drill every month or so once real data is on the
   server (docs/server.md, Still to do); the unattended copy off the server (3.3c).
 
+- **3.8 A package with a known flaw (added 1405/09/20).** Found while building 10.1: NuGet's audit
+  warns that `Microsoft.Bcl.Cryptography` 10.0.2, which the API gets through another package
+  (it is not in `Directory.Packages.props`), has a known high-severity flaw (GHSA-jhxf-6qff-p2jg).
+  The developer chose a session of its own for it («اون مشکل هم در جلسه جدا حل بشه»), so the
+  SMS queue's diff and review stay about the queue. To find in it: which package brings it, whether
+  the flaw touches what the API does with it, and the fixed version within Microsoft's `10.0.x`
+  (CLAUDE.md, "Add a package"). Why before the go-live: a known high-severity flaw should not reach
+  real data. *Done when:* the build shows no NuGet audit warning, with the checks green.
+  **Plan approved 1405/09/21** («شروع کن»), with its three small decisions: 3.8b split for the
+  development tools' npm flaws, an open point under 3.5, `reviewer` on sonnet since no login, money
+  or access code changes.
+  **Done 1405/09/21** (ADR 0058). Found: the package comes under `Microsoft.IdentityModel.Tokens`
+  8.23.0 (the login's tokens: `JsonWebTokens` in Infrastructure, `JwtBearer` in the Api), and its
+  newest, 8.25.0, still asks for 10.0.2, so no upgrade of it helps. The flaw (CVE-2026-128145) is a
+  denial of service with no login: crafted JSON or CBOR takes excessive CPU. The package's own code
+  on `net10.0` is only the certificates' post-quantum key accessors, which the API never calls (its
+  tokens are HMAC-SHA256); the same flaw in the runtime's `System.Text.Json` is what reaches the API,
+  on every JSON body and every bearer token. The image shipped last, `yalfan/api:445c46fd71ce`
+  (10.4g), runs the fixed runtime: `DOTNET_VERSION=10.0.16` and `ASPNET_VERSION=10.0.16`, read from
+  that image's config inside `artifacts/images/yalfan-445c46fd71ce.tar.gz`, since `build-images.ps1
+  -Save` pulled the base image fresh. Built: `Microsoft.Bcl.Cryptography` 10.0.16 in the group
+  «Security pins» of `Directory.Packages.props` and referenced by `Yalfan.Infrastructure`, the lowest
+  project that holds it (not `CentralPackageTransitivePinningEnabled`, which would pin every listed
+  package beneath others); taken four days after its release, as the fix itself, signed by Microsoft
+  (ADR 0058 point 4). `scripts/check.ps1` marks a passing build with NuGet audit warnings (NU1900 to
+  NU1904) `WARN`, each warning once with its projects, the run still passing with its last line
+  naming the step; `.claude/agents/checker.md` copies them. Docs: ADR 0058, ARCHITECTURE.md (the ADR
+  list), CLAUDE.md (the check's `WARN`; a pin's place under "Add a package"), the roadmap (3.8b, the
+  open point under 3.5). Checked: `dotnet list Yalfan.slnx package --vulnerable
+  --include-transitive` lists nothing in any project, and `dotnet nuget why` shows 10.0.16 on every
+  path; with the pin taken out for a moment, `check.ps1 -Only dotnet` printed `WARN dotnet build`
+  with the NU1903 line for the three projects and «All 3 checks passed, with warnings in: dotnet
+  build.», exit 0; with it back, no warning. Checks green: all 10 (1168 .NET tests, 379 web, 204
+  panel and 51 contractor screens, 53 stack checks). `npm audit` the same day: none in the packages
+  that reach a browser; ten in the development tools, one critical (3.8b). `reviewer` on sonnet
+  found no broken rule: the missing report here (written now), the image's runtime claim (read from
+  the shipped file, above), the unused reference in Infrastructure (no layering changes; the
+  Dockerfile copies that project file and `Directory.Packages.props` before its restore), and
+  whether `WARN` was seen working (the run above). Left open: which image the server runs and on
+  which runtime, read over ssh (the developer's agent was not running); an image built before
+  Microsoft's fix of 2026-12-08 would need a deploy; a routine for .NET
+  fixes after the go-live (3.5); ADR 0045's row is missing from ARCHITECTURE.md's ADR list, found
+  here and left for the developer's word.
+
 ## Phase 10 — Worker and contractor app, and SMS
 
 - **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*
