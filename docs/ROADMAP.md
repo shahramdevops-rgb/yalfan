@@ -887,6 +887,10 @@ on, on the day the developer names.
   reaches back that far), and the server check reads the disk's use, `WARN` past a mark the plan
   names. Why apart: the disk has years of room (58 GB), and 3.9 stays small. *Done when:* a deploy
   leaves three releases' images on the server and the check shows the disk's use.
+  **Plan approved 1405/09/24** («بکن»), taken in the session of 3.8c at the developer's word
+  («همینجا شروع کن»): a history of releases on the server in the order run, the last three kept,
+  the mark at 80% (ADR 0008 points 51 to 55); `reviewer` on sonnet. Built and reviewed; the deploys
+  that prove it on the server come after the commit.
 
 ## Phase 4 — Attendance, live
 

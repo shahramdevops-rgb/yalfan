@@ -560,7 +560,50 @@ coming every few days. The routine was proposed by the assistant and approved by
 50. **Old images are not removed here** (3.9b, asked on the plan and kept apart): the server keeps
     every release's images, and nothing watches its disk. A rebuild on new base images adds most
     of a release's layers (the three images are about 290 MB packed, 1405/09/23; more unpacked),
-    against 58 GB, so years of room; a task of its own keeps this one small.
+    against 58 GB, so years of room; a task of its own keeps this one small. Done in 3.9b (points
+    51 to 55).
+
+### Old releases' images and the disk (3.9b)
+
+Proposed by the assistant and approved by the developer on 1405/09/24 («بکن»), with the mark of
+point 54 at 80%.
+
+51. **The deploy keeps a history of releases**, `/opt/yalfan/releases`: once a deploy has passed
+    (`docker compose up --wait` came back healthy), its tag is added as a line, one a deploy, in
+    the order run; the release it replaced is written first whenever the history does not end
+    with it (no history yet, or a deploy whose line could not be added, found by the review), so
+    the release a deploy leaves is never the one removed. Why a history and not the images' build
+    times: a rollback runs an older build again and a monthly rebuild makes a newer build of an
+    older commit, so the newest three by build time are not the three a rollback needs; it needs
+    the ones last run. A failed deploy adds nothing and removes nothing.
+52. **The images of every release but the history's last three tags are removed**, the running
+    one first among them, so a rollback reaches the two before it, and a rollback keeps the release
+    it left (from C back to B keeps B, C and A). Only `yalfan/api`, `yalfan/db` and `yalfan/proxy`,
+    and never with `-f`, so Docker refuses an image a container uses; then `docker image prune`,
+    which takes only images left with no name (a trial tag loaded again) that no container uses.
+    A history that names fewer than three removes nothing, since an image it does not place could
+    be the one a rollback needs; on this server the first removal comes with the third release
+    deployed after 3.9b. Why three: the roadmap's, from the plan of 3.9; one more release costs at
+    most a release's layers. A release older than the three is rolled back by building its commit
+    again (docs/server.md, part 2).
+53. **A failure while removing is said, and the deploy still passes**: the release it started
+    runs, and a deploy that reported failure would invite a second one. The removal's lines name
+    what was kept and what was removed, or a `NOTE` with Docker's error; the server check says it
+    again later (point 54), because a deploy's output scrolls past.
+54. **The server check reads the disk** (`stack-check.ps1 -Server`): each filesystem that holds
+    `/`, Docker's data (its root and `/var/lib/containerd`) and `/opt/yalfan` (the backups), used
+    against used and available as `df` counts it, with Docker's own figures for its images and
+    volumes; `WARN` past 80% (`-MaxDiskUse`). Why 80%: it leaves about 11 GiB of the 57, while a
+    deploy needs about a GiB at once (the stage and the load) and PostgreSQL stops writing on a
+    full disk, so the warning comes months before the end at the pace a workshop's data grows. Why
+    `WARN` and not `FAIL`: as the images' age (point 48), the disk fills while nothing here
+    changes. A second line names the releases whose images the server holds: `WARN` when one older
+    than the history's last three is still there (a removal that failed); while the history names
+    fewer than three, a note.
+55. **What else fills the disk has a limit of its own**, so the check is for the unexpected: the
+    backups are kept fourteen days (ADR 0045), each service keeps at most five log files of 10 MB
+    (point 19), and journald keeps to systemd's default, a tenth of the filesystem and at most
+    4 GiB. Docker's build cache stays empty: the server never builds (point 18).
 
 ## Consequences
 
@@ -575,3 +618,5 @@ coming every few days. The routine was proposed by the assistant and approved by
 - A new project under `src/` must be added to the API's Dockerfile restore step; the stack check
   fails until it is.
 - A full local check takes a few minutes longer, for the images and the stack (3.1b).
+- A rollback reaches the two releases before the running one without a build (3.9b); one further
+  back needs its commit built again, as a server that lost the images always did.

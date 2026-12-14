@@ -372,9 +372,15 @@ and installing the backup's units.
   written into `.env`. `-Full` sends the whole file, the way out if lending fails on the server.
   The stage `/opt/yalfan/load` exists only during a deploy; the compose arrives as
   `compose.yml.new` and replaces `compose.yml` only once the images are loaded, so after a failed
-  deploy `compose.yml` and `.env` still name the running release.
-- **Roll back:** `./scripts/deploy.ps1 -Tag <the previous tag>`; the server keeps the old images,
-  and the script sends the compose file of that commit. If the server has lost them and this
+  deploy `compose.yml` and `.env` still name the running release. A deploy that passed adds its
+  tag to `/opt/yalfan/releases`, the history of releases in the order run, and removes the images
+  of every release but that history's last three (ADR 0008 points 51 to 53): its last lines say
+  which it kept and which it removed, or a `NOTE` with Docker's error, and the deploy still passes.
+  Until the history names three, nothing is removed.
+- **Roll back:** `./scripts/deploy.ps1 -Tag <the previous tag>`; the server keeps the images of
+  the last three releases run (the history above), so the two before the running one roll back
+  without a build, and a rollback keeps the release it left. The script sends the compose file of
+  that commit. For a release further back, or if the server has lost them and this
   machine has no file for that tag, the script stops: check out that commit, run
   `./scripts/build-images.ps1 -Save` there (the file stays in `artifacts/images`), come back, and
   deploy `-Tag` it again. The old images run with today's `.env`, so a setting they refuse stops
@@ -389,7 +395,7 @@ and installing the backup's units.
   week after the second Tuesday of the Gregorian month, when Microsoft ships .NET's fixes; the
   developer's phone calendar reminds him. A critical flaw in any of them does not wait for the
   month.
-  1. `./scripts/stack-check.ps1 -Server yalfan`. Its last check names the tag the server runs,
+  1. `./scripts/stack-check.ps1 -Server yalfan`. Its check of the release names the tag it runs,
      its ASP.NET Core runtime and how long ago its images were built; `WARN` past 40 days.
   2. If `main` has commits the server does not run, deploy them as usual (`./scripts/deploy.ps1`):
      every build for the server pulls its base images fresh, so that is the month's rebuild. A file
@@ -407,7 +413,13 @@ and installing the backup's units.
   made on the server by hand. From the developer's home every TCP connection seems to open, even
   to an address no machine has, so the open ports are judged by the server's own listening
   sockets there. A `WARN` line is a check that passed with something due soon (the monthly
-  rebuild); the run still passes, and its last line counts the warnings.
+  rebuild, a disk filling up); the run still passes, and its last line counts the warnings.
+- **The disk** (ADR 0008 points 54 and 55): the two lines after the release's say how full the disk is,
+  with Docker's images and volumes, and which releases' images the server holds. Past 80% it says
+  `WARN`: on the server, `docker system df`, `du -sh /opt/yalfan/backups` and
+  `journalctl --disk-usage` show what grew. A release older than the last three still held (a
+  removal that failed; the deploy printed Docker's reason) goes with
+  `docker image rm yalfan/api:<tag> yalfan/db:<tag> yalfan/proxy:<tag>` once nothing uses it.
 - **Change a setting:** on the server, `nano /opt/yalfan/.env`, then `docker compose up -d` in
   `/opt/yalfan`. **A setting a release adds** to `deploy/.env.example` (as 10.4d added `APP_HOST`)
   goes into the server's `.env` before that release is deployed: the deploy checks the release's
@@ -643,8 +655,6 @@ The whole reasoning is ADR 0045; in short:
 ## Still to do
 
 - The unattended copy off the server (3.3c), before real data goes on.
-- Old releases' images are never removed, and nothing watches the disk (3.9b): each release
-  adds its new layers, a monthly rebuild most of a release's.
 - A restore drill here every month or so, once real data is on the server, so the passphrase, the
   key copy and the steps stay known.
 - Raise the DNS records' TTL from 5 minutes to an hour once the server has run a few weeks

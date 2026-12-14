@@ -27,7 +27,11 @@
       - the tag is written into the server's .env, so a later `docker compose up` by hand runs
         the same images instead of quietly going back to the last ones;
       - `docker compose up -d --wait` there, then the services' state, and a warning when the
-        server waits for a reboot after its security updates.
+        server waits for a reboot after its security updates;
+      - once that passed, the tag is added to the history of releases, /opt/yalfan/releases, and
+        the images of every release but its last three are removed (3.9b, ADR 0008 points 51 to
+        53), so a rollback reaches the two before the running one; a failure there is said and the
+        deploy still passes.
     The server's address is not here or in the repository: -Server is a host name from
     ~/.ssh/config. The copy runs sftp in batch mode, which cannot ask for a passphrase, so a key
     behind one needs an ssh agent holding it (docs/server.md).
@@ -38,7 +42,8 @@
     whole file took about 20 minutes, most releases change only the API's and the panel's layers
     (a few MB), and the server's uploads are capped at 2 GB a day (docs/server.md).
 
-    Rolling back is running it with -Tag set to the previous tag, which the server still holds.
+    Rolling back is running it with -Tag set to the previous tag, which the server still holds
+    for the two releases before the running one.
     The old images then run with today's .env, and a setting they refuse stops them: a release
     older than 3.1c, for one, refuses SMS_PROVIDER=Log. If neither the server nor this machine
     holds that tag's images, the script stops rather than build today's tree under the old name.
@@ -287,6 +292,54 @@ tag="$1"; dir="$2"; file="${3:-}"; sum="${4:-}"; from="${5:-}"
 cd "$dir"
 stage="$dir/load"
 fail() { echo "$1; nothing was loaded." >&2; exit 4; }
+# The releases whose images stay (ADR 0008 points 51 to 53). Run only once a deploy has passed: its
+# tag is added to the history, one line a deploy in the order run (the release it replaced first,
+# when the history does not end with it), and the images of every release but the history's last three
+# tags, the running one among them, are removed, so a rollback reaches the two before it, and a
+# rollback keeps the release it left. A history that names fewer than three removes nothing, since
+# an image it does not place could be the one a rollback needs. Only yalfan's three repositories,
+# and never with -f, so an image a container uses stays. A failure here is said and leaves the
+# deploy passed, since the release it started runs.
+keep_releases() {
+    local history="$1" tag="$2" previous="$3" last="" kept count images ref name removed="" stuck=""
+    local unread="NOTE: $history could not be written or read (its error is above), so no old release's images were removed."
+    case "$previous" in ''|*[!A-Za-z0-9._-]*) previous="" ;; esac
+    # Docker's tags take no other character, so the running one always heads the three kept.
+    case "$tag" in ''|*[!A-Za-z0-9._-]*) echo "NOTE: the tag '$tag' is not plain, so no images were removed."; return 0 ;; esac
+    # The release replaced goes in first whenever the history does not end with it: with no history
+    # yet, or after a deploy whose line could not be added (found by the review), so it is never
+    # the one removed. awk reads to the end, so no stage of a pipe is cut off (pipefail).
+    if [ -f "$history" ]; then
+        last="$(tac "$history" | awk '/^[A-Za-z0-9._-]+$/ && !n { print; n = 1 }')" || { echo "$unread"; return 0; }
+    fi
+    if [ -n "$previous" ] && [ "$previous" != "$tag" ] && [ "$previous" != "$last" ]; then
+        printf '%s\n' "$previous" >> "$history" || { echo "$unread"; return 0; }
+    fi
+    printf '%s\n' "$tag" >> "$history" || { echo "$unread"; return 0; }
+    # A malformed line is skipped.
+    kept="$(tac "$history" | awk '/^[A-Za-z0-9._-]+$/ && !seen[$0]++ && n < 3 { print; n++ }')" ||
+        { echo "$unread"; return 0; }
+    count="$(printf '%s\n' "$kept" | awk 'NF { n++ } END { print n + 0 }')"
+    if [ "$count" -lt 3 ]; then
+        echo "Releases kept: every one held; the history ($history) names $count of the 3 a removal needs."
+    elif ! images="$(docker image ls --format '{{.Repository}}:{{.Tag}}')"; then
+        echo "NOTE: Docker did not list its images, so no old release's images were removed."
+    else
+        while read -r ref; do
+            case "$ref" in yalfan/api:*|yalfan/db:*|yalfan/proxy:*) ;; *) continue ;; esac
+            name="${ref#*:}"
+            case "$name" in ''|*[!A-Za-z0-9._-]*) continue ;; esac
+            if grep -qxF -- "$name" <<< "$kept"; then continue; fi
+            if docker image rm "$ref" >/dev/null; then removed="$removed $ref"; else stuck="$stuck $ref"; fi
+        done <<< "$images"
+        echo "Releases kept: $(printf '%s\n' "$kept" | paste -sd ' ') (the running one first); removed:${removed:- none}."
+        if [ -n "$stuck" ]; then
+            echo "NOTE: Docker kept${stuck} (its error is above); remove them by hand once nothing uses them."
+        fi
+    fi
+    # Images left with no name (a trial tag loaded again) are reached by nothing else.
+    docker image prune --force >/dev/null || echo "NOTE: docker image prune failed (its error is above)."
+}
 # The release's compose must read this server's .env as it is, before anything is loaded or
 # replaced: once compose.yml asks for a setting .env lacks (APP_HOST since 10.4d, ADR 0052), compose
 # refuses every command, the nightly backup's included, while the old release runs on unnamed.
@@ -328,6 +381,8 @@ if [ -n "$file" ]; then
     trap - EXIT
 fi
 for image in api db proxy; do docker image inspect "yalfan/$image:$tag" >/dev/null; done
+# The release being replaced, the one line of .env read, for the history of releases below.
+previous="$(sed -n 's/^YALFAN_TAG=//p' .env | tail -n 1)"
 # The compose of the release being started, sent as compose.yml.new, replaces the running one only
 # now, so compose.yml and the tag in .env always belong to the same release.
 mv -f compose.yml.new compose.yml
@@ -341,6 +396,7 @@ else
 fi
 docker compose up --detach --wait --wait-timeout 300
 docker compose ps --all --format 'table {{.Service}}\t{{.Status}}'
+keep_releases "$dir/releases" "$tag" "$previous"
 # A copy left by a deploy that was given up on would otherwise stay on the disk. Only the names a
 # deploy gives its copies (yalfan-<tag>-<12 hex of its SHA-256>.tar.gz), so no other file is lost.
 find "$dir" -maxdepth 1 -type f -regextype posix-extended \

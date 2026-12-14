@@ -62,7 +62,11 @@
     for, and the modes. And one reads the release (task 3.9, ADR 0008 point 47): the tag the
     services run, one for all, its ASP.NET Core runtime, and how long ago its images were built,
     "WARN" past -MaxImageAge days, the monthly rebuild being due; a warning, not a failure,
-    because the base images age while nothing here changes (ADR 0001). The burst of
+    because the base images age while nothing here changes (ADR 0001). And two read the disk
+    (task 3.9b, ADR 0008 point 54): how full each filesystem is that holds the system, Docker's data
+    and the application's directory, with Docker's images and volumes, "WARN" past -MaxDiskUse
+    percent; and the releases whose images the server holds, "WARN" when one older than the last
+    three of the deploy's history is still there. The burst of
     logins leaves this machine's IP refused for ten minutes, which costs nothing while nobody
     else logs in there; a second run within them fails that check.
 
@@ -78,6 +82,10 @@
 .PARAMETER MaxImageAge
     With -Server: the days after which the images the server runs are reported WARN, the monthly
     rebuild being due (ADR 0008 point 47); 40 by default, 0 to see the warning.
+
+.PARAMETER MaxDiskUse
+    With -Server: the percent of a filesystem used past which the disk is reported WARN (ADR 0008
+    point 54); 80 by default, 0 to see the warning.
 
 .EXAMPLE
     ./scripts/stack-check.ps1 -Keep
@@ -96,7 +104,9 @@ param(
     [string]$AppHost = 'app.yalfan.ir',
     [string]$Directory = '/opt/yalfan',
     [ValidateRange(0, 3650)]
-    [int]$MaxImageAge = 40
+    [int]$MaxImageAge = 40,
+    [ValidateRange(0, 100)]
+    [int]$MaxDiskUse = 80
 )
 
 Set-StrictMode -Version 3.0
@@ -834,6 +844,71 @@ done
     else { Add-Result "$name; the rebuild is due past $MaxImageAge" $true '' }
 }
 
+function Invoke-DiskCheck {
+    # The server's disk (task 3.9b, ADR 0008 points 51 to 55): how full each filesystem is that
+    # holds the system, Docker's data (the images and the database's volume) and the application's
+    # directory (the backups), as df counts it: used against used and available, the blocks kept for
+    # root left out. Past -MaxDiskUse percent it says WARN: a full disk stops PostgreSQL's writes, so
+    # the warning comes while there is room to act; a warning, not a failure, as the images' age
+    # (point 48). Then the releases whose images the server holds, against the last three of the
+    # history the deploy keeps: an older one still held is a removal that failed, said here because
+    # the deploy's own note scrolls past.
+    $read = Invoke-Server (@'
+set -euo pipefail
+for path in / "$(docker info --format '{{.DockerRootDir}}')" /var/lib/containerd APPDIR; do
+    if [ -e "$path" ]; then df -Pk "$path" | awk 'NR > 1 { print "disk|" $6 "|" $2 "|" $3 "|" $4 }'; fi
+done
+docker system df --format '{{.Type}}|{{.Size}}' | sed 's/^/docker|/'
+docker image ls --format '{{.Repository}}:{{.Tag}}' | sed -nE 's#^yalfan/(api|db|proxy):([A-Za-z0-9._-]+)$#held|\2#p'
+if [ -f APPDIR/releases ]; then
+    tac APPDIR/releases | awk '/^[A-Za-z0-9._-]+$/ && !seen[$0]++ && n < 3 { print "kept|" $0; n++ }'
+fi
+'@ -replace 'APPDIR', $Directory)
+    $lines = @($read.Output -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $disks = @($lines | Where-Object { $_ -match '^disk\|(/\S*)\|(\d+)\|(\d+)\|(\d+)$' } | ForEach-Object {
+            $fields = $_ -split '\|'
+            $used = [double]$fields[3]
+            $free = [double]$fields[4]
+            [pscustomobject]@{
+                Mount = $fields[1]
+                Size = [double]$fields[2]
+                Used = $used
+                # As df rounds it: up, so 80.1 is 81.
+                Percent = if ($used + $free -gt 0) { [int][Math]::Ceiling($used * 100 / ($used + $free)) } else { 0 }
+            }
+        } | Sort-Object Mount -Unique)
+    # A filesystem's line that does not read is a failure, not one disk fewer (found by the review).
+    $unread = @($lines | Where-Object { $_ -like 'disk|*' -and $_ -notmatch '^disk\|(/\S*)\|(\d+)\|(\d+)\|(\d+)$' })
+    if ($read.ExitCode -ne 0 -or $disks.Count -eq 0 -or $unread.Count -gt 0) {
+        Add-Result "the server's disk" $false "could not read it: $($read.Output)"
+        return
+    }
+    $docker = @{}
+    foreach ($line in $lines) { if ($line -match '^docker\|([^|]+)\|(\S+)$') { $docker[$Matches[1]] = $Matches[2] } }
+    $gib = { param($kib) [Math]::Round($kib / 1MB, 1).ToString([Globalization.CultureInfo]::InvariantCulture) }
+    $each = @($disks | ForEach-Object { "$($_.Mount) $(& $gib $_.Used) of $(& $gib $_.Size) GiB used ($($_.Percent)%)" }) -join '; '
+    $inDocker = @(foreach ($type in 'Images', 'Local Volumes') { if ($docker.ContainsKey($type)) { "$($type.ToLowerInvariant()) $($docker[$type])" } }) -join ', '
+    $name = "the server's disk: $each$(if ($inDocker) { "; Docker's $inDocker" })"
+    $full = @($disks | Where-Object { $_.Percent -gt $MaxDiskUse })
+    if ($full.Count -gt 0) {
+        Add-Warning $name "past $MaxDiskUse%: see what grew (docker system df, du -sh $Directory/backups) before it fills (docs/server.md, part 2)"
+    }
+    else { Add-Result "$name; WARN past $MaxDiskUse%" $true '' }
+
+    $held = @($lines | Where-Object { $_ -like 'held|*' } | ForEach-Object { ($_ -split '\|')[1] } | Sort-Object -Unique)
+    $kept = @($lines | Where-Object { $_ -like 'kept|*' } | ForEach-Object { ($_ -split '\|')[1] })
+    if ($kept.Count -lt 3) {
+        Write-Host "note  the server holds the images of $($held.Count) release(s) ($($held -join ', ')); the deploy's history ($Directory/releases) names $($kept.Count) of the 3 it needs before it removes any"
+        return
+    }
+    $older = @($held | Where-Object { $kept -notcontains $_ })
+    if ($older.Count -gt 0) {
+        Add-Warning "the server holds the images of releases older than the last three ($($kept -join ', '), the running one first)" (
+            "still held: $($older -join ', '); the deploy said why it could not remove them; docker image rm them once nothing uses them")
+    }
+    else { Add-Result "the server holds the images of the last three releases only: $($kept -join ', '), the running one first" $true '' }
+}
+
 function Invoke-HostChecks {
     # The machine's own setup (docs/server.md, part 1; ADR 0008 point 42), so that a change made by
     # hand or by an update shows at the next check instead of waiting to be found. Read as yalfan,
@@ -961,6 +1036,7 @@ if ($remote) {
     Invoke-ServerChecks
     Invoke-HostChecks
     Invoke-ReleaseCheck
+    Invoke-DiskCheck
     $passed = @($results | Where-Object { $_ }).Count
     $warned = if ($warnings) { ", $warnings with a warning (WARN above)" } else { '' }
     Write-Host "$passed of $($results.Count) server checks passed$warned."
