@@ -169,9 +169,11 @@ function Invoke-Native {
 
 function Invoke-Server([string]$Command) {
     # One command in a shell on the server. It travels in base64, because Windows PowerShell
-    # mangles the double quotes of a native command's arguments.
-    $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Command))
-    Invoke-Native ssh @('-o', 'BatchMode=yes', $Server, "echo $encoded | base64 -d | bash")
+    # mangles the double quotes of a native command's arguments, and on ssh's standard input into
+    # a file there, never in the command, which Git's ssh cuts past about 8191 characters without a
+    # word (found in 3.9b, scripts/deploy.ps1). -i, since PowerShell ends each line it sends with a CR.
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Command -replace "`r", '')))
+    Invoke-Native ssh @('-o', 'BatchMode=yes', $Server, 'f=$(mktemp) && base64 -di > $f && bash $f; c=$?; rm -f $f; exit $c') -InputLines @($encoded)
 }
 
 function Invoke-Compose([string[]]$Arguments) {

@@ -146,13 +146,20 @@ function Send-Resumable {
 
 function Invoke-Remote {
     # Runs a bash script on the server with plain arguments. The script travels in base64, because
-    # Windows PowerShell mangles the double quotes of a native command's arguments.
+    # Windows PowerShell mangles the double quotes of a native command's arguments, and on ssh's
+    # standard input into a file there, never in the command: Git's ssh started from Windows
+    # PowerShell cuts a command past about 8191 characters without a word, and when the start
+    # script outgrew that (3.9b) the cut command only echoed its text, so a deploy that started
+    # nothing said it had deployed. -i, since PowerShell ends each line it sends with a CR.
     param([string]$Script, [string[]]$Arguments)
     foreach ($argument in $Arguments) {
         if ($argument -cnotmatch '^[A-Za-z0-9._/:=-]*\z') { throw "A remote argument has an unexpected character: '$argument'." }
     }
     $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Script -replace "`r", '')))
-    Invoke-Native ssh @($Server, "echo $encoded | base64 -d | bash -s -- $($Arguments -join ' ')")
+    $command = 'f=$(mktemp) && base64 -di > $f && bash $f ' + ($Arguments -join ' ') + '; c=$?; rm -f $f; exit $c'
+    $ErrorActionPreference = 'Continue'
+    $encoded | & ssh $Server $command
+    if ($LASTEXITCODE -ne 0) { throw "The script run on $Server failed with exit code $LASTEXITCODE." }
 }
 
 function Copy-Bytes {

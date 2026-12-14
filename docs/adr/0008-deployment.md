@@ -604,6 +604,17 @@ point 54 at 80%.
     backups are kept fourteen days (ADR 0045), each service keeps at most five log files of 10 MB
     (point 19), and journald keeps to systemd's default, a tenth of the filesystem and at most
     4 GiB. Docker's build cache stays empty: the server never builds (point 18).
+56. **A script run on the server travels on ssh's standard input**, into a file there, never in
+    ssh's command (`deploy.ps1`'s `Invoke-Remote`, the `Invoke-Server` of `stack-check.ps1` and
+    `restore.ps1`, and `backup-pull.ps1`'s list; the last two carried only short commands, moved
+    so that none is left to grow past the limit, found by the review). Found by
+    3.9b's first deploy: Git's `ssh.exe` started from Windows PowerShell cuts a command past about
+    8191 characters without a word, the start script had grown past it, and the cut command
+    (`echo <base64> | base64 -d | bash`, its pipe cut off) only printed its text, so the deploy said
+    it had deployed while the server ran the release before, loaded nothing and kept the copy sent.
+    The script now has no limit, and its exit code is the command's (a 20,000-character script
+    with arguments checked on the server). A file left in `/tmp` by a connection that drops
+    mid-run holds only the script, never a key.
 
 ## Consequences
 

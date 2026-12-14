@@ -65,10 +65,11 @@ $fingerprintFile = Join-Path (Split-Path -Parent $PSScriptRoot) 'deploy\db\backu
 $expectedKey = if (Test-Path -LiteralPath $fingerprintFile) { ([IO.File]::ReadAllText($fingerprintFile)).Trim() } else { '' }
 
 function Invoke-Native {
-    # Stops on a failed exit code; returns what the command printed on its standard output.
-    param([string]$Command, [string[]]$Arguments)
+    # Stops on a failed exit code; returns what the command printed on its standard output. Input,
+    # when given, goes to its standard input one line each.
+    param([string]$Command, [string[]]$Arguments, [string[]]$InputLines)
     $ErrorActionPreference = 'Continue'
-    $output = & $Command @Arguments
+    $output = if ($InputLines) { $InputLines | & $Command @Arguments } else { & $Command @Arguments }
     if ($LASTEXITCODE -ne 0) { throw "'$Command $($Arguments -join ' ')' failed with exit code $LASTEXITCODE." }
     $output
 }
@@ -102,10 +103,13 @@ function Find-Gpg {
 New-Item -ItemType Directory -Path $Destination -Force | Out-Null
 
 # The server's finished backups. The script travels in base64, because Windows PowerShell mangles
-# the double quotes of a native command's arguments.
+# the double quotes of a native command's arguments, and on ssh's standard input into a file there,
+# never in the command, which Git's ssh cuts past about 8191 characters without a word (ADR 0008
+# point 56). -i, since PowerShell ends each line it sends with a CR.
 $list = "cd '$Directory' && find . -maxdepth 1 -type f -name 'yalfan-*.manifest' -printf '%f\n' | sort"
 $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($list))
-$remote = @(Invoke-Native ssh @('-o', 'BatchMode=yes', $Server, "echo $encoded | base64 -d | bash") |
+$run = 'f=$(mktemp) && base64 -di > $f && bash $f; c=$?; rm -f $f; exit $c'
+$remote = @(Invoke-Native ssh @('-o', 'BatchMode=yes', $Server, $run) -InputLines @($encoded) |
         ForEach-Object { "$_".Trim() } | Where-Object { $_ })
 $names = @(foreach ($line in $remote) {
         $name = $line -replace '\.manifest\z', ''
