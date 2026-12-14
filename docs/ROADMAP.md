@@ -61,9 +61,10 @@ contractor's work and money queues his one message in its own save; ADR 0056). *
 ADR 0057); the contractors' half of Phase 10 is all done. **3.8 done 1405/09/21** (a package with a
 known flaw pinned to its fix, the runtime's part already fixed in the image; ADR 0058; 3.8b split
 from it). **3.8b done 1405/09/22** (npm's known flaws: none high or critical left, `web audit` in the
-checks; ADR 0059; 3.8c split from it). **Next: 3.8c**, not before 1405/09/24 (minimatch's low flaw,
-its fix inside the two-week wait until then); 3.0b waits for Kavenegar's key (documents sent
-1405/09/23, the line expected that week; O.11), and 3.5 for 3.0b, O.4 and 3.3c.
+checks; ADR 0059; 3.8c split from it). **Next: 3.8c**, not before 23:10 Tehran time on 1405/09/23
+(minimatch's low flaw, its fix inside the two-week wait until then), **then 3.9** (added 1405/09/23:
+the monthly rebuild on fresh base images); 3.0b waits for Kavenegar's key (documents sent
+1405/09/23, the line expected that week; O.11), and 3.5 for 3.0b, 3.9, O.4 and 3.3c.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -837,6 +838,18 @@ on, on the day the developer names.
   come for months. Before the go-live, decide a routine (for example a deploy each month after
   Microsoft's monthly fixes, the second Tuesday) and how the same commit is built again on a newer
   base image, since an image's tag is its commit.
+  **Decided 1405/09/23** (the assistant's proposal, approved by the developer: «انجام بده»):
+  (1) **once a month**, in the week after the second Tuesday of the Gregorian month, the server's
+  release is built again on fresh base images and deployed, because Microsoft ships .NET's fixes
+  that day; a month with an ordinary deploy counts, since every build for the server pulls its bases
+  fresh; a critical flaw in anything the images run does not wait for the month. (2) **A commit
+  built again is tagged with the commit and the build's date** (`<commit>-<yyyymmdd>`), because
+  `deploy.ps1` sends nothing when the server already holds the tag, so under its old tag a fresh
+  image would never reach it; the tag still says exactly which code runs, and rolling back still
+  names the previous tag. (3) **A monthly reminder in the developer's phone calendar starts it**
+  (his step), **and the server check says `WARN` when the image running there was built more than
+  40 days ago**, because he works alone and a routine kept in memory is forgotten after the go-live;
+  the warning is seen only when the check is run, hence the calendar. Built in 3.9.
 - **3.6 First-week fixes.** Whatever the operator trips over. *Done when:* the operator's list is
   empty.
 - **3.7 Usability session (added 1405/09/04).** The operator gets a real task with no help and
@@ -848,8 +861,8 @@ on, on the day the developer names.
   token library; the flaw reaches the API through the runtime, and the image shipped last runs the
   fixed runtime, 10.0.16; `check.ps1` marks a build with NuGet audit warnings `WARN`. 3.8b split
   from it on its plan. Still open: which image the server runs and on which runtime, read over ssh
-  with the developer's agent (an image built before 2026-12-08 needs a deploy); a routine for .NET
-  fixes after the go-live (under 3.5).
+  with the developer's agent (an image built before 2026-12-08 needs a deploy). The routine for .NET
+  fixes after the go-live: decided under 3.5 on 1405/09/23, built in 3.9.
 - **3.8b The development tools' known flaws.** Done 1405/09/22 (ADR 0059; report in
   docs/roadmap-done.md): ESLint 10.16.0 and typescript-eslint 8.74.0 (the nine moderate ones),
   `cross-spawn` 7.1.1 in the lock alone (the critical one), each published more than two weeks
@@ -859,12 +872,23 @@ on, on the day the developer names.
 - **3.8c `minimatch`'s low flaw (split from 3.8b while it was built, 1405/09/22).** 3.8b's ESLint
   upgrade brought `minimatch` 11.0.9 in three places (beneath `eslint`, `@eslint/config-array` and
   `@typescript-eslint/typescript-estree`, development tools only), with a low flaw of its own,
-  GHSA-3924-r96c-gp9w. Its fix, 11.0.10, was published on 2026-11-30, so ADR 0014's wait lets it in
-  from 2026-12-15 (1405/09/24), not before. All three ask for `^11`, so the lock alone moves (ADR 0059
-  point 1): `npm update minimatch --before=<two weeks ago>` from `web`, then see that all three copies
-  moved. Why a task of its own: the wait; and until it is done, `web audit` is `WARN` in every task's
-  evidence. *Done when:* `npm audit` in `web` lists nothing and `web audit` is `PASS`, with the checks
-  green.
+  GHSA-3924-r96c-gp9w. Its fix, 11.0.10, was published on 2026-11-30 at 19:39 UTC (read from npm on
+  1405/09/23), so ADR 0014's wait lets it in from 2026-12-14 at 19:39 UTC (23:09 Tehran time,
+  1405/09/23), not before. `--before` takes a time as well as a date, so that night it is
+  `--before=2026-11-30T19:40:00Z`, and from 2026-12-15 the date alone. All three ask for `^11`, so the
+  lock alone moves (ADR 0059 point 1): `npm update minimatch --before=<two weeks ago>` from `web`, then
+  see that all three copies moved. Why a task of its own: the wait; and until it is done, `web audit`
+  is `WARN` in every task's evidence. *Done when:* `npm audit` in `web` lists nothing and `web audit`
+  is `PASS`, with the checks green.
+- **3.9 The monthly rebuild (added 1405/09/23, from the routine decided under 3.5).** The commit the
+  server runs built again on fresh base images under the tag `<commit>-<yyyymmdd>`
+  (`build-images.ps1`) and deployed by `deploy.ps1`, only the changed layers sent, keeping the rule
+  that a tag never names a tree other than its own; the server check's `WARN` with the running
+  image's age once it is past 40 days; the monthly routine as numbered steps in docs/server.md. How
+  each script takes it is for the plan. Why a task of its own: it does not wait for the SMS line, and
+  the go-live (3.5) waits for it. *Done when:* the commit the server runs is built again under a dated
+  tag, deployed and checked on the server; and the server check says `WARN` with the image's age
+  when it is past 40 days.
 
 ## Phase 4 — Attendance, live
 
