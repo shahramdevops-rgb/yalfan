@@ -360,7 +360,8 @@ try {
     if ($Rebuild -and $Tag) { throw '-Rebuild names its own tag, the commit and the date; leave -Tag out.' }
     if (-not $Tag) {
         if ($dirty) {
-            throw 'The tree has uncommitted changes, so its images would not be the commit their tag names. Commit first, or pass -Tag.'
+            $how = if ($Rebuild) { 'Commit first.' } else { 'Commit first, or pass -Tag.' }
+            throw "The tree has uncommitted changes, so its images would not be the commit their tag names. $how"
         }
         $Tag = $head.Substring(0, 12)
         if ($Rebuild) { $Tag = "$Tag-$today" }
