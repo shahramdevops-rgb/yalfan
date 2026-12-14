@@ -64,8 +64,12 @@ from it). **3.8b done 1405/09/22** (npm's known flaws: none high or critical lef
 checks; ADR 0059; 3.8c split from it). **3.9 added and done 1405/09/23**, taken before 3.8c while
 3.8c waited (the monthly rebuild on fresh base images, ADR 0008 points 45 to 50; 3.9b split from
 it). **3.8c done 1405/09/24** (`minimatch` 11.0.10, the lock alone; `npm audit` in `web` lists
-nothing, `web audit` is `PASS`). **Next: 3.9b**; 3.0b waits for Kavenegar's key (documents sent
-1405/09/23, the line expected that week; O.11), and 3.5 for 3.0b, O.4 and 3.3c.
+nothing, `web audit` is `PASS`). **3.9b done 1405/09/24**, in the same session at the developer's word
+(the last three releases' images kept, the disk in the server check, every script sent to the
+server on ssh's input; ADR 0008 points 51 to 56). **Next: none is ready without a word from
+outside**: 3.0b waits for Kavenegar's key (documents sent 1405/09/23, the line expected that week;
+O.11), 3.5 for 3.0b, O.4 and 3.3c, and Phase 4 for its device (4.0); the developer chooses what,
+if anything, comes before them.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -879,18 +883,14 @@ on, on the day the developer names.
   and built only on its own day; each image carries the time it was built, and the server check
   names the release, its ASP.NET Core runtime and its images' age, `WARN` past 40 days. The server
   runs `e09c6c4c4e25-20261214` on 10.0.16. Still open: the monthly reminder in the developer's phone
-  calendar (his step); 3.9b.
-- **3.9b Old releases' images and the disk (split from 3.9 on its plan, 1405/09/23**, approved by
-  the developer with the plan: «شروع کن دیگه»). The server keeps every release's images and
-  nothing removes them or watches its disk; a monthly rebuild adds most of a release's layers. After
-  a deploy that passed, the images of releases older than the last three are removed (a rollback
-  reaches back that far), and the server check reads the disk's use, `WARN` past a mark the plan
-  names. Why apart: the disk has years of room (58 GB), and 3.9 stays small. *Done when:* a deploy
-  leaves three releases' images on the server and the check shows the disk's use.
-  **Plan approved 1405/09/24** («بکن»), taken in the session of 3.8c at the developer's word
-  («همینجا شروع کن»): a history of releases on the server in the order run, the last three kept,
-  the mark at 80% (ADR 0008 points 51 to 55); `reviewer` on sonnet. Built and reviewed; the deploys
-  that prove it on the server come after the commit.
+  calendar (his step).
+- **3.9b Old releases' images and the disk.** Done 1405/09/24 (ADR 0008 points 51 to 56; report in
+  docs/roadmap-done.md): a deploy that passed adds its tag to `/opt/yalfan/releases` and removes the
+  images of every release but its last three, so a rollback reaches the two before the running one;
+  the server check reads the disk, `WARN` past 80%, and the releases held. Found on the server: Git's
+  ssh cut a command past about 8191 characters without a word, so every script run on the server
+  now travels on ssh's input (point 56). The server runs `ddaecbfe84e8-20261214`, holds three
+  releases' images, its disk 12% used. Nothing open.
 
 ## Phase 4 — Attendance, live
 

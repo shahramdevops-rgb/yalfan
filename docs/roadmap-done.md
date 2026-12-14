@@ -2827,7 +2827,59 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   start, a day early for a build begun before midnight (noted in point 45; the label keeps the exact
   time); an image shown by its ID would fail the one-tag check oddly (left: it fails, never passes).
   Found on the server: `-Rebuild` on a dirty tree offered `-Tag`, which it refuses; its message
-  fixed. Left open: the developer's monthly reminder in his phone calendar; 3.9b.
+  fixed. Left open: the developer's monthly reminder in his phone calendar; 3.9b (done 1405/09/24).
+
+- **3.9b Old releases' images and the disk (split from 3.9 on its plan, 1405/09/23**, approved by
+  the developer with the plan: «شروع کن دیگه»). The server keeps every release's images and
+  nothing removes them or watches its disk; a monthly rebuild adds most of a release's layers. After
+  a deploy that passed, the images of releases older than the last three are removed (a rollback
+  reaches back that far), and the server check reads the disk's use, `WARN` past a mark the plan
+  names. Why apart: the disk has years of room (58 GB), and 3.9 stays small. *Done when:* a deploy
+  leaves three releases' images on the server and the check shows the disk's use.
+  **Plan approved 1405/09/24** («بکن»), taken in the session of 3.8c at the developer's word
+  («همینجا شروع کن»): a history of releases on the server in the order run, the last three kept,
+  the mark at 80% (ADR 0008 points 51 to 55); `reviewer` on sonnet. Built and reviewed; the deploys
+  that prove it on the server come after the commit.
+  **Done 1405/09/24** (ADR 0008 points 51 to 56). Found while planning: the server (Ubuntu 26.04,
+  Docker 29.1.3 on containerd's image store, `tac` and `paste` from uutils) held nine releases'
+  images, 1.55 GB, with `/` 12% used and no history of what ran when. Built: in `deploy.ps1`'s start
+  script, `keep_releases`: once `docker compose up --wait` passed, the tag goes into
+  `/opt/yalfan/releases`, the release replaced first whenever the history does not end with it,
+  and the images of every release but its last three tags are removed (`yalfan/api`, `db`, `proxy`
+  only, never `-f`), then `docker image prune`; nothing is removed while the history names fewer
+  than three; any failure is a `NOTE` and the deploy still passes. In `stack-check.ps1 -Server`,
+  `Invoke-DiskCheck`: each filesystem holding `/`, Docker's data and `/opt/yalfan` as `df` counts
+  it, with Docker's images and volumes, `WARN` past 80% (`-MaxDiskUse`); then the releases held,
+  `WARN` for one older than the history's last three. Docs: ADR 0008 points 51 to 56 and a
+  consequence, docs/server.md (deploy, roll back, the disk; "Still to do"), CLAUDE.md, the scripts'
+  headers. Checked: `keep_releases` extracted and run against a stand-in for docker on twelve
+  histories (no history, two named, three, a rollback, the same tag again, malformed lines, an image
+  Docker refuses, `image ls` failing, the history unwritable, a tag not plain, a first deploy, the
+  running release missing from the history), all ok in Git Bash (gawk), Ubuntu 24.04 (mawk) and on
+  the server (gawk, uutils); `Invoke-DiskCheck` in Windows PowerShell 5.1 on six answers (below the
+  mark; past it with an older release held; no history; a line that does not read; ssh failing;
+  exactly 80%). Checks: all 11 passed (1168 .NET tests, 379 web, 204 panel and 51 contractor screens,
+  54 stack checks); the stack step again after each fix. `reviewer` on sonnet found no broken rule;
+  its two notes were taken: the release replaced is written whenever the history does not end with
+  it, not only with no history (else a deploy whose line was lost could let the next remove the
+  release it left; a twelfth case), and a filesystem's line that does not read fails the check
+  rather than leaving one disk unread (`pipefail` in the probe too).
+  **Found on the server:** the first deploy (`6162b59054c7`) said «Deployed» and ran nothing: Git's
+  `ssh.exe` started from Windows PowerShell cuts a command past about 8191 characters without a word
+  (8000 arrived whole, 8300 cut), the start script had grown past it, and the cut
+  `echo <base64> | base64 -d | bash` only printed its text. The server ran the release before,
+  healthy, with the copy sent and `compose.yml.new` left beside it. Fixed for every script run on the
+  server: in base64 on ssh's standard input into a file there (`deploy.ps1`, `stack-check.ps1`,
+  `restore.ps1`, `backup-pull.ps1`; point 56); a 20,301-character script with three arguments ran
+  whole on the server, its exit code returned, and `backup-pull.ps1` pulled and checked the ten
+  backups into a throwaway folder. `reviewer` on sonnet on the fix found no bug; its note on
+  `restore.ps1` and `backup-pull.ps1`, still in the old form with short commands, was taken. Then on
+  the server: `ddaecbfe84e8`, the history naming two, nothing removed; `-Rebuild`,
+  `ddaecbfe84e8-20261214` (6 of 40 blobs sent), the three kept and 24 images of eight older releases
+  removed; a rollback to `ddaecbfe84e8` and forward again, both without an upload, the three kept
+  and nothing removed. `stack-check.ps1 -Server yalfan`: 58 of 58 passed, the disk 6.4 of 57 GiB
+  (12%), Docker's images 1.12 GB, the three releases only. Not a local look: no screen changed.
+  Nothing open.
 
 ## Phase 10 — Worker and contractor app, and SMS
 
