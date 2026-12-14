@@ -79,7 +79,9 @@ already turns written rules into build errors where it can (`BannedSymbols.txt`,
 - `npm audit` reports a moderate advisory in `minimatch` (GHSA-g3hv-75wg-m249) through ESLint and
   typescript-eslint. Accepted: they are development tools that only expand the project's own
   glob patterns, and the fix is minimatch 11, which ESLint 10 does not accept yet. Revisit when
-  ESLint moves to it.
+  ESLint moves to it. It did: task 3.8b moved ESLint and typescript-eslint to minimatch 11 (ADR
+  0059), and task 3.8c took its low flaw out with 11.0.10 on 1405/09/24, so `npm audit` in `web`
+  lists nothing; a new finding shows in `check.ps1`'s `web audit` (ADR 0059 point 6).
 - Proving that CI turns red needs the developer's push: a throwaway branch `ci/prove-red` carries a
   failing xUnit test, a failing Vitest test, a C# whitespace error, an ESLint error and a Prettier
   error, and is deleted after the run.

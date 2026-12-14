@@ -2751,6 +2751,33 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   can only mislabel a line, never lose one. After the fix, `check.ps1 -Only web`: all 7 passed, with
   the same warning in `web audit`. Left open: `minimatch`'s low flaw (3.8c, from 1405/09/24).
 
+- **3.8c `minimatch`'s low flaw (split from 3.8b while it was built, 1405/09/22).** 3.8b's ESLint
+  upgrade brought `minimatch` 11.0.9 in three places (beneath `eslint`, `@eslint/config-array` and
+  `@typescript-eslint/typescript-estree`, development tools only), with a low flaw of its own,
+  GHSA-3924-r96c-gp9w. Its fix, 11.0.10, was published on 2026-11-30 at 19:39 UTC (read from npm on
+  1405/09/23), so ADR 0014's wait lets it in from 2026-12-14 at 19:39 UTC (23:09 Tehran time,
+  1405/09/23), not before. `--before` takes a time as well as a date, so that night it is
+  `--before=2026-11-30T19:40:00Z`, and from 2026-12-15 the date alone. All three ask for `^11`, so the
+  lock alone moves (ADR 0059 point 1): `npm update minimatch --before=<two weeks ago>` from `web`, then
+  see that all three copies moved. Why a task of its own: the wait; and until it is done, `web audit`
+  is `WARN` in every task's evidence. *Done when:* `npm audit` in `web` lists nothing and `web audit`
+  is `PASS`, with the checks green.
+  **Built 1405/09/24** at the developer's word («تسک بعدی رو انجام بده»), the entry's own steps being
+  the plan, since they named the command and the check; `reviewer` on sonnet («اره اجرا کن»).
+  **Done 1405/09/24** (ADR 0059 point 1). Run at 2026-12-14 20:32 UTC, past the wait (11.0.10 published
+  19:39:15 UTC on 2026-11-30): `npm update minimatch --before=2026-11-30T19:40:00Z` from `web`. The
+  lock alone changed, three lines each: the copies beneath `eslint`, `@eslint/config-array` and
+  `@typescript-eslint/typescript-estree` went from 11.0.9 to 11.0.10, each integrity the registry's;
+  no package added, no other version moved (its own dependencies, `brace-expansion` 5.1.0 and
+  `@isaacs/nonrecursive-glob-match` 1.1.0, stayed as they were). The fourth copy, 5.1.9 beneath
+  `@redocly/openapi-core`, is outside the advisory's range and untouched. Docs: the roadmap, ADR 0059's
+  Consequences (done), ADR 0015's old note on `minimatch` (it still read as an accepted flaw). Checks:
+  all 11 passed, `web audit` `PASS` for the first time (`npm audit --json`: 0 at every severity): 1168
+  .NET tests, 379 web, 204 panel and 51 contractor screens, 54 stack checks. `reviewer` on sonnet found
+  no broken rule: it checked the lock's diff, the publish time against the cutoff, the integrity and
+  the 5.1.9 copy; its one note was taken (ADR 0059's Consequences still read as if the flaw were open,
+  so they say it is done). Nothing open.
+
 - **3.9 The monthly rebuild (added 1405/09/23, from the routine decided under 3.5).** The commit the
   server runs built again on fresh base images under the tag `<commit>-<yyyymmdd>`
   (`build-images.ps1`) and deployed by `deploy.ps1`, only the changed layers sent, keeping the rule

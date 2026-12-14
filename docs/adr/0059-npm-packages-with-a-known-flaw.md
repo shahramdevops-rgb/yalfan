@@ -110,7 +110,8 @@ wait had passed and the critical flaw was fixed here (point 2).
 
 - `npm audit` in `web` lists one flaw, low, in the development tools (`minimatch` 11.0.9); none
   high or critical. `web audit` is `WARN` until task 3.8c takes `minimatch` 11.0.10, from
-  2026-12-15.
+  2026-12-15. Done on 1405/09/24 (2026-12-14, 20:32 UTC, once the wait had passed): the lock alone
+  moved, and `npm audit` in `web` lists nothing.
 - The next advisory against a frontend package shows as `WARN` in the evidence of whichever task
   first runs the checks after it, with whether it can reach an app.
 - No override exists yet. ESLint 10.17.0 (2026-12-11) and typescript-eslint 8.75.0 (2026-12-07)

@@ -63,8 +63,8 @@ known flaw pinned to its fix, the runtime's part already fixed in the image; ADR
 from it). **3.8b done 1405/09/22** (npm's known flaws: none high or critical left, `web audit` in the
 checks; ADR 0059; 3.8c split from it). **3.9 added and done 1405/09/23**, taken before 3.8c while
 3.8c waited (the monthly rebuild on fresh base images, ADR 0008 points 45 to 50; 3.9b split from
-it). **Next: 3.8c**, not before 23:10 Tehran time on 1405/09/23 (minimatch's low flaw, its fix
-inside the two-week wait until then), then 3.9b; 3.0b waits for Kavenegar's key (documents sent
+it). **3.8c done 1405/09/24** (`minimatch` 11.0.10, the lock alone; `npm audit` in `web` lists
+nothing, `web audit` is `PASS`). **Next: 3.9b**; 3.0b waits for Kavenegar's key (documents sent
 1405/09/23, the line expected that week; O.11), and 3.5 for 3.0b, O.4 and 3.3c.
 Read `docs/ARCHITECTURE.md` first.
 
@@ -867,19 +867,12 @@ on, on the day the developer names.
   docs/roadmap-done.md): ESLint 10.16.0 and typescript-eslint 8.74.0 (the nine moderate ones),
   `cross-spawn` 7.1.1 in the lock alone (the critical one), each published more than two weeks
   before; the lint's printed config and both apps' build output unchanged; `check.ps1` has a step
-  `web audit`, `WARN` for any finding or an answer it cannot read. 3.8c split from it. Still open:
-  `minimatch`'s low flaw (3.8c).
-- **3.8c `minimatch`'s low flaw (split from 3.8b while it was built, 1405/09/22).** 3.8b's ESLint
-  upgrade brought `minimatch` 11.0.9 in three places (beneath `eslint`, `@eslint/config-array` and
-  `@typescript-eslint/typescript-estree`, development tools only), with a low flaw of its own,
-  GHSA-3924-r96c-gp9w. Its fix, 11.0.10, was published on 2026-11-30 at 19:39 UTC (read from npm on
-  1405/09/23), so ADR 0014's wait lets it in from 2026-12-14 at 19:39 UTC (23:09 Tehran time,
-  1405/09/23), not before. `--before` takes a time as well as a date, so that night it is
-  `--before=2026-11-30T19:40:00Z`, and from 2026-12-15 the date alone. All three ask for `^11`, so the
-  lock alone moves (ADR 0059 point 1): `npm update minimatch --before=<two weeks ago>` from `web`, then
-  see that all three copies moved. Why a task of its own: the wait; and until it is done, `web audit`
-  is `WARN` in every task's evidence. *Done when:* `npm audit` in `web` lists nothing and `web audit`
-  is `PASS`, with the checks green.
+  `web audit`, `WARN` for any finding or an answer it cannot read. 3.8c split from it. Nothing open:
+  3.8c took `minimatch`'s low flaw out on 1405/09/24.
+- **3.8c `minimatch`'s low flaw.** Done 1405/09/24 (ADR 0059 point 1; report in docs/roadmap-done.md):
+  `minimatch` 11.0.10 in all three places beneath ESLint and typescript-eslint, the lock alone,
+  taken once its two weeks had passed; `npm audit` in `web` lists nothing and `web audit` is `PASS`.
+  Nothing open.
 - **3.9 The monthly rebuild.** Done 1405/09/23 (ADR 0008 points 45 to 50; report in
   docs/roadmap-done.md): `deploy.ps1 -Rebuild` builds the commit checked out again on fresh base
   images under `<commit>-<yyyymmdd>` and ships only what changed; a dated tag is read as its commit
