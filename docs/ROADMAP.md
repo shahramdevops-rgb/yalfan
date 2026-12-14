@@ -61,10 +61,11 @@ contractor's work and money queues his one message in its own save; ADR 0056). *
 ADR 0057); the contractors' half of Phase 10 is all done. **3.8 done 1405/09/21** (a package with a
 known flaw pinned to its fix, the runtime's part already fixed in the image; ADR 0058; 3.8b split
 from it). **3.8b done 1405/09/22** (npm's known flaws: none high or critical left, `web audit` in the
-checks; ADR 0059; 3.8c split from it). **Next: 3.8c**, not before 23:10 Tehran time on 1405/09/23
-(minimatch's low flaw, its fix inside the two-week wait until then), **then 3.9** (added 1405/09/23:
-the monthly rebuild on fresh base images); 3.0b waits for Kavenegar's key (documents sent
-1405/09/23, the line expected that week; O.11), and 3.5 for 3.0b, 3.9, O.4 and 3.3c.
+checks; ADR 0059; 3.8c split from it). **3.9 added and done 1405/09/23**, taken before 3.8c while
+3.8c waited (the monthly rebuild on fresh base images, ADR 0008 points 45 to 50; 3.9b split from
+it). **Next: 3.8c**, not before 23:10 Tehran time on 1405/09/23 (minimatch's low flaw, its fix
+inside the two-week wait until then), then 3.9b; 3.0b waits for Kavenegar's key (documents sent
+1405/09/23, the line expected that week; O.11), and 3.5 for 3.0b, O.4 and 3.3c.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -849,7 +850,7 @@ on, on the day the developer names.
   names the previous tag. (3) **A monthly reminder in the developer's phone calendar starts it**
   (his step), **and the server check says `WARN` when the image running there was built more than
   40 days ago**, because he works alone and a routine kept in memory is forgotten after the go-live;
-  the warning is seen only when the check is run, hence the calendar. Built in 3.9.
+  the warning is seen only when the check is run, hence the calendar. Built in 3.9 (done 1405/09/23).
 - **3.6 First-week fixes.** Whatever the operator trips over. *Done when:* the operator's list is
   empty.
 - **3.7 Usability session (added 1405/09/04).** The operator gets a real task with no help and
@@ -860,9 +861,8 @@ on, on the day the developer names.
   `Microsoft.Bcl.Cryptography` pinned to 10.0.16 in `Yalfan.Infrastructure`, beneath the login's
   token library; the flaw reaches the API through the runtime, and the image shipped last runs the
   fixed runtime, 10.0.16; `check.ps1` marks a build with NuGet audit warnings `WARN`. 3.8b split
-  from it on its plan. Still open: which image the server runs and on which runtime, read over ssh
-  with the developer's agent (an image built before 2026-12-08 needs a deploy). The routine for .NET
-  fixes after the go-live: decided under 3.5 on 1405/09/23, built in 3.9.
+  from it on its plan. Nothing open: since 1405/09/23 the server check names the runtime the server
+  runs (3.9), that day ASP.NET Core 10.0.16; the routine for .NET fixes after the go-live is 3.9's.
 - **3.8b The development tools' known flaws.** Done 1405/09/22 (ADR 0059; report in
   docs/roadmap-done.md): ESLint 10.16.0 and typescript-eslint 8.74.0 (the nine moderate ones),
   `cross-spawn` 7.1.1 in the lock alone (the critical one), each published more than two weeks
@@ -880,15 +880,13 @@ on, on the day the developer names.
   see that all three copies moved. Why a task of its own: the wait; and until it is done, `web audit`
   is `WARN` in every task's evidence. *Done when:* `npm audit` in `web` lists nothing and `web audit`
   is `PASS`, with the checks green.
-- **3.9 The monthly rebuild (added 1405/09/23, from the routine decided under 3.5).** The commit the
-  server runs built again on fresh base images under the tag `<commit>-<yyyymmdd>`
-  (`build-images.ps1`) and deployed by `deploy.ps1`, only the changed layers sent, keeping the rule
-  that a tag never names a tree other than its own; the server check's `WARN` with the running
-  image's age once it is past 40 days; the monthly routine as numbered steps in docs/server.md. How
-  each script takes it is for the plan. Why a task of its own: it does not wait for the SMS line, and
-  the go-live (3.5) waits for it. *Done when:* the commit the server runs is built again under a dated
-  tag, deployed and checked on the server; and the server check says `WARN` with the image's age
-  when it is past 40 days.
+- **3.9 The monthly rebuild.** Done 1405/09/23 (ADR 0008 points 45 to 50; report in
+  docs/roadmap-done.md): `deploy.ps1 -Rebuild` builds the commit checked out again on fresh base
+  images under `<commit>-<yyyymmdd>` and ships only what changed; a dated tag is read as its commit
+  and built only on its own day; each image carries the time it was built, and the server check
+  names the release, its ASP.NET Core runtime and its images' age, `WARN` past 40 days. The server
+  runs `e09c6c4c4e25-20261214` on 10.0.16. Still open: the monthly reminder in the developer's phone
+  calendar (his step); 3.9b.
 - **3.9b Old releases' images and the disk (split from 3.9 on its plan, 1405/09/23**, approved by
   the developer with the plan: «شروع کن دیگه»). The server keeps every release's images and
   nothing removes them or watches its disk; a monthly rebuild adds most of a release's layers. After
@@ -1193,8 +1191,8 @@ paper book** («شما کاری به دفتر اصلا و ابدا نداشته 
     late work order told to its contractor once ever; the day's summary, only when one is late, to
     the numbers of `LATE_SUMMARY_TO` that an active staff user logs in with (the owner's one number
     for now, the developer's choice); a work order found late while «دیرکرد» is off stays untold.
-    `LATE_SUMMARY_TO` added to the server's `.env` the same day; it takes effect with the release's
-    first deploy. Nothing else open.
+    `LATE_SUMMARY_TO` added to the server's `.env` the same day, in effect since the release's first
+    deploy, 3.9's on 1405/09/23. Nothing else open.
 - **10.6 Worker view.** The same app for in-house workers: today's and this month's attendance,
   lateness and overtime, piecework, advances, payslips and payments, always up to date.
   *Done when:* tests prove one worker can never read another's data.

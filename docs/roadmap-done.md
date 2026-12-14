@@ -2751,6 +2751,57 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   can only mislabel a line, never lose one. After the fix, `check.ps1 -Only web`: all 7 passed, with
   the same warning in `web audit`. Left open: `minimatch`'s low flaw (3.8c, from 1405/09/24).
 
+- **3.9 The monthly rebuild (added 1405/09/23, from the routine decided under 3.5).** The commit the
+  server runs built again on fresh base images under the tag `<commit>-<yyyymmdd>`
+  (`build-images.ps1`) and deployed by `deploy.ps1`, only the changed layers sent, keeping the rule
+  that a tag never names a tree other than its own; the server check's `WARN` with the running
+  image's age once it is past 40 days; the monthly routine as numbered steps in docs/server.md. How
+  each script takes it is for the plan. Why a task of its own: it does not wait for the SMS line, and
+  the go-live (3.5) waits for it. *Done when:* the commit the server runs is built again under a dated
+  tag, deployed and checked on the server; and the server check says `WARN` with the image's age
+  when it is past 40 days.
+  **Plan approved 1405/09/23** («شروع کن دیگه», taken before 3.8c, whose wait ran until that night:
+  «تسک بعدی رو انجام بده منتظر کار بعدی نباشه»), with 3.9b split from it (old releases' images and
+  the disk); `reviewer` on sonnet («اره با سانت اجرا کن»).
+  **Done 1405/09/23** (ADR 0008 points 45 to 50). Found while planning: `deploy.ps1` took any tag git
+  did not know for a trial build and, with no file for it, built the working tree under its name, so
+  a dated tag would have reopened what ADR 0008 point 38 closed (point 46); Docker's own creation
+  time stays the first build's when the base images did not change, so a fresh rebuild would look
+  old, hence a label (point 47); the server had run `445c46fd71ce` (10.4g) since 1405/09/20, so 10.1
+  to 10.5b, 3.8 and 3.8b reached it only with this task's first deploy. Built: `deploy.ps1 -Rebuild`
+  (the tag `<commit12>-<yyyymmdd>`, UTC, from a clean tree; not with `-Tag`); a dated tag read as its
+  commit, its compose sent with it, and when neither end holds its images refused for an unknown
+  hash, another commit than the one checked out, a dirty tree, or another day than today; a deploy
+  whose plain tag the server already holds suggests `-Rebuild`; a deploy that ships a file made
+  earlier says how old it is (from the review). `build-images.ps1`: the label
+  `org.opencontainers.image.created`. `stack-check.ps1`: `Invoke-ReleaseCheck` (the running services'
+  images, never `.env`: one tag for all, the API's `ASPNET_VERSION`, the oldest image's age by the
+  label or, before 3.9, Docker's time), `WARN` lines (`Add-Warning`) counted as passed and named in
+  the last line, `-MaxImageAge` (40); in the local stack, and so in CI, a check that each image
+  carries the label. Docs: ADR 0008 points 45 to 50, ADR 0058 point 7, docs/server.md (part 2, the
+  monthly rebuild; still to do), CLAUDE.md (the commands), the roadmap (3.9b; 3.8's and 10.5b's
+  open points closed by the deploy). Checked: the release check's logic in Windows PowerShell 5.1 on
+  eight made-up answers (fresh; past 40 days; `-MaxImageAge 0`; an image from before 3.9, dated by
+  Docker's time with nanoseconds; two tags; nothing; a broken line; no runtime); the checks, all 11
+  passed with the known warning in `web audit` (3.8c): 1168 .NET tests, 379 web, 204 panel and 51
+  contractor screens, 54 stack checks (one new). On the server: `e09c6c4c4e25` deployed over
+  `445c46fd71ce`, 23 of 40 blobs lent, 97.9 MiB sent; `-Rebuild` of the same commit as
+  `e09c6c4c4e25-20261214`, 34 of 40 lent, the other 6 (the images' configs and indexes) under
+  0.1 MiB; back to `e09c6c4c4e25` and forward again with nothing sent, the plain tag suggesting
+  `-Rebuild`; a second `-Rebuild` that day found its images and sent nothing; refused before
+  anything was sent: a dated unknown hash, another day's tag of HEAD's commit, an older commit's
+  dated tag, `-Rebuild` with `-Tag`, `-Rebuild` on a dirty tree. `stack-check.ps1 -Server yalfan`:
+  56 of 56, «the server runs e09c6c4c4e25-20261214 (ASP.NET Core 10.0.16), its images built 0 day(s)
+  ago», which also answers 3.8's question of the server's runtime; with `-MaxImageAge 0`, eleven
+  minutes later (the login burst's block), the same line as `WARN`, 56 of 56 passed «1 with a
+  warning», exit 0. `reviewer` on sonnet found no broken rule; its notes: an ordinary deploy that
+  reuses an old file is no rebuild, though the docs said every deploy pulls fresh bases (fixed: the
+  deploy says the file's age; docs/server.md and point 49 say so); the tag's date is the deploy's
+  start, a day early for a build begun before midnight (noted in point 45; the label keeps the exact
+  time); an image shown by its ID would fail the one-tag check oddly (left: it fails, never passes).
+  Found on the server: `-Rebuild` on a dirty tree offered `-Tag`, which it refuses; its message
+  fixed. Left open: the developer's monthly reminder in his phone calendar; 3.9b.
+
 ## Phase 10 — Worker and contractor app, and SMS
 
 - **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*
