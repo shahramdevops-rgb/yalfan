@@ -83,6 +83,12 @@ How to use this file:
 - From Phase 1 on, every phase ends with its panel screens, so each feature is usable in the
   Persian panel as soon as its API is done.
 - Nothing is pushed or released without the developer asking for it.
+- Releases are batched (the developer, 1405/09/24: «نیازی نیست بعد از هر تغییر سریع ریلیس کنیم …
+  چنتا رو باهم دیگه انجام بدیم»): a task is finished and committed here, and several go to the
+  server together, when he asks. A task whose "Done when" needs the server is done here first; its
+  status line says what waits for the next release, and that release finishes it. Why: until the
+  go-live the server holds test data only, so nothing waits on a release, and one release with its
+  server check covers several tasks. A critical security fix is the exception, asked for on its own.
 
 ## Milestones
 
