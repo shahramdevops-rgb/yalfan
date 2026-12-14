@@ -382,11 +382,32 @@ and installing the backup's units.
   this: a release whose migration changed the schema needs a restore instead (3.3b), so take a
   backup by hand (below) before deploying one. A release older than 3.3 has no backup in its
   images or its compose, so the nightly backup fails, and the check says so, until a newer one
-  is deployed again: roll back past 3.3 only for as long as it takes.
+  is deployed again: roll back past 3.3 only for as long as it takes. A dated tag
+  (`<commit>-<yyyymmdd>`, below) rolls back the same way.
+- **The monthly rebuild** (ADR 0008 points 45 to 50): the base images (.NET, PostgreSQL, Caddy)
+  get security fixes the server takes only from images built after them. Once a month, in the
+  week after the second Tuesday of the Gregorian month, when Microsoft ships .NET's fixes; the
+  developer's phone calendar reminds him. A critical flaw in any of them does not wait for the
+  month.
+  1. `./scripts/stack-check.ps1 -Server yalfan`. Its last check names the tag the server runs,
+     its ASP.NET Core runtime and how long ago its images were built; `WARN` past 40 days.
+  2. If `main` has commits the server does not run, deploy them as usual (`./scripts/deploy.ps1`):
+     every build for the server pulls its base images fresh, so that is the month's rebuild. A file
+     made earlier for the same tag and left in `artifacts/images` is shipped as it is, with the base
+     images of its day; the deploy says how old it is, and deleting it first makes a fresh one.
+  3. Otherwise, with that commit checked out and nothing changed: `./scripts/deploy.ps1 -Rebuild`.
+     It builds the same commit on fresh base images under `<commit>-<yyyymmdd>` (today, UTC) and
+     ships it like any release, only the changed layers. Under the commit's own tag nothing would
+     travel, since the server already holds it.
+  4. The check again: the age is now 0 days, and the runtime the newest.
+  A deploy whose tag the server already holds says so and suggests `-Rebuild`. A dated tag that
+  neither end holds is built only on its own day; another day's is refused, so a build never
+  carries a date it was not made on.
 - **Check:** `./scripts/stack-check.ps1 -Server yalfan`, after every deploy and after any change
   made on the server by hand. From the developer's home every TCP connection seems to open, even
   to an address no machine has, so the open ports are judged by the server's own listening
-  sockets there.
+  sockets there. A `WARN` line is a check that passed with something due soon (the monthly
+  rebuild); the run still passes, and its last line counts the warnings.
 - **Change a setting:** on the server, `nano /opt/yalfan/.env`, then `docker compose up -d` in
   `/opt/yalfan`. **A setting a release adds** to `deploy/.env.example` (as 10.4d added `APP_HOST`)
   goes into the server's `.env` before that release is deployed: the deploy checks the release's
@@ -622,6 +643,8 @@ The whole reasoning is ADR 0045; in short:
 ## Still to do
 
 - The unattended copy off the server (3.3c), before real data goes on.
+- Old releases' images are never removed, and nothing watches the disk (3.9b): each release
+  adds its new layers, a monthly rebuild most of a release's.
 - A restore drill here every month or so, once real data is on the server, so the passphrase, the
   key copy and the steps stay known.
 - Raise the DNS records' TTL from 5 minutes to an hour once the server has run a few weeks

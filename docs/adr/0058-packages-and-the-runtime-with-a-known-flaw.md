@@ -74,6 +74,7 @@ The plan was approved by the developer on 1405/09/21 («شروع کن»).
 7. **So a .NET security fix reaches the server only with a deploy** of an image built after it.
    While the system is built, deploys come every few days; after the go-live they may not come for
    months. A routine for it is an open point of the go-live (roadmap, 3.5), not built here.
+   **Decided 1405/09/23 and built in 3.9:** the monthly rebuild, ADR 0008 points 45 to 50.
 
 ### Never hidden
 

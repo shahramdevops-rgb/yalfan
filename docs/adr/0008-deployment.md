@@ -4,7 +4,7 @@
 - Date: 2026-12-08 (1405/09/17)
 - Written in: roadmap task 3.1 (points 1 to 15), 3.1b (points 16 to 23, the images, the stack and
   the proxy), 3.1c (points 24 to 31, the server), 3.1d (points 32 to 39, only the missing layers
-  shipped)
+  shipped), 3.2 (points 40 to 44, the server's runbook), 3.9 (points 45 to 50, the monthly rebuild)
 - Builds on: ADR 0011 (error responses, request logging), ADR 0012 (SMS login, the limits per
   number, the log provider refused outside Development), ADR 0013 (the append-only audit),
   ADR 0019 (the IBAN key), docs/ARCHITECTURE.md 13 and docs/server.md (the server as bought)
@@ -510,6 +510,57 @@ snapshot (point 44).
     زیاده»). The server holds test data only (point 3), the way back from a broken server is the
     runbook, and with real data the backups of 3.3. Asked again after go-live, if a real need
     appears.
+
+### The monthly rebuild (3.9)
+
+ADR 0058 point 7 left open how a base image's security fix reaches the server once deploys stop
+coming every few days. The routine was proposed by the assistant and approved by the developer on
+1405/09/23 («انجام بده»; roadmap, 3.5), and the plan with it («شروع کن دیگه»).
+
+45. **A commit built again on fresh base images is tagged `<commit>-<yyyymmdd>`**, the commit's
+    twelve characters and the build's date in UTC (the date the deploy starts; a build begun just
+    before midnight carries the day before, while the label of point 47 keeps the exact time), by
+    `deploy.ps1 -Rebuild`, from the commit
+    checked out with nothing changed. Why not the commit's own tag: the deploy sends nothing when
+    the server already holds a tag (point 24), so a fresh image would never reach it. Why the date:
+    the tag still says exactly which code runs, and which build of it; rolling back still names the
+    previous tag. A second rebuild on the same day finds the first and sends nothing.
+46. **A dated tag is read as its commit**, found while planning: `deploy.ps1` took any tag git did
+    not know for a trial build such as `try1` and, with no file for it, built the working tree under
+    its name, so a rollback to a dated release the server had lost would have run today's code under
+    an old commit's name (what point 38 closed for plain tags). Now the commit is its first part:
+    its compose goes with it, a hash git does not know is refused, a commit other than the one
+    checked out is not built, and a dated tag whose images neither end holds is built only on its
+    own day, so a build never carries a date it was not made on.
+47. **Each image carries the time it was built**, the label `org.opencontainers.image.created`
+    (UTC) set by `build-images.ps1`, and `stack-check.ps1 -Server` reads it from the images the
+    running services use, not from `.env`, which holds the keys: one tag for every service (else
+    `FAIL`), the API's ASP.NET Core runtime (its base image's `ASPNET_VERSION`; 3.8's open question
+    of which runtime the server runs, answered by every check), and the images' age, the oldest of
+    the three. Past 40 days (`-MaxImageAge`) it says `WARN`: a month and the week after the second
+    Tuesday. Why a label and not Docker's own creation time: a build whose base images did not
+    change comes whole from the cache, with the creation time of the first build, so a fresh
+    rebuild would still look old. The label changes only each image's small config, so the layers
+    still come from the cache and are lent (point 32). An image built before 3.9 is dated by
+    Docker's time, and the line says so.
+48. **`WARN` is a check that passed with something due**, as `check.ps1`'s `WARN` (ADR 0058 point
+    8): counted as passed, the run exits 0, and its last line counts the warnings. Why not `FAIL`:
+    the images age while nothing here changes, and a check must not fail what passed yesterday
+    (ADR 0001). The local stack check, and CI's with it, checks that each image carries the label,
+    so a build that stops setting it fails the push rather than the next month's check.
+49. **The routine** (docs/server.md, part 2): once a month, in the week after the second Tuesday
+    of the Gregorian month, when Microsoft ships .NET's fixes; a month with an ordinary deploy
+    counts, since every build for the server pulls its base images (`build-images.ps1 -Save`); a
+    critical flaw does not wait for the month. A file made earlier for the same tag is shipped as
+    it is, with the base images of its day, and the deploy says how old it is (found by the review),
+    so an ordinary deploy is not taken for the month's rebuild when it built nothing. A reminder in
+    the developer's phone calendar starts it, because he works alone and a routine kept in memory
+    is forgotten after the go-live; the check's warning is seen only when the check is run, hence
+    the calendar.
+50. **Old images are not removed here** (3.9b, asked on the plan and kept apart): the server keeps
+    every release's images, and nothing watches its disk. A rebuild on new base images adds most
+    of a release's layers (the three images are about 290 MB packed, 1405/09/23; more unpacked),
+    against 58 GB, so years of room; a task of its own keeps this one small.
 
 ## Consequences
 

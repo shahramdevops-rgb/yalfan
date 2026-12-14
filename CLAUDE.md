@@ -137,8 +137,11 @@ Run from the repository root. Keep this section up to date when commands change.
 - The server (ADR 0008 points 24 to 39; docs/server.md): `./scripts/deploy.ps1` ships the commit's
   images and starts them (`-Tag <previous>` rolls back), sending only the layers the server lacks
   (`-Full` sends the whole file; uploads are capped at 2 GB a day), resuming a copy that breaks off;
+  `-Rebuild` builds the same commit again on fresh base images under `<commit>-<yyyymmdd>`, the
+  monthly rebuild for their security fixes (ADR 0008 points 45 to 50; docs/server.md, part 2);
   `./scripts/stack-check.ps1 -Server yalfan` checks it from outside and, over ssh, from inside,
-  the machine's own setup included (docs/server.md is the runbook, numbered steps, 3.2);
+  the machine's own setup included (docs/server.md is the runbook, numbered steps, 3.2), and names
+  the release it runs, its runtime and its images' age, `WARN` past 40 days;
   `./scripts/new-env.ps1` makes a new server's `.env` once, its keys made there (never replaces one).
   Backups (ADR 0045; docs/server.md, step 15 and part 2): made on the server each night at 03:00 by
   the systemd timer `yalfan-backup`, encrypted for a key only the developer holds;

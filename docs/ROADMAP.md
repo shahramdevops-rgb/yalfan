@@ -889,6 +889,13 @@ on, on the day the developer names.
   the go-live (3.5) waits for it. *Done when:* the commit the server runs is built again under a dated
   tag, deployed and checked on the server; and the server check says `WARN` with the image's age
   when it is past 40 days.
+- **3.9b Old releases' images and the disk (split from 3.9 on its plan, 1405/09/23**, approved by
+  the developer with the plan: «شروع کن دیگه»). The server keeps every release's images and
+  nothing removes them or watches its disk; a monthly rebuild adds most of a release's layers. After
+  a deploy that passed, the images of releases older than the last three are removed (a rollback
+  reaches back that far), and the server check reads the disk's use, `WARN` past a mark the plan
+  names. Why apart: the disk has years of room (58 GB), and 3.9 stays small. *Done when:* a deploy
+  leaves three releases' images on the server and the check shows the disk's use.
 
 ## Phase 4 — Attendance, live
 

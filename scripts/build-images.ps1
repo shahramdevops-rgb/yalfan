@@ -9,7 +9,14 @@
       yalfan/proxy  deploy/proxy: Caddy with the built panel
     The tag is the commit, so the tag in the server's .env says exactly what runs and rolling back
     is naming the previous one. A tree with uncommitted changes is refused unless -Tag names
-    another tag, because its images are not that commit.
+    another tag, because its images are not that commit. A commit built again on fresh base images
+    for the monthly rebuild is tagged with the commit and the build's date, <commit>-<yyyymmdd>
+    (deploy.ps1 -Rebuild, ADR 0008 point 45).
+
+    Each image carries the time it was built, as the label org.opencontainers.image.created (UTC),
+    which the server check reads to say how old the running images are (ADR 0008 point 47).
+    Docker's own creation time cannot say it: a build whose base images had not changed comes
+    whole from the cache, with the creation time of the first.
 
     With -Save the base images are pulled fresh first, for their security fixes, and the three
     images are written with docker save, gzipped, to artifacts/images/yalfan-<tag>.tar.gz. The base
@@ -61,9 +68,12 @@ try {
     $revision = if ($dirty) { "$commit-dirty" } else { $commit }
 
     # linux/amd64 like the server; no provenance attestation, which only a registry reads and
-    # which would make the shipped file bigger.
+    # which would make the shipped file bigger. A label changes only the image's small config, so
+    # the layers still come from the cache and a deploy still lends them.
+    $created = [DateTime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture)
     $common = @('build', '--platform', 'linux/amd64', '--provenance=false',
-        '--label', "org.opencontainers.image.revision=$revision")
+        '--label', "org.opencontainers.image.revision=$revision",
+        '--label', "org.opencontainers.image.created=$created")
     if ($Save) { $common += '--pull' }
 
     $images = @("yalfan/api:$Tag", "yalfan/db:$Tag", "yalfan/proxy:$Tag")

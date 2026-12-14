@@ -59,7 +59,10 @@
     directory and .env modes; only yalfan logs in and sits in docker and sudo. And five read the
     nightly backup (task 3.3, ADR 0045 point 21): the timer and the last run since boot, the
     installed units against the repository's, the newest backup's age and hash, the key it was made
-    for, and the modes. The burst of
+    for, and the modes. And one reads the release (task 3.9, ADR 0008 point 47): the tag the
+    services run, one for all, its ASP.NET Core runtime, and how long ago its images were built,
+    "WARN" past -MaxImageAge days, the monthly rebuild being due; a warning, not a failure,
+    because the base images age while nothing here changes (ADR 0001). The burst of
     logins leaves this machine's IP refused for ten minutes, which costs nothing while nobody
     else logs in there; a second run within them fails that check.
 
@@ -71,6 +74,10 @@
 
 .PARAMETER Directory
     With -Server: the application's directory on the server; /opt/yalfan by default.
+
+.PARAMETER MaxImageAge
+    With -Server: the days after which the images the server runs are reported WARN, the monthly
+    rebuild being due (ADR 0008 point 47); 40 by default, 0 to see the warning.
 
 .EXAMPLE
     ./scripts/stack-check.ps1 -Keep
@@ -87,7 +94,9 @@ param(
     [string]$Server,
     [string]$PanelHost = 'panel.yalfan.ir',
     [string]$AppHost = 'app.yalfan.ir',
-    [string]$Directory = '/opt/yalfan'
+    [string]$Directory = '/opt/yalfan',
+    [ValidateRange(0, 3650)]
+    [int]$MaxImageAge = 40
 )
 
 Set-StrictMode -Version 3.0
@@ -124,6 +133,7 @@ $images = @("yalfan/api:$tag", "yalfan/db:$tag", "yalfan/proxy:$tag")
 $onWindows = $env:OS -eq 'Windows_NT'
 $curl = if ($onWindows) { 'curl.exe' } else { 'curl' }
 $results = [System.Collections.Generic.List[bool]]::new()
+$warnings = 0
 # The restore's checks (task 3.3b) restore into a second stack of their own.
 $restoreProject = 'yalfan-check-restore'
 # A contractor's IBAN, sealed beforehand the way the API seals one (ADR 0019) with a key used for
@@ -167,6 +177,22 @@ function Add-Result([string]$Name, [bool]$Passed, [string]$Detail) {
     $results.Add($Passed)
     if ($Passed) { Write-Host "ok    $Name" }
     else { Write-Host "FAIL  $Name`: $($Detail -replace '\s*\n\s*', ' | ')" }
+}
+
+function Add-Warning([string]$Name, [string]$Detail) {
+    # A check that passed with something to do soon: counted as passed, so the run still exits 0,
+    # and named in the last line.
+    $results.Add($true)
+    $script:warnings++
+    Write-Host "WARN  $Name`: $Detail"
+}
+
+function ConvertFrom-ImageTime([string]$Text) {
+    # A label's time (2026-12-14T13:42:03Z) or Docker's own (nanoseconds, which .NET does not
+    # read), as UTC; $null when it is neither.
+    if ($Text -notmatch '^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?Z$') { return $null }
+    $styles = [Globalization.DateTimeStyles]::AssumeUniversal -bor [Globalization.DateTimeStyles]::AdjustToUniversal
+    [DateTime]::ParseExact($Matches[1], "yyyy-MM-dd'T'HH:mm:ss", [Globalization.CultureInfo]::InvariantCulture, $styles)
 }
 
 function Invoke-Http {
@@ -754,6 +780,60 @@ function Invoke-ServerChecks {
         "https: $($secure.Status) $($secure.Error); http: $($plain.Status) '$location'")
 }
 
+function Invoke-ReleaseCheck {
+    # The release the server runs, read from its running services rather than from .env, which
+    # holds the keys: one tag for all of them, the API's ASP.NET Core runtime (its base image's
+    # ASPNET_VERSION), and how long ago the images were built, by the label build-images.ps1 sets
+    # (Docker's own time for an image built before 3.9). Past -MaxImageAge days the monthly rebuild
+    # is due (ADR 0008 points 45 to 50): a warning, since nothing here changed.
+    $label = 'the release the server runs'
+    $read = Invoke-Server ("cd $Directory`n" + @'
+set -eu
+for id in $(docker compose ps --quiet); do docker inspect --format '{{.Config.Image}}' "$id"; done | sort -u |
+while read -r image; do
+    printf 'image|%s|%s|%s\n' "$image" \
+        "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.created"}}' "$image")" \
+        "$(docker image inspect --format '{{.Created}}' "$image")"
+    case "$image" in
+        yalfan/api:*) printf 'runtime|%s\n' "$(docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$image" |
+            sed -n 's/^ASPNET_VERSION=//p')" ;;
+    esac
+done
+'@)
+    $lines = @($read.Output -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    # Only whole lines: strict mode refuses an index past an array's end.
+    $images = @($lines | Where-Object { $_ -like 'image|*' -and @($_ -split '\|').Count -eq 4 } | ForEach-Object {
+            $fields = $_ -split '\|'
+            $labelled = ConvertFrom-ImageTime $fields[2]
+            [pscustomobject]@{
+                Name = $fields[1]
+                Tag = ($fields[1] -split ':')[-1]
+                Built = if ($labelled) { $labelled } else { ConvertFrom-ImageTime $fields[3] }
+                Labelled = [bool]$labelled
+            }
+        })
+    $runtime = @($lines | Where-Object { $_ -like 'runtime|*' } | ForEach-Object { ($_ -split '\|')[1] }) -join ''
+    $tags = @($images | ForEach-Object { $_.Tag } | Sort-Object -Unique)
+    if ($read.ExitCode -ne 0 -or $images.Count -eq 0 -or @($images | Where-Object { -not $_.Built }).Count -gt 0) {
+        Add-Result $label $false "could not read the running services' images: $($read.Output)"
+        return
+    }
+    if ($tags.Count -ne 1) {
+        Add-Result "$label`: one tag for every service" $false "the services run $($images.Name -join ', ')"
+        return
+    }
+    $oldest = ($images | Sort-Object Built | Select-Object -First 1).Built
+    $days = ([DateTime]::UtcNow - $oldest).TotalDays
+    $whole = [int][Math]::Floor($days)
+    $source = if (@($images | Where-Object { -not $_.Labelled }).Count -gt 0) { ', by Docker''s own time (built before 3.9)' } else { '' }
+    $runtimeText = if ($runtime) { "ASP.NET Core $runtime" } else { 'ASP.NET Core not read' }
+    $name = "the server runs $($tags[0]) ($runtimeText), its images built $whole day(s) ago$source"
+    if ($days -gt $MaxImageAge) {
+        Add-Warning $name "past $MaxImageAge days, the monthly rebuild is due: ./scripts/deploy.ps1 -Rebuild (docs/server.md, part 2)"
+    }
+    else { Add-Result "$name; the rebuild is due past $MaxImageAge" $true '' }
+}
+
 function Invoke-HostChecks {
     # The machine's own setup (docs/server.md, part 1; ADR 0008 point 42), so that a change made by
     # hand or by an update shows at the next check instead of waiting to be found. Read as yalfan,
@@ -880,8 +960,10 @@ if ($remote) {
     Invoke-Checks
     Invoke-ServerChecks
     Invoke-HostChecks
+    Invoke-ReleaseCheck
     $passed = @($results | Where-Object { $_ }).Count
-    Write-Host "$passed of $($results.Count) server checks passed."
+    $warned = if ($warnings) { ", $warnings with a warning (WARN above)" } else { '' }
+    Write-Host "$passed of $($results.Count) server checks passed$warned."
     if ($results -contains $false) {
         # Not copied here: while the log provider is on, the API's log holds login codes.
         Write-Host "The services' logs stay on the server: ssh $Server, then cd $Directory && docker compose logs --tail 200"
@@ -974,6 +1056,24 @@ try {
         Remove-Item -LiteralPath $file
         $built = $removed.ExitCode -eq 0 -and $loaded.ExitCode -eq 0
         Add-Result 'the shipped file loads on its own' $built "$($removed.Output) $($loaded.Output)"
+    }
+
+    if ($built) {
+        # The time each image was built, which the server check reads for its age (ADR 0008 point
+        # 47). The labels as JSON, so no double quote passes through Windows PowerShell.
+        $inspected = Invoke-Native docker (@('image', 'inspect', '--format', '{{json .Config.Labels}}') + $images)
+        $stamps = @()
+        if ($inspected.ExitCode -eq 0) {
+            try {
+                $stamps = @($inspected.Output -split "`n" | Where-Object { $_.Trim() } | ForEach-Object {
+                        $stamp = ($_ | ConvertFrom-Json).PSObject.Properties['org.opencontainers.image.created']
+                        if ($stamp -and (ConvertFrom-ImageTime $stamp.Value)) { $stamp.Value }
+                    })
+            }
+            catch { $stamps = @() }
+        }
+        Add-Result 'each image carries the time it was built (org.opencontainers.image.created)' (
+            $inspected.ExitCode -eq 0 -and $stamps.Count -eq 3) $inspected.Output
     }
 
     if ($built) {

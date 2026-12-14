@@ -43,6 +43,14 @@
     older than 3.1c, for one, refuses SMS_PROVIDER=Log. If neither the server nor this machine
     holds that tag's images, the script stops rather than build today's tree under the old name.
 
+    The monthly rebuild (ADR 0008 points 45 to 50; docs/server.md, part 2) is -Rebuild: the commit
+    checked out, with nothing changed, built again on fresh base images under the tag
+    <commit>-<yyyymmdd>, the build's date in UTC, and shipped like any release. Under the commit's
+    own tag a fresh image would never reach a server that already holds that tag. A dated tag is
+    read as its commit: its compose goes with it, a hash git does not know is refused, and one
+    whose images neither end holds is built only on its own day, so a build never carries
+    another day's name.
+
     Works in Windows PowerShell 5.1 and PowerShell 7. Keep this file ASCII.
 
 .PARAMETER Server
@@ -58,15 +66,23 @@
     Sends the whole file even when the server could lend layers: the way out if lending ever
     fails on the server.
 
+.PARAMETER Rebuild
+    Builds the commit checked out again on fresh base images, under the tag <commit>-<yyyymmdd>,
+    and ships it: the monthly rebuild, for the base images' security fixes. Not with -Tag.
+
 .EXAMPLE
     ./scripts/deploy.ps1
+
+.EXAMPLE
+    ./scripts/deploy.ps1 -Rebuild
 #>
 [CmdletBinding()]
 param(
     [string]$Server = 'yalfan',
     [string]$Tag,
     [string]$Directory = '/opt/yalfan',
-    [switch]$Full
+    [switch]$Full,
+    [switch]$Rebuild
 )
 
 Set-StrictMode -Version 3.0
@@ -339,19 +355,29 @@ $partial = $null
 Push-Location -LiteralPath $repoRoot
 try {
     $dirty = [bool](& git status --porcelain)
+    $head = (& git rev-parse HEAD).Trim()
+    $today = [DateTime]::UtcNow.ToString('yyyyMMdd', [Globalization.CultureInfo]::InvariantCulture)
+    if ($Rebuild -and $Tag) { throw '-Rebuild names its own tag, the commit and the date; leave -Tag out.' }
     if (-not $Tag) {
         if ($dirty) {
             throw 'The tree has uncommitted changes, so its images would not be the commit their tag names. Commit first, or pass -Tag.'
         }
-        $Tag = (& git rev-parse HEAD).Trim().Substring(0, 12)
+        $Tag = $head.Substring(0, 12)
+        if ($Rebuild) { $Tag = "$Tag-$today" }
     }
+
+    # A commit built again on fresh base images is tagged with the commit and the build's date
+    # (ADR 0008 point 45), and is read as its commit.
+    $dated = $Tag -cmatch '^([0-9a-f]{12})-([0-9]{8})\z'
+    $named = if ($dated) { $Matches[1] } else { $Tag }
+    $builtOn = if ($dated) { $Matches[2] } else { $null }
 
     # The compose file of the commit the tag names, when git knows the tag as one, so a rollback
     # gets the compose its images were made with; otherwise (a tag such as "try1", built from the
     # working tree) the working tree's.
     $compose = Join-Path $repoRoot 'deploy\compose.yml'
     $ErrorActionPreference = 'Continue'
-    $commit = & git rev-parse --quiet --verify "$Tag^{commit}" 2>$null
+    $commit = & git rev-parse --quiet --verify "$named^{commit}" 2>$null
     $found = $LASTEXITCODE -eq 0 -and $commit
     $ErrorActionPreference = 'Stop'
     if ($found) {
@@ -370,6 +396,9 @@ try {
     if ($answer -notin 'images-present', 'images-missing') { throw "Unexpected answer from ${Server}: $($lines -join ' ')" }
     if ($answer -eq 'images-present') {
         Write-Host "The server already holds the images tagged $Tag; nothing to upload."
+        if (-not $dated -and $found -and "$commit".Trim() -eq $head) {
+            Write-Host 'To take the base images'' security fixes, build it again on fresh ones with -Rebuild (docs/server.md, part 2).'
+        }
         Invoke-Native scp @('-q', $compose, "${Server}:$Directory/compose.yml.new")
         Invoke-Remote $start @($Tag, $Directory)
     }
@@ -380,14 +409,26 @@ try {
             # or a tag that is no commit (such as "try1"), from the working tree. An older commit's
             # tag made from today's tree would run today's code under that commit's name, and so
             # would a hash git does not know (a mistyped rollback), so neither is made.
-            if ($found -and ("$commit".Trim() -ne (& git rev-parse HEAD).Trim() -or $dirty)) {
-                throw "Neither $Server nor this machine holds the images of $Tag. Check out $Tag with nothing changed, run ./scripts/build-images.ps1 -Save, then deploy -Tag $Tag."
+            # And a dated tag only on its own day, so a build never carries another day's name.
+            if ($found -and ("$commit".Trim() -ne $head -or $dirty)) {
+                $how = if ($dated) { "Check out $named with nothing changed and deploy with -Rebuild, today's build." }
+                else { "Check out $Tag with nothing changed, run ./scripts/build-images.ps1 -Save, then deploy -Tag $Tag." }
+                throw "Neither $Server nor this machine holds the images of $Tag. $how"
             }
-            if (-not $found -and $Tag -cmatch '^[0-9a-f]{7,40}\z') {
+            if (-not $found -and $named -cmatch '^[0-9a-f]{7,40}\z') {
                 throw "$Tag looks like a commit, but git does not know it, and neither $Server nor this machine holds its images. Check the tag; a trial build needs a name that is no hash."
+            }
+            if ($dated -and $builtOn -ne $today) {
+                throw "$Tag names a build of $builtOn, which neither $Server nor this machine holds, and a build made today would carry that day's name. Deploy with -Rebuild for today's."
             }
             Write-Host "Making $file..."
             & (Join-Path $PSScriptRoot 'build-images.ps1') -Tag $Tag -Save
+        }
+        else {
+            # A file made earlier is shipped as it is, its base images as old as it (found by the
+            # review of 3.9): said, so a deploy meant as the month's rebuild is not taken for one.
+            $days = [int][Math]::Floor(([DateTime]::UtcNow - (Get-Item -LiteralPath $file).LastWriteTimeUtc).TotalDays)
+            Write-Host "Shipping $file as it is, made $days day(s) ago with the base images of then; delete it first for fresh ones."
         }
         $send = $file
         $wholeMegabytes = [Math]::Round((Get-Item -LiteralPath $file).Length / 1MB)
