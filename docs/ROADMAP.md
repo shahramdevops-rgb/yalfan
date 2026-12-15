@@ -80,7 +80,8 @@ were asked the same day (under Phase 6). **Phase 6 set aside the same day by the
 instead («میتونی ظاهر سایت یا فروشگاه رو درست کنی؟»). **Phase 11 comes next** (reason under
 Phase 11), split the same day; **11.0 built 1405/09/24**, the store's look in three variants with
 the developer's photos (`docs/design/store.md`); the developer chose B for now and asked for more
-colour, so B was drawn in three palettes, and he chose olive the same day; then 11.0b.
+colour, so B was drawn in three palettes, and he chose olive the same day. **11.0 done 1405/09/24**;
+**next: 11.0b**, a bag's page in that look.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1257,20 +1258,20 @@ is applied for with (O.13), which is slow. Decided with it:
 - **Split by the assistant at the developer's word**, so each task is one session: 11.0 and 11.0b
   (the look), 11.2b (the stack), 11.3b (a bag's page) and 11.4b (the photos' screen) added.
 
-- **11.0 The store's look: the home and a list of bags.** A page that works offline,
-  `docs/design/prototypes/store.html`, the developer's photos beside it, like 2.0's: the home and
-  one category's list, in two or three variants of the brief's quiet look in the brand's colours
-  (O.12b), on a phone and a computer, Persian with a switch to Arabic and English. Made-up names
-  and prices. *Done when:* the owner chooses one variant, recorded in `docs/design/store.md`.
-  **Built 1405/09/24**: variants A «گالری», B «کاتالوگ آرام» and C «کارگاه», twenty of the
-  developer's photos and the bundle for the owner's phone (`docs/design/store.md`). **The developer
-  chose B the same day, for now** («فعلا ارام رو بذار»), and asked for more colour and a better
-  page: B was redrawn with its colour in large blocks, in three palettes (olive, pomegranate,
-  turquoise); **he chose olive** the same day («زیتونی رو بذار»).
+- **11.0 The store's look: the home and a list of bags.** Done 1405/09/24
+  (`docs/design/store.md`): variant B «کاتالوگ آرام» in the brand's olive, chosen by the developer
+  («فعلا ارام رو بذار», «زیتونی رو بذار»).
+  Left open: the owner has not seen it; the real model names and the words come from the developer
+  and the workshop; one card per pattern (as drawn) or per model, and whether the three groups are
+  the workshop's own, are asked again in 11.0b.
 - **11.0b The store's look: a bag's page.** In the chosen variant: the gallery, a zoom close enough
   for the stitching, the colours and sizes, the price, «به زودی» where the buyer would pay; and the
   pages around it (the workshop's story, contact). *Done when:* the owner accepts it; the drawing is
   then what 11.3 and 11.3b are built to.
+  **Choosing a colour brings that colour's photos up in the gallery** (the developer, 1405/09/24,
+  after kifeshikk.com, which he asked to be watched for ideas: «وقتی رنگ رو انتخاب میکنی همون عکس رو
+  برات بیاره بالا»); its plan looks at that site's bag pages first (`docs/design/store-brief.md`,
+  "References").
 - **11.1 Store API.** Public catalog endpoints with locale and currency, caching. *Done when:* a
   product is returned in the asked locale with a clean fallback to Persian.
 - **11.2 Store shell.** `web/store` on Next.js in the workspace (ADR 0048): locale in the URL, RTL
@@ -1287,6 +1288,8 @@ is applied for with (O.13), which is slow. Decided with it:
   page loads fast on a mobile connection.
 - **11.4b The photos in the panel.** The operator adds a bag's photos, orders them and picks the
   first. *Done when:* a bag gets its photos without the developer.
+  Photos belong to each colour of a model, not only to the model, so that choosing a colour on a
+  bag's page shows its own photos (11.0b; the developer, 1405/09/24).
   Short silent videos of a bag come later, for certain (the developer, 1405/09/24), so 11.4 and
   11.4b leave room for them; whether they come in Phase 11 or after is decided in 11.4's plan.
 - **11.5 Store admin in the panel.** Which products show, order, translations, prices, and a new

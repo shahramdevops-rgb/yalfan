@@ -5,15 +5,16 @@ drawn as a clickable prototype in three variants and shown to the owner, because
 drawing takes minutes and changing a built page takes hours (as for the daily flows, 2.0). The
 brief is the developer's, `docs/design/store-brief.md`, with how it applies to Yalfan. Built
 1405/09/24. **The developer chose variant B the same day, for now, and asked for more colour**;
-B was redrawn in three palettes, and **he chose olive**, the brand's own. Task 11.0b draws a bag's
-page in the chosen variant; 11.3 and 11.3b build to both drawings.
+B was redrawn in three palettes, and **he chose olive**, the brand's own. The page now holds only
+B in olive; the variants and palettes not chosen are in git, and the last commit that has them is
+`c607281`. Task 11.0b draws a bag's page in this look; 11.3 and 11.3b build to both drawings.
 
 ## The files
 
 - `docs/design/prototypes/store.html`: the page, its code and its made-up data.
 - `docs/design/prototypes/store/img/`: 20 photos of the workshop's own bags, WebP, 2.3 MB, not
   committed (below).
-- `docs/design/prototypes/store/fonts/`: the three typefaces, each with its licence (OFL).
+- `docs/design/prototypes/store/fonts/`: the two typefaces, each with its licence (OFL).
 - `docs/design/prototypes/store-photos.mjs`: makes the photos from the developer's originals.
 - `docs/design/prototypes/store-bundle.mjs`: makes the one file sent to the owner.
 
@@ -38,14 +39,14 @@ the store's own photos come through the panel (11.4b), not git. A checkout witho
 each photo's average colour in its place.
 
 **The typefaces** are served by the page, never by Google Fonts (the brief, "Changed for Yalfan"):
-Vazirmatn for Persian and Arabic text (from the workspace's `@fontsource-variable/vazirmatn`),
-Cormorant Garamond for the Latin wordmark and English headings, and Noto Naskh Arabic for variant
-C's headings. Cormorant Garamond and Noto Naskh Arabic are Fontsource 5.3.0, published more than
-two weeks before (ADR 0059's rule for packages, kept here though they are copied, not installed).
+Vazirmatn for Persian and Arabic text (from the workspace's `@fontsource-variable/vazirmatn`), and
+Cormorant Garamond for the Latin wordmark and English headings, Fontsource 5.3.0, published more
+than two weeks before (ADR 0059's rule for packages, kept here though it is copied, not
+installed). Variant C's Noto Naskh Arabic went with C.
 
 **The colours are the brand's**, the panel's cream and olive (ADR 0029) with the hang tag's thin
-gold line (O.12b), not the brief's off-white and black; two of B's palettes put a colour of the
-prints in the olive's place (below).
+gold line (O.12b), not the brief's off-white and black; the olive is laid in large blocks
+(below, "B's palettes").
 
 **The data is made up**: seven models named after places in Hamedan (Alvand, Ganjnameh, Simin,
 Bu-Ali, Ekbatan, Ali-Sadr, Lalejin) carry fourteen bags, one per pattern; prices are round Rial
@@ -64,14 +65,13 @@ price is an open question of 11.1. A bag's page and the workshop's story are not
 **Room for videos**: the developer will add short videos of the bags later (1405/09/24), so a
 card's second picture and a bag's gallery are where a silent loop will go.
 
-The dark bar at the top belongs to the prototype, not to the store: it switches the palette, the
-variant, the page, and the phone frame («نمای گوشی» on a computer), and folds away
-(«جمع کردن نوار»). It opens on B in olive.
+The dark bar at the top belongs to the prototype, not to the store: it switches the page and the
+phone frame («نمای گوشی» on a computer), and folds away («جمع کردن نوار»).
 
-To change it: edit `store.html`. Its state is in the address after `#` (variant, page, language,
-filters), so a link opens one exact view.
+To change it: edit `store.html`. Its state is in the address after `#` (page, language, filters),
+so a link opens one exact view.
 
-## The three variants
+## The three variants drawn (B chosen)
 
 | Variant | Its idea | The home | The list |
 |---|---|---|---|
@@ -106,9 +106,9 @@ stays in the brand's own colours.
 
 ## The answers (the developer, 1405/09/24)
 
-- **Variant B, for now** («فعلا ارام رو بذار»), with more colour (the palettes above). A and C
-  stay in the file until the choice is final; then they are removed, and the last commit that has
-  them is written here, as for the daily flows (`flows.md`).
+- **Variant B, for now** («فعلا ارام رو بذار»), with more colour (the palettes above), in olive
+  («زیتونی رو بذار»). A, C and the other two palettes were then removed from the page, as for the
+  daily flows (`flows.md`); the last commit that has them is `c607281`.
 - **The model names are the workshop's own**: the developer sends them, and there are many
   models («مدل ها زیاد هستن همه رو بهت میگم»); the made-up names stay until then.
 - **The words are written by the developer and the workshop themselves** («همه رو خودمون

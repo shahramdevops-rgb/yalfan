@@ -55,8 +55,10 @@ Proposed 1405/09/24 with the plan of 11.0.
 
 - **The bags are fabric, not leather** (the logo says «FABRIC BAGS»): printed cotton and linen,
   suede-like and leather-like bodies, kilim, tile, paisley and flower prints, and a small leather
-  label. So the hero is the print, the weave, the stitching and the label, and the page around them
-  stays quiet and nearly colourless, because the bags bring all the colour.
+  label. So the hero is the print, the weave, the stitching and the label. The page around them
+  was first drawn nearly colourless; at the developer's word (1405/09/24, «باید روی رنگ امیزی بیشتر
+  ... کار انجام بدی») the brand's olive is now laid in large blocks around them
+  (`docs/design/store.md`, "B's palettes").
 
 ### Not now
 
@@ -67,6 +69,13 @@ Proposed 1405/09/24 with the plan of 11.0.
   none yet; uploading one is a part of 11.4 and 11.4b.
 - **The numbers** (50+ models, 300+ variants) are the brief's; the workshop has «many» (Q.10), so
   every page must hold any number.
+
+### References the developer gave
+
+- **kifeshikk.com** (1405/09/24: «این سایت رو زیر نظر بذار که از توش ایده در بیاریم ... خیلی به
+  نظرم خوبه»): watched for ideas, never copied. What he singled out: on a bag's page, choosing a
+  colour brings that colour's photo up in the gallery, which makes buying easier. Taken into 11.0b,
+  and into 11.4b, since it needs each colour of a model to carry its own photos.
 
 ## The brief as given
 

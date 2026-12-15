@@ -3495,3 +3495,39 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   line `LATE_SUMMARY_TO` was appended to the server's `.env` from this machine's without being shown
   (docs/server.md, part 2), checked by its first four digits and the file's mode, `600 yalfan`; the
   release on the server does not read it yet, so it takes effect with 10.5b's first deploy.
+
+## Phase 11 — Store: three-language catalog
+
+- **11.0 The store's look: the home and a list of bags.** A page that works offline,
+  `docs/design/prototypes/store.html`, the developer's photos beside it, like 2.0's: the home and
+  one category's list, in two or three variants of the brief's quiet look in the brand's colours
+  (O.12b), on a phone and a computer, Persian with a switch to Arabic and English. Made-up names
+  and prices. *Done when:* the owner chooses one variant, recorded in `docs/design/store.md`.
+  **Built 1405/09/24**: variants A «گالری», B «کاتالوگ آرام» and C «کارگاه», twenty of the
+  developer's photos and the bundle for the owner's phone (`docs/design/store.md`). **The developer
+  chose B the same day, for now** («فعلا ارام رو بذار»), and asked for more colour and a better
+  page: B was redrawn with its colour in large blocks, in three palettes (olive, pomegranate,
+  turquoise); **he chose olive** the same day («زیتونی رو بذار»).
+  **Done 1405/09/24.** Drawn in one offline page with the developer's twenty photos (WebP, made
+  by `store-photos.mjs`, which drops the camera's metadata) and two self-served typefaces;
+  `store-bundle.mjs` puts them into one 3.4 MB file for the owner's phone. The developer chose B «for now» and asked
+  for more colour («باید روی رنگ امیزی بیشتر و بهتر شدن سایت کار انجام بدی»): the first look kept
+  colour to hairlines, so B was redrawn with the colour in large blocks (a band with the prints as
+  circles, two collections among the bags, the workshop on a tint, the footer) in three palettes,
+  and he chose olive, the brand's own, so the graphic designer's identity (O.12b) stands. His
+  answers with it: the real model names come from him (there are many), the words are written by
+  him and the workshop, and the workshop puts everything in itself through the panel (recorded
+  under Phase 11, for 11.4b and 11.5). The page then kept only B in olive, 852 lines instead of
+  1,228; the last commit with A, C and the other palettes is `c607281`. The photos are not
+  committed (`.gitignore`), since the repository is public and they show people. ADR 0002 point 9
+  amended the same day: the store shows the Rial figure alone.
+  How it was checked: screenshots in the installed Chrome through Playwright (a throwaway script,
+  not a project test), at 1440 and 390 pixels wide, in Persian, Arabic and English: the home and
+  the list, a pattern and a colour chosen together (one bag), a search with no match, and the
+  phone's menu and search sheets; Persian digits in Persian and Arabic-Indic in Arabic; every row
+  of the grid full with these fourteen bags at five and four across; the script's syntax with
+  `node --check`; no page error (the only console line a missing favicon). `check.ps1` green on
+  the built state (11 checks; nothing in it is product code). Not seen: on a real phone, in
+  Safari, by the owner.
+  No reviewer run, because nothing in it is product code; every price drawn is the Rial figure
+  alone, labelled «ریال», as amended.

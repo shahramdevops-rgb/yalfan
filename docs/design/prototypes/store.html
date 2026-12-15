@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>یلفان — نمونهٔ ظاهر فروشگاه</title>
 <!--
-  Task 11.0 (docs/ROADMAP.md): the store's look, drawn before it is built. The home and a list of
-  bags in three variants of the developer's brief (docs/design/store-brief.md), in Persian, Arabic
-  and English, on a phone and a computer. Not product code: nothing here is tested, built or
-  shipped. The photos are the workshop's own bags (the developer's, 1405/09/24); every name and
-  price is made up. The owner's choice is recorded in docs/design/store.md.
+  Task 11.0 (docs/ROADMAP.md): the store's look, drawn before it is built. The chosen look, variant
+  B «کاتالوگ آرام» in the brand's olive (the developer, 1405/09/24): the home and a list of bags, in
+  Persian, Arabic and English, on a phone and a computer. Not product code: nothing here is tested,
+  built or shipped. The photos are the workshop's own bags (the developer's, 1405/09/24); every
+  name and price is made up. The variants not chosen are in git (docs/design/store.md names the
+  commit).
 
   The photos and fonts sit beside this page in store/ (img/ and fonts/, the fonts under the SIL Open
   Font License, each licence beside it), so the page itself stays a readable text file. To send it
@@ -27,11 +28,6 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
 @font-face { font-family: 'Cormorant'; font-style: normal; font-weight: 300 700; font-display: swap;
   src: url(store/fonts/cormorant-garamond-latin-wght-normal.woff2) format('woff2'); }
-@font-face { font-family: 'Cormorant'; font-style: italic; font-weight: 300 700; font-display: swap;
-  src: url(store/fonts/cormorant-garamond-latin-wght-italic.woff2) format('woff2'); }
-@font-face { font-family: 'Naskh'; font-style: normal; font-weight: 400 700; font-display: swap;
-  src: url(store/fonts/noto-naskh-arabic-arabic-wght-normal.woff2) format('woff2');
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -67,48 +63,35 @@ img { display: block; max-width: 100%; }
 .frame.phone .store { width: 390px; margin-inline: auto; outline: 1px solid #c9c3b3; border-radius: 1.5rem;
   overflow: clip; }
 
-/* ── The store's look. Colours by role; the brand's cream, olive and gold (O.12b, ADR 0029). ── */
+/* ── The store's look: variant B, «کاتالوگ آرام», in the brand's olive (chosen 1405/09/24). Colours by
+   role: the brand's cream, olive and gold (O.12b, ADR 0029). ── */
 .store {
   --canvas: #f7f4ed;      /* the page: the cream of the logo's paper */
-  --canvas-deep: #eee8db; /* a band, an empty photo frame */
+  --canvas-deep: #eee8db; /* an empty photo frame, a button under the pointer */
+  --tint: #e8e6d3;        /* a quiet band: the list's title, the workshop */
   --ink: #23281b;          /* olive-black: names, headings */
   --ink-2: #474c3d;        /* a sentence */
   --muted: #5f604f;        /* the line under a name, a caption: 5.8 to 1 on the canvas, 5.1 on the tint */
-  --olive: #4b5a34;        /* the brand: a link under the pointer, a chosen filter */
-  --olive-deep: #3c4829;   /* the logo's lettering; variant C's panels */
-  --on-olive: #f3efe3;     /* text on the olive: 8.6 to 1 */
+  --olive: #4b5a34;        /* the brand: a name under the pointer, the focus ring */
+  --olive-deep: #3c4829;   /* the logo's lettering */
+  --accent: #3c4829;       /* the store's colour, laid in large blocks: the band, the collections, the footer */
+  --accent-deep: #2f3920;  /* the line above the header */
+  --on-accent: #f3efe3;    /* text on the accent: 8.5 to 1 */
   --gold: #b09a62;         /* the logo's thin ring: hairline accents only, never text */
   --hair: rgb(35 40 27 / .12);
   --hair-strong: rgb(35 40 27 / .24);
-  --on-photo: #fbf8f1;
   --ease: cubic-bezier(.22, 1, .36, 1);
   --font-text: 'Vazirmatn', Tahoma, sans-serif;
   --font-display: var(--font-text);
   --display-weight: 300;
-  --display-leading: 1.25;
   --pad: clamp(1rem, 4.5cqi, 3.5rem);
-  --t-hero: clamp(2.1rem, 1.1rem + 4.6cqi, 4.8rem);
   --t-h2: clamp(1.35rem, 1rem + 1.5cqi, 2.1rem);
   --hdr-h: 4rem;
   container: store / inline-size;
   background: var(--canvas); color: var(--ink); font-family: var(--font-text); font-size: 1rem;
   line-height: 1.85; -webkit-font-smoothing: antialiased; min-height: 100vh;
 }
-.store[lang=en] { --font-display: 'Cormorant', Georgia, serif; --display-weight: 500; --display-leading: 1.05;
-  line-height: 1.6; }
-.store[data-v=c] { --font-display: 'Naskh', 'Vazirmatn', serif; --display-weight: 500; --display-leading: 1.55; }
-.store[data-v=c][lang=en] { --font-display: 'Cormorant', Georgia, serif; --display-leading: 1.05; }
-/* The palettes (1405/09/24: the developer asked for more colour). Olive is the brand's own, now in
-   large blocks; pomegranate (the kilims' red) and turquoise (the tiles') put a colour of the prints
-   in its place. Each sets the same roles: the light text on the colour is 7.8 to 8.5 to 1, the
-   quiet line at least 5 to 1 on the canvas and on the tint. */
-.store { --accent: #3c4829; --accent-deep: #2f3920; --on-accent: #f3efe3; --tint: #e8e6d3; }
-.store[data-pal=anar] { --accent: #7a2620; --accent-deep: #5e1c17; --tint: #f1e1d8; --olive: #7a2620;
-  --olive-deep: #5e1c17; --ink: #2b1f1c; --ink-2: #4d3c37; --muted: #67554f; --gold: #b8925a;
-  --hair: rgb(43 31 28 / .12); --hair-strong: rgb(43 31 28 / .24); }
-.store[data-pal=firuzeh] { --accent: #1d5052; --accent-deep: #153d3f; --tint: #dde8e3; --olive: #1d5052;
-  --olive-deep: #153d3f; --ink: #1b2828; --ink-2: #384a49; --muted: #536362;
-  --hair: rgb(27 40 40 / .12); --hair-strong: rgb(27 40 40 / .24); }
+.store[lang=en] { --font-display: 'Cormorant', Georgia, serif; --display-weight: 500; line-height: 1.6; }
 /* A block in the store's colour: its words and lines turn light, so every part inside still works,
    the focus ring included. */
 .on-accent { background: var(--accent); color: var(--on-accent); --ink: var(--on-accent);
@@ -122,18 +105,13 @@ img { display: block; max-width: 100%; }
 .i { width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.4;
   stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .store[dir=rtl] .i-fwd { transform: scaleX(-1); }
-.nav-row { display: none !important; }
 @container store (max-width: 899.98px) { .only-wide { display: none !important; } }
 @container store (min-width: 900px) { .only-phone { display: none !important; } }
 
 /* Words and links. */
-.display { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--t-hero);
-  line-height: var(--display-leading); text-wrap: balance; }
-.store[lang=en] .display { letter-spacing: -.01em; }
 .h2 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--t-h2);
   line-height: 1.35; }
-.store[data-v=c] .h2, .store[lang=en] .h2 { font-weight: 500; }
-.display.mid { font-size: clamp(1.9rem, 1rem + 3cqi, 3.4rem); }
+.store[lang=en] .h2 { font-weight: 500; }
 .eyebrow { font-size: .8125rem; color: var(--muted); }
 .store[lang=en] .eyebrow { text-transform: uppercase; letter-spacing: .16em; font-size: .6875rem; }
 .lead { color: var(--ink-2); max-width: 34rem; }
@@ -153,53 +131,40 @@ img { display: block; max-width: 100%; }
   border-radius: 999px; color: var(--ink); }
 .ib:hover { background: var(--canvas-deep); }
 
-/* The wordmark: the logo's Latin serif and its line under it, between two gold hairlines. Arabic
+/* The wordmark: the logo's Latin serif and its line under it, with a gold hairline after it. Arabic
    script is never letter-spaced, since spacing breaks its joins. */
-.mark { display: inline-grid; justify-items: center; text-decoration: none; color: var(--olive-deep);
+.mark { display: inline-grid; justify-items: start; text-decoration: none; color: var(--olive-deep);
   line-height: 1; }
 .mark-latin { font-family: 'Cormorant', Georgia, serif; font-weight: 600; font-size: 1.85rem;
   letter-spacing: .01em; }
 .mark-sub { display: flex; align-items: center; gap: .45rem; font-size: .625rem; color: var(--olive);
   margin-block-start: .3rem; white-space: nowrap; }
-.mark-sub::before, .mark-sub::after { content: ''; width: .9rem; height: 1px; background: var(--gold); }
+.mark-sub::after { content: ''; width: .9rem; height: 1px; background: var(--gold); }
 .store[lang=en] .mark-sub { letter-spacing: .32em; font-size: .5625rem; padding-inline-start: .32em; }
 
-/* ── The header ── */
+/* ── The header: a line in the store's colour above it; the wordmark at the start, the bags' kinds
+   beside it, a search field always open. ── */
+.topline { background: var(--accent-deep); color: var(--on-accent); font-size: .75rem; text-align: center;
+  padding: .45rem var(--pad); }
 .hdr { position: sticky; top: 0; z-index: 20; background: rgb(247 244 237 / .9);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-block-end: 1px solid var(--hair); }
-.hdr-in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: var(--hdr-h);
-  gap: 1rem; }
-.hdr-start { display: flex; align-items: center; gap: .25rem; }
-.hdr-end { display: flex; align-items: center; justify-content: flex-end; gap: .25rem; }
-.nav { display: flex; gap: clamp(1rem, 2cqi, 2rem); font-size: .875rem; }
-.nav a, .nav button { text-decoration: none; background: none; border: 0; padding: .4rem 0; color: var(--ink-2);
+.hdr-in { display: flex; align-items: center; min-height: var(--hdr-h); gap: 1rem; }
+.hdr-end { display: flex; align-items: center; justify-content: flex-end; gap: .25rem; margin-inline-start: auto; }
+.nav { display: flex; gap: clamp(1rem, 2cqi, 2rem); font-size: .875rem; margin-inline-start: 1.5rem; }
+.nav button { text-decoration: none; background: none; border: 0; padding: .4rem 0; color: var(--ink-2);
   position: relative; }
-.nav a::after, .nav button::after { content: ''; position: absolute; inset-inline: 0; inset-block-end: .1rem;
-  height: 1px; background: var(--ink); transform: scaleX(0); transition: transform .5s var(--ease); }
-.nav a:hover::after, .nav button:hover::after, .nav [aria-current=page]::after { transform: scaleX(1); }
+.nav button::after { content: ''; position: absolute; inset-inline: 0; inset-block-end: .1rem;
+  height: 1px; background: var(--accent); transform: scaleX(0); transition: transform .5s var(--ease); }
+.nav button:hover::after, .nav [aria-current=page]::after { transform: scaleX(1); }
 .nav [aria-current=page] { color: var(--ink); }
 .langs { display: flex; align-items: center; font-size: .75rem; }
 .langs button { border: 0; background: none; padding: .45rem .4rem; color: var(--muted); }
 .langs button[aria-pressed=true] { color: var(--ink); text-decoration: underline; text-underline-offset: .4em;
   text-decoration-color: var(--gold); }
-/* B: the wordmark at the start, the bags' kinds beside it, a search field always open. */
-.store[data-v=b] .hdr-in { display: flex; }
-.store[data-v=b] .mark { justify-items: start; }
-.store[data-v=b] .mark-sub::before { display: none; }
-.store[data-v=b] .nav { margin-inline-start: 1.5rem; }
-.store[data-v=b] .hdr-end { margin-inline-start: auto; }
 .find { display: flex; align-items: center; gap: .5rem; height: 2.5rem; padding-inline: .9rem; width: 16rem;
   border: 1px solid var(--hair-strong); border-radius: 999px; background: transparent; color: var(--muted); }
 .find input { border: 0; outline: 0; background: none; width: 100%; color: var(--ink); font-size: .875rem; }
-.find:focus-within { border-color: var(--ink); }
-/* C: a thin olive line above, the wordmark in the middle, the kinds under it. */
-.topline { background: var(--olive-deep); color: var(--on-olive); font-size: .75rem; text-align: center;
-  padding: .45rem var(--pad); }
-@container store (min-width: 900px) {
-  .store[data-v=c] .hdr-in { padding-block: 1.1rem .2rem; }
-  .store[data-v=c] .nav-row { display: flex !important; justify-content: center; padding-block-end: .5rem; }
-  .store[data-v=c] .mark-latin { font-size: 2.3rem; }
-}
+.find:focus-within { border-color: var(--accent); }
 
 /* ── Photos: a fixed frame first, its colour until the photo comes, then a slow fade (no layout
    shift: the brief's media rules). ── */
@@ -210,129 +175,36 @@ img { display: block; max-width: 100%; }
 .ph img.b.ok { opacity: 0; }
 @media (hover: hover) {
   .card:hover .ph img.b.ok { opacity: 1; }
-  .card:hover .ph img.a, .ed:hover .ph img, .tile:hover .ph img { transform: scale(1.025); }
+  .card:hover .ph img.a, .ct:hover .ph img { transform: scale(1.025); }
 }
 .r45 { aspect-ratio: 4 / 5; }
 
-/* ── A bag's card ── */
-.card { display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
+/* ── A bag's card: one pattern of one model. ── */
+.card { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
 .card > a { display: block; color: inherit; }
-.card-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name price' 'sub sub' 'sws sws';
+.card-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name price' 'sub sub';
   column-gap: .75rem; row-gap: .1rem; align-items: baseline; padding-inline: .1rem; }
 .card-meta > .card-name { grid-area: name; }
 .card-meta > .card-price, .card-meta > .card-ask { grid-area: price; }
 .card-meta > .card-sub { grid-area: sub; }
-.card-meta > .sws { grid-area: sws; }
 @container store (max-width: 699.98px) {
-  .card-meta { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'name' 'sub' 'price' 'sws'; }
+  .card-meta { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'name' 'sub' 'price'; }
 }
-.store:not([lang=fa]) .card-meta { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'name' 'sub' 'price' 'sws'; }
-.card-name { font-size: .9375rem; font-weight: 500; }
+.store:not([lang=fa]) .card-meta { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'name' 'sub' 'price'; }
+.card-name { font-size: .875rem; font-weight: 500; }
 .card-name a { text-decoration: none; }
+.card-name a:hover { color: var(--olive); }
 .card-sub { font-size: .8125rem; color: var(--muted); }
-.card-price { font-size: .875rem; color: var(--ink); white-space: nowrap; }
+.card-price { font-size: .875rem; color: var(--accent); white-space: nowrap; }
 .card-price .cur { color: var(--muted); font-size: .75rem; margin-inline-start: .3rem; }
 .card-ask { font-size: .8125rem; color: var(--muted); }
-.sws { display: flex; flex-wrap: wrap; gap: .1rem; margin-block-start: .35rem; margin-inline-start: -.3rem; }
-.sw { width: 1.75rem; height: 1.75rem; display: grid; place-items: center; border: 0; background: none;
-  padding: 0; border-radius: 999px; }
-.sw::before { content: ''; width: 1.05rem; height: 1.05rem; border-radius: 999px;
-  background: var(--sw) var(--sp, 50% 50%) / 650% no-repeat; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12);
-  transition: outline-color .3s var(--ease); outline: 1px solid transparent; outline-offset: 2px; }
-.sw[aria-pressed=true]::before { outline-color: var(--ink); }
-.sw:hover::before { outline-color: var(--hair-strong); }
-.store[data-v=b] .card { gap: .6rem; }
-.store[data-v=b] .card-name { font-size: .875rem; }
-.store[data-v=c] .card-name { font-size: 1.05rem; }
 
-/* ── Grids: four bags across on a computer, two on a phone, a wide photo among them. ── */
+/* ── The grid: two bags across on a phone, up to five on a wide screen, the collections among them. ── */
 .grid { --cols: 2; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  gap: clamp(1.75rem, 3cqi, 3rem) clamp(.75rem, 1.6cqi, 1.5rem); grid-auto-flow: dense; }
+  gap: clamp(1.5rem, 2.4cqi, 2.25rem) clamp(.5rem, 1.1cqi, 1rem); grid-auto-flow: dense; }
 @container store (min-width: 700px) { .grid { --cols: 3; } }
 @container store (min-width: 1000px) { .grid { --cols: 4; } }
-.store[data-v=b] .grid { row-gap: clamp(1.5rem, 2.4cqi, 2.25rem); column-gap: clamp(.5rem, 1.1cqi, 1rem); }
-@container store (min-width: 1240px) { .store[data-v=b] .grid { --cols: 5; } }
-@container store (min-width: 1000px) { .store[data-v=c] .grid.big { --cols: 3; } }
-.ed { grid-column: span 2; grid-row: span 2; position: relative; display: block; min-height: 22rem;
-  color: var(--on-photo); text-decoration: none; }
-.ed .ph { position: absolute; inset: 0; }
-.cap { position: absolute; inset-inline: 0; inset-block-end: 0; padding: clamp(1rem, 2.4cqi, 2rem);
-  display: grid; gap: .35rem; justify-items: start;
-  background: linear-gradient(to top, rgb(22 24 16 / .62), rgb(22 24 16 / .25) 55%, transparent); }
-.cap .h2 { color: var(--on-photo); }
-.cap .eyebrow { color: rgb(251 248 241 / .8); }
-.cap p { font-size: .875rem; color: rgb(251 248 241 / .86); max-width: 26rem; }
-.cap .lnk { color: var(--on-photo); text-decoration-color: rgb(251 248 241 / .6); }
-.allcell { grid-column: span 1; display: grid; align-content: center; justify-items: start; gap: .75rem;
-  padding: clamp(1.25rem, 3cqi, 2.5rem); background: var(--canvas-deep); text-decoration: none; color: inherit;
-  aspect-ratio: 4 / 5; }
-.allcell .h2 { font-size: clamp(1.15rem, .9rem + 1cqi, 1.6rem); }
-
-/* Sections. */
-.sec { padding-block: clamp(3rem, 7cqi, 7rem) 0; }
-.sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
-  padding-block-start: 1.1rem; margin-block-end: clamp(1.25rem, 2.5cqi, 2.25rem); border-block-start: 1px solid var(--hair); }
-.store[data-v=c] .sec-h { border-block-start: 0; flex-direction: column; align-items: center; text-align: center; gap: .4rem; }
-.store[data-v=c] .sec-h::after { content: ''; width: 2.5rem; height: 1px; background: var(--gold); margin-block-start: .5rem; }
-.full { width: 100%; }
-
-/* ── A: the gallery ── */
-.hero-a { position: relative; aspect-ratio: 4 / 5; max-height: 86vh; width: 100%; }
-.hero-a .wide { display: none; }
-@container store (min-width: 700px) { .hero-a { aspect-ratio: 16 / 7.2; } .hero-a .wide { display: block; } .hero-a .tall { display: none; } }
-.hero-a .ph { position: absolute; inset: 0; }
-.hero-cap { position: absolute; inset-inline-start: var(--pad); inset-block-end: 1.25rem; color: var(--on-photo);
-  font-size: .75rem; text-shadow: 0 1px 8px rgb(0 0 0 / .35); }
-.intro { display: grid; gap: 1.5rem 3rem; padding-block: clamp(2.5rem, 6cqi, 6.5rem) 0; }
-@container store (min-width: 900px) { .intro { grid-template-columns: 1.35fr 1fr; align-items: end; } }
-.intro-end { display: grid; gap: 1.5rem; justify-items: start; }
-.trio { display: grid; grid-auto-flow: column; grid-auto-columns: 72%; gap: .9rem; overflow-x: auto;
-  scroll-snap-type: x mandatory; padding-block-end: .5rem; scrollbar-width: none; }
-.trio > * { scroll-snap-align: start; }
-@container store (min-width: 700px) { .trio { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); overflow: visible; gap: 1.25rem; } }
-.tile { display: grid; gap: .85rem; text-decoration: none; color: inherit; }
-.tile-label { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-.tile-label b { font-weight: 500; }
-.tile-label span { font-size: .8125rem; color: var(--muted); }
-.split { display: grid; gap: 2rem; align-items: center; }
-@container store (min-width: 900px) { .split { grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6cqi, 6rem); } }
-.split .ph { aspect-ratio: 4 / 5; }
-.split-text { display: grid; gap: 1.1rem; justify-items: start; max-width: 30rem; }
-.bleed { position: relative; aspect-ratio: 4 / 5; margin-block-start: clamp(3rem, 7cqi, 7rem); }
-@container store (min-width: 700px) { .bleed { aspect-ratio: 16 / 7; } }
-.bleed .ph { position: absolute; inset: 0; }
-.story { display: grid; gap: 2rem; align-items: center; }
-@container store (min-width: 900px) { .story { grid-template-columns: 1.2fr 1fr; } }
-.story .ph { aspect-ratio: 4 / 3; }
-.story-text { display: grid; gap: 1rem; justify-items: start; }
-
-/* ── B: the calm catalog, in colour ── */
-.store[data-v=b] .topline { background: var(--accent-deep); }
-.store[data-v=b] .nav a::after, .store[data-v=b] .nav button::after { background: var(--accent); }
-.store[data-v=b] .find:focus-within { border-color: var(--accent); }
-.store[data-v=b] .card-price { color: var(--accent); }
-.store[data-v=b] .card-price .cur { color: var(--muted); }
-.card-name a:hover { color: var(--olive); }
-/* The band at the top: the headline, the kinds, and the prints as circles. */
-.bband-in { display: grid; gap: 1.75rem 4rem; align-items: center; padding-block: clamp(2rem, 5cqi, 4.25rem); }
-@container store (min-width: 900px) { .bband-in { grid-template-columns: 1.05fr 1fr; } }
-.bband-text { display: grid; gap: .8rem; justify-items: start; min-width: 0; }
-.bband h1 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(1.9rem, 1rem + 2.9cqi, 3.5rem);
-  line-height: 1.3; }
-.store[lang=en] .bband h1 { line-height: 1.05; }
-.bband .eyebrow { display: flex; align-items: center; gap: .6rem; }
-.bband .eyebrow::before { content: ''; width: 1.75rem; height: 1px; background: var(--gold); }
-/* Four kinds wrap, rather than scroll out of sight at the edge of a phone. */
-.bband .chips { margin-block-start: .5rem; max-width: 100%; flex-wrap: wrap; overflow: visible; }
-.bband .chip:hover { background: var(--on-accent); color: var(--accent); }
-.bband .pats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem .5rem; }
-.bband .pat { font-size: .75rem; }
-.bband .pat i { width: min(100%, 5.25rem); box-shadow: 0 0 0 1px rgb(243 239 227 / .25); }
-.bband .pat:hover i { outline-color: var(--gold); }
-.b-all { padding-block-start: clamp(2rem, 4cqi, 3.5rem); }
-.sec-h .h2.sm { font-size: 1.125rem; font-weight: 500; }
-.sec-h-end { display: flex; align-items: baseline; gap: 1rem; font-size: .8125rem; color: var(--muted); }
-.sec-h-end .lnk { color: var(--ink); }
+@container store (min-width: 1240px) { .grid { --cols: 5; } }
 /* A collection among the bags: its panel in the store's colour beside the photo (wide), or over it (big). */
 .ct { grid-column: span 2; position: relative; display: grid; text-decoration: none; overflow: hidden; }
 .ct.wide { grid-template-columns: 1fr 1fr; min-height: 17rem; }
@@ -347,26 +219,60 @@ img { display: block; max-width: 100%; }
 .ct-words { display: grid; gap: .45rem; justify-items: start; }
 .ct-words .h2 { font-size: clamp(1.3rem, 1rem + 1.1cqi, 1.9rem); }
 .ct-text { font-size: .875rem; color: var(--ink-2); line-height: 1.75; }
-@media (hover: hover) { .ct:hover .ph img { transform: scale(1.025); } }
-/* The workshop, on the tint, before the footer. */
-.bstory { background: var(--tint); margin-block-start: clamp(3.5rem, 8cqi, 7rem); padding-block: clamp(2.5rem, 6cqi, 5.5rem); }
-.bstory-in { display: grid; gap: 2rem clamp(2rem, 6cqi, 5rem); align-items: center; }
-@container store (min-width: 900px) { .bstory-in { grid-template-columns: 1.1fr 1fr; } }
-.bstory .ph { aspect-ratio: 4 / 3; }
-.bstory-text { display: grid; gap: 1.25rem; justify-items: start; }
-.store[data-v=b] .step::before { color: var(--accent); }
-.store[data-v=b] .ftr { margin-block-start: 0; border: 0; }
-/* The list: its title on the tint, the filters in view. */
-.blist-h { background: var(--tint); }
-.blist-h .wrap { display: grid; gap: .3rem; padding-block: clamp(1.75rem, 4cqi, 3rem); }
-.blist-h .h2 { font-size: clamp(1.6rem, 1rem + 2cqi, 2.6rem); }
-.b-list { padding-block-end: clamp(4rem, 9cqi, 8rem); }
-.b-list .filters-inline { padding-block: 1.5rem; }
+.sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+  padding-block-start: 1.1rem; margin-block-end: clamp(1.25rem, 2.5cqi, 2.25rem); border-block-start: 1px solid var(--hair); }
+.sec-h .h2 { font-size: 1.125rem; font-weight: 500; }
+.sec-h-end { display: flex; align-items: baseline; gap: 1rem; font-size: .8125rem; color: var(--muted); }
+.sec-h-end .lnk { color: var(--ink); }
+
+/* ── The home: a band in the store's colour (the headline, the kinds, the prints as circles), every
+   bag, then the workshop on the tint. No large photo: a buyer sees the bags from the first screen. ── */
+.band-in { display: grid; gap: 1.75rem 4rem; align-items: center; padding-block: clamp(2rem, 5cqi, 4.25rem); }
+@container store (min-width: 900px) { .band-in { grid-template-columns: 1.05fr 1fr; } }
+.band-text { display: grid; gap: .8rem; justify-items: start; min-width: 0; }
+.band h1 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(1.9rem, 1rem + 2.9cqi, 3.5rem);
+  line-height: 1.3; }
+.store[lang=en] .band h1 { line-height: 1.05; }
+.band .eyebrow { display: flex; align-items: center; gap: .6rem; }
+.band .eyebrow::before { content: ''; width: 1.75rem; height: 1px; background: var(--gold); }
+/* Four kinds wrap, rather than scroll out of sight at the edge of a phone. */
+.band .chips { margin-block-start: .5rem; max-width: 100%; flex-wrap: wrap; overflow: visible; }
+.band .chip:hover { background: var(--on-accent); color: var(--accent); }
+.pats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem .5rem; }
+.pat { display: grid; justify-items: center; gap: .6rem; border: 0; background: none; padding: 0;
+  color: var(--ink-2); font-size: .75rem; }
+.pat i { display: block; width: min(100%, 5.25rem); aspect-ratio: 1; border-radius: 999px;
+  background: var(--sw) var(--sp, 50% 50%) / 420% no-repeat; box-shadow: 0 0 0 1px rgb(243 239 227 / .25);
+  outline: 1px solid transparent; outline-offset: 4px; transition: outline-color .4s var(--ease), transform .6s var(--ease); }
+.pat:hover i { transform: scale(1.04); outline-color: var(--gold); }
+.all-bags { padding-block-start: clamp(2rem, 4cqi, 3.5rem); }
+.workshop { background: var(--tint); margin-block-start: clamp(3.5rem, 8cqi, 7rem); padding-block: clamp(2.5rem, 6cqi, 5.5rem); }
+.workshop-in { display: grid; gap: 2rem clamp(2rem, 6cqi, 5rem); align-items: center; }
+@container store (min-width: 900px) { .workshop-in { grid-template-columns: 1.1fr 1fr; } }
+.workshop .ph { aspect-ratio: 4 / 3; }
+.workshop-text { display: grid; gap: 1.25rem; justify-items: start; }
+.steps { display: grid; gap: 1.5rem; counter-reset: step; }
+.step { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1rem; padding-block-start: 1.1rem;
+  border-block-start: 1px solid var(--hair-strong); }
+.step b { font-family: var(--font-display); font-weight: 500; font-size: 1.25rem; grid-column: 2; }
+.step p { grid-column: 2; color: var(--ink-2); font-size: .9375rem; }
+.step::before { counter-increment: step; content: counter(step, persian); grid-row: 1 / span 2; color: var(--accent);
+  font-family: var(--font-display); font-size: 1.5rem; line-height: 1.3; }
+.store[lang=ar] .step::before { content: counter(step, arabic-indic); }
+.store[lang=en] .step::before { content: counter(step, decimal-leading-zero); }
+
+/* ── The list: its title on the tint, the filters in view. ── */
+.list-page { padding-block-end: clamp(4rem, 9cqi, 8rem); }
+.list-h { background: var(--tint); }
+.list-h .wrap { display: grid; gap: .3rem; padding-block: clamp(1.75rem, 4cqi, 3rem); }
+.list-h .h2 { font-size: clamp(1.6rem, 1rem + 2cqi, 2.6rem); }
+.filters { display: grid; gap: .6rem; padding-block: 1.5rem; }
 .frow { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
 .flabel, .frow .count { font-size: .8125rem; color: var(--muted); }
 .chips { display: flex; gap: .45rem; overflow-x: auto; scrollbar-width: none; padding-block: .1rem; }
-.chip { flex: none; display: inline-flex; align-items: center; gap: .45rem; height: 2.25rem; padding-inline: 1rem; border: 1px solid var(--hair-strong); border-radius: 999px;
-  background: transparent; font-size: .8125rem; color: var(--ink-2); white-space: nowrap;
+.chip { flex: none; display: inline-flex; align-items: center; gap: .45rem; height: 2.25rem; padding-inline: 1rem;
+  border: 1px solid var(--hair-strong); border-radius: 999px; background: transparent; font-size: .8125rem;
+  color: var(--ink-2); white-space: nowrap;
   transition: background-color .35s var(--ease), color .35s var(--ease), border-color .35s var(--ease); }
 .chip:hover { border-color: var(--ink); }
 .chip[aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
@@ -378,82 +284,20 @@ img { display: block; max-width: 100%; }
 .dot::before { content: ''; width: 1.15rem; height: 1.15rem; border-radius: 999px; background: var(--c);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14); outline: 1px solid transparent; outline-offset: 2px; }
 .dot[aria-pressed=true]::before { outline-color: var(--ink); }
-
-/* ── The list's tools ── */
-.bar { position: sticky; top: var(--stick, 4rem); z-index: 10; background: rgb(247 244 237 / .94);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-block-end: 1px solid var(--hair);
-  margin-block-end: clamp(1.5rem, 3cqi, 2.5rem); }
-.bar-in { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem; }
-.bar-in .count { color: var(--muted); font-size: .8125rem; }
-.tool { display: inline-flex; align-items: center; gap: .5rem; height: 2.5rem; padding-inline: .9rem;
-  border: 1px solid var(--hair-strong); border-radius: 999px; background: transparent; font-size: .8125rem; }
-.tool:hover { border-color: var(--ink); }
-.tool .badge { min-width: 1.25rem; height: 1.25rem; padding-inline: .3rem; border-radius: 999px;
-  background: var(--ink); color: var(--canvas); font-size: .6875rem; display: inline-grid; place-items: center; }
 .sel { position: relative; display: inline-flex; align-items: center; }
 .sel select { appearance: none; height: 2.5rem; padding-inline: .9rem 2.2rem; border: 1px solid var(--hair-strong);
   border-radius: 999px; background: transparent; font-size: .8125rem; color: var(--ink); cursor: pointer; }
 .sel .i { position: absolute; inset-inline-end: .7rem; width: 1rem; height: 1rem; pointer-events: none; }
-.list-h { display: grid; gap: .5rem; padding-block: clamp(2rem, 4cqi, 3.5rem) 1.25rem; }
-.filters-inline { display: grid; gap: .6rem; padding-block-end: 1rem; }
 .empty { padding-block: 4rem; text-align: center; display: grid; gap: 1rem; justify-items: center; color: var(--muted); }
 
-/* ── C: the workshop ── */
-.hero-c { display: grid; }
-@container store (min-width: 900px) { .hero-c { grid-template-columns: 1fr 1fr; min-height: min(86vh, 52rem); } }
-.hero-c-text { background: var(--olive-deep); color: var(--on-olive); display: grid; align-content: center;
-  gap: 1.4rem; justify-items: start; padding: clamp(2.5rem, 7cqi, 6rem) var(--pad); order: 2; }
-@container store (min-width: 900px) { .hero-c-text { order: 0; } }
-.hero-c-text .eyebrow { color: rgb(243 239 227 / .75); }
-.hero-c-text .display { font-size: clamp(2.5rem, 1.2rem + 5cqi, 5.4rem); }
-.hero-c-text .lead { color: rgb(243 239 227 / .85); }
-.hero-c-text .btn { color: var(--on-olive); }
-.hero-c-text .btn:hover { background: var(--on-olive); color: var(--olive-deep); border-color: var(--on-olive); }
-.hero-c .ph { min-height: 26rem; aspect-ratio: 4 / 5; }
-@container store (min-width: 900px) { .hero-c .ph { aspect-ratio: auto; } }
-.hero-c-text::before { content: ''; width: 3rem; height: 1px; background: var(--gold); }
-.pats { display: flex; gap: clamp(.9rem, 2.6cqi, 2.5rem); justify-content: center; flex-wrap: wrap; }
-.pat { display: grid; justify-items: center; gap: .6rem; border: 0; background: none; padding: 0; text-decoration: none;
-  color: var(--ink-2); font-size: .875rem; }
-.pat i { display: block; width: clamp(4.25rem, 3rem + 4cqi, 6.5rem); aspect-ratio: 1; border-radius: 999px;
-  background: var(--sw) var(--sp, 50% 50%) / 420% no-repeat; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1);
-  outline: 1px solid transparent; outline-offset: 4px; transition: outline-color .4s var(--ease), transform .6s var(--ease); }
-.pat:hover i { transform: scale(1.04); }
-.pat[aria-pressed=true] i { outline-color: var(--ink); }
-.pat[aria-pressed=true] { color: var(--ink); }
-.pats.small i { width: 3.4rem; }
-.rail { display: grid; grid-auto-flow: column; grid-auto-columns: 78%; gap: 1rem; overflow-x: auto;
-  scroll-snap-type: x mandatory; scrollbar-width: none; padding-inline: var(--pad); scroll-padding-inline: var(--pad); }
-.rail > * { scroll-snap-align: start; }
-@container store (min-width: 900px) { .rail { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); overflow: visible;
-  gap: clamp(1rem, 2cqi, 2rem); max-width: 88rem; margin-inline: auto; } }
-.band { background: var(--canvas-deep); margin-block-start: clamp(3rem, 7cqi, 7rem); padding-block: clamp(3rem, 6cqi, 6rem); }
-.band-in { display: grid; gap: 2.5rem; align-items: center; }
-@container store (min-width: 900px) { .band-in { grid-template-columns: 1fr 1.1fr; } }
-.band .ph { aspect-ratio: 4 / 5; }
-.steps { display: grid; gap: 1.5rem; counter-reset: step; }
-.step { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1rem; padding-block-start: 1.1rem;
-  border-block-start: 1px solid var(--hair-strong); }
-.step b { font-family: var(--font-display); font-weight: 500; font-size: 1.25rem; grid-column: 2; }
-.step p { grid-column: 2; color: var(--ink-2); font-size: .9375rem; }
-.step::before { counter-increment: step; content: counter(step, persian); grid-row: 1 / span 2; color: var(--gold);
-  font-family: var(--font-display); font-size: 1.5rem; line-height: 1.3; }
-.store[lang=ar] .step::before { content: counter(step, arabic-indic); }
-.store[lang=en] .step::before { content: counter(step, decimal-leading-zero); }
-.pair { display: grid; gap: 1rem; }
-@container store (min-width: 700px) { .pair { grid-template-columns: 1fr 1fr; } }
-.pair figure { display: grid; gap: .7rem; }
-.pair figcaption { font-size: .8125rem; color: var(--muted); }
-
-/* ── The footer ── */
-.ftr { margin-block-start: clamp(4rem, 9cqi, 9rem); border-block-start: 1px solid var(--hair); }
+/* ── The footer, in the store's colour ── */
 .ftr-in { display: grid; gap: 2.25rem; padding-block: clamp(2.5rem, 5cqi, 4.5rem) 1.5rem; }
 @container store (min-width: 900px) { .ftr-in { grid-template-columns: 1.6fr 1fr 1fr auto; } }
 .ftr-brand { display: grid; gap: 1rem; justify-items: start; }
 .ftr-brand p { color: var(--muted); font-size: .875rem; max-width: 22rem; }
 .ftr h3 { font-size: .8125rem; font-weight: 600; margin-block-end: .7rem; }
-.ftr li a, .ftr li button { font-size: .875rem; color: var(--ink-2); text-decoration: none; background: none; border: 0; padding: .2rem 0; }
-.ftr li a:hover, .ftr li button:hover { color: var(--olive); }
+.ftr li button { font-size: .875rem; color: var(--ink-2); text-decoration: none; background: none; border: 0; padding: .2rem 0; }
+.ftr li button:hover { color: var(--olive); }
 .seal { width: 5.5rem; aspect-ratio: 1; border: 1px dashed var(--hair-strong); display: grid; place-items: center;
   text-align: center; font-size: .625rem; line-height: 1.5; color: var(--muted); padding: .4rem; }
 .ftr-base { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1.25rem 2rem;
@@ -477,26 +321,16 @@ img { display: block; max-width: 100%; }
   padding-inline: 1.25rem .75rem; border-block-end: 1px solid var(--hair); }
 .sheet.again[open] { animation: none; }
 .sheet-b { padding: 1.25rem; display: grid; gap: 1.75rem; overflow-y: auto; }
-.sheet-f { display: flex; gap: .75rem; padding: 1rem 1.25rem 1.25rem; border-block-start: 1px solid var(--hair); }
-.sheet-f .btn { flex: 1; }
-.btn.solid { background: var(--ink); color: var(--canvas); border-color: var(--ink); }
-.btn.solid:hover { background: var(--olive-deep); border-color: var(--olive-deep); }
-.fgroup { display: grid; gap: .7rem; }
-.fgroup h3 { font-size: .8125rem; font-weight: 600; }
-.fgroup .chips { flex-wrap: wrap; overflow: visible; }
 .menu-list { display: grid; }
-.menu-list a, .menu-list button { display: flex; justify-content: space-between; align-items: center; text-align: start;
+.menu-list button { display: flex; justify-content: space-between; align-items: center; text-align: start;
   padding-block: .95rem; border: 0; border-block-end: 1px solid var(--hair); background: none; text-decoration: none;
   font-size: 1.125rem; font-family: var(--font-display); }
 .search-row { display: flex; align-items: center; gap: .6rem; border-block-end: 1px solid var(--ink); padding-block: .4rem; }
 .search-row input { flex: 1; border: 0; outline: 0; background: none; font-size: 1.25rem; padding-block: .4rem; }
 
-/* Sections rise softly into view once, and nothing moves for a visitor who asked for less motion. */
-.rise { opacity: 0; transform: translateY(14px); transition: opacity 1s var(--ease), transform 1.1s var(--ease); }
-.rise.seen { opacity: 1; transform: none; }
+/* Nothing moves for a visitor who asked for less motion. */
 @media (prefers-reduced-motion: reduce) {
   .store *, .store *::before, .sheet, .sheet * { transition: none !important; animation: none !important; }
-  .rise { opacity: 1; transform: none; }
 }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s;
   animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
@@ -511,26 +345,17 @@ img { display: block; max-width: 100%; }
     <button class="tab" type="button" data-proto="fold" aria-pressed="false">جمع کردن نوار</button>
   </div>
   <div class="proto-row proto-more">
-    <span class="proto-label">رنگ‌بندی:</span>
-    <button class="tab" type="button" data-proto="pal" data-val="olive">زیتونی</button>
-    <button class="tab" type="button" data-proto="pal" data-val="anar">اناری</button>
-    <button class="tab" type="button" data-proto="pal" data-val="firuzeh">فیروزه‌ای</button>
-    <span class="proto-label">حالت:</span>
-    <button class="tab" type="button" data-proto="v" data-val="a">الف · گالری</button>
-    <button class="tab" type="button" data-proto="v" data-val="b">ب · کاتالوگ آرام (انتخاب‌شده)</button>
-    <button class="tab" type="button" data-proto="v" data-val="c">ج · کارگاه</button>
     <span class="proto-label">صفحه:</span>
     <button class="tab" type="button" data-proto="page" data-val="home">خانه</button>
     <button class="tab" type="button" data-proto="page" data-val="list">فهرست کیف‌ها</button>
     <span class="spacer"></span>
     <button class="tab phone-toggle" type="button" data-proto="phone" aria-pressed="false">نمای گوشی</button>
   </div>
-  <p class="proto-desc proto-more" id="proto-desc"></p>
-  <p class="proto-desc proto-more" id="proto-pal"></p>
+  <p class="proto-desc proto-more">انتخاب‌شده (1405/09/24): «کاتالوگ آرام» در زیتونی برند. بی‌عکس بزرگ؛ یک نوار زیتونی با نقش‌ها، بعد همهٔ کیف‌ها با دو مجموعه لابه‌لایشان، و کارگاه. هر نقش یک کارت جدا و فیلترها جلوی چشم.</p>
   <p class="proto-msg proto-more" id="proto-msg" aria-live="polite"></p>
 </div>
 <div class="frame" id="frame">
-  <div class="store" id="store" lang="fa" dir="rtl" data-v="b" data-pal="olive"></div>
+  <div class="store" id="store" lang="fa" dir="rtl"></div>
 </div>
 
 <script>
@@ -624,91 +449,72 @@ const catOf = (m) => Object.keys(CATS).find((c) => CATS[c].kinds.includes(m.kind
 const VARIANTS = MODELS.flatMap((m, mi) => m.v.map((v, vi) => ({ m, v, order: mi * 10 + vi })));
 
 // ── The words, one file per language in the real store (the project's rule: no words inside
-// components). Every sentence about the workshop is a placeholder for the owner to rewrite. ──
+// components). Every sentence about the workshop is a placeholder: the developer and the workshop
+// write the real ones (1405/09/24). ──
 const M = {
   fa: {
     brand: 'یلفان', sub: 'کیف‌های پارچه‌ای', nav: 'دسته‌های کیف', all: 'همهٔ کیف‌ها', story: 'داستان یلفان', contact: 'تماس با ما',
     menu: 'منو', close: 'بستن', search: 'جستجو', searchPh: 'نام کیف یا نقش…', lang: 'زبان',
-    heroA: 'نقش‌های ایرانی،<br>دوخت همدان',
-    lead: 'کیف‌های پارچه‌ای یلفان در کارگاه همدان برش می‌خورند و دوخته می‌شوند، و هر کیف پیش از بسته‌بندی یک‌به‌یک وارسی می‌شود.',
-    explore: 'دیدن کیف‌ها', seeAll: 'دیدن همه', newIn: 'تازه‌ها', collection: 'مجموعه',
+    seeAll: 'دیدن همه', collection: 'مجموعه',
     ganjText: 'نقش کاشی‌های ایرانی روی بدنهٔ سبز؛ سه نقش، یک دوخت.',
     ekbText: 'بته‌جقه، بهار و قالی، روی بدنهٔ جیر قهوه‌ای.',
-    workshop: 'کارگاه یلفان، همدان', heroB: 'کیف‌های پارچه‌ای یلفان', subB: 'همهٔ کیف‌ها، با همهٔ نقش‌ها، در یک نگاه.',
+    workshop: 'کارگاه یلفان، همدان', headline: 'کیف‌های پارچه‌ای یلفان', headlineSub: 'همهٔ کیف‌ها، با همهٔ نقش‌ها، در یک نگاه.',
     floralCol: 'گل و شکوفه', floralText: 'شکوفه، باغ ایرانی، باغ شب و بهار؛ روی ساک، کوله و کیف گرد.',
-    filterSort: 'فیلتر و مرتب‌سازی', heroC: 'هر نقش،<br>یک قصه', patterns: 'نقش‌ها',
+    filterSort: 'فیلتر و مرتب‌سازی', patterns: 'نقش‌ها',
     craftTitle: 'از برش تا وارسی', steps: [
       ['برش', 'پارچه در خود کارگاه برش می‌خورد.'],
       ['دوخت', 'قسمت‌های هر کیف به دست دوزندگان یلفان دوخته می‌شود.'],
       ['وارسی و بسته‌بندی', 'هر کیف پیش از بسته‌بندی یک‌به‌یک وارسی می‌شود.']],
-    filter: 'فیلتر', sort: 'مرتب‌سازی', sNew: 'جدیدترین', sLow: 'ارزان‌ترین', sHigh: 'گران‌ترین',
-    fType: 'نوع کیف', fPat: 'نقش', fCol: 'رنگ بدنه', clear: 'پاک کردن', show: 'نمایش {n}',
+    sort: 'مرتب‌سازی', sNew: 'جدیدترین', sLow: 'ارزان‌ترین', sHigh: 'گران‌ترین',
+    fType: 'نوع کیف', fPat: 'نقش', fCol: 'رنگ بدنه',
     none: 'کیفی با این انتخاب پیدا نشد.', clearAll: 'پاک کردن فیلترها', rial: 'ریال', ask: '',
-    bags: { other: '{n} کیف' }, models: { other: '{n} مدل' }, pats: { other: '{n} نقش' }, patsIn: '{p} در {m}',
+    bags: { other: '{n} کیف' },
     seal: 'جای نماد اعتماد الکترونیکی', insta: 'اینستاگرام', shop: 'فروشگاه', brandLine: 'کیف‌های پارچه‌ای با نقش‌های ایرانی، دوخت کارگاه یلفان در همدان.',
-    copy: '© ۱۴۰۵ یلفان، همدان', made: 'دوخته‌شده در کارگاه یلفان، همدان', patternsLabel: 'نقش‌های این کیف',
+    copy: '© ۱۴۰۵ یلفان، همدان', made: 'دوخته‌شده در کارگاه یلفان، همدان',
     trioAlt: 'سه کیف دوشی {m} کنار هم',
   },
   ar: {
     brand: 'يلفان', sub: 'حقائب من القماش', nav: 'أقسام الحقائب', all: 'كل الحقائب', story: 'قصة يلفان', contact: 'تواصل معنا',
     menu: 'القائمة', close: 'إغلاق', search: 'بحث', searchPh: 'اسم الحقيبة أو النقشة…', lang: 'اللغة',
-    heroA: 'نقوش إيرانية،<br>خياطة همدان',
-    lead: 'تُقصّ حقائب يلفان القماشية وتُخاط في ورشتنا في همدان، وتُفحص كل حقيبة على حدة قبل تغليفها.',
-    explore: 'تصفّح الحقائب', seeAll: 'عرض الكل', newIn: 'وصل حديثًا', collection: 'مجموعة',
+    seeAll: 'عرض الكل', collection: 'مجموعة',
     ganjText: 'نقوش البلاط الإيراني على هيكل أخضر؛ ثلاث نقشات وخياطة واحدة.',
     ekbText: 'البوتة والربيع والسجّاد على هيكل من الشمواه البني.',
-    workshop: 'ورشة يلفان، همدان', heroB: 'حقائب يلفان القماشية', subB: 'كل الحقائب بكل نقوشها في نظرة واحدة.',
+    workshop: 'ورشة يلفان، همدان', headline: 'حقائب يلفان القماشية', headlineSub: 'كل الحقائب بكل نقوشها في نظرة واحدة.',
     floralCol: 'الزهور', floralText: 'زهرة، حديقة فارسية، حديقة الليل والربيع؛ على حقائب اليد والظهر والكتف.',
-    filterSort: 'التصفية والترتيب', heroC: 'لكلّ نقشٍ<br>حكاية', patterns: 'النقوش',
+    filterSort: 'التصفية والترتيب', patterns: 'النقوش',
     craftTitle: 'من القصّ إلى الفحص', steps: [
       ['القصّ', 'يُقصّ القماش في الورشة نفسها.'],
       ['الخياطة', 'تُخاط أجزاء كل حقيبة بأيدي خيّاطي يلفان.'],
       ['الفحص والتغليف', 'تُفحص كل حقيبة على حدة قبل تغليفها.']],
-    filter: 'تصفية', sort: 'ترتيب', sNew: 'الأحدث', sLow: 'الأقل سعرًا', sHigh: 'الأعلى سعرًا',
-    fType: 'نوع الحقيبة', fPat: 'النقشة', fCol: 'لون الهيكل', clear: 'مسح', show: 'عرض {n}',
+    sort: 'ترتيب', sNew: 'الأحدث', sLow: 'الأقل سعرًا', sHigh: 'الأعلى سعرًا',
+    fType: 'نوع الحقيبة', fPat: 'النقشة', fCol: 'لون الهيكل',
     none: 'لا توجد حقيبة بهذا الاختيار.', clearAll: 'مسح التصفية', rial: '', ask: 'السعر عند الطلب',
     bags: { zero: 'لا حقائب', one: 'حقيبة واحدة', two: 'حقيبتان', few: '{n} حقائب', many: '{n} حقيبة', other: '{n} حقيبة' },
-    models: { one: 'تصميم واحد', two: 'تصميمان', few: '{n} تصاميم', many: '{n} تصميمًا', other: '{n} تصميم' },
-    pats: { one: 'نقشة واحدة', two: 'نقشتان', few: '{n} نقشات', many: '{n} نقشة', other: '{n} نقشة' }, patsIn: '{p} في {m}',
     seal: 'مكان شعار الثقة', insta: 'إنستغرام', shop: 'المتجر', brandLine: 'حقائب قماشية بنقوش إيرانية، من ورشة يلفان في همدان.',
-    copy: '© ٢٠٢٦ يلفان، همدان', made: 'مخيطة في ورشة يلفان، همدان', patternsLabel: 'نقوش هذه الحقيبة',
+    copy: '© ٢٠٢٦ يلفان، همدان', made: 'مخيطة في ورشة يلفان، همدان',
     trioAlt: 'ثلاث حقائب {m} متجاورة',
   },
   en: {
     brand: 'Yalfan', sub: 'FABRIC BAGS', nav: 'Bag categories', all: 'All bags', story: 'Our story', contact: 'Contact',
     menu: 'Menu', close: 'Close', search: 'Search', searchPh: 'Bag or pattern name…', lang: 'Language',
-    heroA: 'Persian patterns,<br>sewn in Hamedan',
-    lead: 'Yalfan fabric bags are cut and sewn in our workshop in Hamedan, and every bag is checked, one by one, before it is packed.',
-    explore: 'Explore the bags', seeAll: 'View all', newIn: 'New in', collection: 'Collection',
+    seeAll: 'View all', collection: 'Collection',
     ganjText: 'Persian tile patterns on a green body: three prints, one cut.',
     ekbText: 'Paisley, Spring and Carpet, on a brown suede body.',
-    workshop: 'The Yalfan workshop, Hamedan', heroB: 'Yalfan fabric bags', subB: 'Every bag, in every pattern, at a glance.',
+    workshop: 'The Yalfan workshop, Hamedan', headline: 'Yalfan fabric bags', headlineSub: 'Every bag, in every pattern, at a glance.',
     floralCol: 'Floral', floralText: 'Blossom, Persian garden, Night garden and Spring, on totes, backpacks and the round bag.',
-    filterSort: 'Filter and sort', heroC: 'Every pattern,<br>a story', patterns: 'Patterns',
+    filterSort: 'Filter and sort', patterns: 'Patterns',
     craftTitle: 'From cutting to checking', steps: [
       ['Cutting', 'The fabric is cut in the workshop itself.'],
       ['Sewing', 'Each part of a bag is sewn by Yalfan’s tailors.'],
       ['Checking and packing', 'Every bag is checked, one by one, before it is packed.']],
-    filter: 'Filter', sort: 'Sort', sNew: 'Newest', sLow: 'Price: low to high', sHigh: 'Price: high to low',
-    fType: 'Bag type', fPat: 'Pattern', fCol: 'Body colour', clear: 'Clear', show: 'Show {n}',
+    sort: 'Sort', sNew: 'Newest', sLow: 'Price: low to high', sHigh: 'Price: high to low',
+    fType: 'Bag type', fPat: 'Pattern', fCol: 'Body colour',
     none: 'No bag matches this choice.', clearAll: 'Clear the filters', rial: '', ask: 'Price on request',
-    bags: { one: '{n} bag', other: '{n} bags' }, models: { one: '{n} style', other: '{n} styles' },
-    pats: { one: '{n} pattern', other: '{n} patterns' }, patsIn: '{p} in {m}',
+    bags: { one: '{n} bag', other: '{n} bags' },
     seal: 'Trust seal goes here', insta: 'Instagram', shop: 'Shop', brandLine: 'Fabric bags with Persian patterns, from the Yalfan workshop in Hamedan.',
-    copy: '© 2026 Yalfan, Hamedan', made: 'Sewn in the Yalfan workshop, Hamedan', patternsLabel: 'Patterns of this bag',
+    copy: '© 2026 Yalfan, Hamedan', made: 'Sewn in the Yalfan workshop, Hamedan',
     trioAlt: 'Three {m} bags side by side',
   },
-};
-const DESC = {
-  a: 'الف، گالری: عکس بزرگ و تیتر درشت؛ کیف‌ها در ردیف‌های چهارتایی و لابه‌لایشان عکس‌های بزرگ. هر مدل یک کارت دارد و نقش‌هایش دایره‌های زیر آن‌اند؛ با ماوس روی کارت، عکس دوم کیف می‌آید.',
-  b: 'ب، کاتالوگ آرام (فعلاً انتخاب شده، 1405/09/24): بی‌عکس بزرگ؛ یک نوار رنگی با نقش‌ها و بعد همهٔ کیف‌ها، با دو مجموعه در رنگ فروشگاه لابه‌لایشان. هر نقش یک کارت جدا و فیلترها جلوی چشم.',
-  c: 'ج، کارگاه: نقش‌ها و دوخت جلو، رنگ زیتونی برند پررنگ‌تر و تیترها با خط نسخ؛ کارت‌ها بزرگ‌تر، و داستان کارگاه از برش تا وارسی.',
-};
-
-const PAL = {
-  olive: 'زیتونی: رنگ خود برند (زیتونی، کرم و خط طلایی کارت و برچسب)، این بار در سطح‌های بزرگ.',
-  anar: 'اناری: قرمز گلیم‌ها و قالی‌ها کنار کرم؛ گرم‌تر. رنگی تازه کنار برند است، پس بهتر است طراح برند هم ببیند.',
-  firuzeh: 'فیروزه‌ای: رنگ کاشی‌ها کنار کرم؛ خنک‌تر و آرام‌تر. این هم رنگی تازه کنار برند است.',
 };
 
 // ── Icons: thin strokes, drawn here so the page asks the network for nothing. ──
@@ -717,17 +523,14 @@ const I = {
   search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
   menu: svg('<path d="M4 8.5h16M4 15.5h16"/>'),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
-  filter: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
   fwd: svg('<path d="M5 12h14M13.5 6.5L19 12l-5.5 5.5"/>', 'i-fwd'),
   down: svg('<path d="M6 9.5l6 6 6-6"/>'),
 };
 
 // ── State, kept in the address so a filtered list can be shared and Back returns to it. ──
-const S = { v: 'b', pal: 'olive', page: 'home', lang: 'fa', phone: false, cat: '', pat: [], col: [], sort: 'new', q: '', fold: false };
+const S = { page: 'home', lang: 'fa', phone: false, cat: '', pat: [], col: [], sort: 'new', q: '', fold: false };
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
-  S.v = ['a', 'b', 'c'].includes(h.get('v')) ? h.get('v') : 'b';
-  S.pal = PAL[h.get('pal')] ? h.get('pal') : 'olive';
   S.page = h.get('p') === 'list' ? 'list' : 'home';
   S.lang = ['fa', 'ar', 'en'].includes(h.get('l')) ? h.get('l') : 'fa';
   S.phone = h.get('ph') === '1';
@@ -738,8 +541,7 @@ function readHash() {
   S.q = h.get('q') || '';
 }
 function writeHash(push) {
-  const h = new URLSearchParams({ v: S.v, p: S.page, l: S.lang });
-  if (S.pal !== 'olive') h.set('pal', S.pal);
+  const h = new URLSearchParams({ p: S.page, l: S.lang });
   if (S.phone) h.set('ph', '1');
   if (S.page === 'list') {
     if (S.cat) h.set('cat', S.cat);
@@ -755,6 +557,7 @@ function writeHash(push) {
 // ── Helpers ──
 const t = () => M[S.lang];
 const L = (o) => o[S.lang];
+const byId = (id) => MODELS.find((m) => m.id === id);
 // Persian digits in Persian, Arabic-Indic in Arabic (as in Iraq and the Gulf), Latin in English.
 const NUM_LOCALE = { fa: 'fa-IR', ar: 'ar-u-nu-arab', en: 'en' };
 const num = (n) => new Intl.NumberFormat(NUM_LOCALE[S.lang]).format(n);
@@ -769,28 +572,16 @@ function ph(name, alt, { cls = 'r45', eager = false, b = null, bAlt = '' } = {})
   };
   return `<div class="ph ${cls}" style="--avg:${avg}">${one(name, alt, 'a')}${b ? one(b, bAlt, 'b') : ''}</div>`;
 }
+// The price in Rial alone in Persian (ADR 0002 point 9); in Arabic and English, «on request» for now
+// (whether foreign buyers see a price is asked in 11.1).
 const price = (m) =>
   S.lang === 'fa'
     ? `<p class="card-price"><span class="num">${num(m.price)}</span><span class="cur">${t().rial}</span></p>`
     : `<p class="card-ask">${t().ask}</p>`;
 const altOf = (m, v) => `${L(m.name)} — ${L(v.name)}`;
-const kindLine = (m, v) => `${L(KINDS[m.kind])} · ${L(v.name)}`;
 
-// A card for a model, its patterns as small circles (A and C); or a card for one pattern (B).
-function modelCard(m, vSel = m.v[0]) {
-  const sws = m.v.length > 1
-    ? `<div class="sws" role="group" aria-label="${esc(t().patternsLabel)}">${m.v.map((v) =>
-        `<button type="button" class="sw" data-act="sw" data-m="${m.id}" data-vid="${v.id}" aria-pressed="${v === vSel}"
-          aria-label="${esc(L(v.name))}" style="--sw:url(${SRC(v.a)});--sp:${v.sp}"></button>`).join('')}</div>`
-    : '';
-  return `<article class="card" data-card="${m.id}">
-    <a href="#" data-act="bag" tabindex="-1" aria-hidden="true">${ph(vSel.a, altOf(m, vSel), { b: vSel.b, bAlt: altOf(m, vSel) })}</a>
-    <div class="card-meta">
-      <h3 class="card-name"><a href="#" data-act="bag">${L(m.name)}</a></h3>${price(m)}
-      <p class="card-sub">${kindLine(m, vSel)}</p>${sws}
-    </div></article>`;
-}
-function variantCard({ m, v }) {
+// A bag's card: one pattern of one model, its second photo under the pointer.
+function bagCard({ m, v }) {
   return `<article class="card">
     <a href="#" data-act="bag" tabindex="-1" aria-hidden="true">${ph(v.a, altOf(m, v), { b: v.b, bAlt: altOf(m, v) })}</a>
     <div class="card-meta">
@@ -799,18 +590,14 @@ function variantCard({ m, v }) {
       ${price(m)}
     </div></article>`;
 }
-// B: a collection in the store's colour, its panel beside its photo (wide) or laid over it (big).
+// A collection in the store's colour, its panel beside its photo (wide) or laid over it (big).
 const colTile = (shape, img, title, text, go) =>
   `<a class="ct ${shape}" href="#" data-act="go" ${go}>
     <span class="ct-panel on-accent"><span class="ct-words"><span class="eyebrow">${t().collection}</span>
       <span class="h2">${title}</span>${text ? `<span class="ct-text">${text}</span>` : ''}<span class="lnk">${t().seeAll} ${I.fwd}</span></span></span>
     ${ph(img, title, { cls: '' })}</a>`;
-const edTile = (img, title, text, go, extra = '') =>
-  `<a class="ed ${extra}" href="#" data-act="go" ${go}>${ph(img, title, { cls: '' })}
-    <span class="cap"><span class="eyebrow">${t().collection}</span>
-    <span class="h2">${title}</span>${text ? `<p>${text}</p>` : ''}<span class="lnk">${t().seeAll} ${I.fwd}</span></span></a>`;
 
-// ── The header, the same parts in each variant, laid out its own way. ──
+// ── The header and the footer ──
 function mark() {
   return `<a class="mark" href="#" data-act="home" aria-label="Yalfan"><span class="mark-latin" dir="ltr">Yalfan</span><span class="mark-sub">${t().sub}</span></a>`;
 }
@@ -825,29 +612,17 @@ function langs() {
     `<button type="button" data-act="lang" data-lang="${k}" lang="${k}" aria-label="${l}" aria-pressed="${S.lang === k}">${s}</button>`).join('')}</div>`;
 }
 function header() {
-  const tools = `<button class="ib" type="button" data-act="search" aria-label="${t().search}">${I.search}</button><span class="only-wide">${langs()}</span>`;
-  if (S.v === 'b') {
-    return `<div class="topline">${t().made}</div><header class="hdr"><div class="hdr-in wrap">
-      <button class="ib only-phone" type="button" data-act="menu" aria-label="${t().menu}">${I.menu}</button>
-      ${mark()}
-      <nav class="nav only-wide" aria-label="${t().nav}">${navLinks()}</nav>
-      <div class="hdr-end">
-        <label class="find only-wide">${I.search}<span class="sr">${t().search}</span><input type="search" data-find placeholder="${t().searchPh}" value="${esc(S.q)}"></label>
-        <button class="ib only-phone" type="button" data-act="search" aria-label="${t().search}">${I.search}</button><span class="only-wide">${langs()}</span>
-      </div></div></header>`;
-  }
-  const top = S.v === 'c' ? `<div class="topline">${t().made}</div>` : '';
-  const row = S.v === 'c' ? `<nav class="nav nav-row" aria-label="${t().nav}">${navLinks()}</nav>` : '';
-  return `${top}<header class="hdr"><div class="hdr-in wrap">
-    <div class="hdr-start">
-      <button class="ib only-phone" type="button" data-act="menu" aria-label="${t().menu}">${I.menu}</button>
-      ${S.v === 'a' ? `<nav class="nav only-wide" aria-label="${t().nav}">${navLinks()}</nav>` : ''}
-    </div>
+  return `<div class="topline">${t().made}</div><header class="hdr"><div class="hdr-in wrap">
+    <button class="ib only-phone" type="button" data-act="menu" aria-label="${t().menu}">${I.menu}</button>
     ${mark()}
-    <div class="hdr-end">${tools}</div></div>${row}</header>`;
+    <nav class="nav only-wide" aria-label="${t().nav}">${navLinks()}</nav>
+    <div class="hdr-end">
+      <label class="find only-wide">${I.search}<span class="sr">${t().search}</span><input type="search" data-find placeholder="${t().searchPh}" value="${esc(S.q)}"></label>
+      <button class="ib only-phone" type="button" data-act="search" aria-label="${t().search}">${I.search}</button><span class="only-wide">${langs()}</span>
+    </div></div></header>`;
 }
 function footer() {
-  return `<footer class="ftr${S.v === 'b' ? ' on-accent' : ''}"><div class="wrap">
+  return `<footer class="ftr on-accent"><div class="wrap">
     <div class="ftr-in">
       <div class="ftr-brand">${mark()}<p>${t().brandLine}</p></div>
       <div><h3>${t().shop}</h3><ul>${Object.keys(CATS).map((c) => `<li><button type="button" data-act="cat" data-cat="${c}">${L(CATS[c])}</button></li>`).join('')}
@@ -859,100 +634,28 @@ function footer() {
     <div class="ftr-base"><span>${t().copy}</span>${langs()}</div></div></footer>`;
 }
 
-// ── The home pages ──
-function homeA() {
-  const tiles = Object.keys(CATS).map((c) => {
-    const img = { tote: 'tote-blossom-walk', shoulder: 'flap-paisley-hands', backpack: 'backpack-garden' }[c];
-    const n = MODELS.filter((m) => catOf(m) === c).length;
-    return `<a class="tile" href="#" data-act="cat" data-cat="${c}">${ph(img, L(CATS[c]))}
-      <span class="tile-label"><b>${L(CATS[c])}</b><span>${plural(t().models, n)}</span></span></a>`;
-  }).join('');
-  const byId = (id) => MODELS.find((m) => m.id === id);
-  const kilim = byId('alvand');
-  return `<main>
-    <section class="hero-a" aria-label="${esc(altOf(kilim, kilim.v[2]))}">
-      <div class="wide">${ph('tote-kilim-scarf', altOf(kilim, kilim.v[2]), { cls: '', eager: true })}<p class="hero-cap">${L(kilim.name)} · ${L(kilim.v[2].name)}</p></div>
-      <div class="tall">${ph('tote-blossom-walk', altOf(kilim, kilim.v[0]), { cls: '', eager: true })}<p class="hero-cap">${L(kilim.name)} · ${L(kilim.v[0].name)}</p></div>
-    </section>
-    <section class="wrap intro rise">
-      <h1 class="display">${t().heroA}</h1>
-      <div class="intro-end"><p class="lead">${t().lead}</p>
-        <button type="button" class="lnk" data-act="cat" data-cat="">${t().explore} ${I.fwd}</button></div>
-    </section>
-    <section class="wrap sec rise"><div class="trio">${tiles}</div></section>
-    <section class="wrap sec rise">
-      <div class="sec-h"><h2 class="h2">${t().newIn}</h2><button type="button" class="lnk" data-act="cat" data-cat="">${t().seeAll} ${I.fwd}</button></div>
-      <div class="grid">${['alvand', 'ganjnameh', 'simin', 'buali'].map((id) => modelCard(byId(id))).join('')}</div>
-    </section>
-    <section class="wrap sec rise"><div class="split">
-      ${ph('flap-green-trio', t().trioAlt.replace('{m}', L(byId('ganjnameh').name)))}
-      <div class="split-text"><span class="eyebrow">${t().collection}</span><h2 class="display mid">${L(byId('ganjnameh').name)}</h2>
-        <p class="lead">${t().ganjText}</p><button type="button" class="lnk" data-act="go" data-pat="tile">${t().seeAll} ${I.fwd}</button></div>
-    </div></section>
-    <section class="bleed rise">${ph('tote-leopard-stairs', altOf(kilim, kilim.v[1]), { cls: '' })}
-      <p class="hero-cap">${L(kilim.name)} · ${L(kilim.v[1].name)}</p></section>
-    <section class="wrap sec rise">
-      <div class="grid">${['ekbatan', 'alisadr', 'lalejin'].map((id) => modelCard(byId(id))).join('')}
-        <a class="allcell" href="#" data-act="cat" data-cat=""><span class="eyebrow">${t().all}</span>
-          <span class="h2">${t().patsIn.replace('{p}', plural(t().pats, VARIANTS.length)).replace('{m}', plural(t().models, MODELS.length))}</span>
-          <span class="lnk">${t().seeAll} ${I.fwd}</span></a></div>
-    </section>
-    <section class="wrap sec rise"><div class="story">
-      ${ph('flap-linen-trio', t().trioAlt.replace('{m}', L(byId('lalejin').name)), { cls: '' })}
-      <div class="story-text"><span class="eyebrow">${t().story}</span><h2 class="h2">${t().workshop}</h2>
-        <p class="lead">${t().lead}</p><button type="button" class="lnk" data-act="story">${t().story} ${I.fwd}</button></div>
-    </div></section>
-  </main>`;
-}
-function homeB() {
-  const all = sortVariants(VARIANTS);
-  const byId = (id) => MODELS.find((m) => m.id === id);
-  const cells = all.map(variantCard);
+// ── The home ──
+function home() {
+  const cells = VARIANTS.map(bagCard);
   // Placed so that, with these fourteen bags, every row is full at five and at four across.
   cells.splice(3, 0, colTile('wide', 'flap-green-trio', L(byId('ganjnameh').name), t().ganjText, 'data-pat="tile"'));
   cells.splice(9, 0, colTile('big', 'tote-blossom-hand', t().floralCol, t().floralText, 'data-pat="floral"'));
   return `<main>
-    <section class="bband on-accent"><div class="wrap bband-in">
-      <div class="bband-text"><span class="eyebrow">${t().workshop}</span><h1>${t().heroB}</h1><p class="lead">${t().subB}</p>
+    <section class="band on-accent"><div class="wrap band-in">
+      <div class="band-text"><span class="eyebrow">${t().workshop}</span><h1>${t().headline}</h1><p class="lead">${t().headlineSub}</p>
         <div class="chips" role="group" aria-label="${t().nav}">${catLinks()}</div></div>
-      <div class="pats" role="group" aria-label="${t().patterns}">${patCircles(false)}</div>
+      <div class="pats" role="group" aria-label="${t().patterns}">${patCircles()}</div>
     </div></section>
-    <section class="wrap b-all" aria-labelledby="b-all-h"><div class="sec-h"><h2 class="h2 sm" id="b-all-h">${t().all}</h2>
-      <span class="sec-h-end"><span>${plural(t().bags, all.length)}</span>
+    <section class="wrap all-bags" aria-labelledby="all-bags-h"><div class="sec-h"><h2 class="h2" id="all-bags-h">${t().all}</h2>
+      <span class="sec-h-end"><span>${plural(t().bags, VARIANTS.length)}</span>
         <button type="button" class="lnk" data-act="cat" data-cat="">${t().filterSort} ${I.fwd}</button></span></div>
       <div class="grid">${cells.join('')}</div></section>
-    <section class="bstory"><div class="wrap bstory-in">
+    <section class="workshop"><div class="wrap workshop-in">
       ${ph('flap-linen-trio', t().trioAlt.replace('{m}', L(byId('lalejin').name)), { cls: '' })}
-      <div class="bstory-text"><span class="eyebrow">${t().workshop}</span><h2 class="h2">${t().craftTitle}</h2>
+      <div class="workshop-text"><span class="eyebrow">${t().workshop}</span><h2 class="h2">${t().craftTitle}</h2>
         <div class="steps">${t().steps.map(([sb, sp]) => `<div class="step"><b>${sb}</b><p>${sp}</p></div>`).join('')}</div>
         <button type="button" class="lnk" data-act="story">${t().story} ${I.fwd}</button></div>
     </div></section>
-  </main>`;
-}
-function homeC() {
-  const byId = (id) => MODELS.find((m) => m.id === id);
-  const simin = byId('simin');
-  return `<main>
-    <section class="hero-c">
-      <div class="hero-c-text"><span class="eyebrow">${t().sub}</span><h1 class="display">${t().heroC}</h1>
-        <p class="lead">${t().lead}</p><button type="button" class="btn" data-act="cat" data-cat="">${t().explore} ${I.fwd}</button></div>
-      ${ph('round-night-garden', altOf(simin, simin.v[0]), { cls: '', eager: true })}
-    </section>
-    <section class="wrap sec rise"><div class="sec-h"><h2 class="h2">${t().patterns}</h2></div>
-      <div class="pats">${patCircles(false)}</div></section>
-    <section class="sec rise"><div class="wrap"><div class="sec-h"><h2 class="h2">${t().newIn}</h2></div></div>
-      <div class="rail">${['ganjnameh', 'alvand', 'ekbatan'].map((id) => modelCard(byId(id))).join('')}</div></section>
-    <section class="band rise"><div class="wrap band-in">
-      ${ph('flap-paisley-hands', altOf(byId('ekbatan'), byId('ekbatan').v[0]))}
-      <div style="display:grid;gap:1.75rem"><div><span class="eyebrow">${t().workshop}</span><h2 class="display mid">${t().craftTitle}</h2></div>
-        <div class="steps">${t().steps.map(([b, p]) => `<div class="step"><b>${b}</b><p>${p}</p></div>`).join('')}</div></div>
-    </div></section>
-    <section class="wrap sec rise"><div class="pair">
-      <figure>${ph('flap-suede-trio', t().trioAlt.replace('{m}', L(byId('ekbatan').name)))}<figcaption>${L(byId('ekbatan').name)} — ${t().ekbText}</figcaption></figure>
-      <figure>${ph('flap-green-trio', t().trioAlt.replace('{m}', L(byId('ganjnameh').name)))}<figcaption>${L(byId('ganjnameh').name)} — ${t().ganjText}</figcaption></figure>
-    </div></section>
-    <section class="wrap sec rise"><div class="sec-h"><h2 class="h2">${t().all}</h2></div>
-      <div class="grid">${['alisadr', 'lalejin', 'simin', 'buali'].map((id) => modelCard(byId(id))).join('')}</div></section>
   </main>`;
 }
 
@@ -969,13 +672,7 @@ function sortVariants(list) {
     high: (x, y) => y.m.price - x.m.price || x.order - y.order }[S.sort];
   return [...list].sort(by);
 }
-function matchingModels() {
-  const hits = sortVariants(VARIANTS.filter(vOk));
-  const seen = new Map();
-  for (const x of hits) if (!seen.has(x.m)) seen.set(x.m, x.v);
-  return [...seen].map(([m, v]) => ({ m, v }));
-}
-const activeCount = () => S.pat.length + S.col.length + (S.cat ? 1 : 0);
+// The kinds as filters on the list, as links on the home.
 function catChips() {
   return [['', t().all], ...Object.keys(CATS).map((c) => [c, L(CATS[c])])].map(([c, l]) =>
     `<button type="button" class="chip" data-act="fcat" data-cat="${c}" aria-pressed="${S.cat === c}">${l}</button>`).join('');
@@ -992,13 +689,9 @@ function colDots() {
   return Object.keys(COLS).map((c) =>
     `<button type="button" class="dot" data-act="fcol" data-c="${c}" aria-pressed="${S.col.includes(c)}" aria-label="${L(COLS[c])}" title="${L(COLS[c])}" style="--c:${COLS[c].c}"></button>`).join('');
 }
-function patCircles(asFilter) {
-  return Object.keys(FAMS).map((f) => {
-    const p = FAMS[f];
-    return asFilter
-      ? `<button type="button" class="pat" data-act="fpat" data-f="${f}" aria-pressed="${S.pat.includes(f)}"><i style="--sw:url(${SRC(p.img)});--sp:${p.sp}"></i>${L(p)}</button>`
-      : `<button type="button" class="pat" data-act="go" data-pat="${f}"><i style="--sw:url(${SRC(p.img)});--sp:${p.sp}"></i>${L(p)}</button>`;
-  }).join('');
+function patCircles() {
+  return Object.keys(FAMS).map((f) =>
+    `<button type="button" class="pat" data-act="go" data-pat="${f}"><i style="--sw:url(${SRC(FAMS[f].img)});--sp:${FAMS[f].sp}"></i>${L(FAMS[f])}</button>`).join('');
 }
 function sortSel() {
   const opts = S.lang === 'fa' ? ['new', 'low', 'high'] : ['new'];
@@ -1006,51 +699,29 @@ function sortSel() {
   return `<label class="sel"><span class="sr">${t().sort}</span><select data-sort>${opts.map((o) =>
     `<option value="${o}" ${S.sort === o ? 'selected' : ''}>${lbl[o]}</option>`).join('')}</select>${I.down}</label>`;
 }
-function listTitle() { return S.cat ? L(CATS[S.cat]) : t().all; }
 function list() {
-  const perModel = S.v !== 'b';
-  const items = perModel ? matchingModels() : sortVariants(VARIANTS.filter(vOk));
-  const n = perModel ? VARIANTS.filter(vOk).length : items.length;
-  let cells = perModel ? items.map(({ m, v }) => modelCard(m, v)) : items.map(variantCard);
-  if (cells.length >= 5 && !S.q) {
-    const ed = S.v === 'b'
-      ? colTile('wide', 'flap-suede-trio', L(MODELS.find((m) => m.id === 'ekbatan').name), t().ekbText, 'data-cat="shoulder"')
-      : edTile('flap-green-trio', L(MODELS.find((m) => m.id === 'ganjnameh').name), t().ganjText, 'data-pat="tile"');
-    cells.splice(S.v === 'b' ? 3 : 4, 0, ed);
-    // B's whole list takes the second collection too, as its home does, so no bag ends a row alone.
-    if (S.v === 'b' && items.length >= 12) cells.splice(9, 0, colTile('big', 'tote-blossom-hand', t().floralCol, t().floralText, 'data-pat="floral"'));
+  const items = sortVariants(VARIANTS.filter(vOk));
+  const cells = items.map(bagCard);
+  // The collections stand among the bags when the list is long enough; the whole list takes both, as
+  // the home does, so no bag ends a row alone.
+  if (items.length >= 5 && !S.q) {
+    cells.splice(3, 0, colTile('wide', 'flap-suede-trio', L(byId('ekbatan').name), t().ekbText, 'data-cat="shoulder"'));
+    if (items.length >= 12) cells.splice(9, 0, colTile('big', 'tote-blossom-hand', t().floralCol, t().floralText, 'data-pat="floral"'));
   }
-  const empty = `<div class="empty"><p>${t().none}</p><button type="button" class="btn" data-act="clear">${t().clearAll}</button></div>`;
-  const grid = items.length ? `<div class="grid ${S.v === 'c' ? 'big' : ''}">${cells.join('')}</div>` : empty;
-  const count = `<span class="count">${plural(t().bags, n)}</span>`;
-  if (S.v === 'a') {
-    return `<main><div class="wrap list-h"><span class="eyebrow">${t().shop}</span><h1 class="display" style="font-size:clamp(2rem,1rem + 3.4cqi,3.6rem)">${listTitle()}</h1></div>
-      <div class="bar"><div class="wrap bar-in">
-        <button type="button" class="tool" data-act="filters">${I.filter}${t().filter}${activeCount() ? `<span class="badge num">${num(activeCount())}</span>` : ''}</button>
-        ${count}<span class="spacer"></span>${sortSel()}</div></div>
-      <div class="wrap">${grid}</div></main>`;
-  }
-  if (S.v === 'b') {
-    return `<main class="b-list"><div class="blist-h"><div class="wrap"><span class="eyebrow">${t().shop}</span><h1 class="h2">${listTitle()}</h1></div></div>
-      <div class="wrap"><div class="filters-inline">
-        <div class="chips" role="group" aria-label="${t().fType}">${catChips()}</div>
-        <div class="chips" role="group" aria-label="${t().fPat}">${patChips()}</div>
-        <div class="frow"><span class="flabel" aria-hidden="true">${t().fCol}</span><div class="dots" role="group" aria-label="${t().fCol}">${colDots()}</div>
-          <span class="spacer"></span>${count}${sortSel()}</div>
-      </div>${grid}</div></main>`;
-  }
-  return `<main class="wrap"><div class="list-h" style="justify-items:center;text-align:center"><span class="eyebrow">${t().shop}</span>
-      <h1 class="display" style="font-size:clamp(2.1rem,1rem + 3.6cqi,3.8rem)">${listTitle()}</h1>
-      <div class="chips" role="group" aria-label="${t().fType}" style="justify-content:center">${catChips()}</div></div>
-    <div class="pats small" style="padding-block:1.25rem 2rem">${patCircles(true)}</div>
-    <div class="bar"><div class="bar-in">${count}<span class="spacer"></span>
-      ${activeCount() ? `<button type="button" class="lnk" data-act="clear">${t().clearAll}</button>` : ''}${sortSel()}</div></div>
-    ${grid}</main>`;
+  const grid = items.length ? `<div class="grid">${cells.join('')}</div>`
+    : `<div class="empty"><p>${t().none}</p><button type="button" class="btn" data-act="clear">${t().clearAll}</button></div>`;
+  return `<main class="list-page"><div class="list-h"><div class="wrap"><span class="eyebrow">${t().shop}</span>
+      <h1 class="h2">${S.cat ? L(CATS[S.cat]) : t().all}</h1></div></div>
+    <div class="wrap"><div class="filters">
+      <div class="chips" role="group" aria-label="${t().fType}">${catChips()}</div>
+      <div class="chips" role="group" aria-label="${t().fPat}">${patChips()}</div>
+      <div class="frow"><span class="flabel" aria-hidden="true">${t().fCol}</span><div class="dots" role="group" aria-label="${t().fCol}">${colDots()}</div>
+        <span class="spacer"></span><span class="count">${plural(t().bags, items.length)}</span>${sortSel()}</div>
+    </div>${grid}</div></main>`;
 }
 
-// ── Sheets: the phone's menu, the search, A's filters ──
+// ── Sheets: the phone's menu and the search ──
 function sheets() {
-  const n = VARIANTS.filter(vOk).length;
   return `<dialog class="sheet side" id="menu" aria-label="${t().menu}"><div class="sheet-h"><span>${mark()}</span>
       <button class="ib" type="button" data-act="shut" aria-label="${t().close}">${I.close}</button></div>
     <div class="sheet-b"><nav class="menu-list" aria-label="${t().nav}">${Object.keys(CATS).map((c) =>
@@ -1058,16 +729,7 @@ function sheets() {
       <button type="button" data-act="cat" data-cat="">${t().all}${I.fwd}</button><button type="button" data-act="story">${t().story}${I.fwd}</button></nav>${langs()}</div></dialog>
   <dialog class="sheet top" id="search" aria-label="${t().search}"><div class="sheet-b">
     <form class="search-row" data-searchform>${I.search}<input type="search" name="q" placeholder="${t().searchPh}" value="${esc(S.q)}" aria-label="${t().search}">
-      <button class="ib" type="button" data-act="shut" aria-label="${t().close}">${I.close}</button></form></div></dialog>
-  <dialog class="sheet side" id="filters" aria-label="${t().filter}"><div class="sheet-h"><b>${t().filter}</b>
-      <button class="ib" type="button" data-act="shut" aria-label="${t().close}">${I.close}</button></div>
-    <div class="sheet-b">
-      <div class="fgroup"><h3>${t().fType}</h3><div class="chips">${catChips()}</div></div>
-      <div class="fgroup"><h3>${t().fPat}</h3><div class="chips">${patChips()}</div></div>
-      <div class="fgroup"><h3>${t().fCol}</h3><div class="dots" style="flex-wrap:wrap">${colDots()}</div></div>
-    </div>
-    <div class="sheet-f"><button type="button" class="btn" data-act="clear">${t().clear}</button>
-      <button type="button" class="btn solid" data-act="shut">${t().show.replace('{n}', plural(t().bags, n))}</button></div></dialog>`;
+      <button class="ib" type="button" data-act="shut" aria-label="${t().close}">${I.close}</button></form></div></dialog>`;
 }
 
 // ── Drawing the page ──
@@ -1075,41 +737,26 @@ const store = document.getElementById('store');
 const frame = document.getElementById('frame');
 let openSheet = '';
 function render() {
-  store.dataset.v = S.v;
-  store.dataset.pal = S.pal;
   store.lang = S.lang;
   store.dir = S.lang === 'en' ? 'ltr' : 'rtl';
   frame.classList.toggle('phone', S.phone);
-  const main = S.page === 'list' ? list() : { a: homeA, b: homeB, c: homeC }[S.v]();
-  store.innerHTML = header() + main + footer() + sheets();
+  store.innerHTML = header() + (S.page === 'list' ? list() : home()) + footer() + sheets();
   document.querySelectorAll('[data-proto]').forEach((b) => {
     const k = b.dataset.proto;
-    if (k === 'v') b.setAttribute('aria-pressed', S.v === b.dataset.val);
-    if (k === 'pal') b.setAttribute('aria-pressed', S.pal === b.dataset.val);
     if (k === 'page') b.setAttribute('aria-pressed', S.page === b.dataset.val);
     if (k === 'phone') b.setAttribute('aria-pressed', S.phone);
     if (k === 'fold') b.setAttribute('aria-pressed', S.fold);
   });
   document.getElementById('proto').classList.toggle('folded', S.fold);
-  document.getElementById('proto-desc').textContent = DESC[S.v];
-  document.getElementById('proto-pal').textContent = PAL[S.pal];
   watchImages();
-  watchRise();
-  stick();
   if (openSheet) {
     const d = store.querySelector('#' + openSheet);
     d.classList.add('again');
     d.showModal();
   }
 }
-// The list's bar stays just under the header, whatever the header's height in each variant.
-function stick() {
-  const h = store.querySelector('.hdr');
-  if (h) store.style.setProperty('--stick', h.offsetHeight + 'px');
-}
-addEventListener('resize', stick);
 // After a redraw the focus returns to the control that was used, found by what it does.
-const keyOf = (el) => el?.dataset?.act ? ['act', 'cat', 'f', 'c', 'lang', 'm', 'vid'].map((k) => el.dataset[k] ?? '').join('|') : '';
+const keyOf = (el) => el?.dataset?.act ? ['act', 'cat', 'f', 'c', 'lang'].map((k) => el.dataset[k] ?? '').join('|') : '';
 function refocus(key, inSheet) {
   if (!key) return;
   const scope = inSheet ? store.querySelector('#' + inSheet) : store;
@@ -1129,13 +776,6 @@ function watchImages() {
     else img.addEventListener('load', () => img.classList.add('ok'), { once: true });
   });
 }
-let io;
-function watchRise() {
-  io?.disconnect();
-  io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('seen'); io.unobserve(e.target); } }),
-    { rootMargin: '0px 0px -8% 0px' });
-  store.querySelectorAll('.rise').forEach((el) => io.observe(el));
-}
 let msgTimer;
 function say(text) {
   const el = document.getElementById('proto-msg');
@@ -1153,40 +793,24 @@ store.addEventListener('click', (e) => {
   if (el.tagName === 'A') e.preventDefault();
   const inSheet = el.closest('dialog')?.id || '';
   const key = keyOf(el);
-  const stays = ['fcat', 'fpat', 'fcol', 'sw', 'lang'].includes(act);
+  const stays = ['fcat', 'fpat', 'fcol', 'lang'].includes(act);
   queueMicrotask(() => { if (stays || document.activeElement === document.body) refocus(key, inSheet); });
   const shut = () => { openSheet = ''; store.querySelectorAll('dialog[open]').forEach((d) => d.close()); };
   switch (act) {
     case 'home': shut(); go({ page: 'home' }); break;
     case 'cat': shut(); go({ page: 'list', cat: el.dataset.cat, pat: [], col: [], q: '' }); break;
     case 'go': shut(); go({ page: 'list', cat: el.dataset.cat || '', pat: el.dataset.pat ? [el.dataset.pat] : [], col: [], q: '' }); break;
-    case 'fcat': openSheet = inSheet; go({ cat: el.dataset.cat }, { push: false, keepScroll: true }); break;
-    case 'fpat': openSheet = inSheet; go({ page: 'list', pat: toggle(S.pat, el.dataset.f) }, { push: false, keepScroll: true }); break;
-    case 'fcol': openSheet = inSheet; go({ col: toggle(S.col, el.dataset.c) }, { push: false, keepScroll: true }); break;
-    case 'clear': openSheet = inSheet; go({ cat: '', pat: [], col: [], q: '' }, { push: false, keepScroll: true }); break;
-    case 'sw': {
-      const m = MODELS.find((x) => x.id === el.dataset.m);
-      const v = m.v.find((x) => x.id === el.dataset.vid);
-      el.closest('.card').outerHTML = modelCard(m, v);
-      watchImages();
-      break;
-    }
+    case 'fcat': go({ cat: el.dataset.cat }, { push: false, keepScroll: true }); break;
+    case 'fpat': go({ pat: toggle(S.pat, el.dataset.f) }, { push: false, keepScroll: true }); break;
+    case 'fcol': go({ col: toggle(S.col, el.dataset.c) }, { push: false, keepScroll: true }); break;
+    case 'clear': go({ cat: '', pat: [], col: [], q: '' }, { push: false, keepScroll: true }); break;
     case 'lang': shut(); go({ lang: el.dataset.lang }, { push: false, keepScroll: true }); break;
     case 'menu': openSheet = 'menu'; store.querySelector('#menu').showModal(); break;
     case 'search': openSheet = 'search'; store.querySelector('#search').showModal(); break;
-    case 'filters': openSheet = 'filters'; store.querySelector('#filters').showModal(); break;
     case 'shut': shut(); break;
     case 'bag': say('صفحهٔ هر کیف (گالری، زوم روی دوخت، رنگ و اندازه، «به زودی» جای خرید) در تسک 11.0b کشیده می‌شود.'); break;
     case 'story': shut(); say('صفحهٔ داستان یلفان و تماس در تسک 11.0b کشیده می‌شود.'); break;
   }
-});
-// A photo of another pattern is fetched while the pointer is on its circle, so the switch is instant.
-store.addEventListener('pointerover', (e) => {
-  const sw = e.target.closest('.sw');
-  if (!sw) return;
-  const m = MODELS.find((x) => x.id === sw.dataset.m);
-  const v = m.v.find((x) => x.id === sw.dataset.vid);
-  [v.a, v.b].filter(Boolean).forEach((n) => { new Image().src = SRC(n); });
 });
 store.addEventListener('change', (e) => {
   if (e.target.matches('[data-sort]')) go({ sort: e.target.value }, { push: false, keepScroll: true });
@@ -1214,13 +838,12 @@ document.getElementById('proto').addEventListener('click', (e) => {
   const b = e.target.closest('[data-proto]');
   if (!b) return;
   const k = b.dataset.proto;
-  if (k === 'v') go({ v: b.dataset.val }, { push: false });
-  if (k === 'pal') go({ pal: b.dataset.val }, { push: false, keepScroll: true });
   if (k === 'page') go({ page: b.dataset.val }, { push: false });
   if (k === 'phone') go({ phone: !S.phone }, { push: false, keepScroll: true });
   if (k === 'fold') { S.fold = !S.fold; render(); }
 });
-addEventListener('popstate', () => { readHash(); render(); });
+// Going back or forward closes any open sheet: it belonged to the page left.
+addEventListener('popstate', () => { openSheet = ''; readHash(); render(); });
 readHash();
 render();
 </script>
