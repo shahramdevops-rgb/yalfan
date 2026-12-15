@@ -7,7 +7,7 @@ namespace Yalfan.Application.Catalog;
 /// <summary>
 /// A model as the panel shows it, with every name in Persian. The category, fabrics and colours
 /// carry their active flag, so the model's page can mark one that has been deactivated since
-/// (ADR 0022); sizes have no flag.
+/// (ADR 0022); sizes have no flag. <paramref name="IsInStore"/> is the store's switch (ADR 0060).
 /// </summary>
 public sealed record ProductDetails(
     Guid Id,
@@ -16,6 +16,7 @@ public sealed record ProductDetails(
     string? Description,
     CatalogListItem? Category,
     bool IsActive,
+    bool IsInStore,
     IReadOnlyList<CatalogOptionSummary> Sizes,
     IReadOnlyList<VariantDetails> Variants);
 
@@ -66,6 +67,7 @@ internal static class ProductRecords
             product.PersianDescription,
             category is null ? null : new CatalogListItem(category.Id, category.PersianName, category.IsActive),
             product.IsActive,
+            product.IsInStore,
             sizes,
             product.Variants
                 .Select(v => new VariantDetails(

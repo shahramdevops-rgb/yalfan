@@ -229,7 +229,8 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/reports.spec.ts`, the reports' tabs and the late work orders on the home page, ADR 0043;
   `screens/sms.spec.ts`, the owner's SMS switches and the messages sent, ADR 0055)
 - API types: each app's from its committed contract, `web/panel/openapi/panel.json` and
-  `web/contractor/openapi/app.json` (ADR 0049), before every dev, build and test run. When
+  `web/contractor/openapi/app.json` (ADR 0049), before every dev, build and test run; the store's,
+  `web/store/openapi/store.json` (ADR 0060), is committed ahead of the store's code (11.2). When
   `ApiDocumentTests` fails, it has rewritten that file from the API: review and commit it
 - Add a package (from `web`): `npm install --before=<date two weeks ago> <name> --workspace
   panel` (ADR 0014), never a version published in the last days, a fix included (a burst of fixes

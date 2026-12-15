@@ -44,6 +44,7 @@ const fieldLabels: Record<HistoryFieldName, MessageKey> = {
   iban: 'history.field.iban',
   place: 'history.field.place',
   stage: 'history.field.stage',
+  inStore: 'history.field.inStore',
 };
 
 type RecordPart = 'model' | 'contractor' | 'worker';
@@ -128,6 +129,11 @@ function describeRecord(part: RecordPart, change: HistoryChange): Drafted[] {
   return change.fields.map((field) => {
     if (field.name === 'active') {
       return { text: t(field.new === 'true' ? `history.on.${part}` : `history.off.${part}`) };
+    }
+
+    // The store's switch, a model's only (ADR 0060).
+    if (field.name === 'inStore') {
+      return { text: t(field.new === 'true' ? 'history.storeOn' : 'history.storeOff') };
     }
 
     if (field.name === 'iban') {

@@ -49,6 +49,11 @@ panel; everything there is Persian.**
 - Where Arabic and English are entered, and what the store shows when a row is missing, are
   Phase 11 questions (roadmap Phase 11, open questions). Task 11.5 still lists translations in
   the panel and must change with that answer.
+- **Answered 1405/09/24 (task 11.1, ADR 0060 points 13, 14 and 17):** Arabic and English are
+  typed in the panel after all, but only on a model's store page (11.5), in optional fields, by
+  whoever knows the language; the production screens stay Persian. Why: the workshop puts
+  everything the store shows in itself, with nothing only the developer can change. A missing row
+  shows the Persian text, with the language it is in, each text on its own.
 
 ### Persian names are normalized
 

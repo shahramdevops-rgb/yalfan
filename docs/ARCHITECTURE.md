@@ -82,7 +82,7 @@ Yalfan/
 │   └── Yalfan.Api/               Program.cs, Endpoints/, Hubs/, auth setup
 │       ├── Endpoints/Panel/      Staff endpoints
 │       ├── Endpoints/Contractor/ Contractor-only endpoints
-│       ├── Endpoints/Store/      Public and customer endpoints
+│       ├── Endpoints/Store/      Public and customer endpoints (`/store/{locale}/…`, ADR 0060)
 │       ├── Endpoints/Device/     Attendance device ingest
 │       └── Hubs/                 SignalR: live workshop board
 ├── web/                          One npm workspace, one lock file (ADR 0048)
@@ -126,7 +126,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | Module | Main entities | Notes |
 |---|---|---|
 | **Identity** | User, OtpCode, RefreshToken | Everyone logs in with mobile + SMS code, no passwords (ADR 0012). Two doors that never open for each other's people: the panel for staff, the app for contractors, whose account is linked to his profile and reads his mobile there (ADR 0046). Permissions come later |
-| **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductImage | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023) |
+| **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductImage | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023). A model is shown in the store only once turned on, a switch of its own, off for a new one (ADR 0060) |
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
 | **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003). What comes back is a delivery checked as it arrives, three counts in one row; a wrong check is reversed by a row of its own, never edited (ADR 0035). Pieces still with a contractor are moved to another on a new work order, and a mistaken work order cancelled, by rows that take them back (ADR 0036). An order's progress is read with it from its work orders, with the pieces cut and the bags ready typed on it (ADR 0042) |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
@@ -540,21 +540,26 @@ Decisions:
   panel's project: the shared code that draws (`Money`) needs React, which it finds only in one
   `node_modules`, while each app keeps its own dependencies and build, and the app cannot import a
   panel page.
+- **The store's API** (11.1, ADR 0060): `/store/{locale}/catalog`, every shown model in one answer
+  for the store's server to keep and filter, and `/store/{locale}/bags/{number}`, a bag's page; no
+  login, read only, its document `store` committed as `web/store/openapi/store.json`. A found answer
+  may be kept a minute; the proxy does not forward `/store` until 11.2b decides where the store is
+  served from.
 
 ## 10. Three languages
 
-Only the **store** is multilingual: Persian, Arabic, English (English is assumed as the third
-language). Panels stay Persian. The infrastructure is built once at the start; translating real
-content waits until foreign selling is real.
+Only the **store** is multilingual: Persian, Arabic, English (English confirmed as the third
+language, 1405/09/24, ADR 0060). Panels stay Persian. The infrastructure is built once at the
+start; translating real content waits until foreign selling is real.
 
 | Concern | Rule |
 |---|---|
-| Product text | Names and descriptions of models, categories, fabrics, colours and sizes live in translation rows, one table per kind (`product_translations`, …), never in a single Persian column. The panel fills only Persian and has no translation screen (ADR 0006) |
+| Product text | Names and descriptions of models, categories, fabrics, colours and sizes live in translation rows, one table per kind (`product_translations`, …), never in a single Persian column (ADR 0006). The production screens fill only Persian; Arabic and English are optional fields on a model's store page (11.5, ADR 0060 point 17). The store's API gives each text in the asked language or in Persian, with the language it is in, each text on its own (ADR 0060) |
 | UI text | No text in components. Message files per locale |
 | API errors | The API returns error codes; each frontend translates |
 | Direction | fa and ar are right-to-left, en is left-to-right. Only logical CSS (`start`/`end`), no `left`/`right` |
 | URLs | Locale in the path: `/fa/…`, `/ar/…`, `/en/…`, with `hreflang` links |
-| Money | Amount + currency code. Price lists per currency |
+| Money | Amount + currency code. Price lists per currency. The store shows a price in Rial on Persian pages only; Arabic and English show none, for now (ADR 0060 point 15) |
 | Dates | Stored in UTC, Gregorian. Jalali, Hijri or Gregorian is display only |
 | Numerals | Persian, Arabic or Latin digits are display only; input is normalized |
 
@@ -906,3 +911,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0057 | The late messages: once a workshop day from 09:00 Tehran time and never from 20:00, in one save with the day's row; once per work order ever, kept by its key; the summary to the numbers in the settings (the owner's one for now) that an active staff user logs in with; a work order found late while «دیرکرد» is off stays untold | 10.5b (written) |
 | 0058 | A package or the runtime with a known flaw: a package we do not reference pinned to its fixed version in the lowest project that holds it, removed when the package above asks for it; for .NET's own parts the runtime in the image decides, which NuGet audit does not see; a passing build with audit warnings is `WARN` in `check.ps1`, never hidden | 3.8 (written) |
 | 0059 | npm packages with a known flaw: the smallest move to the fix (the lock alone, then the package above, then an override), the two-week wait kept with no exception; an ESLint upgrade checked by its printed config and the build output; `npm audit` a `WARN` step in `check.ps1`, an unreadable answer included, not in CI | 3.8b (written) |
+| 0060 | The store's API: `/store/{locale}/…` with no login, read only, its own document; a switch per model, off for a new one; only bags still made, a hidden model answered as a missing one; patterns keyed by their lowest bag number; each text in the asked language or in Persian with its language; no price in Arabic and English for now; kept a minute, no cache inside the API | 11.1 (written) |

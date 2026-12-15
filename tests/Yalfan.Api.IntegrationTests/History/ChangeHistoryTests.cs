@@ -124,6 +124,26 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
+    public async Task A_model_put_in_the_store_and_taken_out_shows_both_and_a_new_model_says_nothing_of_it()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var (id, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+
+        await Step(client.PostAsync($"{Products}/{id}/show-in-store", null, Cancel));
+        await Step(client.PostAsync($"{Products}/{id}/hide-from-store", null, Cancel));
+
+        using var owner = await OwnerAsync();
+        var saves = (await (await owner.GetAsync($"{History}/models/{id}", Cancel)).Body()).GetProperty("saves").EnumerateArray().ToList();
+
+        Assert.Equal(3, saves.Count);
+        Assert.Equal([new Field("inStore", "true", "false")], Fields(Assert.Single(Changes(saves[0]))));
+        Assert.Equal([new Field("inStore", "false", "true")], Fields(Assert.Single(Changes(saves[1]))));
+        // Every new model is out of the store (ADR 0060), so its creation does not say so.
+        Assert.DoesNotContain(Changes(saves[2]).SelectMany(Fields), field => field.Name == "inStore");
+    }
+
+    [Fact]
     public async Task A_contractor_history_shows_his_stages_and_the_iban_only_as_set_replaced_or_removed()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);

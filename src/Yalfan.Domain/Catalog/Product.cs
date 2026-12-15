@@ -47,6 +47,14 @@ public sealed class Product : Entity
     /// <summary>A model is never deleted, only deactivated: work orders will point at it.</summary>
     public bool IsActive { get; private set; }
 
+    /// <summary>
+    /// Whether the store shows the model, off for a new one until someone in the workshop turns it
+    /// on (task 11.1, ADR 0060): every model is entered for production, some only for one buyer,
+    /// and none goes public by being entered. Independent of <see cref="IsActive"/>: the store
+    /// shows a model only while both are on.
+    /// </summary>
+    public bool IsInStore { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public IReadOnlyCollection<ProductTranslation> Translations => _translations.AsReadOnly();
@@ -199,6 +207,9 @@ public sealed class Product : Entity
     public void Deactivate() => IsActive = false;
 
     public void Activate() => IsActive = true;
+
+    /// <summary>Shows the model in the store, or takes it out (ADR 0060).</summary>
+    public void SetInStore(bool isInStore) => IsInStore = isInStore;
 
     /// <summary>
     /// Switches one bag on or off: a fabric, colour or size that is no longer made. Never deleted,

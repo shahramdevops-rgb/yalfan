@@ -82,7 +82,8 @@ Phase 11), split the same day; **11.0 built 1405/09/24**, the store's look in th
 the developer's photos (`docs/design/store.md`); the developer chose B for now and asked for more
 colour, so B was drawn in three palettes, and he chose olive the same day. **11.0 done 1405/09/24**;
 **11.0b done 1405/09/24**, a bag's page, the story and contact in that look, with gallery B, the
-developer's choice; **next: 11.1**, the store's API.
+developer's choice; **11.1 done 1405/09/24**, the store's API (ADR 0060), with the phase's open
+questions answered in its plan; **next: 11.2**, the store's shell.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1237,6 +1238,13 @@ where Arabic and English text is entered, since the developer said on 1405/09/01
 translation is done in the panel (11.5 still lists translations and must change with the answer).
 Each is asked in the plan of the first task it holds back: the photos (O.12) in 11.0, the rest in
 11.1, and where the store is served from in 11.2b.
+**Answered 1405/09/24 in 11.1's plan (ADR 0060 points 15 to 18):** the third language is English;
+Arabic and English visitors see no price, for now («فعلا قیمت رو نذاری برای اون ها تا بعد شاید
+عوضش کردیم»); the retail price is shown to everyone and a wholesale price only to an approved
+wholesale buyer who has logged in (13.1); Arabic and English text is typed in optional fields on a
+model's store page in the panel (11.5), by whoever knows the language, the Persian showing until
+then; and a new model is not in the store until someone turns it on. Still open: O.12, and where
+the store is served from (11.2b).
 
 **Order changed 1405/09/24: Phase 11 comes next, before Phases 4 to 9** (the developer: «میتونی
 ظاهر سایت یا فروشگاه رو درست کنی؟ … خودت این فاز رو تقسیم کن»). Why: Phases 4 and 5 wait for the
@@ -1271,8 +1279,14 @@ is applied for with (O.13), which is slow. Decided with it:
   row of circles, a card per pattern, the contact page in place of buying until Phase 12, the
   three groups.
   Left open: the owner has not seen it; the photos at full size (O.12).
-- **11.1 Store API.** Public catalog endpoints with locale and currency, caching. *Done when:* a
-  product is returned in the asked locale with a clean fallback to Persian.
+- **11.1 Store API.** Done 1405/09/24 (ADR 0060): `/store/{locale}/catalog` and
+  `/store/{locale}/bags/{number}`, no login, read only, the store's document committed as
+  `web/store/openapi/store.json`; a switch per model, off for a new one, turned in the API by every
+  staff role (its screen in 11.5) and shown in the model's history; each text in the asked language
+  or in Persian with its language; a found answer kept a minute. The currency was dropped: no price
+  yet, and Arabic and English show none for now (the developer). On the server with the next
+  release (one migration). Left open: who reaches `/store` from outside, and a request limit, in
+  11.2b.
 - **11.2 Store shell.** `web/store` on Next.js in the workspace (ADR 0048): locale in the URL, RTL
   and LTR from one stylesheet, message files, the chosen look's colours and fonts served by the
   store itself, `hreflang`, sitemap. *Done when:* the same page renders correctly in fa, ar and en.
@@ -1294,6 +1308,10 @@ is applied for with (O.13), which is slow. Decided with it:
 - **11.5 Store admin in the panel.** Which products show, order, translations, prices, and a new
   model's place in the store (the workshop does all of it, decided 1405/09/24 under Phase 11).
   *Done when:* the operator publishes a product without the developer.
+  From 11.1 (ADR 0060): the store's switch of a model exists in the API
+  (`…/show-in-store`, `…/hide-from-store`) and gets its place on the model's page here; the
+  translations are optional Arabic and English fields on the model's store page, never on the
+  production screens (point 17); the price is Rial and sent only on Persian pages (point 15).
 - **11.6 SEO foundation (asked by the developer 1405/08/24).** Structured product data, titles
   and descriptions per locale, clean URLs, sitemap per language, page-speed budget, Google Search
   Console and analytics set up. *Done when:* every product page passes Google's rich-results

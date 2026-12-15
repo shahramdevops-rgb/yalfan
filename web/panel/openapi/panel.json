@@ -766,6 +766,66 @@
         }
       }
     },
+    "/panel/catalog/products/{id}/show-in-store": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/catalog/products/{id}/hide-from-store": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/catalog/products/{id}/variants": {
       "post": {
         "tags": [
@@ -4757,7 +4817,8 @@
           "startDate",
           "iban",
           "place",
-          "stage"
+          "stage",
+          "inStore"
         ]
       },
       "HistoryPage": {
@@ -5797,6 +5858,7 @@
           "description",
           "category",
           "isActive",
+          "isInStore",
           "sizes",
           "variants"
         ],
@@ -5830,6 +5892,9 @@
             ]
           },
           "isActive": {
+            "type": "boolean"
+          },
+          "isInStore": {
             "type": "boolean"
           },
           "sizes": {

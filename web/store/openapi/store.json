@@ -1,0 +1,307 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Yalfan store API",
+    "version": "v1"
+  },
+  "paths": {
+    "/store/{locale}/catalog": {
+      "get": {
+        "tags": [
+          "Store"
+        ],
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store/{locale}/bags/{number}": {
+      "get": {
+        "tags": [
+          "Store"
+        ],
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBag"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Locale": {
+        "enum": [
+          "fa",
+          "ar",
+          "en"
+        ]
+      },
+      "StoreBag": {
+        "required": [
+          "number",
+          "name",
+          "description",
+          "group",
+          "sizes",
+          "patterns"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "$ref": "#/components/schemas/StoreText"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StoreText"
+              }
+            ]
+          },
+          "group": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StoreOption"
+              }
+            ]
+          },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreOption"
+            }
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorePattern"
+            }
+          }
+        }
+      },
+      "StoreBagSummary": {
+        "required": [
+          "number",
+          "name",
+          "groupId",
+          "patterns"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "$ref": "#/components/schemas/StoreText"
+          },
+          "groupId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorePatternSummary"
+            }
+          }
+        }
+      },
+      "StoreCatalog": {
+        "required": [
+          "groups",
+          "fabrics",
+          "colours",
+          "bags"
+        ],
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreOption"
+            }
+          },
+          "fabrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreOption"
+            }
+          },
+          "colours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreOption"
+            }
+          },
+          "bags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreBagSummary"
+            }
+          }
+        }
+      },
+      "StoreOption": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "$ref": "#/components/schemas/StoreText"
+          }
+        }
+      },
+      "StorePattern": {
+        "required": [
+          "key",
+          "fabric",
+          "colour",
+          "sizes"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fabric": {
+            "$ref": "#/components/schemas/StoreOption"
+          },
+          "colour": {
+            "$ref": "#/components/schemas/StoreOption"
+          },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorePatternSize"
+            }
+          }
+        }
+      },
+      "StorePatternSize": {
+        "required": [
+          "sizeId",
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "sizeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StorePatternSummary": {
+        "required": [
+          "key",
+          "fabricId",
+          "colourId"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fabricId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "colourId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "StoreText": {
+        "required": [
+          "text",
+          "lang"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "lang": {
+            "$ref": "#/components/schemas/Locale"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Store"
+    }
+  ]
+}

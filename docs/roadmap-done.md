@@ -3575,3 +3575,44 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   `check.ps1` green on the built state (11 checks: 1,168 .NET tests, 379 web tests, 204 and 51
   screenshots, 54 stack checks; nothing in it is product code). Not seen: on a real phone, in Safari, by the owner.
   No reviewer run, because nothing in it is product code.
+- **11.1 Store API.** Public catalog endpoints with locale and currency, caching. *Done when:* a
+  product is returned in the asked locale with a clean fallback to Persian.
+  **Plan approved 1405/09/24** («بریم»), with the phase's open questions answered in it: Arabic and
+  English visitors see no price, for now («فعلا قیمت رو نذاری برای اون ها تا بعد شاید عوضش کردیم»);
+  the retail price to everyone, a wholesale price only after an approved buyer's login (13.1);
+  Arabic and English text in optional fields on a model's store page (11.5), Persian until then;
+  a new model out of the store until turned on; English the third language.
+  **Done 1405/09/24** (ADR 0060). A switch per model, `Product.IsInStore`, off for a new one and
+  for every existing model (migration `ProductInStore`), turned by every staff role through
+  `POST /panel/catalog/products/{id}/show-in-store` and `…/hide-from-store`, audited, and said in
+  the owner's history of the model («مدل در فروشگاه گذاشته شد», «مدل از فروشگاه برداشته شد»;
+  `HistoryFieldName.InStore`). The store's door, with no login: `GET /store/{locale}/catalog`, every
+  shown model newest first with its patterns and the groups, fabrics and colours they use, in one
+  answer for the store's server to keep and filter, and `GET /store/{locale}/bags/{number}`, a bag's
+  page with its sizes and each pattern's sizes. What is shown is decided in one place
+  (`StoreShelf`): an active model turned on; its active bags whose fabric and colour are active; a
+  model with none left out; an inactive group dropped; a hidden model answered as a missing number.
+  A pattern is keyed by its lowest bag number, a pattern's size by its bag's number. Every text
+  comes as `{ text, lang }`, in the asked language or in Persian, each on its own. Its own API
+  document, `store`, committed ahead of the store's code. A found answer is
+  `Cache-Control: public, max-age=60`, everything else under `/store` `no-store`, by the path.
+  `RouteAccessTests` has a third door: every `/store` route open, read only, with no policy.
+  The currency was dropped from the task: there is no price yet (11.5), and only Persian pages
+  will show one.
+  Found: the two guard tests caught what the first build missed (the store's routes belonged to
+  no door; the switch was audited but unnamed in the history's vocabulary). The reviewer (opus)
+  found no broken rule; it asked for four more tests (an Arabic description that exists, a size's
+  fallback, `no-store` on every refusal, the lists without a hidden model's items), all added; found
+  that an address no store route answers had no `Cache-Control`, so the header moved from a filter
+  on the routes to the path; and asked about what can be read from the answers: a bag's SKU (the
+  model's number and the bag's key), how many models and bags are hidden (gaps in the numbers),
+  and when a group, fabric, colour or size was entered (version 7 ids). Accepted and written in
+  ADR 0060 point 7, with why: the SKU is the bag's label, a count says neither which nor what, and
+  the model's number is what the workshop says on the phone.
+  How it was checked: `StoreTests` (21 tests and cases: the switch, inactive data, keys and sizes,
+  each language's fallback, the lists, unknown languages, no login, the cache headers, every
+  property name sent, who may turn the switch and its audit), the history's line in
+  `ChangeHistoryTests` and the panel's `historyLines.test.ts`, the third door in `RouteAccessTests`,
+  the contract in `ApiDocumentTests`. `check.ps1` green (11 checks: 1,194 .NET tests, 380 web
+  tests, 204 and 51 screenshots, 54 stack checks). Not checked: on the server (the next release),
+  and from the store's own code (11.2).

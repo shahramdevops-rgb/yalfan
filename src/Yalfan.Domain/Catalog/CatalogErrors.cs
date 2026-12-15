@@ -62,4 +62,16 @@ public static class CatalogErrors
     /// an old copy, for example while another user added a size. The panel reloads the model.
     /// </summary>
     public static readonly Error SizeOrderOutdated = Error.Conflict("catalog.size_order_outdated");
+
+    /// <summary>
+    /// The store was asked in a language it does not have (ADR 0060). The language is part of the
+    /// store's address, so this is a page that does not exist.
+    /// </summary>
+    public static readonly Error StoreLocaleUnknown = Error.NotFound("store.locale_unknown");
+
+    /// <summary>
+    /// No bag with this number is shown in the store: no model has it, or its model is not shown
+    /// (ADR 0060). One answer for both, so the store never tells which models exist.
+    /// </summary>
+    public static readonly Error StoreBagNotFound = Error.NotFound("store.bag_not_found");
 }

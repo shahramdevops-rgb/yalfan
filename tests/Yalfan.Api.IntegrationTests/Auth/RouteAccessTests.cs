@@ -12,7 +12,8 @@ namespace Yalfan.Api.IntegrationTests.Auth;
 /// and since 10.2 a contractor's token is a login too: a panel route that forgot the staff policy
 /// would open to him, and an app route without the contractor policy to staff. So each route is
 /// checked here, the login routes alone open to anyone, and a route outside both doors must be one
-/// of the few known ones.
+/// of the few known ones. The store's door (ADR 0060) is the one open by design: every route in it
+/// lets anyone in, so every one must only read, and name no policy of either door.
 /// </summary>
 public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -48,8 +49,9 @@ public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFact
             {
                 "panel" => Check(open, pattern, policies, PanelPolicies, AppPolicies),
                 "app" => Check(open, pattern, policies, AppPolicies, PanelPolicies),
+                "store" => CheckStore(open, method, policies),
                 _ when OutsideTheDoors.Contains(pattern) => null,
-                _ => "is outside both doors (/panel, /app)",
+                _ => "is outside the doors (/panel, /app, /store)",
             };
 
             if (problem is not null)
@@ -60,8 +62,9 @@ public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFact
 
         Assert.Empty(wrong);
 
-        // The check saw both doors, so it is not passing on an empty list.
+        // The check saw every door, so it is not passing on an empty list.
         Assert.Contains(routes, route => route.RoutePattern.RawText == "/app/auth/me");
+        Assert.Contains(routes, route => route.RoutePattern.RawText == "/store/{locale}/catalog");
         Assert.True(routes.Count(route => Door(route.RoutePattern.RawText ?? string.Empty) == "panel") > 50);
     }
 
@@ -127,7 +130,24 @@ public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFact
     private static string? Door(string pattern) =>
         pattern.StartsWith("/panel/", StringComparison.Ordinal) ? "panel"
         : pattern.StartsWith("/app/", StringComparison.Ordinal) ? "app"
+        : pattern.StartsWith("/store/", StringComparison.Ordinal) ? "store"
         : null;
+
+    /// <summary>The store's door (ADR 0060): open to anyone, so read only, and with no staff or contractor policy.</summary>
+    private static string? CheckStore(bool open, string method, HashSet<string> policies)
+    {
+        if (!open)
+        {
+            return "is in the store's door but asks for a login";
+        }
+
+        if (method != "GET")
+        {
+            return "is in the store's door, open to anyone, but does not only read";
+        }
+
+        return policies.Count > 0 ? "is in the store's door but names a policy" : null;
+    }
 
     private static string? Check(bool open, string pattern, HashSet<string> policies, HashSet<string> own, HashSet<string> other)
     {

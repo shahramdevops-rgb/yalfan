@@ -73,6 +73,7 @@ export const model: Schemas['ProductDetails'] = {
   description: 'کوله سبک با جیب لپ‌تاپ و بند قابل تنظیم',
   category: backpacks,
   isActive: true,
+  isInStore: false,
   sizes: [small, large],
   variants: [
     bag(1, canvas, black, small),

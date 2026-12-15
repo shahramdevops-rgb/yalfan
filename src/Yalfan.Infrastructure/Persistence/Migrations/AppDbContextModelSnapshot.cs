@@ -158,6 +158,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
+                    b.Property<bool>("IsInStore")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_in_store");
+
                     b.Property<int>("Number")
                         .HasColumnType("integer")
                         .HasColumnName("number");

@@ -56,6 +56,15 @@ describe('describeSave', () => {
     ).toEqual(['کنتراتی غیرفعال شد', `کیف ${ltr('۱۰۱-۳')} فعال شد`]);
   });
 
+  it('says a model was put in the store or taken out of it (ADR 0060)', () => {
+    expect(
+      texts([
+        change('model', 'updated', null, [{ name: 'inStore', old: 'false', new: 'true' }]),
+        change('model', 'updated', null, [{ name: 'inStore', old: 'true', new: 'false' }]),
+      ]),
+    ).toEqual(['مدل در فروشگاه گذاشته شد', 'مدل از فروشگاه برداشته شد']);
+  });
+
   it('tells an IBAN set, replaced and removed apart, and never shows a number', () => {
     const iban = (old: string | null, now: string | null) =>
       texts([change('worker', 'updated', null, [{ name: 'iban', old, new: now }])]);

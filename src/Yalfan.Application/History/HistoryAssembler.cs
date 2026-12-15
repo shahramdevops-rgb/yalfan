@@ -121,11 +121,11 @@ internal static class HistoryAssembler
 
     /// <summary>
     /// What a new part was created with, without what every new part has: on, in the last place,
-    /// and no IBAN or notes when none were given.
+    /// out of the store (ADR 0060), and no IBAN or notes when none were given.
     /// </summary>
     private static bool SaysSomethingNew(HistoryFieldName field, AuditedValue value) => field switch
     {
-        HistoryFieldName.Active or HistoryFieldName.Position => false,
+        HistoryFieldName.Active or HistoryFieldName.Position or HistoryFieldName.InStore => false,
         HistoryFieldName.Iban => value.New == "true",
         _ => value.New is not null,
     };

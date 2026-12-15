@@ -12,7 +12,7 @@ namespace Yalfan.Api.IntegrationTests.OpenApi;
 /// <summary>
 /// Each frontend's typed client is generated from its committed contract (ADR 0014):
 /// <c>web/panel/openapi/panel.json</c> for the panel, <c>web/contractor/openapi/app.json</c> for the
-/// contractors' app (ADR 0049). These tests keep each file equal to what the API really serves, so a
+/// contractors' app (ADR 0049), <c>web/store/openapi/store.json</c> for the store (ADR 0060). These tests keep each file equal to what the API really serves, so a
 /// frontend's types cannot drift away from the API without a red test, and keep each document to
 /// its own door's routes.
 /// </summary>
@@ -31,6 +31,7 @@ public sealed class ApiDocumentTests(ApiFactory factory) : IClassFixture<ApiFact
     {
         { "panel", "panel", "/panel/auth/login" },
         { "app", "contractor", "/app/account" },
+        { "store", "store", "/store/{locale}/catalog" },
     };
 
     [Theory]
@@ -68,6 +69,7 @@ public sealed class ApiDocumentTests(ApiFactory factory) : IClassFixture<ApiFact
     [Theory]
     [InlineData("panel")]
     [InlineData("app")]
+    [InlineData("store")]
     public async Task The_documents_are_not_served_in_production(string document)
     {
         using var production = factory.WithWebHostBuilder(builder =>

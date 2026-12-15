@@ -23,6 +23,7 @@ using Yalfan.Application.Catalog.SetCategoryActive;
 using Yalfan.Application.Catalog.SetColourActive;
 using Yalfan.Application.Catalog.SetFabricActive;
 using Yalfan.Application.Catalog.SetProductActive;
+using Yalfan.Application.Catalog.SetProductInStore;
 using Yalfan.Application.Catalog.SetVariantActive;
 using Yalfan.Application.Catalog.UpdateProduct;
 using Yalfan.Application.Common.Handlers;
@@ -191,6 +192,19 @@ public sealed class CatalogEndpoints : IEndpointModule
                 ICommandHandler<SetProductActiveCommand, ProductDetails> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new SetProductActiveCommand(id, IsActive: true), cancellationToken)).ToOk());
+
+        // The store's switch (task 11.1, ADR 0060); its place on the model's page comes in 11.5.
+        products.MapPost("/{id:guid}/show-in-store", async Task<Results<Ok<ProductDetails>, ProblemHttpResult>> (
+                Guid id,
+                ICommandHandler<SetProductInStoreCommand, ProductDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetProductInStoreCommand(id, IsInStore: true), cancellationToken)).ToOk());
+
+        products.MapPost("/{id:guid}/hide-from-store", async Task<Results<Ok<ProductDetails>, ProblemHttpResult>> (
+                Guid id,
+                ICommandHandler<SetProductInStoreCommand, ProductDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetProductInStoreCommand(id, IsInStore: false), cancellationToken)).ToOk());
 
         MapVariants(products.MapGroup("/{id:guid}/variants"));
         MapSizes(products.MapGroup("/{id:guid}/sizes"));

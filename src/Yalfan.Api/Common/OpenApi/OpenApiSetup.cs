@@ -2,8 +2,8 @@ namespace Yalfan.Api.Common.OpenApi;
 
 /// <summary>
 /// One OpenAPI document per frontend (ADR 0014): the panel's holds only the <c>/panel</c> routes,
-/// the app's only the <c>/app</c> routes (ADR 0049), so each frontend's generated types show only
-/// its own door. The documents are served in Development and Testing only: the live API has no
+/// the app's only the <c>/app</c> routes (ADR 0049), the store's only the <c>/store</c> routes
+/// (ADR 0060), so each frontend's generated types show only its own door. The documents are served in Development and Testing only: the live API has no
 /// reason to publish its own map.
 /// </summary>
 public static class OpenApiSetup
@@ -12,12 +12,15 @@ public static class OpenApiSetup
 
     public const string AppDocument = "app";
 
+    public const string StoreDocument = "store";
+
     public const string Route = "/openapi/{documentName}.json";
 
     public static IServiceCollection AddApiDocuments(this IServiceCollection services)
     {
         AddDocument(services, PanelDocument, "panel/", "Yalfan panel API");
         AddDocument(services, AppDocument, "app/", "Yalfan app API");
+        AddDocument(services, StoreDocument, "store/", "Yalfan store API");
         return services;
     }
 

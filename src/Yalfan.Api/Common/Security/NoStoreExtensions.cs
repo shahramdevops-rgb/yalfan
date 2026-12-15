@@ -26,4 +26,35 @@ public static class NoStoreExtensions
 
             return next(context);
         });
+
+    /// <summary>
+    /// How long a found answer of the store's door may be kept: a change in the panel shows in the
+    /// store within about a minute (ADR 0060 point 19).
+    /// </summary>
+    public const string StoreCacheControl = "public, max-age=60";
+
+    /// <summary>
+    /// Every answer under <c>/store</c> (ADR 0060 point 19): a found one may be kept for a minute by
+    /// the store's server or a cache on the way, since it is the public catalog; anything else, a
+    /// refusal, a route that does not exist or an error, is <c>no-store</c>, so a model just turned on
+    /// is never hidden behind a kept "not found". By the path, as for the other doors, so an address
+    /// no route matches carries it too.
+    /// </summary>
+    public static IApplicationBuilder UseStoreCaching(this IApplicationBuilder app) =>
+        app.Use(static (context, next) =>
+        {
+            if (context.Request.Path.StartsWithSegments("/store"))
+            {
+                context.Response.OnStarting(
+                    static state =>
+                    {
+                        var response = (HttpResponse)state;
+                        response.Headers.CacheControl = response.StatusCode == StatusCodes.Status200OK ? StoreCacheControl : "no-store";
+                        return Task.CompletedTask;
+                    },
+                    context.Response);
+            }
+
+            return next(context);
+        });
 }

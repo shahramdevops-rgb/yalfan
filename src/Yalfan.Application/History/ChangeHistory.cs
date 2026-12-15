@@ -71,4 +71,7 @@ public enum HistoryFieldName
 
     /// <summary>The kind of work of an outside part: a stage, by its name.</summary>
     Stage,
+
+    /// <summary>Whether the store shows the model (ADR 0060): <c>true</c> or <c>false</c>. Off for every new model.</summary>
+    InStore,
 }

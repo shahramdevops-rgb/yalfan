@@ -34,6 +34,25 @@ public class ProductEditTests
     }
 
     [Fact]
+    public void A_new_model_is_not_in_the_store_until_turned_on_and_the_switch_is_its_own()
+    {
+        var product = WithoutSizes();
+
+        Assert.False(product.IsInStore);
+
+        product.SetInStore(true);
+        product.Deactivate();
+
+        // Each switch keeps its own state: activating the model again brings it back to the store.
+        Assert.True(product.IsInStore);
+        Assert.False(product.IsActive);
+
+        product.SetInStore(false);
+
+        Assert.False(product.IsInStore);
+    }
+
+    [Fact]
     public void An_emptied_description_and_category_are_removed()
     {
         var product = Product.Create(101, "کیف", "قدیمی", Guid.CreateVersion7(), [], Now).Value;

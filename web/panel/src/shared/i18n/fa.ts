@@ -883,6 +883,8 @@ const messages = {
   'history.created.worker': 'کارگر ثابت ثبت شد',
   'history.on.model': 'مدل فعال شد',
   'history.off.model': 'مدل غیرفعال شد',
+  'history.storeOn': 'مدل در فروشگاه گذاشته شد',
+  'history.storeOff': 'مدل از فروشگاه برداشته شد',
   'history.on.contractor': 'کنتراتی فعال شد',
   'history.off.contractor': 'کنتراتی غیرفعال شد',
   'history.on.worker': 'کارگر فعال شد',
@@ -925,6 +927,7 @@ const messages = {
   'history.field.iban': 'شبا',
   'history.field.place': 'جای کار',
   'history.field.stage': 'نوع کار',
+  'history.field.inStore': 'فروشگاه',
 } as const;
 
 // API error codes (ADR 0011) in the panel's words. A code that is missing here falls back to
