@@ -77,6 +77,33 @@ Proposed 1405/09/24 with the plan of 11.0.
   colour brings that colour's photo up in the gallery, which makes buying easier. Taken into 11.0b,
   and into 11.4b, since it needs each colour of a model to carry its own photos.
 
+### Tools
+
+The developer sent six design tools for the assistant on 1405/09/24, before 11.0b («چون این سایت
+برای من خیلی مهمه ظاهرش»), knowing that all of them at once would conflict. Each was read at its
+source, and two were taken, the same day at his word («اره نصبشون کن»):
+
+| Tool | Taken? | Why |
+|---|---|---|
+| `frontend-design`, Anthropic's skill | **Yes**, in `.claude/skills/` | Short, no scripts, no network. Its process (a token plan, a review of the plan against the brief, the build, a critique from screenshots) is the one these drawings follow, and it lets the brief win where they differ. Its list of a generated page's tells caught three in 11.0's drawing (below) |
+| `web-design-guidelines`, Vercel's rules | **Yes**, in `.claude/skills/`, used from 11.2 | An audit of built code against about a hundred rules (focus, alternative text, real links, layout shift, keyboard). It reads code, so it starts with the store's code; the rules that differ for Yalfan are in its `SKILL.md` |
+| Taste Skill (community) | No | Made for a company's landing page: it picks its own palette, Google Fonts and stock photos, which undo three decisions above (the brand's colours, self-served fonts, the workshop's own photos); it runs a dozen scripts from an outside repository (ADR 0059's caution), and its 1,500 lines would sit in every session |
+| DESIGN.md files of known brands (Awesome Design) | No | Other brands' systems; Yalfan's identity is its designer's (O.12b), and references are watched for ideas, never copied. The idea of one file with every token comes in 11.2, as the store's theme |
+| Screenshots of pages he likes | Already used | As with kifeshikk.com: the idea is taken, never the page |
+| Playwright | Already used | In the workspace: the panel's screenshot tests (ADR 0028), and every drawing is looked at in Chrome at both widths; the store's tests come in 11.3 |
+
+**Only one design skill**, because the two design skills conflict: Taste picks the colours and
+fonts, `frontend-design` follows the brief. Both taken skills are copies pinned to a commit, for the
+reason packages are (ADR 0059): instructions the session follows must not change unseen. Neither is
+for the panel, whose look is settled for a non-technical operator (`docs/design/UI.md`).
+
+**The tells found in 11.0's drawing, and what was done (11.0b):** `frontend-design` lists what
+marks a page as generated. Three were choices made in 11.0, not the brief's, and were removed: a
+small label above nearly every heading (all capitals, spaced, in English), a middle dot between a
+model and its pattern («الوند · شکوفه»), and an arrow after a link's words. Three others stay,
+because the brief or the brand chose them: the cream canvas is the hang tag's paper (O.12b), the
+hairlines are the brief's, and the numbered steps are a real sequence (cutting, sewing, checking).
+
 ## The brief as given
 
 ```text

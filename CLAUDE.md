@@ -17,6 +17,11 @@ works alone; the workshop owner is his brother and is treated as a client.
 - Layers, modules, core models, attendance, languages: docs/ARCHITECTURE.md
 - Architecture decisions, once written: docs/adr/
 - How panel screens are built (colours, sizes, shared parts): docs/design/UI.md
+- The store's look: docs/design/store-brief.md (read before any store work) and
+  docs/design/store.md. Two skills for the store only, pinned in `.claude/skills/` (1405/09/24):
+  `frontend-design` in the plan and the critique of every store page, and `web-design-guidelines`,
+  an audit of the store's built code from 11.2 on. Not for the panel, whose look is settled
+  (docs/design/UI.md). Why: store-brief.md, "Tools"
 - CI (GitHub Actions; build and every test on each push): .github/workflows/ci.yml
 - The production server as set up, and its runbook: docs/server.md (no address or secrets in it)
 
