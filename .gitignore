@@ -484,3 +484,8 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# The store prototype's photos (task 11.0): made from the developer's originals in artifacts/photos
+# by docs/design/prototypes/store-photos.mjs, and kept out of the public repository, since they
+# show people and a commit cannot be taken back from its history (docs/design/store.md).
+docs/design/prototypes/store/img/

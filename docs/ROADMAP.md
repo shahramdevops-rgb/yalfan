@@ -69,7 +69,18 @@ nothing, `web audit` is `PASS`). **3.9b done 1405/09/24**, in the same session a
 server on ssh's input; ADR 0008 points 51 to 56). **Next: none is ready without a word from
 outside**: 3.0b waits for Kavenegar's key (documents sent 1405/09/23, the line expected that week;
 O.11), 3.5 for 3.0b, O.4 and 3.3c, and Phase 4 for its device (4.0); the developer chooses what,
-if anything, comes before them.
+if anything, comes before them. **Phase 6 comes next, decided 1405/09/24**: the developer set
+attendance aside until its device comes («حضور و غیاب رو بذاریم کنار تا بیاد دستگاهش») and left
+the choice to the assistant. Why Phase 6: Phase 5 waits with Phase 4, because an in-house worker's
+day wage is counted from his attendance (Q.5); Phase 6 needs nothing from outside but the answers
+to its open questions; Phase 7's payments and cheques need Phase 6's suppliers and Phase 8's
+customers; and sales (Phase 8) and the cost per bag (9.1) are built on stock. Its open questions
+were asked the same day (under Phase 6). **Phase 6 set aside the same day by the developer**
+(«این رو هم بذار کنار»), its questions unanswered and kept under it; he asked for the store's look
+instead («میتونی ظاهر سایت یا فروشگاه رو درست کنی؟»). **Phase 11 comes next** (reason under
+Phase 11), split the same day; **11.0 built 1405/09/24**, the store's look in three variants with
+the developer's photos (`docs/design/store.md`); the developer chose B for now and asked for more
+colour, so B was drawn in three palettes, and he chose olive the same day; then 11.0b.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -960,6 +971,15 @@ Goal: fabric, zips and fittings are followed from purchase to finished bag.
 
 Open questions: O.10; units (metre, piece, roll); do contractors receive raw material or cut
 pieces; how waste is judged.
+**Asked 1405/09/24, then the phase set aside the same day by the developer; asked again when it
+is taken up:** (1) what a contractor receives besides the cut
+pieces, since Q.4 says «cut pieces and the hardware» but ADR 0033 puts the hardware and its fitting
+inside the workshop; (2) each material's unit, bought and used, and whether the two differ (a roll
+bought, metres used); (3) whether a contractor's shortfall of what he was given is taken from his
+account; (4) whether cutting has an expected yield (bags per roll or per metre) to judge its waste;
+(5) whether a size changes the quantities of the recipe (ADR 0016). O.10, the owner's list and
+count, is needed only by 6.8. Warehouses (6.2), suppliers and how they are paid (6.3) and where
+finished bags go (6.6) are asked in their tasks' plans.
 
 - **6.1 Materials and units.** Material, unit, category, minimum level. *Done when:* CRUD and
   search work.
@@ -1213,22 +1233,71 @@ Open questions: O.12; third language confirmed as English; where the store is se
 foreign visitors (ADR 0008); show prices to everyone or wholesale prices only after login;
 where Arabic and English text is entered, since the developer said on 1405/09/01 that no
 translation is done in the panel (11.5 still lists translations and must change with the answer).
+Each is asked in the plan of the first task it holds back: the photos (O.12) in 11.0, the rest in
+11.1, and where the store is served from in 11.2b.
 
+**Order changed 1405/09/24: Phase 11 comes next, before Phases 4 to 9** (the developer: «میتونی
+ظاهر سایت یا فروشگاه رو درست کنی؟ … خودت این فاز رو تقسیم کن»). Why: Phases 4 and 5 wait for the
+attendance device and Phase 6 for the owner's answers, all set aside by him the same day; the
+store's look matters most to him («طراحی خیلی برام مهمه»); and the showcase (11.7) is what eNamad
+is applied for with (O.13), which is slow. Decided with it:
+- **The look first, drawn before it is built** (11.0, 11.0b), as for the daily flows (2.0), because
+  changing a drawing takes minutes and a built page hours; the brief is the developer's,
+  `docs/design/store-brief.md`, with how it applies here.
+- **No payment until Phase 12**: where a buyer would add a bag or pay, the store says «به زودی»
+  («فعلا جای پرداخت رو خالی بذار و بنویس به زودی»).
+- **Prices in Rial alone**, with no words line under them (ADR 0002 point 9, amended 1405/09/24).
+- **The workshop uploads the photos in the panel** (11.4b), never through the developer; the
+  developer gives a few for the drawings. **And everything else the store shows** (the developer,
+  1405/09/24: «خودشون همش بتونن قیمت و ... مدل جدید و عکس ها و... همه رو اپلود کنن»): a new model,
+  its price, its photos and its words are put in by the workshop in the panel, so 11.4b and 11.5
+  are made for the office operator (few fields, safe defaults), and the store has nothing that only
+  the developer can change. The words are written by the developer and the workshop themselves
+  («همه رو خودمون مینوسیم»); the real model names come from the developer.
+- **Split by the assistant at the developer's word**, so each task is one session: 11.0 and 11.0b
+  (the look), 11.2b (the stack), 11.3b (a bag's page) and 11.4b (the photos' screen) added.
+
+- **11.0 The store's look: the home and a list of bags.** A page that works offline,
+  `docs/design/prototypes/store.html`, the developer's photos beside it, like 2.0's: the home and
+  one category's list, in two or three variants of the brief's quiet look in the brand's colours
+  (O.12b), on a phone and a computer, Persian with a switch to Arabic and English. Made-up names
+  and prices. *Done when:* the owner chooses one variant, recorded in `docs/design/store.md`.
+  **Built 1405/09/24**: variants A «گالری», B «کاتالوگ آرام» and C «کارگاه», twenty of the
+  developer's photos and the bundle for the owner's phone (`docs/design/store.md`). **The developer
+  chose B the same day, for now** («فعلا ارام رو بذار»), and asked for more colour and a better
+  page: B was redrawn with its colour in large blocks, in three palettes (olive, pomegranate,
+  turquoise); **he chose olive** the same day («زیتونی رو بذار»).
+- **11.0b The store's look: a bag's page.** In the chosen variant: the gallery, a zoom close enough
+  for the stitching, the colours and sizes, the price, «به زودی» where the buyer would pay; and the
+  pages around it (the workshop's story, contact). *Done when:* the owner accepts it; the drawing is
+  then what 11.3 and 11.3b are built to.
 - **11.1 Store API.** Public catalog endpoints with locale and currency, caching. *Done when:* a
   product is returned in the asked locale with a clean fallback to Persian.
-- **11.2 Store shell.** `web/store` on Next.js: locale in the URL, RTL and LTR from one stylesheet,
-  message files, `hreflang`, sitemap. *Done when:* the same page renders correctly in fa, ar and en.
-- **11.3 Catalog pages.** Home, category, product page with colours, images, stock state.
-  *Done when:* pages are server-rendered and pass a basic SEO and accessibility check.
+- **11.2 Store shell.** `web/store` on Next.js in the workspace (ADR 0048): locale in the URL, RTL
+  and LTR from one stylesheet, message files, the chosen look's colours and fonts served by the
+  store itself, `hreflang`, sitemap. *Done when:* the same page renders correctly in fa, ar and en.
+- **11.2b The store in the stack.** Its image, its site behind the proxy (ADR 0052), checked by
+  `stack-check.ps1`. *Done when:* the stack check opens the store's page through the proxy.
+- **11.3 Catalog pages: the home and the lists.** Server-rendered, filters in the URL. Stock state
+  waits for finished stock (6.6). *Done when:* pages are server-rendered and pass a basic SEO and
+  accessibility check, and match the drawing at both widths (screenshots, ADR 0028).
+- **11.3b A bag's page.** Its gallery and zoom, colours and sizes, «به زودی» in place of the cart.
+  *Done when:* the same checks as 11.3.
 - **11.4 Images.** Upload, resizing, modern formats, alt text per locale. *Done when:* a product
   page loads fast on a mobile connection.
-- **11.5 Store admin in the panel.** Which products show, order, photos, translations, prices.
+- **11.4b The photos in the panel.** The operator adds a bag's photos, orders them and picks the
+  first. *Done when:* a bag gets its photos without the developer.
+  Short silent videos of a bag come later, for certain (the developer, 1405/09/24), so 11.4 and
+  11.4b leave room for them; whether they come in Phase 11 or after is decided in 11.4's plan.
+- **11.5 Store admin in the panel.** Which products show, order, translations, prices, and a new
+  model's place in the store (the workshop does all of it, decided 1405/09/24 under Phase 11).
   *Done when:* the operator publishes a product without the developer.
 - **11.6 SEO foundation (asked by the developer 1405/08/24).** Structured product data, titles
   and descriptions per locale, clean URLs, sitemap per language, page-speed budget, Google Search
   Console and analytics set up. *Done when:* every product page passes Google's rich-results
   test and the sitemap is accepted.
-- **11.7 Showcase release.** The catalog goes live on `yalfan.ir` without online payment.
+- **11.7 Showcase release.** The catalog goes live on `yalfan.ir` without online payment
+  («به زودی» where it will be).
   This is also what eNamad is applied for with (O.13). *Done when:* the site is public and indexed.
 
 ## Phase 12 — Store: retail orders

@@ -8,6 +8,8 @@
   in Toman and in words (point 9). Storage, the API and typed amounts stay Rial.
 - Amended: 2026-11-25 (1405/09/04), in task 1.6.3: the helper line keeps only the words in
   Toman; the Toman figure is dropped (point 9, ADR 0024).
+- Amended: 2026-12-15 (1405/09/24), when Phase 11 was split: the store shows the Rial figure
+  alone, with no words line under it (point 9).
 
 ## Context
 
@@ -78,7 +80,13 @@ In Iran people speak in Toman and the banks, cheques and official papers are in 
      reads «هزار و دویست و سی و چهار تومان و پنج ریال» (ADR 0024).
    - Under a field where an amount is typed, the line follows the typing, because a Toman
      typed by habit into a Rial field is the usual mistake and must show at that moment.
-   - It applies to screens and print-outs: the panel, the contractor app and the Persian store.
+   - It applies to screens and print-outs: the panel and the contractor app. **Not the store**
+     (the developer, 1405/09/24: «قیمت ها به ریال بیاد و زیرش توی سایت نیازی نیست … چون خیلی
+     شلوغ میشه»): a price there is the Rial figure alone, labelled «ریال». Why: a store lives by
+     a calm page read at a glance, and a words line under every price on a list of bags crowds
+     it; the panel's reason, an operator typing Toman by habit, does not hold where nobody types
+     an amount. The cost: a buyer who thinks in Toman must divide by ten; if buyers trip over it,
+     the line comes back, a display change only, since storage and the API stay Rial.
      **SMS is decided in 10.5**, because every extra character can split a message into
      two paid parts. A dollar amount has no Toman line.
    - Why this changes point 1 ("no Toman anywhere"): the operator and the owner think in Toman,
