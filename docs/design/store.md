@@ -7,7 +7,8 @@ brief is the developer's, `docs/design/store-brief.md`, with how it applies to Y
 1405/09/24. **The developer chose variant B the same day, for now, and asked for more colour**;
 B was redrawn in three palettes, and **he chose olive**, the brand's own. The page now holds only
 B in olive; the variants and palettes not chosen are in git, and the last commit that has them is
-`c607281`. Task 11.0b draws a bag's page in this look; 11.3 and 11.3b build to both drawings.
+`c607281`. Task 11.0b drew a bag's page in this look, with the workshop's story and the contact
+page (below, "A bag's page"); 11.3 and 11.3b build to both drawings.
 
 ## The files
 
@@ -22,7 +23,7 @@ B in olive; the variants and palettes not chosen are in git, and the last commit
 embedded), because 2.6 MB of base64 in the page would make every change to it a diff nobody can
 read. The bundle puts them back into one file for the owner's phone:
 `node docs/design/prototypes/store-bundle.mjs` (from the repository root) writes
-`artifacts/store-prototype.html`, about 3.4 MB, which opens offline with no server and is sent in
+`artifacts/store-prototype.html`, about 3.2 MB, which opens offline with no server and is sent in
 a messenger. It is not committed (`artifacts/` is ignored); make it again after any change.
 
 **To look at it on the computer, open the bundle.** Chrome refuses fonts to a page opened
@@ -59,8 +60,8 @@ search and sort, kept in the address (the brief), each at a computer's and a pho
 Persian, Arabic and English. Persian shows Persian digits, Arabic the Arabic-Indic ones (as in
 Iraq and the Gulf), English Latin ones. Arabic and English show «السعر عند الطلب» /
 «Price on request» in place of the price, so the owner sees both; whether foreign buyers see a
-price is an open question of 11.1. A bag's page and the workshop's story are not drawn yet
-(11.0b): clicking them says so. There is no cart, so «به زودی» comes with a bag's page.
+price is an open question of 11.1. Since 11.0b a card opens its bag's page, and the story and
+contact pages are drawn; there is no cart, so a bag's page says «به زودی» where it would be bought.
 
 **Room for videos**: the developer will add short videos of the bags later (1405/09/24), so a
 card's second picture and a bag's gallery are where a silent loop will go.
@@ -123,3 +124,104 @@ chosen for now), and whether the three groups (hand, shoulder, backpack) are the
 ## The choice
 
 Variant B, «کاتالوگ آرام», for now, in olive (the developer, 1405/09/24).
+The bag's page: gallery A or B is waiting for the developer's and the owner's choice (below).
+
+## A bag's page, the story and contact (11.0b)
+
+Task 11.0b, drawn 1405/09/24 in the chosen look, in the same page (`store.html`, the bar's
+«صفحهٔ کیف», «داستان یلفان» and «تماس»). A card on the home or the list now opens its bag.
+
+### The plan (frontend-design's form)
+
+- **Who and what for**: a buyer who has picked a bag from the list and now decides: sees it
+  close, picks its print, learns its size and price, and finds how to get it.
+- **Tone**: the same calm catalogue (variant B). **No new tokens**: the cream, the olive, the gold
+  hairline, Vazirmatn and Cormorant stay as 11.0 set them, because the bag's page is the place a
+  new colour or face would show most and look least like the shop the buyer just came from.
+- **The one bold thing is the print.** The pattern chooser is circles cut from each bag's own
+  photo, 4.75rem across, not coloured dots, because a buyer chooses a print, not a colour name.
+  **Choosing one brings that bag's photos into the gallery** (the developer's ask, 11.0b): on
+  kifeshikk.com's product page a colour button changes the name only, not the photo.
+- **Layout**: on a computer two columns, the gallery the wider (1.3 to 1), and the buying column
+  stays beside it under the header while the photos scroll. On a phone the gallery runs edge to
+  edge and is swiped, with dots under it.
+- **Reviewed against the brief** (store-brief.md): the photo is the largest thing on the page;
+  the price is in Rial alone (ADR 0002 point 9); logical properties only, so Arabic and Persian
+  mirror and English does not; every control works from the keyboard; motion stops under
+  «reduce motion».
+
+### What it holds
+
+- **The way back** (crumbs: the store, the bag's group, the bag), **the gallery** and **the zoom**:
+  the native `<dialog>` (ADR 0030), full screen, focus on its close button, the arrow keys move
+  between photos (the next one is on the left in Persian and Arabic), a tap or click takes it
+  2.5 times closer and the finger or mouse moves around it, Esc returns focus to the photo it
+  opened from. The photo flies from the card to the page (View Transitions), except under
+  «reduce motion».
+- **The head**: the model and the pattern, the group, the price («Price on request» in Arabic and
+  English, as on the cards), one line about the model.
+- **The pattern**: a group of radios with a legend that names the choice and the body's colour
+  («نقش: گلیم، بدنهٔ آجری»), so the arrow keys move between patterns and a screen reader hears
+  the choice. Choosing one replaces the address instead of adding to it, so Back leaves the bag
+  rather than stepping through every print tried.
+- **The size**, only for a model that has sizes (Alvand, small and large, each with its own
+  measurements); a model with one size shows its measurements in one line («پهنا × بلندی × عمق»).
+- **«به زودی»**, a quiet tinted block where the buy button will be, with a link to the contact
+  page, not a disabled button, because a button that does nothing reads as broken. There is
+  **no bar fixed to the foot of a phone's screen** until there is something to buy (Phase 12),
+  because a bar that says «soon» only takes room from the photos.
+- **Four folding details**: material, size, care, delivery. One that is open stays open when
+  the pattern changes.
+- **Related bags**: four, the same group first, one per model.
+- **The story page**: one wide photo (the leopard tote on the stairs), three paragraphs, the
+  first larger in the display face, the third saying the words are placeholders, the workshop's
+  band shared with the home, and the prints.
+- **The contact page**: the phone, Instagram, the address and the hours, and a block for
+  wholesale buyers. **All placeholders** (`081 0000 0000`, `@yalfan`), because the repository is
+  public and no real number or address goes into it until the developer gives one. **No map and
+  no form**: a map loads another company's script into the store, and a form needs somewhere to
+  send to and someone to answer; the address in words does for Hamedan, and the phone is how the
+  workshop sells today.
+- **The address** holds the bag, the pattern and the size (`#p=bag&m=alvand&v=palangi&sz=small`),
+  so a link opens one exact bag, as the brief asks for every page.
+
+### The gallery: two variants, waiting for a choice
+
+The bar's second row («الف» and «ب») switches them (`g=b` in the address). On a phone both are the same:
+one photo at a time, swiped, with dots.
+
+- **A, the photos one under another** (the default): every photo at full width, and the buying
+  column beside them as they scroll; the calm catalogue's way, at the cost of scrolling.
+- **B, one photo with small photos beside it**: the way kifeshikk.com and most shops in Iran do
+  it, the bag seen whole at once, each photo smaller.
+
+### The four questions, and the defaults the drawing uses
+
+Asked in the plan; the developer has not answered yet, so each default stands until he does.
+
+1. **Is a pattern a fabric or a colour?** Default: one row of circles, each a real bag, because
+   the buyer sees a print, not how the data splits it (a variant is fabric × colour × size,
+   ADR 0016, ADR 0023).
+2. **One card per pattern or per model in the list?** Default: per pattern, as chosen for now in
+   11.0 (above, "The answers").
+3. **How does a buyer order until buying online works (Phase 12)?** Default: the contact link
+   under «به زودی».
+4. **Are the three groups (hand, shoulder, backpack) the workshop's own?** Default: kept.
+
+### What it asks of later tasks
+
+- **11.4b and 11.5** (the store's pages in the panel): each model needs a short description and
+  its body's colour; its measurements, per size when it has sizes; and photos per fabric and
+  colour, so a print brings its own photos. All of it in translation rows (fa, ar, en). Care and
+  delivery are written once for the whole store, not per bag.
+- **O.12 (the photos)**: the developer's photos are at most 1280 px, the size a messenger cuts
+  them to, so the zoom gets only about 1.5 to 1.8 times their own size and looks soft; it cannot
+  show the stitching. The store's photos must come at the camera's full size, sent as a file.
+- **11.1**: the answers to questions 2 and 3, with its own open question, whether foreign buyers
+  see a price.
+
+### Removed from 11.0's drawing
+
+The labels above headings, the middle dot between a model and its pattern, and the arrows after
+links: three marks of a page made by a tool (store-brief.md, "Tools", where what was kept is
+listed too).

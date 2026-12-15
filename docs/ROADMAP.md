@@ -81,7 +81,9 @@ instead («میتونی ظاهر سایت یا فروشگاه رو درست کن
 Phase 11), split the same day; **11.0 built 1405/09/24**, the store's look in three variants with
 the developer's photos (`docs/design/store.md`); the developer chose B for now and asked for more
 colour, so B was drawn in three palettes, and he chose olive the same day. **11.0 done 1405/09/24**;
-**next: 11.0b**, a bag's page in that look.
+**11.0b built 1405/09/24**, a bag's page, the story and contact in that look, with two galleries
+(A, the photos one under another; B, one photo with small ones beside it); **waiting for the
+developer's choice of gallery** and his answers to its four questions (under 11.0b).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1272,6 +1274,12 @@ is applied for with (O.13), which is slow. Decided with it:
   after kifeshikk.com, which he asked to be watched for ideas: «وقتی رنگ رو انتخاب میکنی همون عکس رو
   برات بیاره بالا»); its plan looks at that site's bag pages first (`docs/design/store-brief.md`,
   "References").
+  **Built 1405/09/24** (`docs/design/store.md`, "A bag's page"), with two design skills pinned for
+  the store at the developer's word (`.claude/skills/`; store-brief.md, "Tools"). Waiting for:
+  gallery A or B; and four questions, drawn with a default until answered: is a pattern a fabric or
+  a colour (default: one row of circles, each a real bag); one card per pattern or per model
+  (default: per pattern); how a buyer orders before Phase 12 (default: the contact page); are the
+  three groups the workshop's own (default: kept). Then the owner sees it.
 - **11.1 Store API.** Public catalog endpoints with locale and currency, caching. *Done when:* a
   product is returned in the asked locale with a clean fallback to Persian.
 - **11.2 Store shell.** `web/store` on Next.js in the workspace (ADR 0048): locale in the URL, RTL

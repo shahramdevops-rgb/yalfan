@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>یلفان — نمونهٔ ظاهر فروشگاه</title>
 <!--
-  Task 11.0 (docs/ROADMAP.md): the store's look, drawn before it is built. The chosen look, variant
-  B «کاتالوگ آرام» in the brand's olive (the developer, 1405/09/24): the home and a list of bags, in
-  Persian, Arabic and English, on a phone and a computer. Not product code: nothing here is tested,
-  built or shipped. The photos are the workshop's own bags (the developer's, 1405/09/24); every
-  name and price is made up. The variants not chosen are in git (docs/design/store.md names the
-  commit).
+  Tasks 11.0 and 11.0b (docs/ROADMAP.md): the store's look, drawn before it is built. The chosen
+  look, variant B «کاتالوگ آرام» in the brand's olive (the developer, 1405/09/24): the home and a
+  list of bags (11.0), a bag's page with two galleries to choose from, the workshop's story and the
+  contact page (11.0b), in Persian, Arabic and English, on a phone and a computer. Not product
+  code: nothing here is tested, built or shipped. The photos are the workshop's own bags (the
+  developer's, 1405/09/24); every name, price, size and sentence is made up. The variants not
+  chosen are in git (docs/design/store.md names the commit).
 
   The photos and fonts sit beside this page in store/ (img/ and fonts/, the fonts under the SIL Open
   Font License, each licence beside it), so the page itself stays a readable text file. To send it
@@ -38,6 +39,7 @@ h1, h2, h3, p, figure, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
 a { color: inherit; }
 img { display: block; max-width: 100%; }
+[hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ── The prototype's own bar: not part of the store, so it is drawn dark to stand apart. ── */
@@ -112,17 +114,14 @@ img { display: block; max-width: 100%; }
 .h2 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--t-h2);
   line-height: 1.35; }
 .store[lang=en] .h2 { font-weight: 500; }
-.eyebrow { font-size: .8125rem; color: var(--muted); }
-.store[lang=en] .eyebrow { text-transform: uppercase; letter-spacing: .16em; font-size: .6875rem; }
+/* No small label above the headings and no arrow after a link's words (11.0b): both were defaults,
+   not the brief's (docs/design/store-brief.md, "Tools"). A link is its words and the gold line under them. */
 .lead { color: var(--ink-2); max-width: 34rem; }
 .lnk { display: inline-flex; align-items: center; gap: .5rem; text-decoration: underline;
   text-decoration-thickness: 1px; text-underline-offset: .45em; text-decoration-color: var(--gold);
   transition: color .4s var(--ease), text-decoration-color .4s var(--ease); background: none; border: 0;
   padding: 0; }
 .lnk:hover { color: var(--olive); text-decoration-color: var(--olive); }
-.lnk .i { width: 1.1rem; height: 1.1rem; transition: translate .5s var(--ease); }
-.store[dir=ltr] .lnk:hover .i-fwd { translate: .2rem 0; }
-.store[dir=rtl] .lnk:hover .i-fwd { translate: -.2rem 0; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 3rem;
   padding-inline: 1.6rem; border: 1px solid currentColor; border-radius: 2px; background: transparent;
   text-decoration: none; transition: background-color .45s var(--ease), color .45s var(--ease); }
@@ -233,8 +232,6 @@ img { display: block; max-width: 100%; }
 .band h1 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(1.9rem, 1rem + 2.9cqi, 3.5rem);
   line-height: 1.3; }
 .store[lang=en] .band h1 { line-height: 1.05; }
-.band .eyebrow { display: flex; align-items: center; gap: .6rem; }
-.band .eyebrow::before { content: ''; width: 1.75rem; height: 1px; background: var(--gold); }
 /* Four kinds wrap, rather than scroll out of sight at the edge of a phone. */
 .band .chips { margin-block-start: .5rem; max-width: 100%; flex-wrap: wrap; overflow: visible; }
 .band .chip:hover { background: var(--on-accent); color: var(--accent); }
@@ -328,9 +325,149 @@ img { display: block; max-width: 100%; }
 .search-row { display: flex; align-items: center; gap: .6rem; border-block-end: 1px solid var(--ink); padding-block: .4rem; }
 .search-row input { flex: 1; border: 0; outline: 0; background: none; font-size: 1.25rem; padding-block: .4rem; }
 
+/* ── A bag's page (11.0b): the gallery at the start, beside it a column that stays in view. The one
+   bold thing is the print: each pattern of the model is a large circle of its own print, and choosing
+   one brings its photos up (the developer's reference, kifeshikk.com). Everything around it is quiet. ── */
+.bag-page { padding-block-end: clamp(4rem, 9cqi, 8rem); }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-block: 1rem; font-size: .8125rem;
+  color: var(--muted); }
+.crumbs a { text-decoration: none; }
+.crumbs a:hover { color: var(--olive); }
+.pdp { display: grid; gap: 1.75rem clamp(2rem, 4.5cqi, 5rem); align-items: start; }
+@container store (min-width: 900px) {
+  .pdp { grid-template-columns: minmax(0, 1.3fr) minmax(20rem, 1fr); }
+  .buy { position: sticky; top: calc(var(--hdr-h) + 1.5rem); }
+}
+.buy-in { display: grid; gap: 1.5rem; max-width: 32rem; }
+.pdp-head { display: grid; gap: .2rem; }
+.pdp-name { font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(1.8rem, 1rem + 2cqi, 2.7rem);
+  line-height: 1.3; }
+.store[lang=en] .pdp-name { font-weight: 500; line-height: 1.1; }
+.pdp-kind { color: var(--muted); font-size: .875rem; }
+.pdp-price { font-size: 1.3rem; color: var(--accent); }
+.pdp-price .cur { font-size: .875rem; color: var(--muted); margin-inline-start: .4rem; }
+.pdp-ask, .pdp-dim { color: var(--muted); font-size: .9375rem; }
+.pdp-about { color: var(--ink-2); }
+/* A choice: its legend names what is chosen; the radios themselves are hidden behind their labels, so
+   the arrow keys move between them as in any radio group. */
+.choose { border: 0; padding: 0; margin: 0; min-width: 0; }
+.choose legend { padding: 0; margin-block-end: .9rem; font-size: .875rem; color: var(--ink-2); }
+.choose legend b { color: var(--ink); font-weight: 600; }
+.sws { display: flex; flex-wrap: wrap; gap: 1rem .9rem; }
+.sw { position: relative; display: grid; justify-items: center; align-content: start; gap: .55rem; width: 5.25rem;
+  text-align: center; font-size: .75rem; line-height: 1.5; color: var(--ink-2); cursor: pointer; }
+.sw i { width: 4.75rem; aspect-ratio: 1; border-radius: 999px; background: var(--sw) var(--sp, 50% 50%) / 520% no-repeat;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1); outline: 1.5px solid transparent; outline-offset: 4px;
+  transition: outline-color .4s var(--ease), transform .6s var(--ease); }
+.sw:hover i { transform: scale(1.04); }
+.sw:has(:checked) i { outline-color: var(--accent); }
+.sw:has(:checked) span { color: var(--ink); font-weight: 600; }
+.sw:has(:focus-visible) i { outline: 2px solid var(--olive); }
+.choose .chip { position: relative; cursor: pointer; }
+.choose .chip:has(:checked) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.choose .chip:has(:focus-visible) { outline: 2px solid var(--olive); outline-offset: 3px; }
+/* «به زودی» where the bag would be bought: a quiet block with the way to order until then, not a
+   button that does nothing. */
+.soon { display: grid; gap: .3rem; justify-items: start; padding: 1.1rem 1.25rem; background: var(--tint); }
+.soon-h { font-weight: 600; }
+.soon-t { color: var(--ink-2); font-size: .875rem; }
+.soon .lnk { margin-block-start: .35rem; font-size: .875rem; }
+/* The details, folded: native <details>, so they open with the keyboard and need no script. */
+.acc { border-block-end: 1px solid var(--hair); }
+.acc details { border-block-start: 1px solid var(--hair); }
+.acc summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: .95rem;
+  cursor: pointer; list-style: none; font-size: .9375rem; }
+.acc summary::-webkit-details-marker { display: none; }
+.acc summary::after { content: '+'; font-size: 1.25rem; line-height: 1; color: var(--muted); }
+.acc details[open] summary::after { content: '−'; }
+.acc-b { display: grid; gap: .6rem; padding-block-end: 1.15rem; color: var(--ink-2); font-size: .9375rem; }
+.acc-b .muted { font-size: .8125rem; }
+.dims { display: grid; grid-template-columns: auto 1fr; gap: .3rem 1.25rem; margin: 0; }
+.dims dt { color: var(--muted); }
+.dims dd { margin: 0; }
+.more { padding-block-start: clamp(3.5rem, 8cqi, 6.5rem); }
+.grid.grid-more { --cols: 2; }
+@container store (min-width: 700px) { .grid.grid-more { --cols: 4; } }
+
+/* The gallery. On a phone, and in variant B on a computer, the photos sit side by side and are swiped
+   (scroll snap, no library); in variant A on a computer they stand one under another. Dots (A) or
+   small photos (B) are the tap and keyboard way between them. */
+.gallery { display: grid; gap: .75rem; min-width: 0; }
+.gal-track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; scrollbar-width: none; }
+.gal-track::-webkit-scrollbar { display: none; }
+.gal-item { display: block; position: relative; padding: 0; border: 0; background: none; scroll-snap-align: start;
+  cursor: zoom-in; }
+.gal-dots { display: flex; justify-content: center; }
+.gal-dots button { width: 1.75rem; height: 1.75rem; display: grid; place-items: center; padding: 0; border: 0; background: none; }
+.gal-dots button::before { content: ''; width: .45rem; height: .45rem; border-radius: 999px; background: var(--hair-strong);
+  transition: background-color .3s var(--ease), transform .3s var(--ease); }
+.gal-dots [aria-current=true]::before { background: var(--accent); transform: scale(1.3); }
+.gal-thumbs { display: flex; gap: .5rem; }
+.gal-thumbs button { width: 4.25rem; flex: none; padding: 0; border: 0; background: none; opacity: .55;
+  outline: 1px solid transparent; outline-offset: 3px; transition: opacity .3s var(--ease), outline-color .3s var(--ease); }
+.gal-thumbs button:hover { opacity: .85; }
+.gal-thumbs [aria-current=true] { opacity: 1; outline-color: var(--accent); }
+@container store (max-width: 899.98px) {
+  .gallery { margin-inline: calc(-1 * var(--pad)); }
+  .gal-dots, .gal-thumbs { padding-inline: var(--pad); }
+}
+@container store (min-width: 900px) {
+  .gal-a .gal-track { grid-auto-flow: row; grid-auto-columns: auto; gap: .75rem; overflow: visible; scroll-snap-type: none; }
+  .gal-a .gal-dots { display: none; }
+  .gal-b .gallery { grid-template-columns: 4.75rem minmax(0, 1fr); align-items: start; }
+  .gal-b .gal-thumbs { grid-column: 1; grid-row: 1; flex-direction: column; }
+  .gal-b .gal-track { grid-column: 2; grid-row: 1; }
+}
+
+/* The zoom: the photo on the whole screen; a click or a tap takes it closer, and then the pointer (or
+   a finger) moves over it. The native dialog keeps the focus inside and closes with Esc (ADR 0030). */
+.zoom { border: 0; padding: 0; margin: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+  background: var(--canvas); color: var(--ink); font-family: var(--font-text); overflow: hidden; }
+.zoom::backdrop { background: rgb(22 24 16 / .5); }
+.frame.phone .zoom { max-width: 390px; margin-inline: auto; }
+.zoom-stage { position: absolute; inset: 0; overflow: hidden; cursor: zoom-in; touch-action: manipulation; }
+.zoom-stage img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; user-select: none;
+  -webkit-user-drag: none; }
+.zoom.zoomed .zoom-stage { overflow: auto; cursor: zoom-out; scrollbar-width: none; }
+.zoom.zoomed .zoom-stage img { position: static; max-width: none; max-height: none; margin: 0 auto; }
+.zoom-x { position: absolute; inset-block-start: .75rem; inset-inline-end: .75rem; background: rgb(247 244 237 / .92); }
+.zoom-bar { position: absolute; inset-block-end: 1rem; inset-inline: 0; margin-inline: auto; width: max-content; display: flex;
+  align-items: center; gap: .15rem; padding: .25rem; border: 1px solid var(--hair); border-radius: 999px;
+  background: rgb(247 244 237 / .92); }
+.zoom-count { min-width: 4.5rem; text-align: center; font-size: .8125rem; color: var(--muted); }
+.zoom [aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+
+/* ── The workshop's story (11.0b) ── */
+.story-band { display: grid; gap: .9rem; justify-items: start; padding-block: clamp(2.5rem, 7cqi, 5.5rem); }
+.story-body { display: grid; gap: 2rem clamp(2rem, 6cqi, 5.5rem); align-items: center; padding-block: clamp(2.5rem, 6cqi, 5rem) 0; }
+@container store (min-width: 900px) { .story-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.story-body .ph { aspect-ratio: 4 / 3; }
+.story-text { display: grid; gap: 1.25rem; max-width: 34rem; font-size: 1.0625rem; line-height: 2.05; color: var(--ink-2); }
+.story-text p:first-child { font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(1.3rem, 1rem + 1cqi, 1.75rem);
+  line-height: 1.75; color: var(--ink); }
+.store[lang=en] .story-text { line-height: 1.75; }
+.store[lang=en] .story-text p:first-child { font-weight: 500; line-height: 1.35; }
+.story-prints { display: grid; gap: 1.75rem; justify-items: start; padding-block: clamp(3rem, 7cqi, 6rem) clamp(4rem, 9cqi, 8rem); }
+.story-prints .sec-h { width: 100%; margin-block-end: 0; }
+.story-prints .pats { width: 100%; max-width: 48rem; }
+
+/* ── Contact (11.0b): the ways to reach the workshop, and wholesale. No map (a map's tiles come from a
+   server abroad) and no form (it would need the API). ── */
+.ways { display: grid; gap: 2.25rem clamp(1.5rem, 3cqi, 3rem); padding-block: clamp(2.5rem, 6cqi, 4.5rem); }
+@container store (min-width: 700px) { .ways { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.way { display: grid; gap: .4rem; align-content: start; padding-block-start: 1.1rem; border-block-start: 1px solid var(--hair-strong); }
+.way h2 { font-size: .875rem; font-weight: 500; color: var(--muted); }
+.way-v { font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(1.3rem, 1rem + .9cqi, 1.7rem); line-height: 1.4; }
+.store[lang=en] .way-v { font-weight: 500; }
+.way .muted { font-size: .875rem; }
+.wholesale { background: var(--tint); }
+.wholesale-in { display: grid; gap: .75rem; justify-items: start; padding-block: clamp(2.5rem, 6cqi, 4.5rem); }
+.wholesale-in p { color: var(--ink-2); max-width: 36rem; }
+
 /* Nothing moves for a visitor who asked for less motion. */
 @media (prefers-reduced-motion: reduce) {
-  .store *, .store *::before, .sheet, .sheet * { transition: none !important; animation: none !important; }
+  .store *, .store *::before, .sheet, .sheet *, .zoom * { transition: none !important; animation: none !important; }
 }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s;
   animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
@@ -339,8 +476,8 @@ img { display: block; max-width: 100%; }
 <body>
 <div class="proto" id="proto">
   <div class="proto-row">
-    <span class="proto-title">نمونهٔ ظاهر فروشگاه یلفان (تسک 11.0)</span>
-    <span class="proto-note">عکس‌ها از کیف‌های خود کارگاه‌اند؛ همهٔ نام‌ها و قیمت‌ها ساختگی‌اند.</span>
+    <span class="proto-title">نمونهٔ ظاهر فروشگاه یلفان (تسک‌های 11.0 و 11.0b)</span>
+    <span class="proto-note">عکس‌ها از کیف‌های خود کارگاه‌اند؛ همهٔ نام‌ها، قیمت‌ها، اندازه‌ها، نشانی‌ها و متن‌ها ساختگی‌اند.</span>
     <span class="spacer"></span>
     <button class="tab" type="button" data-proto="fold" aria-pressed="false">جمع کردن نوار</button>
   </div>
@@ -348,10 +485,18 @@ img { display: block; max-width: 100%; }
     <span class="proto-label">صفحه:</span>
     <button class="tab" type="button" data-proto="page" data-val="home">خانه</button>
     <button class="tab" type="button" data-proto="page" data-val="list">فهرست کیف‌ها</button>
+    <button class="tab" type="button" data-proto="page" data-val="bag">صفحهٔ کیف</button>
+    <button class="tab" type="button" data-proto="page" data-val="story">داستان یلفان</button>
+    <button class="tab" type="button" data-proto="page" data-val="contact">تماس</button>
     <span class="spacer"></span>
     <button class="tab phone-toggle" type="button" data-proto="phone" aria-pressed="false">نمای گوشی</button>
   </div>
-  <p class="proto-desc proto-more">انتخاب‌شده (1405/09/24): «کاتالوگ آرام» در زیتونی برند. بی‌عکس بزرگ؛ یک نوار زیتونی با نقش‌ها، بعد همهٔ کیف‌ها با دو مجموعه لابه‌لایشان، و کارگاه. هر نقش یک کارت جدا و فیلترها جلوی چشم.</p>
+  <div class="proto-row proto-more" id="proto-gal">
+    <span class="proto-label">گالری صفحهٔ کیف، برای انتخاب:</span>
+    <button class="tab" type="button" data-proto="gal" data-val="a">الف، عکس‌ها زیر هم</button>
+    <button class="tab" type="button" data-proto="gal" data-val="b">ب، یک عکس و عکس‌های کوچک کنارش</button>
+  </div>
+  <p class="proto-desc proto-more">انتخاب‌شده (1405/09/24): «کاتالوگ آرام» در زیتونی برند. صفحهٔ کیف (11.0b): نقش دیگری را بزنید تا عکس‌های همان نقش بالا بیایند؛ روی عکس بزنید تا بزرگ شود و دوخت دیده شود. روی گوشی عکس‌ها با انگشت ورق می‌خورند.</p>
   <p class="proto-msg proto-more" id="proto-msg" aria-live="polite"></p>
 </div>
 <div class="frame" id="frame">
@@ -386,7 +531,9 @@ const IMG = {
 const SRC = (name) => `store/img/${name}.webp`;
 
 // ── The bags (made up from the photos): a model, its kind and price, and its patterns, each with
-// its photos and the point of its print that its small circle shows. ──
+// its photos and the point of its print that its small circle shows. A bag's page (11.0b) adds the
+// model's sentence, its body's cloth, and its size: width × height × depth in centimetres, one for a
+// model without sizes, or one per size (only some models have sizes, ADR 0016). ──
 const KINDS = {
   tote: { fa: 'ساک دستی', ar: 'حقيبة يد', en: 'Tote' },
   round: { fa: 'کیف گرد دوشی', ar: 'حقيبة كتف دائرية', en: 'Round crossbody' },
@@ -416,32 +563,49 @@ const COLS = {
   mustard: { fa: 'خردلی', ar: 'خردلي', en: 'Mustard', c: '#c0974a' },
 };
 const MODELS = [
-  { id: 'alvand', kind: 'tote', price: 38000000, name: { fa: 'الوند', ar: 'ألوند', en: 'Alvand' }, v: [
+  { id: 'alvand', kind: 'tote', price: 38000000, name: { fa: 'الوند', ar: 'ألوند', en: 'Alvand' },
+    sizes: [
+      { id: 'small', name: { fa: 'کوچک', ar: 'صغير', en: 'Small' }, dim: [32, 26, 10] },
+      { id: 'large', name: { fa: 'بزرگ', ar: 'كبير', en: 'Large' }, dim: [40, 30, 13] }],
+    about: { fa: 'ساکی جادار برای هر روز: بدنهٔ نقش‌دار، بالای کیف و دسته‌ها از پارچهٔ ساده، با برچسب چرمی یلفان.', ar: 'حقيبة واسعة لكل يوم: هيكل منقوش، وأعلى الحقيبة والمقابض من قماش سادة، مع ملصق يلفان الجلدي.', en: 'A roomy everyday tote: a printed body, a plain top and handles, and the Yalfan leather label.' },
+    body: { fa: 'کتان ساده', ar: 'كتان سادة', en: 'plain linen' }, v: [
     { id: 'shokufeh', fam: 'floral', col: 'grey', a: 'tote-blossom-walk', b: 'tote-blossom-hand', sp: '50% 61%', name: { fa: 'شکوفه', ar: 'زهرة', en: 'Blossom' } },
     { id: 'palangi', fam: 'leopard', col: 'cream', a: 'tote-leopard-hand', b: 'tote-leopard-stairs', sp: '68% 72%', name: { fa: 'پلنگی', ar: 'نمري', en: 'Leopard' } },
     { id: 'gelim', fam: 'kilim', col: 'rust', a: 'tote-kilim-scarf', sp: '62% 83%', name: { fa: 'گلیم', ar: 'كليم', en: 'Kilim' } },
   ] },
-  { id: 'ganjnameh', kind: 'flap', price: 29000000, name: { fa: 'گنجنامه', ar: 'كنجنامه', en: 'Ganjnameh' }, v: [
+  { id: 'ganjnameh', kind: 'flap', price: 29000000, name: { fa: 'گنجنامه', ar: 'كنجنامه', en: 'Ganjnameh' }, dim: [30, 24, 9],
+    about: { fa: 'کیف دوشی درب‌دار، با نقش کاشی روی درِ کیف و بدنهٔ سبز.', ar: 'حقيبة كتف بغطاء، بنقش البلاط على الغطاء وهيكل أخضر.', en: 'A flap shoulder bag with a tile print on the flap and a green body.' },
+    body: { fa: 'جیر سبز', ar: 'شمواه أخضر', en: 'green suede' }, v: [
     { id: 'kashi', fam: 'tile', col: 'green', a: 'flap-green-tile', b: 'flap-green-trio', sp: '60% 79%', name: { fa: 'کاشی', ar: 'بلاط', en: 'Tile' } },
     { id: 'shamseh', fam: 'tile', col: 'green', a: 'flap-green-shamseh', b: 'flap-green-trio', sp: '52% 36%', name: { fa: 'شمسه', ar: 'شمسة', en: 'Shamseh' } },
     { id: 'gereh', fam: 'tile', col: 'green', a: 'flap-green-girih', b: 'flap-green-trio', sp: '34% 36%', name: { fa: 'گره‌چینی', ar: 'زخرفة هندسية', en: 'Girih' } },
   ] },
-  { id: 'simin', kind: 'round', price: 19500000, name: { fa: 'سیمین', ar: 'سيمين', en: 'Simin' }, v: [
+  { id: 'simin', kind: 'round', price: 19500000, name: { fa: 'سیمین', ar: 'سيمين', en: 'Simin' }, dim: [22, 22, 6],
+    about: { fa: 'کیف گرد کوچک با بند بلند، برای چیزهایی که همیشه همراه است.', ar: 'حقيبة دائرية صغيرة بحزام طويل، لما تحمله دائمًا.', en: 'A small round bag on a long strap, for what you always carry.' },
+    body: { fa: 'پارچهٔ سرمه‌ای', ar: 'قماش كحلي', en: 'navy cloth' }, v: [
     { id: 'bagh-shab', fam: 'floral', col: 'navy', a: 'round-night-garden', sp: '50% 74%', name: { fa: 'باغ شب', ar: 'حديقة الليل', en: 'Night garden' } },
   ] },
-  { id: 'buali', kind: 'backpack', price: 34000000, name: { fa: 'بوعلی', ar: 'بو علي', en: 'Bu Ali' }, v: [
+  { id: 'buali', kind: 'backpack', price: 34000000, name: { fa: 'بوعلی', ar: 'بو علي', en: 'Bu Ali' }, dim: [30, 40, 14],
+    about: { fa: 'کوله‌پشتی نقش‌دار با جیب جلو، برای هر روز.', ar: 'حقيبة ظهر منقوشة بجيب أمامي، لكل يوم.', en: 'A printed backpack with a front pocket, for every day.' },
+    body: { fa: 'پارچهٔ نقش‌دار', ar: 'قماش منقوش', en: 'printed cloth' }, v: [
     { id: 'bagh', fam: 'floral', col: 'cream', a: 'backpack-garden', sp: '50% 45%', name: { fa: 'باغ ایرانی', ar: 'حديقة فارسية', en: 'Persian garden' } },
     { id: 'shokufeh-shab', fam: 'floral', col: 'navy', a: 'backpack-blossom-front', b: 'backpack-blossom-back', sp: '50% 40%', name: { fa: 'شکوفهٔ شب', ar: 'زهر الليل', en: 'Night blossom' } },
   ] },
-  { id: 'ekbatan', kind: 'flap', price: 29000000, name: { fa: 'اکباتان', ar: 'إكباتان', en: 'Ekbatan' }, v: [
+  { id: 'ekbatan', kind: 'flap', price: 29000000, name: { fa: 'اکباتان', ar: 'إكباتان', en: 'Ekbatan' }, dim: [28, 22, 8],
+    about: { fa: 'کیف دوشی درب‌دار با بدنهٔ جیر قهوه‌ای، در سه نقش.', ar: 'حقيبة كتف بغطاء بهيكل من الشمواه البني، بثلاث نقشات.', en: 'A flap shoulder bag with a brown suede body, in three prints.' },
+    body: { fa: 'جیر قهوه‌ای', ar: 'شمواه بني', en: 'brown suede' }, v: [
     { id: 'boteh', fam: 'paisley', col: 'brown', a: 'flap-paisley-hands', b: 'flap-suede-trio', sp: '52% 72%', name: { fa: 'بته‌جقه', ar: 'بوتة', en: 'Paisley' } },
     { id: 'bahar', fam: 'floral', col: 'brown', a: 'flap-suede-spring', b: 'flap-suede-trio', sp: '55% 30%', name: { fa: 'بهار', ar: 'ربيع', en: 'Spring' } },
     { id: 'ghali', fam: 'kilim', col: 'brown', a: 'flap-suede-carpet', b: 'flap-suede-trio', sp: '36% 47%', name: { fa: 'قالی', ar: 'سجّاد', en: 'Carpet' } },
   ] },
-  { id: 'alisadr', kind: 'flap', price: 32000000, name: { fa: 'علیصدر', ar: 'علي صدر', en: 'Alisadr' }, v: [
+  { id: 'alisadr', kind: 'flap', price: 32000000, name: { fa: 'علیصدر', ar: 'علي صدر', en: 'Alisadr' }, dim: [30, 24, 9],
+    about: { fa: 'کیف دوشی درب‌دار با نقش گلیم، بدنه و بند خردلی.', ar: 'حقيبة كتف بغطاء بنقش الكليم، بهيكل وحزام خردلي.', en: 'A flap shoulder bag in a kilim print, with a mustard body and strap.' },
+    body: { fa: 'جیر خردلی', ar: 'شمواه خردلي', en: 'mustard suede' }, v: [
     { id: 'gelim', fam: 'kilim', col: 'mustard', a: 'flap-mustard-kilim', sp: '58% 72%', name: { fa: 'گلیم', ar: 'كليم', en: 'Kilim' } },
   ] },
-  { id: 'lalejin', kind: 'flap', price: 24500000, name: { fa: 'لالجین', ar: 'لالجين', en: 'Lalejin' }, v: [
+  { id: 'lalejin', kind: 'flap', price: 24500000, name: { fa: 'لالجین', ar: 'لالجين', en: 'Lalejin' }, dim: [24, 19, 7],
+    about: { fa: 'کیف دوشی کوچک با نقش باغ‌وحش، برای بچه‌ها.', ar: 'حقيبة كتف صغيرة بنقش حديقة الحيوان، للأطفال.', en: 'A small shoulder bag with a zoo print, for children.' },
+    body: { fa: 'کتان کرم', ar: 'كتان كريمي', en: 'cream linen' }, v: [
     { id: 'zoo', fam: 'kids', col: 'cream', a: 'flap-linen-zoo', b: 'flap-linen-trio', sp: '50% 42%', name: { fa: 'باغ‌وحش', ar: 'حديقة الحيوان', en: 'Zoo' } },
   ] },
 ];
@@ -455,10 +619,10 @@ const M = {
   fa: {
     brand: 'یلفان', sub: 'کیف‌های پارچه‌ای', nav: 'دسته‌های کیف', all: 'همهٔ کیف‌ها', story: 'داستان یلفان', contact: 'تماس با ما',
     menu: 'منو', close: 'بستن', search: 'جستجو', searchPh: 'نام کیف یا نقش…', lang: 'زبان',
-    seeAll: 'دیدن همه', collection: 'مجموعه',
+    seeAll: 'دیدن همه',
     ganjText: 'نقش کاشی‌های ایرانی روی بدنهٔ سبز؛ سه نقش، یک دوخت.',
     ekbText: 'بته‌جقه، بهار و قالی، روی بدنهٔ جیر قهوه‌ای.',
-    workshop: 'کارگاه یلفان، همدان', headline: 'کیف‌های پارچه‌ای یلفان', headlineSub: 'همهٔ کیف‌ها، با همهٔ نقش‌ها، در یک نگاه.',
+    headline: 'کیف‌های پارچه‌ای یلفان', headlineSub: 'همهٔ کیف‌ها، با همهٔ نقش‌ها، در یک نگاه.',
     floralCol: 'گل و شکوفه', floralText: 'شکوفه، باغ ایرانی، باغ شب و بهار؛ روی ساک، کوله و کیف گرد.',
     filterSort: 'فیلتر و مرتب‌سازی', patterns: 'نقش‌ها',
     craftTitle: 'از برش تا وارسی', steps: [
@@ -472,14 +636,37 @@ const M = {
     seal: 'جای نماد اعتماد الکترونیکی', insta: 'اینستاگرام', shop: 'فروشگاه', brandLine: 'کیف‌های پارچه‌ای با نقش‌های ایرانی، دوخت کارگاه یلفان در همدان.',
     copy: '© ۱۴۰۵ یلفان، همدان', made: 'دوخته‌شده در کارگاه یلفان، همدان',
     trioAlt: 'سه کیف دوشی {m} کنار هم',
+    // A bag's page and the pages around it (11.0b). Care and delivery are the same for every bag, so
+    // the workshop writes them once, not on each model.
+    comma: '، ', crumbs: 'مسیر صفحه', pattern: 'نقش', body: 'بدنهٔ {c}', size: 'اندازه', cm: 'سانتی‌متر',
+    dimsHow: 'پهنا × بلندی × عمق، به سانتی‌متر.',
+    soonH: 'خرید آنلاین، به زودی', soonT: 'تا آن روز، این کیف را با تماس با کارگاه سفارش دهید.',
+    dMat: 'جنس و دوخت', dSize: 'اندازه‌ها', dCare: 'نگهداری', dShip: 'ارسال',
+    matText: 'رویه از پارچهٔ چاپی، بدنه از {b}، برچسب از چرم. برش و دوخت در کارگاه یلفان، همدان.',
+    careText: 'با آب سرد و با دست بشویید و در سایه خشک کنید؛ اتو با حرارت کم، از پشت پارچه.',
+    shipText: 'ارسال با پست به همهٔ شهرها. هزینه و زمان رسیدن، پیش از پرداخت نشان داده می‌شود.',
+    more: 'کیف‌های دیگر', photosOf: 'عکس‌های {m}', photoOf: 'عکس {i} از {n}',
+    zoom: 'بزرگ‌نمایی', prev: 'عکس قبلی', next: 'عکس بعدی',
+    storyLead: 'کیف‌های پارچه‌ای با نقش‌های ایرانی، از برش تا وارسی در کارگاه خودمان در همدان.',
+    storyP: [
+      'یلفان کارگاهی در همدان است که کیف‌هایش را از پارچه می‌سازد: ساک دستی، کیف دوشی و کوله‌پشتی، با نقش‌هایی که از کاشی، گلیم و باغ‌های ایرانی می‌آیند.',
+      'هر کیف در خود کارگاه برش می‌خورد، به دست دوزندگان یلفان دوخته می‌شود و پیش از بسته‌بندی یک‌به‌یک وارسی می‌شود.',
+      'این بندها جای داستان یلفان‌اند؛ متن واقعی را خود کارگاه می‌نویسد.'],
+    storyAlt: 'ساک دستی {m} با نقش پلنگی، روی پله‌ها',
+    printsT: 'نقشی را بزنید تا کیف‌هایی که با آن دوخته شده‌اند بیایند.', allBags: 'دیدن همهٔ کیف‌ها',
+    contactLead: 'برای سفارش، خرید عمده یا هر پرسشی دربارهٔ کیف‌ها.',
+    phoneL: 'تلفن کارگاه', phoneT: 'تا خرید آنلاین راه بیفتد، سفارش از همین راه است.',
+    instaL: 'اینستاگرام', instaT: 'کیف‌ها و نقش‌های تازه، پیش از همه.',
+    addrL: 'نشانی کارگاه', addrV: 'همدان؛ نشانی کارگاه اینجا می‌آید.', hoursV: 'ساعت کار کارگاه اینجا می‌آید.',
+    wholeH: 'خرید عمده', wholeT: 'برای فروشگاه‌ها و سفارش‌های بزرگ، با تلفن کارگاه تماس بگیرید.',
   },
   ar: {
     brand: 'يلفان', sub: 'حقائب من القماش', nav: 'أقسام الحقائب', all: 'كل الحقائب', story: 'قصة يلفان', contact: 'تواصل معنا',
     menu: 'القائمة', close: 'إغلاق', search: 'بحث', searchPh: 'اسم الحقيبة أو النقشة…', lang: 'اللغة',
-    seeAll: 'عرض الكل', collection: 'مجموعة',
+    seeAll: 'عرض الكل',
     ganjText: 'نقوش البلاط الإيراني على هيكل أخضر؛ ثلاث نقشات وخياطة واحدة.',
     ekbText: 'البوتة والربيع والسجّاد على هيكل من الشمواه البني.',
-    workshop: 'ورشة يلفان، همدان', headline: 'حقائب يلفان القماشية', headlineSub: 'كل الحقائب بكل نقوشها في نظرة واحدة.',
+    headline: 'حقائب يلفان القماشية', headlineSub: 'كل الحقائب بكل نقوشها في نظرة واحدة.',
     floralCol: 'الزهور', floralText: 'زهرة، حديقة فارسية، حديقة الليل والربيع؛ على حقائب اليد والظهر والكتف.',
     filterSort: 'التصفية والترتيب', patterns: 'النقوش',
     craftTitle: 'من القصّ إلى الفحص', steps: [
@@ -493,14 +680,35 @@ const M = {
     seal: 'مكان شعار الثقة', insta: 'إنستغرام', shop: 'المتجر', brandLine: 'حقائب قماشية بنقوش إيرانية، من ورشة يلفان في همدان.',
     copy: '© ٢٠٢٦ يلفان، همدان', made: 'مخيطة في ورشة يلفان، همدان',
     trioAlt: 'ثلاث حقائب {m} متجاورة',
+    comma: '، ', crumbs: 'مسار التصفح', pattern: 'النقشة', body: 'هيكل {c}', size: 'المقاس', cm: 'سم',
+    dimsHow: 'العرض × الارتفاع × العمق، بالسنتيمتر.',
+    soonH: 'الشراء عبر الإنترنت قريبًا', soonT: 'حتى ذلك الحين، اطلب هذه الحقيبة بالتواصل مع الورشة.',
+    dMat: 'الخامة والخياطة', dSize: 'المقاسات', dCare: 'العناية', dShip: 'الشحن',
+    matText: 'الوجه من قماش مطبوع، والهيكل من {b}، والملصق من الجلد. القصّ والخياطة في ورشة يلفان، همدان.',
+    careText: 'يُغسل باليد بماء بارد ويُجفف في الظل؛ يُكوى على حرارة منخفضة من خلف القماش.',
+    shipText: 'الشحن بالبريد إلى جميع المدن. تظهر التكلفة ومدة التوصيل قبل الدفع.',
+    more: 'حقائب أخرى', photosOf: 'صور {m}', photoOf: 'الصورة {i} من {n}',
+    zoom: 'تكبير', prev: 'الصورة السابقة', next: 'الصورة التالية',
+    storyLead: 'حقائب قماشية بنقوش إيرانية، من القصّ إلى الفحص في ورشتنا في همدان.',
+    storyP: [
+      'يلفان ورشة في همدان تصنع حقائبها من القماش: حقائب اليد والكتف والظهر، بنقوش مستوحاة من البلاط والكليم والحدائق الإيرانية.',
+      'تُقصّ كل حقيبة في الورشة نفسها، وتُخاط بأيدي خيّاطي يلفان، وتُفحص واحدة واحدة قبل التغليف.',
+      'هذه الفقرات مكان قصة يلفان؛ النص الحقيقي تكتبه الورشة نفسها.'],
+    storyAlt: 'حقيبة اليد {m} بنقش النمر، على الدرج',
+    printsT: 'اختر نقشة لترى الحقائب المخيطة بها.', allBags: 'عرض كل الحقائب',
+    contactLead: 'للطلب، أو الشراء بالجملة، أو أي سؤال عن الحقائب.',
+    phoneL: 'هاتف الورشة', phoneT: 'حتى يبدأ الشراء عبر الإنترنت، يتم الطلب من هنا.',
+    instaL: 'إنستغرام', instaT: 'الحقائب والنقوش الجديدة، قبل الجميع.',
+    addrL: 'عنوان الورشة', addrV: 'همدان؛ يأتي عنوان الورشة هنا.', hoursV: 'تأتي ساعات عمل الورشة هنا.',
+    wholeH: 'الشراء بالجملة', wholeT: 'للمتاجر والطلبات الكبيرة، تواصل مع هاتف الورشة.',
   },
   en: {
     brand: 'Yalfan', sub: 'FABRIC BAGS', nav: 'Bag categories', all: 'All bags', story: 'Our story', contact: 'Contact',
     menu: 'Menu', close: 'Close', search: 'Search', searchPh: 'Bag or pattern name…', lang: 'Language',
-    seeAll: 'View all', collection: 'Collection',
+    seeAll: 'View all',
     ganjText: 'Persian tile patterns on a green body: three prints, one cut.',
     ekbText: 'Paisley, Spring and Carpet, on a brown suede body.',
-    workshop: 'The Yalfan workshop, Hamedan', headline: 'Yalfan fabric bags', headlineSub: 'Every bag, in every pattern, at a glance.',
+    headline: 'Yalfan fabric bags', headlineSub: 'Every bag, in every pattern, at a glance.',
     floralCol: 'Floral', floralText: 'Blossom, Persian garden, Night garden and Spring, on totes, backpacks and the round bag.',
     filterSort: 'Filter and sort', patterns: 'Patterns',
     craftTitle: 'From cutting to checking', steps: [
@@ -514,6 +722,27 @@ const M = {
     seal: 'Trust seal goes here', insta: 'Instagram', shop: 'Shop', brandLine: 'Fabric bags with Persian patterns, from the Yalfan workshop in Hamedan.',
     copy: '© 2026 Yalfan, Hamedan', made: 'Sewn in the Yalfan workshop, Hamedan',
     trioAlt: 'Three {m} bags side by side',
+    comma: ', ', crumbs: 'Breadcrumb', pattern: 'Pattern', body: '{c} body', size: 'Size', cm: 'cm',
+    dimsHow: 'Width × height × depth, in centimetres.',
+    soonH: 'Online ordering, coming soon', soonT: 'Until then, order this bag by contacting the workshop.',
+    dMat: 'Materials and sewing', dSize: 'Dimensions', dCare: 'Care', dShip: 'Delivery',
+    matText: 'A printed cloth face, a body of {b}, a leather label. Cut and sewn in the Yalfan workshop, Hamedan.',
+    careText: 'Hand wash in cold water and dry in the shade; iron on low heat, on the back of the cloth.',
+    shipText: 'Sent by post to every city. The cost and delivery time are shown before you pay.',
+    more: 'More bags', photosOf: 'Photos of {m}', photoOf: 'Photo {i} of {n}',
+    zoom: 'Zoom', prev: 'Previous photo', next: 'Next photo',
+    storyLead: 'Fabric bags with Persian patterns, from cutting to checking in our own workshop in Hamedan.',
+    storyP: [
+      'Yalfan is a workshop in Hamedan that makes its bags from cloth: totes, shoulder bags and backpacks, in prints drawn from tiles, kilims and Persian gardens.',
+      'Every bag is cut in the workshop itself, sewn by Yalfan’s tailors, and checked one by one before it is packed.',
+      'These paragraphs hold the place of Yalfan’s story; the workshop writes the real one.'],
+    storyAlt: 'The {m} tote in Leopard, on the stairs',
+    printsT: 'Choose a pattern to see the bags sewn in it.', allBags: 'View all bags',
+    contactLead: 'For orders, wholesale, or any question about our bags.',
+    phoneL: 'Workshop phone', phoneT: 'Until online ordering opens, orders are taken here.',
+    instaL: 'Instagram', instaT: 'New bags and prints, first.',
+    addrL: 'Workshop address', addrV: 'Hamedan; the workshop’s address goes here.', hoursV: 'The workshop’s hours go here.',
+    wholeH: 'Wholesale', wholeT: 'For shops and large orders, call the workshop.',
   },
 };
 
@@ -523,15 +752,22 @@ const I = {
   search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
   menu: svg('<path d="M4 8.5h16M4 15.5h16"/>'),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
-  fwd: svg('<path d="M5 12h14M13.5 6.5L19 12l-5.5 5.5"/>', 'i-fwd'),
   down: svg('<path d="M6 9.5l6 6 6-6"/>'),
+  // Forward and back: drawn for left to right, turned over in Persian and Arabic.
+  next: svg('<path d="M9.5 5.5L16 12l-6.5 6.5"/>', 'i-fwd'),
+  prev: svg('<path d="M14.5 5.5L8 12l6.5 6.5"/>', 'i-fwd'),
+  zin: svg('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M8.5 11h5M11 8.5v5"/>'),
+  zout: svg('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M8.5 11h5"/>'),
 };
 
-// ── State, kept in the address so a filtered list can be shared and Back returns to it. ──
-const S = { page: 'home', lang: 'fa', phone: false, cat: '', pat: [], col: [], sort: 'new', q: '', fold: false };
+// ── State, kept in the address so a filtered list can be shared, Back returns to it, and a link to a
+// bag opens that bag in that pattern and size. ──
+const PAGES_OK = ['home', 'list', 'bag', 'story', 'contact'];
+const S = { page: 'home', lang: 'fa', phone: false, cat: '', pat: [], col: [], sort: 'new', q: '', fold: false,
+  m: 'alvand', v: 'shokufeh', sz: 'small', gal: 'a' };
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
-  S.page = h.get('p') === 'list' ? 'list' : 'home';
+  S.page = PAGES_OK.includes(h.get('p')) ? h.get('p') : 'home';
   S.lang = ['fa', 'ar', 'en'].includes(h.get('l')) ? h.get('l') : 'fa';
   S.phone = h.get('ph') === '1';
   S.cat = CATS[h.get('cat')] ? h.get('cat') : '';
@@ -539,10 +775,29 @@ function readHash() {
   S.col = (h.get('col') || '').split(',').filter((x) => COLS[x]);
   S.sort = ['new', 'low', 'high'].includes(h.get('s')) ? h.get('s') : 'new';
   S.q = h.get('q') || '';
+  const m = byId(h.get('m')) ?? MODELS[0];
+  S.m = m.id;
+  S.v = m.v.some((x) => x.id === h.get('v')) ? h.get('v') : m.v[0].id;
+  S.sz = m.sizes?.some((s) => s.id === h.get('sz')) ? h.get('sz') : (m.sizes?.[0].id ?? '');
+  S.gal = h.get('g') === 'b' ? 'b' : 'a';
+}
+// The address of a bag's page, for its cards' links (so a card opens in a new tab too).
+function bagAddress(m, v) {
+  const h = new URLSearchParams({ p: 'bag', l: S.lang, m: m.id, v: v.id });
+  if (m.sizes) h.set('sz', m.sizes[0].id);
+  if (S.phone) h.set('ph', '1');
+  if (S.gal === 'b') h.set('g', 'b');
+  return '#' + h.toString();
 }
 function writeHash(push) {
   const h = new URLSearchParams({ p: S.page, l: S.lang });
   if (S.phone) h.set('ph', '1');
+  if (S.gal === 'b') h.set('g', 'b');
+  if (S.page === 'bag') {
+    h.set('m', S.m);
+    h.set('v', S.v);
+    if (S.sz) h.set('sz', S.sz);
+  }
   if (S.page === 'list') {
     if (S.cat) h.set('cat', S.cat);
     if (S.pat.length) h.set('pat', S.pat.join(','));
@@ -563,14 +818,19 @@ const NUM_LOCALE = { fa: 'fa-IR', ar: 'ar-u-nu-arab', en: 'en' };
 const num = (n) => new Intl.NumberFormat(NUM_LOCALE[S.lang]).format(n);
 const plural = (forms, n) => (forms[new Intl.PluralRules(S.lang).select(n)] ?? forms.other).replace('{n}', num(n));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-function ph(name, alt, { cls = 'r45', eager = false, b = null, bAlt = '' } = {}) {
+// A sentence's {names} filled in: fill('عکس {i} از {n}', { i: '۱', n: '۲' }).
+const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
+// Digits in a fixed string (a telephone number) in the page's own digits.
+const digits = (s) => s.replace(/\d/g, (d) => num(Number(d)));
+// vt names the photo a card's picture grows into on the bag's page (View Transitions, the brief).
+function ph(name, alt, { cls = 'r45', eager = false, b = null, bAlt = '', vt = false } = {}) {
   const [w, h, avg, pos] = IMG[name];
   const one = (n, a, c) => {
     const [ww, hh, , pp] = IMG[n];
     return `<img class="${c}" src="${SRC(n)}" width="${ww}" height="${hh}" alt="${esc(a)}" style="--pos:${pp}"
       ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
   };
-  return `<div class="ph ${cls}" style="--avg:${avg}">${one(name, alt, 'a')}${b ? one(b, bAlt, 'b') : ''}</div>`;
+  return `<div class="ph ${cls}" style="--avg:${avg}${vt ? ';view-transition-name:bag-photo' : ''}">${one(name, alt, 'a')}${b ? one(b, bAlt, 'b') : ''}</div>`;
 }
 // The price in Rial alone in Persian (ADR 0002 point 9); in Arabic and English, «on request» for now
 // (whether foreign buyers see a price is asked in 11.1).
@@ -578,14 +838,17 @@ const price = (m) =>
   S.lang === 'fa'
     ? `<p class="card-price"><span class="num">${num(m.price)}</span><span class="cur">${t().rial}</span></p>`
     : `<p class="card-ask">${t().ask}</p>`;
-const altOf = (m, v) => `${L(m.name)} — ${L(v.name)}`;
+const altOf = (m, v) => `${L(m.name)} ${L(v.name)}`;
 
-// A bag's card: one pattern of one model, its second photo under the pointer.
+// A bag's card: one pattern of one model, its second photo under the pointer. Its name is the model's
+// and the pattern's, as a bag is called («الوند شکوفه»), with no dot between them (11.0b).
 function bagCard({ m, v }) {
+  const href = bagAddress(m, v);
+  const to = `data-act="bag" data-m="${m.id}" data-v="${v.id}"`;
   return `<article class="card">
-    <a href="#" data-act="bag" tabindex="-1" aria-hidden="true">${ph(v.a, altOf(m, v), { b: v.b, bAlt: altOf(m, v) })}</a>
+    <a href="${href}" ${to} tabindex="-1" aria-hidden="true">${ph(v.a, altOf(m, v), { b: v.b, bAlt: altOf(m, v) })}</a>
     <div class="card-meta">
-      <h3 class="card-name"><a href="#" data-act="bag">${L(m.name)} <span class="muted">· ${L(v.name)}</span></a></h3>
+      <h3 class="card-name"><a href="${href}" ${to}>${L(m.name)} <span class="muted">${L(v.name)}</span></a></h3>
       <p class="card-sub">${L(KINDS[m.kind])}</p>
       ${price(m)}
     </div></article>`;
@@ -593,8 +856,8 @@ function bagCard({ m, v }) {
 // A collection in the store's colour, its panel beside its photo (wide) or laid over it (big).
 const colTile = (shape, img, title, text, go) =>
   `<a class="ct ${shape}" href="#" data-act="go" ${go}>
-    <span class="ct-panel on-accent"><span class="ct-words"><span class="eyebrow">${t().collection}</span>
-      <span class="h2">${title}</span>${text ? `<span class="ct-text">${text}</span>` : ''}<span class="lnk">${t().seeAll} ${I.fwd}</span></span></span>
+    <span class="ct-panel on-accent"><span class="ct-words">
+      <span class="h2">${title}</span>${text ? `<span class="ct-text">${text}</span>` : ''}<span class="lnk">${t().seeAll}</span></span></span>
     ${ph(img, title, { cls: '' })}</a>`;
 
 // ── The header and the footer ──
@@ -604,7 +867,7 @@ function mark() {
 function navLinks() {
   return Object.keys(CATS).map((c) =>
     `<button type="button" data-act="cat" data-cat="${c}" ${S.page === 'list' && S.cat === c ? 'aria-current="page"' : ''}>${L(CATS[c])}</button>`).join('')
-    + `<button type="button" data-act="story">${t().story}</button>`;
+    + `<button type="button" data-act="story" ${S.page === 'story' ? 'aria-current="page"' : ''}>${t().story}</button>`;
 }
 function langs() {
   const names = { fa: ['فا', 'فارسی'], ar: ['عر', 'العربية'], en: ['EN', 'English'] };
@@ -628,7 +891,7 @@ function footer() {
       <div><h3>${t().shop}</h3><ul>${Object.keys(CATS).map((c) => `<li><button type="button" data-act="cat" data-cat="${c}">${L(CATS[c])}</button></li>`).join('')}
         <li><button type="button" data-act="cat" data-cat="">${t().all}</button></li></ul></div>
       <div><h3>${t().brand}</h3><ul><li><button type="button" data-act="story">${t().story}</button></li>
-        <li><button type="button" data-act="story">${t().contact}</button></li><li><button type="button" data-act="story">${t().insta}</button></li></ul></div>
+        <li><button type="button" data-act="contact">${t().contact}</button></li><li><button type="button" data-act="insta">${t().insta}</button></li></ul></div>
       <div class="seal">${t().seal}</div>
     </div>
     <div class="ftr-base"><span>${t().copy}</span>${langs()}</div></div></footer>`;
@@ -642,21 +905,26 @@ function home() {
   cells.splice(9, 0, colTile('big', 'tote-blossom-hand', t().floralCol, t().floralText, 'data-pat="floral"'));
   return `<main>
     <section class="band on-accent"><div class="wrap band-in">
-      <div class="band-text"><span class="eyebrow">${t().workshop}</span><h1>${t().headline}</h1><p class="lead">${t().headlineSub}</p>
+      <div class="band-text"><h1>${t().headline}</h1><p class="lead">${t().headlineSub}</p>
         <div class="chips" role="group" aria-label="${t().nav}">${catLinks()}</div></div>
       <div class="pats" role="group" aria-label="${t().patterns}">${patCircles()}</div>
     </div></section>
     <section class="wrap all-bags" aria-labelledby="all-bags-h"><div class="sec-h"><h2 class="h2" id="all-bags-h">${t().all}</h2>
       <span class="sec-h-end"><span>${plural(t().bags, VARIANTS.length)}</span>
-        <button type="button" class="lnk" data-act="cat" data-cat="">${t().filterSort} ${I.fwd}</button></span></div>
+        <button type="button" class="lnk" data-act="cat" data-cat="">${t().filterSort}</button></span></div>
       <div class="grid">${cells.join('')}</div></section>
-    <section class="workshop"><div class="wrap workshop-in">
-      ${ph('flap-linen-trio', t().trioAlt.replace('{m}', L(byId('lalejin').name)), { cls: '' })}
-      <div class="workshop-text"><span class="eyebrow">${t().workshop}</span><h2 class="h2">${t().craftTitle}</h2>
-        <div class="steps">${t().steps.map(([sb, sp]) => `<div class="step"><b>${sb}</b><p>${sp}</p></div>`).join('')}</div>
-        <button type="button" class="lnk" data-act="story">${t().story} ${I.fwd}</button></div>
-    </div></section>
+    ${workshop('flap-linen-trio', 'lalejin', true)}
   </main>`;
+}
+// The workshop's three steps on the tint, beside a photo: on the home, with a link to the story, and on
+// the story itself.
+function workshop(img, model, link) {
+  return `<section class="workshop"><div class="wrap workshop-in">
+      ${ph(img, t().trioAlt.replace('{m}', L(byId(model).name)), { cls: '' })}
+      <div class="workshop-text"><h2 class="h2">${t().craftTitle}</h2>
+        <div class="steps">${t().steps.map(([sb, sp]) => `<div class="step"><b>${sb}</b><p>${sp}</p></div>`).join('')}</div>
+        ${link ? `<button type="button" class="lnk" data-act="story">${t().story}</button>` : ''}</div>
+    </div></section>`;
 }
 
 // ── The list: the same bags, filtered and sorted ──
@@ -710,7 +978,7 @@ function list() {
   }
   const grid = items.length ? `<div class="grid">${cells.join('')}</div>`
     : `<div class="empty"><p>${t().none}</p><button type="button" class="btn" data-act="clear">${t().clearAll}</button></div>`;
-  return `<main class="list-page"><div class="list-h"><div class="wrap"><span class="eyebrow">${t().shop}</span>
+  return `<main class="list-page"><div class="list-h"><div class="wrap">
       <h1 class="h2">${S.cat ? L(CATS[S.cat]) : t().all}</h1></div></div>
     <div class="wrap"><div class="filters">
       <div class="chips" role="group" aria-label="${t().fType}">${catChips()}</div>
@@ -720,16 +988,118 @@ function list() {
     </div>${grid}</div></main>`;
 }
 
-// ── Sheets: the phone's menu and the search ──
+// ── A bag's page (11.0b) ──
+const bagNow = () => { const m = byId(S.m); return { m, v: m.v.find((x) => x.id === S.v) }; };
+const photosOf = (v) => [v.a, ...(v.b ? [v.b] : [])];
+const photoOf = (i, n) => fill(t().photoOf, { i: num(i + 1), n: num(n) });
+// Width × height × depth. In Persian and Arabic the first number stands at the right, as it is read.
+const dims = ([w, h, d]) => `<span class="num">${num(w)} × ${num(h)} × ${num(d)}</span> ${t().cm}`;
+// The details stay open across a change of pattern or size.
+const openAcc = new Set();
+function gallery(m, v) {
+  const ps = photosOf(v);
+  const n = ps.length;
+  const items = ps.map((p, i) => `<button class="gal-item" type="button" data-act="zoom" data-i="${i}" aria-label="${esc(`${t().zoom}${t().comma}${photoOf(i, n)}`)}">${ph(p, altOf(m, v), { eager: i === 0, vt: i === 0 })}</button>`).join('');
+  const nav = n < 2 ? ''
+    : S.gal === 'b'
+      ? `<div class="gal-thumbs">${ps.map((p, i) => `<button type="button" data-act="gshow" data-i="${i}" aria-current="${i === 0}" aria-label="${photoOf(i, n)}">${ph(p, '')}</button>`).join('')}</div>`
+      : `<div class="gal-dots">${ps.map((p, i) => `<button type="button" data-act="gshow" data-i="${i}" aria-current="${i === 0}" aria-label="${photoOf(i, n)}"></button>`).join('')}</div>`;
+  return `<section class="gallery" aria-label="${esc(fill(t().photosOf, { m: altOf(m, v) }))}"><div class="gal-track">${items}</div>${nav}</section>`;
+}
+function bagPage() {
+  const { m, v } = bagNow();
+  const cat = catOf(m);
+  const colour = L(COLS[v.col]);
+  const body = fill(t().body, { c: S.lang === 'en' ? colour.toLowerCase() : colour });
+  const size = m.sizes?.find((s) => s.id === S.sz) ?? m.sizes?.[0];
+  // Each pattern of the model as a circle of its own print; choosing one brings its photos up.
+  const patterns = m.v.map((x) => `<label class="sw"><input class="sr" type="radio" name="bag-v" value="${x.id}" ${x.id === v.id ? 'checked' : ''}>
+      <i style="--sw:url(${SRC(x.a)});--sp:${x.sp}" aria-hidden="true"></i><span>${L(x.name)}</span></label>`).join('');
+  const sizes = m.sizes
+    ? `<fieldset class="choose"><legend>${t().size}: <b>${L(size.name)}</b>${t().comma}${dims(size.dim)}</legend>
+        <div class="chips">${m.sizes.map((s) => `<label class="chip"><input class="sr" type="radio" name="bag-sz" value="${s.id}" ${s.id === size.id ? 'checked' : ''}>${L(s.name)}</label>`).join('')}</div></fieldset>`
+    : `<p class="pdp-dim">${t().size}: ${dims(m.dim)}</p>`;
+  const dimRows = (m.sizes ?? [{ name: null, dim: m.dim }]).map((s) => `<dt>${s.name ? L(s.name) : t().size}</dt><dd>${dims(s.dim)}</dd>`).join('');
+  const acc = [
+    [t().dMat, `<p>${fill(t().matText, { b: L(m.body) })}</p>`],
+    [t().dSize, `<dl class="dims">${dimRows}</dl><p class="muted">${t().dimsHow}</p>`],
+    [t().dCare, `<p>${t().careText}</p>`],
+    [t().dShip, `<p>${t().shipText}</p>`],
+  ].map(([h, b], i) => `<details data-acc="${i}" ${openAcc.has(i) ? 'open' : ''}><summary>${h}</summary><div class="acc-b">${b}</div></details>`).join('');
+  // Other bags: the same kind first, one pattern per model, four of them.
+  const others = VARIANTS.filter((x) => x.m.id !== m.id);
+  const onePerModel = (list) => list.filter((x, i, a) => a.findIndex((y) => y.m.id === x.m.id) === i);
+  const related = [...onePerModel(others.filter((x) => catOf(x.m) === cat)), ...onePerModel(others.filter((x) => catOf(x.m) !== cat))].slice(0, 4);
+  return `<main class="bag-page"><div class="wrap">
+    <nav class="crumbs" aria-label="${t().crumbs}"><a href="#" data-act="cat" data-cat="">${t().all}</a><span aria-hidden="true">/</span><a href="#" data-act="cat" data-cat="${cat}">${L(CATS[cat])}</a></nav>
+    <div class="pdp gal-${S.gal}">
+      ${gallery(m, v)}
+      <div class="buy"><div class="buy-in">
+        <div class="pdp-head"><h1 class="pdp-name">${L(m.name)} <span class="muted">${L(v.name)}</span></h1><p class="pdp-kind">${L(KINDS[m.kind])}</p></div>
+        ${S.lang === 'fa' ? `<p class="pdp-price"><span class="num">${num(m.price)}</span><span class="cur">${t().rial}</span></p>` : `<p class="pdp-ask">${t().ask}</p>`}
+        <p class="pdp-about">${L(m.about)}</p>
+        <fieldset class="choose"><legend>${t().pattern}: <b>${L(v.name)}</b>${t().comma}${body}</legend><div class="sws">${patterns}</div></fieldset>
+        ${sizes}
+        <div class="soon"><p class="soon-h">${t().soonH}</p><p class="soon-t">${t().soonT}</p><a class="lnk" href="#" data-act="contact">${t().contact}</a></div>
+        <div class="acc">${acc}</div>
+      </div></div>
+    </div></div>
+    <section class="wrap more" aria-labelledby="more-h"><div class="sec-h"><h2 class="h2" id="more-h">${t().more}</h2></div>
+      <div class="grid grid-more">${related.map(bagCard).join('')}</div></section>
+  </main>`;
+}
+
+// ── The workshop's story (11.0b): the band, a photo beside the words, the steps, the prints. ──
+function storyPage() {
+  return `<main>
+    <section class="band on-accent"><div class="wrap"><div class="story-band"><h1>${t().story}</h1><p class="lead">${t().storyLead}</p></div></div></section>
+    <div class="wrap story-body">
+      ${ph('tote-leopard-stairs', fill(t().storyAlt, { m: L(byId('alvand').name) }), { cls: '', eager: true })}
+      <div class="story-text">${t().storyP.map((p) => `<p>${p}</p>`).join('')}</div>
+    </div>
+    ${workshop('flap-suede-trio', 'ekbatan', false)}
+    <section class="wrap story-prints" aria-labelledby="prints-h"><div class="sec-h"><h2 class="h2" id="prints-h">${t().patterns}</h2></div>
+      <p class="lead">${t().printsT}</p>
+      <div class="pats" role="group" aria-label="${t().patterns}">${patCircles()}</div>
+      <button type="button" class="btn" data-act="cat" data-cat="">${t().allBags}</button></section>
+  </main>`;
+}
+
+// ── Contact (11.0b). Every number and address is a placeholder: the real ones come from the developer,
+// and the repository is public. In the store the telephone is a tel: link. ──
+function contactPage() {
+  const ways = [
+    [t().phoneL, `<span class="num" dir="ltr">${digits('081 0000 0000')}</span>`, t().phoneT],
+    [t().instaL, '<span dir="ltr">@yalfan</span>', t().instaT],
+    [t().addrL, t().addrV, t().hoursV],
+  ];
+  return `<main>
+    <div class="list-h"><div class="wrap"><h1 class="h2">${t().contact}</h1><p class="lead">${t().contactLead}</p></div></div>
+    <div class="wrap ways">${ways.map(([h, v, p]) => `<div class="way"><h2>${h}</h2><p class="way-v">${v}</p><p class="muted">${p}</p></div>`).join('')}</div>
+    <section class="wholesale"><div class="wrap wholesale-in"><h2 class="h2">${t().wholeH}</h2><p>${t().wholeT}</p></div></section>
+  </main>`;
+}
+
+// ── Sheets: the phone's menu and the search; on a bag's page, the zoom ──
 function sheets() {
   return `<dialog class="sheet side" id="menu" aria-label="${t().menu}"><div class="sheet-h"><span>${mark()}</span>
       <button class="ib" type="button" data-act="shut" aria-label="${t().close}">${I.close}</button></div>
     <div class="sheet-b"><nav class="menu-list" aria-label="${t().nav}">${Object.keys(CATS).map((c) =>
-      `<button type="button" data-act="cat" data-cat="${c}">${L(CATS[c])}${I.fwd}</button>`).join('')}
-      <button type="button" data-act="cat" data-cat="">${t().all}${I.fwd}</button><button type="button" data-act="story">${t().story}${I.fwd}</button></nav>${langs()}</div></dialog>
+      `<button type="button" data-act="cat" data-cat="${c}">${L(CATS[c])}</button>`).join('')}
+      <button type="button" data-act="cat" data-cat="">${t().all}</button><button type="button" data-act="story">${t().story}</button>
+      <button type="button" data-act="contact">${t().contact}</button></nav>${langs()}</div></dialog>
   <dialog class="sheet top" id="search" aria-label="${t().search}"><div class="sheet-b">
     <form class="search-row" data-searchform>${I.search}<input type="search" name="q" placeholder="${t().searchPh}" value="${esc(S.q)}" aria-label="${t().search}">
-      <button class="ib" type="button" data-act="shut" aria-label="${t().close}">${I.close}</button></form></div></dialog>`;
+      <button class="ib" type="button" data-act="shut" aria-label="${t().close}">${I.close}</button></form></div></dialog>
+  ${S.page === 'bag' ? `<dialog class="zoom" id="zoom" aria-label="${t().zoom}">
+    <div class="zoom-stage" dir="ltr" tabindex="0" data-act="ztap"><img alt=""></div>
+    <button class="ib zoom-x" type="button" data-act="shut" aria-label="${t().close}" autofocus>${I.close}</button>
+    <div class="zoom-bar">
+      <button class="ib" type="button" data-act="zstep" data-d="-1" aria-label="${t().prev}">${I.prev}</button>
+      <span class="zoom-count num" aria-live="polite"></span>
+      <button class="ib" type="button" data-act="zstep" data-d="1" aria-label="${t().next}">${I.next}</button>
+      <button class="ib" type="button" data-act="ztoggle" aria-pressed="false" aria-label="${t().zoom}">${I.zin}</button>
+    </div></dialog>` : ''}`;
 }
 
 // ── Drawing the page ──
@@ -740,14 +1110,17 @@ function render() {
   store.lang = S.lang;
   store.dir = S.lang === 'en' ? 'ltr' : 'rtl';
   frame.classList.toggle('phone', S.phone);
-  store.innerHTML = header() + (S.page === 'list' ? list() : home()) + footer() + sheets();
+  const page = { home, list, bag: bagPage, story: storyPage, contact: contactPage }[S.page];
+  store.innerHTML = header() + page() + footer() + sheets();
   document.querySelectorAll('[data-proto]').forEach((b) => {
     const k = b.dataset.proto;
     if (k === 'page') b.setAttribute('aria-pressed', S.page === b.dataset.val);
+    if (k === 'gal') b.setAttribute('aria-pressed', S.gal === b.dataset.val);
     if (k === 'phone') b.setAttribute('aria-pressed', S.phone);
     if (k === 'fold') b.setAttribute('aria-pressed', S.fold);
   });
   document.getElementById('proto').classList.toggle('folded', S.fold);
+  document.getElementById('proto-gal').hidden = S.page !== 'bag';
   watchImages();
   if (openSheet) {
     const d = store.querySelector('#' + openSheet);
@@ -756,20 +1129,64 @@ function render() {
   }
 }
 // After a redraw the focus returns to the control that was used, found by what it does.
-const keyOf = (el) => el?.dataset?.act ? ['act', 'cat', 'f', 'c', 'lang'].map((k) => el.dataset[k] ?? '').join('|') : '';
+const keyOf = (el) => el?.dataset?.act ? ['act', 'cat', 'f', 'c', 'lang', 'm', 'v'].map((k) => el.dataset[k] ?? '').join('|') : '';
 function refocus(key, inSheet) {
   if (!key) return;
   const scope = inSheet ? store.querySelector('#' + inSheet) : store;
   const el = [...(scope?.querySelectorAll('[data-act]') ?? [])].find((x) => keyOf(x) === key);
   el?.focus({ preventScroll: true });
 }
-function go(changes, { push = true, keepScroll = false } = {}) {
+// vt: a cross-fade (View Transitions) where the browser has it, on a change of page and of a bag's
+// pattern; after: what follows the redraw (it may come a frame later, inside the transition).
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function go(changes, { push = true, keepScroll = false, vt = !keepScroll, after } = {}) {
   Object.assign(S, changes);
   writeHash(push);
-  const draw = () => { render(); if (!keepScroll) frame.scrollIntoView({ block: 'start' }); };
-  if (document.startViewTransition && !keepScroll && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(draw);
+  const draw = () => { render(); if (!keepScroll) frame.scrollIntoView({ block: 'start' }); after?.(); };
+  if (document.startViewTransition && vt && !calm()) document.startViewTransition(draw);
   else draw();
 }
+
+// ── The zoom: the chosen pattern's photos on the whole screen. ──
+const Z = { i: 0, on: false };
+const zoomEl = () => store.querySelector('#zoom');
+function zoomShow(i) {
+  const { m, v } = bagNow();
+  const ps = photosOf(v);
+  const n = ps.length;
+  Z.i = (i + n) % n;
+  const d = zoomEl();
+  const img = d.querySelector('img');
+  img.src = SRC(ps[Z.i]);
+  [img.width, img.height] = IMG[ps[Z.i]];
+  img.alt = altOf(m, v);
+  d.querySelector('.zoom-count').textContent = photoOf(Z.i, n);
+  d.querySelectorAll('[data-act=zstep], .zoom-count').forEach((x) => (x.hidden = n < 2));
+  zoomSet(false);
+}
+// Closer: two and a half times the photo's size on the screen, the point under the pointer kept in view.
+function zoomSet(on, x = 0.5, y = 0.5) {
+  const d = zoomEl();
+  const stage = d.querySelector('.zoom-stage');
+  const img = stage.querySelector('img');
+  Z.on = on;
+  d.classList.toggle('zoomed', on);
+  const b = d.querySelector('[data-act=ztoggle]');
+  b.setAttribute('aria-pressed', on);
+  b.innerHTML = on ? I.zout : I.zin;
+  if (!on) { img.style.width = img.style.height = ''; stage.scrollTo(0, 0); return; }
+  const [w, h] = IMG[photosOf(bagNow().v)[Z.i]];
+  const fit = Math.min(stage.clientWidth / w, stage.clientHeight / h);
+  img.style.width = `${w * fit * 2.5}px`;
+  img.style.height = `${h * fit * 2.5}px`;
+  pan(x, y);
+}
+function pan(x, y) {
+  const s = zoomEl().querySelector('.zoom-stage');
+  s.scrollLeft = x * (s.scrollWidth - s.clientWidth);
+  s.scrollTop = y * (s.scrollHeight - s.clientHeight);
+}
+const at = (e, el) => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
 function watchImages() {
   store.querySelectorAll('.ph img').forEach((img) => {
     if (img.complete && img.naturalWidth) img.classList.add('ok');
@@ -808,13 +1225,66 @@ store.addEventListener('click', (e) => {
     case 'menu': openSheet = 'menu'; store.querySelector('#menu').showModal(); break;
     case 'search': openSheet = 'search'; store.querySelector('#search').showModal(); break;
     case 'shut': shut(); break;
-    case 'bag': say('صفحهٔ هر کیف (گالری، زوم روی دوخت، رنگ و اندازه، «به زودی» جای خرید) در تسک 11.0b کشیده می‌شود.'); break;
-    case 'story': shut(); say('صفحهٔ داستان یلفان و تماس در تسک 11.0b کشیده می‌شود.'); break;
+    case 'bag': {
+      // The card's photo grows into the bag's first photo (only one element may carry the name).
+      store.querySelectorAll('.ph').forEach((p) => p.style.removeProperty('view-transition-name'));
+      el.closest('.card')?.querySelector('.ph')?.style.setProperty('view-transition-name', 'bag-photo');
+      const m = byId(el.dataset.m);
+      openAcc.clear();
+      go({ page: 'bag', m: m.id, v: el.dataset.v, sz: m.sizes?.[0].id ?? '' });
+      break;
+    }
+    case 'story': shut(); go({ page: 'story' }); break;
+    case 'contact': shut(); go({ page: 'contact' }); break;
+    case 'insta': say('نشانی اینستاگرام واقعی را توسعه‌دهنده می‌دهد؛ در فروشگاه، این پیوند صفحهٔ یلفان را باز می‌کند.'); break;
+    // The gallery: a dot or a small photo brings its photo into view.
+    case 'gshow': {
+      const track = store.querySelector('.gal-track');
+      const item = track.children[Number(el.dataset.i)];
+      track.scrollBy({ left: item.getBoundingClientRect().left - track.getBoundingClientRect().left, behavior: calm() ? 'auto' : 'smooth' });
+      break;
+    }
+    case 'zoom': zoomEl().showModal(); zoomShow(Number(el.dataset.i)); break;
+    case 'zstep': zoomShow(Z.i + Number(el.dataset.d)); break;
+    case 'ztoggle': zoomSet(!Z.on); break;
+    case 'ztap': zoomSet(!Z.on, ...at(e, el)); break;
   }
 });
 store.addEventListener('change', (e) => {
   if (e.target.matches('[data-sort]')) go({ sort: e.target.value }, { push: false, keepScroll: true });
+  // A pattern or a size of a bag: the page is drawn again where it stands, its photos those of the
+  // pattern chosen, and the focus stays on the choice (the arrow keys go on to the next one).
+  const { name, value } = e.target;
+  if (name === 'bag-v' || name === 'bag-sz') {
+    go(name === 'bag-v' ? { v: value } : { sz: value }, {
+      push: false, keepScroll: true, vt: name === 'bag-v',
+      after: () => store.querySelector(`input[name="${name}"][value="${value}"]`)?.focus({ preventScroll: true }),
+    });
+  }
 });
+// The gallery's dots and small photos follow the photo in view.
+store.addEventListener('scroll', (e) => {
+  const track = e.target;
+  if (!track.classList?.contains('gal-track') || !track.clientWidth) return;
+  const i = Math.round(Math.abs(track.scrollLeft) / track.clientWidth);
+  store.querySelectorAll('[data-act=gshow]').forEach((b) => b.setAttribute('aria-current', Number(b.dataset.i) === i));
+}, true);
+// In the zoom, the photo follows the mouse; a finger moves it by scrolling. The arrow keys go to the
+// next or the previous photo (the next is to the left in Persian and Arabic) until it is closer.
+store.addEventListener('pointermove', (e) => {
+  const stage = e.target.closest?.('.zoom-stage');
+  if (Z.on && stage && e.pointerType === 'mouse') pan(...at(e, stage));
+});
+store.addEventListener('keydown', (e) => {
+  if (!e.target.closest?.('#zoom') || Z.on) return;
+  const next = store.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  const prev = store.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+  if (e.key === next || e.key === prev) { e.preventDefault(); zoomShow(Z.i + (e.key === next ? 1 : -1)); }
+});
+store.addEventListener('toggle', (e) => {
+  const i = e.target.dataset?.acc;
+  if (i !== undefined) e.target.open ? openAcc.add(Number(i)) : openAcc.delete(Number(i));
+}, true);
 store.addEventListener('input', (e) => {
   if (e.target.matches('[data-find]')) {
     clearTimeout(store._t);
@@ -832,13 +1302,17 @@ store.addEventListener('submit', (e) => {
   openSheet = '';
   go({ page: 'list', q: new FormData(e.target).get('q') || '', cat: '', pat: [], col: [] });
 });
-store.addEventListener('close', (e) => { if (e.target.id === openSheet) openSheet = ''; }, true);
+store.addEventListener('close', (e) => {
+  if (e.target.id === openSheet) openSheet = '';
+  if (e.target.id === 'zoom') Z.on = false;
+}, true);
 
 document.getElementById('proto').addEventListener('click', (e) => {
   const b = e.target.closest('[data-proto]');
   if (!b) return;
   const k = b.dataset.proto;
   if (k === 'page') go({ page: b.dataset.val }, { push: false });
+  if (k === 'gal') go({ gal: b.dataset.val }, { push: false, keepScroll: true });
   if (k === 'phone') go({ phone: !S.phone }, { push: false, keepScroll: true });
   if (k === 'fold') { S.fold = !S.fold; render(); }
 });
