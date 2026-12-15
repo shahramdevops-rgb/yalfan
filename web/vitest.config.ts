@@ -13,6 +13,9 @@ export default defineConfig({
       'panel',
       'contractor',
       { test: { name: 'shared', root: 'shared', include: ['src/**/*.test.ts'], env: farFromTehran } },
+      // The store's own code that needs no browser and no Next.js: its languages, its addresses and
+      // its copy of the catalog (ADR 0061). Its pages are checked in a browser (11.2c).
+      { test: { name: 'store', root: 'store', include: ['src/**/*.test.ts'], env: farFromTehran } },
       { test: { name: 'checks', include: ['checks/**/*.test.ts'], env: farFromTehran } },
     ],
   },

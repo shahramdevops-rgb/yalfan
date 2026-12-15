@@ -83,7 +83,9 @@ the developer's photos (`docs/design/store.md`); the developer chose B for now a
 colour, so B was drawn in three palettes, and he chose olive the same day. **11.0 done 1405/09/24**;
 **11.0b done 1405/09/24**, a bag's page, the story and contact in that look, with gallery B, the
 developer's choice; **11.1 done 1405/09/24**, the store's API (ADR 0060), with the phase's open
-questions answered in its plan; **next: 11.2**, the store's shell.
+questions answered in its plan; **11.2 done 1405/09/24**, the store's shell (ADR 0061), with 11.2c
+(its screenshots) and 11.3c (the story and contact pages) split off in its plan; **next: 11.2b**,
+the store in the stack.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1287,16 +1289,33 @@ is applied for with (O.13), which is slow. Decided with it:
   yet, and Arabic and English show none for now (the developer). On the server with the next
   release (one migration). Left open: who reaches `/store` from outside, and a request limit, in
   11.2b.
-- **11.2 Store shell.** `web/store` on Next.js in the workspace (ADR 0048): locale in the URL, RTL
-  and LTR from one stylesheet, message files, the chosen look's colours and fonts served by the
-  store itself, `hreflang`, sitemap. *Done when:* the same page renders correctly in fa, ar and en.
+- **11.2 Store shell.** Done 1405/09/24 (ADR 0061): `web/store`, Next.js 16 in the workspace; the
+  language in the address, `/` always Persian; the header, the phone's menu, the footer, the
+  language switch, the first page's band, not-found and error pages in three languages; the
+  drawing's theme and faces; `hreflang` and the sitemap; the catalog kept a minute by the store's
+  server. Left open: the Arabic words read by a native reader before 11.7; the store's screenshots
+  (11.2c); serving it (11.2b).
 - **11.2b The store in the stack.** Its image, its site behind the proxy (ADR 0052), checked by
   `stack-check.ps1`. *Done when:* the stack check opens the store's page through the proxy.
+  From 11.2 (ADR 0061): the proxy's Content-Security-Policy (`script-src 'self'`) refuses the
+  inline scripts Next.js writes into each page, so the store's site needs its own (a nonce or
+  hashes); the store's server reads the API at `YALFAN_API_URL` and writes its addresses on
+  `YALFAN_STORE_URL`; the image runs `next start` with no request to another domain.
+- **11.2c The store's screenshots and behaviour tests.** The store's pages in the pinned Playwright
+  image, as the other apps' (ADR 0028): Next.js built inside the image, a stand-in API for the
+  store's server, each language at a phone's and a computer's width, the phone's menu, the
+  language switch, the not-found and error pages; run by `check.ps1` and CI. Split from 11.2 in its
+  plan (1405/09/24), so each diff stays small. *Done when:* the store's screens run in `check.ps1`
+  and CI, and a page changed on purpose needs its pictures updated.
 - **11.3 Catalog pages: the home and the lists.** Server-rendered, filters in the URL. Stock state
   waits for finished stock (6.6). *Done when:* pages are server-rendered and pass a basic SEO and
   accessibility check, and match the drawing at both widths (screenshots, ADR 0028).
 - **11.3b A bag's page.** Its gallery and zoom, colours and sizes, «به زودی» in place of the cart.
   *Done when:* the same checks as 11.3.
+- **11.3c The story and contact pages.** As drawn in 11.0b (`docs/design/store.md`), linked from
+  the header and footer since 11.2. Their real phone, Instagram and address are asked in its plan;
+  the footer's Instagram link comes with them. Added in 11.2's plan (1405/09/24): no task held them.
+  *Done when:* both pages render in fa, ar and en and match the drawing at both widths.
 - **11.4 Images.** Upload, resizing, modern formats, alt text per locale. *Done when:* a product
   page loads fast on a mobile connection.
 - **11.4b The photos in the panel.** The operator adds a bag's photos, orders them and picks the

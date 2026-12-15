@@ -2,5 +2,13 @@
   "singleQuote": true,
   "printWidth": 120,
   "plugins": ["prettier-plugin-tailwindcss"],
-  "tailwindStylesheet": "./panel/src/index.css"
+  "tailwindStylesheet": "./panel/src/index.css",
+  "overrides": [
+    {
+      "files": "store/**",
+      "options": {
+        "tailwindStylesheet": "./store/src/app/globals.css"
+      }
+    }
+  ]
 }

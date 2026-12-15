@@ -18,7 +18,7 @@ import { chromium } from '@playwright/test';
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** A colour of the theme, which must be written as hex, since the canvas and the manifests take it. */
+/** A colour of a theme, which must be written as hex, since the canvas and the manifests take it. */
 function themeColour(theme, role) {
   const match = new RegExp(`--color-${role}:\\s*(#[0-9a-fA-F]{3,8})\\s*;`).exec(theme);
   if (!match) throw new Error(`theme.css has no hex --color-${role}`);
@@ -125,17 +125,32 @@ async function draw({ logo, mark, ground, pictures }) {
   });
 }
 
+// The store (ADR 0061) installs nothing; it needs only its tab's icon and the one an iPhone keeps for a
+// page added to its home screen, on its own cream (web/store/src/app/globals.css), named as Next.js
+// finds them in its app folder.
+const storeGround = themeColour(readFileSync(join(web, 'store', 'src', 'app', 'globals.css'), 'utf8'), 'canvas');
+const storePictures = [
+  { file: 'icon.png', size: 64, rounded: true, share: 0.86 },
+  { file: 'apple-icon.png', size: 180, rounded: false, share: 0.74 },
+];
+
+/** Writes each drawn picture, a PNG data URL, to its file in a folder. */
+function save(folder, list, drawn) {
+  list.forEach((picture, index) => {
+    writeFileSync(join(folder, picture.file), Buffer.from(drawn[index].slice(drawn[index].indexOf(',') + 1), 'base64'));
+  });
+  console.log(`${folder}: ${list.map((picture) => picture.file).join(', ')}`);
+}
+
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
   const tab = await browser.newPage();
   const drawn = await tab.evaluate(draw, { logo, mark, ground, pictures });
   for (const app of ['contractor', 'panel']) {
-    pictures.forEach((picture, index) => {
-      const png = Buffer.from(drawn[index].slice(drawn[index].indexOf(',') + 1), 'base64');
-      writeFileSync(join(web, app, 'public', picture.file), png);
-    });
-    console.log(`${app}: ${pictures.map((picture) => picture.file).join(', ')}`);
+    save(join(web, app, 'public'), pictures, drawn);
   }
+  const store = await tab.evaluate(draw, { logo, mark, ground: storeGround, pictures: storePictures });
+  save(join(web, 'store', 'src', 'app'), storePictures, store);
 } finally {
   await browser.close();
 }

@@ -3616,3 +3616,63 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   the contract in `ApiDocumentTests`. `check.ps1` green (11 checks: 1,194 .NET tests, 380 web
   tests, 204 and 51 screenshots, 54 stack checks). Not checked: on the server (the next release),
   and from the store's own code (11.2).
+- **11.2 Store shell.** `web/store` on Next.js in the workspace (ADR 0048): locale in the URL, RTL
+  and LTR from one stylesheet, message files, the chosen look's colours and fonts served by the
+  store itself, `hreflang`, sitemap. *Done when:* the same page renders correctly in fa, ar and en.
+  **Plan approved 1405/09/24** («بله انجام بده»), with 11.2c (the store's screenshots and behaviour
+  tests) and 11.3c (the story and contact pages, which no task held) split off in it, and these
+  left out, each with its reason: search (with the list, 11.3); the groups' lists, story and contact
+  answering 404 until their tasks (the store is not public before 11.7); no year in the copyright
+  line (it goes stale); no place held for the trust seal or Instagram (an empty box reads as
+  unfinished); `/` always to `/fa` (many Iranians' browsers are in English, and English pages show
+  no price).
+  **Done 1405/09/24** (ADR 0061). Next.js 16.4.6, every page drawn for each visit; the language is
+  the address's first part, read anywhere through Next.js's root parameters; `/de` and other
+  addresses with no language of the store's answer 404 with the Persian not-found inside the
+  store's frame. The header (the line above it, the wordmark, the groups and the story, the
+  languages), the phone's menu as a `<dialog>` sheet from the foot of the screen, the footer in the
+  store's colour, the language switch as three links keeping the path and query, the first page's
+  band with its headline and groups, not-found and error pages, and a last-resort page in all three
+  languages. The drawing's theme by role in `src/app/globals.css`, now read by the colour test
+  too; Vazirmatn (Arabic and Latin letters apart) and Cormorant Garamond served by the store from
+  the Fontsource packages; the icons drawn on the store's cream by `npm run icons`; the browser's
+  bar in that cream, held to the theme by a test. `canonical`, `hreflang` with `x-default` to
+  Persian, and `/sitemap.xml`. The catalog read on the store's server only, given up after 5
+  seconds, kept a minute per language (`shelf.ts`: the old copy answered at once and renewed behind
+  it, one request at a time, the last copy kept when the API fails); when there is none, the
+  header and footer are drawn without the groups and the page fails inside them. No request to
+  another domain: Next.js's usage data and its registry check off, no `X-Powered-By`. The proxy's
+  image installs only the panel and the app, so Next.js stays out of it.
+  Found while building: Next.js's own not-found page (bare, English) showed for `/de`, since every
+  address matches the language's segment and `global-not-found` is never reached; the frame now
+  falls back to Persian. A catalog failure in the layout would have skipped the store's error page,
+  so the layout draws the frame without the groups instead. The build sent its usage to
+  `telemetry.nextjs.org` and asked npm's registry for advisories; both found by logging the
+  process's requests, and switched off. The footer's wordmark stretched on a computer, the first
+  page's band ran into the footer on a phone, and the error page's button had no underline (a
+  button takes none from around it); all three fixed after looking at the pictures. The audit
+  (`web-design-guidelines`) found ten points, all fixed: headings balanced; many or long groups
+  wrap in the header's row and on the first page instead of running off the screen; the sheet
+  keeps its scroll, clears an iPhone's home bar and holds the page under it; the brand's and the
+  languages' names kept from the browser's translation; `theme-color`; a hover on the menu's rows;
+  the tap's colour, `touch-action` and no bounce with a mouse. Kept as they are, with the reason:
+  `/` to Persian, no outline on `main` (the skip link's target only), a tap on the sheet's backdrop
+  closing it (Esc and the close button for the keyboard), English words in sentence case as drawn
+  (the developer's to change). The reviewer (sonnet) found no broken rule and asked two questions,
+  both taken: a failed renewal was tried again on the very next visit, so an API that is down was
+  asked once a visit and the log got a line a visit; it now waits ten seconds (ADR 0061 point 16,
+  with its test); and the last-resort page drew its own `<html>` without the store's faces, now
+  named on it.
+  How it was checked: unit tests of the shelf (single flight, a copy per language, the old copy
+  renewed once, the last copy kept and the ten seconds' wait, the first failure and the retry) and
+  of the languages (addresses, alternates, sitemap, every key of Arabic and English present,
+  non-empty and not Persian); the colour test over the store; the built store walked in the
+  installed Chrome against the API on a throwaway database with sample groups: each language at
+  390 and 1280 px (status, `lang`, `dir`, title, canonical and alternates, no sideways overflow,
+  faces loaded), the menu (opens, focus inside, Esc, focus back), the not-found pages, the skip
+  link, the sitemap, the API down (500, the frame without groups, the Arabic error page), nine
+  groups at 320 to 1280 px; every outgoing request of the store's process logged, the only ones the
+  API's catalog, once per language. `check.ps1` green (11 checks: 1,194 .NET tests, 398 web tests,
+  204 and 51 screenshots, 54 stack checks with the new proxy image; the web checks run again after
+  the review's fixes). Not checked: on the server (11.2b serves it), and the store's own
+  screenshots (11.2c). The Arabic words are to be read by a native reader before 11.7.

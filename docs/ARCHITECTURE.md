@@ -545,6 +545,13 @@ Decisions:
   login, read only, its document `store` committed as `web/store/openapi/store.json`. A found answer
   may be kept a minute; the proxy does not forward `/store` until 11.2b decides where the store is
   served from.
+- **The store's shell** (11.2, ADR 0061): `web/store`, Next.js 16 in the workspace, every page drawn
+  on its server for each visit from a copy of the catalog it keeps a minute per language (the last
+  copy kept when the API cannot be reached; the header and footer drawn without the groups when
+  there is none). Its own theme in `src/app/globals.css`, the drawing's values by role, held by the
+  same colour test as the panel's; its faces served by itself; its words in `src/i18n/`, three
+  files under one type. It requests no other domain: Next.js's usage data and its registry check
+  are off. In development it runs on port 5175 and reads the API at `YALFAN_API_URL`.
 
 ## 10. Three languages
 
@@ -555,10 +562,10 @@ start; translating real content waits until foreign selling is real.
 | Concern | Rule |
 |---|---|
 | Product text | Names and descriptions of models, categories, fabrics, colours and sizes live in translation rows, one table per kind (`product_translations`, …), never in a single Persian column (ADR 0006). The production screens fill only Persian; Arabic and English are optional fields on a model's store page (11.5, ADR 0060 point 17). The store's API gives each text in the asked language or in Persian, with the language it is in, each text on its own (ADR 0060) |
-| UI text | No text in components. Message files per locale |
+| UI text | No text in components. Message files per locale; the store's are `web/store/src/i18n/fa.ts`, `ar.ts` and `en.ts` under one type (ADR 0061) |
 | API errors | The API returns error codes; each frontend translates |
-| Direction | fa and ar are right-to-left, en is left-to-right. Only logical CSS (`start`/`end`), no `left`/`right` |
-| URLs | Locale in the path: `/fa/…`, `/ar/…`, `/en/…`, with `hreflang` links |
+| Direction | fa and ar are right-to-left, en is left-to-right, set on `<html>` by the language's root layout. Only logical CSS (`start`/`end`), no `left`/`right`; a catalog text in another language than the page's carries its own `lang` and `dir` (ADR 0061) |
+| URLs | Locale in the path: `/fa/…`, `/ar/…`, `/en/…`, with `hreflang` links and `x-default` to Persian; `/` always goes to `/fa`, never by the browser's language; a sitemap per page in every language (ADR 0061) |
 | Money | Amount + currency code. Price lists per currency. The store shows a price in Rial on Persian pages only; Arabic and English show none, for now (ADR 0060 point 15) |
 | Dates | Stored in UTC, Gregorian. Jalali, Hijri or Gregorian is display only |
 | Numerals | Persian, Arabic or Latin digits are display only; input is normalized |
@@ -859,7 +866,7 @@ server in the developer's (both domains are in the developer's name until they a
 | 0005 | Gregorian UTC storage, localized display | 0.3 |
 | 0006 | Three-language store, Persian-only panels, catalog text in translation rows | 1.1 (written) |
 | 0007 | Attendance device: push protocol and chosen model | 4.0 |
-| 0008 | Deployment: the API behind the proxy, two database roles; where the store is served from | 3.1 (written) / 11.2 |
+| 0008 | Deployment: the API behind the proxy, two database roles; where the store is served from | 3.1 (written) / 11.2b |
 | 0009 | One sales order model for every channel | 8.2 |
 | 0010 | Payouts: provider port, chosen bank or provider, safety rules | 15.0 |
 | 0011 | Request pipeline: handlers, validation, error responses, logging | 0.4 (written) |
@@ -912,3 +919,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0058 | A package or the runtime with a known flaw: a package we do not reference pinned to its fixed version in the lowest project that holds it, removed when the package above asks for it; for .NET's own parts the runtime in the image decides, which NuGet audit does not see; a passing build with audit warnings is `WARN` in `check.ps1`, never hidden | 3.8 (written) |
 | 0059 | npm packages with a known flaw: the smallest move to the fix (the lock alone, then the package above, then an override), the two-week wait kept with no exception; an ESLint upgrade checked by its printed config and the build output; `npm audit` a `WARN` step in `check.ps1`, an unreadable answer included, not in CI | 3.8b (written) |
 | 0060 | The store's API: `/store/{locale}/…` with no login, read only, its own document; a switch per model, off for a new one; only bags still made, a hidden model answered as a missing one; patterns keyed by their lowest bag number; each text in the asked language or in Persian with its language; no price in Arabic and English for now; kept a minute, no cache inside the API | 11.1 (written) |
+| 0061 | The store's shell: Next.js in the workspace, each page drawn for each visit; the language in the address, `/` always Persian; the drawing's theme by role under the colour test; faces served by the store; the catalog kept a minute per language by the store's server, the last copy kept; no request to another domain | 11.2 (written) |

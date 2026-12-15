@@ -8,6 +8,7 @@
 !web/shared
 !web/panel
 !web/contractor
+!web/store/package.json
 web/*/node_modules
 web/*/dist
 web/*/screens/__screenshots__

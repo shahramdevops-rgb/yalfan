@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import nextPlugin from '@next/eslint-plugin-next';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
@@ -24,8 +25,9 @@ const inStrings = (pattern, message) => [
 ];
 
 export default defineConfig([
-  // Each app's schema.d.ts is generated from its openapi/<name>.json (npm run api:types).
-  globalIgnores(['*/dist', '*/src/shared/api/schema.d.ts']),
+  // Each app's schema.d.ts is generated from its openapi/<name>.json (npm run api:types); the store's
+  // .next and next-env.d.ts by Next.js.
+  globalIgnores(['*/dist', '*/src/shared/api/schema.d.ts', 'store/.next', 'store/next-env.d.ts']),
 
   {
     files: ['**/*.{ts,tsx}'],
@@ -35,12 +37,22 @@ export default defineConfig([
       // handlers, which the compiler does not report.
       tseslint.configs.recommendedTypeChecked,
       reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
     ],
     languageOptions: {
       globals: globals.browser,
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
+  },
+
+  // Hot reload keeps a component's state only in a file that exports components alone; Vite and
+  // Next.js allow different other exports (Next.js: `metadata`, `generateMetadata` and the like).
+  { files: ['**/*.{ts,tsx}'], ignores: ['store/**'], extends: [reactRefresh.configs.vite] },
+  {
+    // The store (ADR 0061): Next.js's own rules too, with the ones that cost a page's speed (Core Web
+    // Vitals) as errors: an <img> past the image pipeline, a script that blocks the page, and more.
+    files: ['store/**/*.{ts,tsx}'],
+    extends: [reactRefresh.configs.next, nextPlugin.configs['core-web-vitals']],
+    settings: { next: { rootDir: 'store' } },
   },
 
   {

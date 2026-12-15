@@ -194,18 +194,21 @@ Run from the repository root. Keep this section up to date when commands change.
   comes beneath another is pinned in the group «Security pins» there and referenced in the lowest
   project that holds it (`dotnet nuget why <project> <package>`; ADR 0058); on each upgrade, see
   whether a pin can go
-- Frontends (from `web`, Node 24; one npm workspace, ADR 0048: `shared`, `panel`, `contractor`): `npm ci`,
+- Frontends (from `web`, Node 24; one npm workspace, ADR 0048: `shared`, `panel`, `contractor`, `store`): `npm ci`,
   `npm test`, `npm run build`, `npm run lint` (ESLint, warnings fail it), `npm run format`
   (Prettier; CI runs `npm run format:check`), each once over every package. Run format and lint
   before every commit (ADR 0015). The code both apps use is `web/shared` (`@yalfan/shared/...`,
   TypeScript source with no build of its own); an app's own code stays in its folder.
   `npm run icons` draws both apps' icons from the logo (`web/shared/brand/logo.png`) on the theme's
-  cream with the installed Chrome (ADR 0052): run it when either changes, look at the pictures and
-  commit them.
+  cream, and the store's on its own cream (ADR 0061), with the installed Chrome (ADR 0052): run it
+  when the logo or a cream changes, look at the pictures and commit them.
 - Panel (from `web/panel`): `npm run dev` (`http://localhost:5173`, forwards `/panel/*` to the
   API on 5080; `YALFAN_API_URL` overrides). The contractors' app (from `web/contractor`; ADR 0049):
   `npm run dev` (`http://localhost:5174`, forwards `/app/*`); its Development login shows the
-  app's code, for a contractor's mobile.
+  app's code, for a contractor's mobile. The store (from `web/store`; ADR 0061): `npm run dev`
+  (`http://localhost:5175/fa`; Next.js, its server reads the API at `YALFAN_API_URL`, by default
+  `http://localhost:5080`, and writes its addresses for search engines on `YALFAN_STORE_URL`, by
+  default `https://yalfan.ir`); `npm run build` then `npm run start` for the built one.
   Vite cannot run from a path containing `#` (ADR 0014); the checkout lives in `D:\Yalfan`
   since 1405/09/06, so `npm run dev` runs as it is. Never move it under a folder with `#`
 - Panel screenshots (from `web/panel`; ADR 0028): `npm run screens` compares the main pages at
@@ -229,8 +232,9 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/reports.spec.ts`, the reports' tabs and the late work orders on the home page, ADR 0043;
   `screens/sms.spec.ts`, the owner's SMS switches and the messages sent, ADR 0055)
 - API types: each app's from its committed contract, `web/panel/openapi/panel.json` and
-  `web/contractor/openapi/app.json` (ADR 0049), before every dev, build and test run; the store's,
-  `web/store/openapi/store.json` (ADR 0060), is committed ahead of the store's code (11.2). When
+  `web/contractor/openapi/app.json` (ADR 0049), before every dev, build and test run, and the store's from
+  `web/store/openapi/store.json` (ADR 0060) the same way; `npm run lint` also writes the store's
+  route types (`next typegen`, ADR 0061). When
   `ApiDocumentTests` fails, it has rewritten that file from the API: review and commit it
 - Add a package (from `web`): `npm install --before=<date two weeks ago> <name> --workspace
   panel` (ADR 0014), never a version published in the last days, a fix included (a burst of fixes

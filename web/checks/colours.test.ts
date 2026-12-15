@@ -6,9 +6,10 @@ import { compile } from 'tailwindcss';
 import ts from 'typescript';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-// Every colour in an app comes from the named colours of web/shared/src/theme.css (ADR 0029, ADR
-// 0048). Tailwind's own palette is switched off there, so a raw colour such as `text-stone-500`,
-// or a misspelt name such as `hover:bg-subtel`, makes no CSS and nothing warns: the text simply
+// Every colour in an app comes from the named colours of its theme: web/shared/src/theme.css for the
+// panel and the app (ADR 0029, ADR 0048), the store's own web/store/src/app/globals.css (ADR 0061).
+// Tailwind's own palette is switched off there, so a raw colour such as `text-stone-500`, or a
+// misspelt name such as `hover:bg-subtel`, makes no CSS and nothing warns: the text simply
 // loses its colour. The screenshots would show a lost colour, but not under the pointer or the
 // keyboard's focus, which they never picture. This test hands every colour class of each app's
 // code to Tailwind's own compiler, with the app's own stylesheet, as its build does, and fails on
@@ -18,15 +19,34 @@ const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
  * Each app: its stylesheet, and the code its pages are built from, its own and the shared code.
- * `classes` is fewer than the app has, so a scan that read nothing fails.
+ * `classes` is fewer than the app has, so a scan that read nothing fails. `named` is one of its
+ * theme's colours, and `theme` the file that names them.
  */
 const apps = [
-  { name: 'panel', stylesheet: 'panel/src/index.css', sources: ['panel/src', 'shared/src'], classes: 50 },
+  {
+    name: 'panel',
+    stylesheet: 'panel/src/index.css',
+    sources: ['panel/src', 'shared/src'],
+    classes: 50,
+    named: 'bg-subtle',
+    theme: 'web/shared/src/theme.css',
+  },
   {
     name: 'contractor',
     stylesheet: 'contractor/src/index.css',
     sources: ['contractor/src', 'shared/src'],
     classes: 20,
+    named: 'bg-subtle',
+    theme: 'web/shared/src/theme.css',
+  },
+  {
+    // The store's theme is its own, the drawing's (ADR 0061).
+    name: 'store',
+    stylesheet: 'store/src/app/globals.css',
+    sources: ['store/src'],
+    classes: 10,
+    named: 'bg-canvas',
+    theme: 'web/store/src/app/globals.css',
   },
 ];
 
@@ -144,9 +164,9 @@ describe('colours', () => {
   it.each(apps)(
     'Tailwind makes CSS for a named colour in the $name, and none for its palette or a misspelt name',
     (app) => {
-      const css = builds.get(app.name)!(['bg-subtle', 'text-stone-500', 'hover:bg-subtel']);
+      const css = builds.get(app.name)!([app.named, 'text-stone-500', 'hover:bg-subtel']);
 
-      expect(css).toMatch(selectorOf('bg-subtle'));
+      expect(css).toMatch(selectorOf(app.named));
       expect(css).not.toMatch(selectorOf('text-stone-500'));
       expect(css).not.toMatch(selectorOf('hover:bg-subtel'));
     },
@@ -190,9 +210,7 @@ describe('colours', () => {
 
     for (const { file, text } of found) {
       if (writtenColour.test(text)) {
-        problems.push(
-          `${file}: a colour written out, «${text.trim()}»: use a named colour from web/shared/src/theme.css`,
-        );
+        problems.push(`${file}: a colour written out, «${text.trim()}»: use a named colour from ${app.theme}`);
       }
       const words = colourWords(text);
       for (const piece of words.pieces) {
@@ -208,9 +226,7 @@ describe('colours', () => {
     const css = builds.get(app.name)!([...classes.keys()]);
     for (const [name, file] of classes) {
       if (!selectorOf(name).test(css)) {
-        problems.push(
-          `${file}: «${name}» makes no CSS: use a named colour from web/shared/src/theme.css (docs/design/UI.md)`,
-        );
+        problems.push(`${file}: «${name}» makes no CSS: use a named colour from ${app.theme} (docs/design/UI.md)`);
       }
     }
 

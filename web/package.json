@@ -5,10 +5,11 @@
   "workspaces": [
     "shared",
     "panel",
-    "contractor"
+    "contractor",
+    "store"
   ],
   "scripts": {
-    "prelint": "npm run api:types --workspaces --if-present",
+    "prelint": "npm run api:types --workspaces --if-present && npm run typegen --workspaces --if-present",
     "lint": "eslint --max-warnings 0 .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

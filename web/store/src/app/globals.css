@@ -1,0 +1,155 @@
+@import 'tailwindcss';
+
+/* The store's look (ADR 0061): variant B «کاتالوگ آرام» in the brand's olive, as drawn and chosen in
+   11.0 and 11.0b (docs/design/store.md). Every value here is the drawing's own
+   (docs/design/prototypes/store.html, `.store`); none is new. The store has its own theme, not the
+   panel's (web/shared/src/theme.css): its cream and its ink are the hang tag's, a shade apart from
+   the panel's, and its roles are a shop's, not a form's. */
+
+@theme {
+  /* Colours by role, as in the panel (ADR 0029): Tailwind's palette is off, so a raw colour makes no
+     CSS, and web/checks/colours.test.ts fails on one. The brand's cream, olive and gold (O.12b). */
+  --color-*: initial;
+  --color-canvas: #f7f4ed; /* the page: the cream of the logo's paper */
+  --color-canvas-deep: #eee8db; /* an empty photo's frame, a round button under the pointer */
+  --color-tint: #e8e6d3; /* a quiet band: the list's title, the workshop */
+  --color-ink: #23281b; /* olive-black: names, headings */
+  --color-ink-soft: #474c3d; /* a sentence */
+  --color-muted: #5f604f; /* the line under a name, a caption: 5.8 to 1 on the canvas, 5.1 on the tint */
+  --color-olive: #4b5a34; /* the brand: a name under the pointer, the focus ring */
+  --color-olive-deep: #3c4829; /* the logo's lettering */
+  --color-accent: #3c4829; /* the store's colour in large blocks: the band, the footer */
+  --color-accent-deep: #2f3920; /* the line above the header */
+  --color-on-accent: #f3efe3; /* text on the accent: 8.5 to 1 */
+  --color-gold: #b09a62; /* the logo's thin ring: hairlines only, never text */
+  --color-hair: rgb(35 40 27 / 0.12);
+  --color-hair-strong: rgb(35 40 27 / 0.24);
+
+  /* The faces, served by the store itself (src/app/fonts.ts): Vazirmatn for Persian and Arabic text
+     and for the Latin letters among them; Cormorant Garamond for the Latin wordmark and English
+     headings. The variables are set on <html> by the font loader. */
+  --font-*: initial;
+  --font-text: var(--font-vazirmatn-arabic), var(--font-vazirmatn-latin), Tahoma, sans-serif;
+  --font-mark: var(--font-cormorant), Georgia, serif;
+
+  /* Sizes the drawing uses that Tailwind's scale has not. */
+  --text-mark-sub: 0.625rem;
+  --text-caption: 0.8125rem;
+  --text-headline: clamp(1.9rem, 1rem + 2.9vw, 3.5rem);
+
+  /* One width where the store changes its layout, the drawing's: a phone's below it, a computer's
+     from it. */
+  --breakpoint-*: initial;
+  --breakpoint-wide: 56.25rem;
+
+  /* The brief's weighted curve: nothing in the store moves on a linear or the default ease. */
+  --ease-*: initial;
+  --ease-store: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* A sheet rises from the foot of a phone's screen when it opens. */
+  --animate-*: initial;
+  --animate-sheet-up: sheet-up 0.5s var(--ease-store);
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+}
+
+/* Headings in the display face: Vazirmatn at its lightest in Persian and Arabic, Cormorant in English. */
+:root {
+  --font-display: var(--font-text);
+  --display-weight: 300;
+  --pad: clamp(1rem, 4.5vw, 3.5rem);
+  --header-height: 4rem;
+}
+:root:lang(en) {
+  --font-display: var(--font-mark);
+  --display-weight: 500;
+}
+
+/* `en:` for what English sets apart: Latin letters are spaced and sized differently from Arabic
+   script, which is never spaced. By the element's own language, so a Persian name on an English page
+   (ADR 0060 point 13) is not spaced. */
+@custom-variant en (&:lang(en));
+
+@utility display {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+}
+
+/* The page's column: as wide as a large screen allows, with the drawing's margin. */
+@utility wrap {
+  width: 100%;
+  max-width: 88rem;
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+/* A block in the store's colour: its words and lines turn light, so every part inside it still
+   works without a variant of its own, the focus ring included. */
+@utility on-accent {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  --color-ink: var(--color-on-accent);
+  --color-ink-soft: rgb(243 239 227 / 0.9);
+  --color-muted: rgb(243 239 227 / 0.78);
+  --color-olive: var(--color-on-accent);
+  --color-olive-deep: var(--color-on-accent);
+  --color-hair: rgb(243 239 227 / 0.18);
+  --color-hair-strong: rgb(243 239 227 / 0.4);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-text);
+    line-height: 1.85;
+    -webkit-font-smoothing: antialiased;
+    /* A heading or a field reached by the keyboard is not hidden under the header that stays in view. */
+    scroll-padding-block-start: calc(var(--header-height) + 1rem);
+    /* A tap flashes in the store's olive, not the phone's own grey-blue. */
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--color-olive) 14%, transparent);
+  }
+  html:lang(en) {
+    line-height: 1.6;
+  }
+  /* With a mouse or a trackpad the page does not bounce past its ends, which would show the cream
+     under the footer's olive. Up and down only: a trackpad's swipe sideways still goes back. A
+     phone keeps its own pull to refresh. */
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior-block: none;
+    }
+  }
+  /* While the phone's menu is open, the page under it does not scroll. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  /* A link or a button answers a tap at once, without waiting to see whether it was a double tap. */
+  a,
+  button {
+    touch-action: manipulation;
+  }
+  /* Latin words and numbers inside a right-to-left line keep their own order. */
+  [dir='ltr'] {
+    unicode-bidi: isolate;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-olive);
+    outline-offset: 3px;
+  }
+  /* Nothing moves for a visitor who asked for less motion (the brief). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after,
+    ::backdrop {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

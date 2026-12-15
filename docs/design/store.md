@@ -11,6 +11,11 @@ B in olive; the variants and palettes not chosen are in git, and the last commit
 page (below, "A bag's page"), and **the developer chose its gallery B** the same day; 11.3 and
 11.3b build to both drawings.
 
+**Built so far:** the frame every page is drawn in (11.2, ADR 0061): the line above the header, the
+header, the phone's menu as a sheet from the foot of the screen, the footer, the languages, and the
+first page's band with its headline and groups. Its colours, faces, sizes and easing are the
+drawing's, in `web/store/src/app/globals.css`, by role; a change of the look is made there first.
+
 ## The files
 
 - `docs/design/prototypes/store.html`: the page, its code and its made-up data.

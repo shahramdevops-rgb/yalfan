@@ -6,3 +6,6 @@
 */dist/
 # npm owns its layout.
 package-lock.json
+# Next.js's build and the file it writes on every run (the store, ADR 0061).
+store/.next/
+store/next-env.d.ts
