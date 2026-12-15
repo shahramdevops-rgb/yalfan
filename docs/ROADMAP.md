@@ -81,9 +81,8 @@ instead («میتونی ظاهر سایت یا فروشگاه رو درست کن
 Phase 11), split the same day; **11.0 built 1405/09/24**, the store's look in three variants with
 the developer's photos (`docs/design/store.md`); the developer chose B for now and asked for more
 colour, so B was drawn in three palettes, and he chose olive the same day. **11.0 done 1405/09/24**;
-**11.0b built 1405/09/24**, a bag's page, the story and contact in that look, with two galleries
-(A, the photos one under another; B, one photo with small ones beside it); **waiting for the
-developer's choice of gallery** and his answers to its four questions (under 11.0b).
+**11.0b done 1405/09/24**, a bag's page, the story and contact in that look, with gallery B, the
+developer's choice; **next: 11.1**, the store's API.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -150,7 +149,7 @@ its holder is changed where it was bought.
 | O.9b | Open a separate bank account used only for payouts; documents for a bank or provider contract if 15.0 says go | Phase 15 |
 | O.10 | List materials and count the stock on hand; write the material recipe of each model | Phase 6 |
 | O.11 | An SMS provider account and a **service line** (خط خدماتی), in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store. **1405/09/17:** a service line that sends the application's own text, with no provider template (pattern). The provider is Kavenegar or another, not final yet; Kavenegar is the likely one, because the developer used it on another project and knows its API and the service line's process. There the service line took about two weeks to be activated; this one takes about 20 days, so it is started now. **Answered 1405/09/17:** any text can be sent, within the provider's content rules, which the developer brings before 3.0; once the line is a service line it reaches every number, the blacklist included. **1405/09/17:** every message ends with «لغو11», which the rules require; the adapter is built (3.0, ADR 0044) and the real send waits for the line and its API key (3.0b). **1405/09/23: Kavenegar it is;** the developer has sent it the documents on paper, and expects the line active this week (by about 1405/09/28), its API key with it; 3.0b starts then. The server's login codes go to its log until 2027-01-07 (1405/10/17, `SMS_LOG_UNTIL`), so the line arrives before that stopgap ends | Phase 3 (task 3.0b) |
-| O.12 | Photograph the products properly | Phase 11 |
+| O.12 | Photograph the products properly. **Sent at the camera's full size, as a file** (found in 11.0b, 1405/09/24): the photos sent so far are at most 1280 px, the size a messenger cuts them to, so a bag's zoom gets only about 1.5 to 1.8 times their own size and cannot show the stitching | Phase 11 |
 | O.12b | Brand identity for the store: logo, colours and typeface by a graphic designer, not by the developer (added 1405/09/04). Why: the store is the brand's face, and code cannot make up for a weak visual identity. Start well before Phase 11, alongside the photography. **Received 1405/09/06:** the logo, the business card and the hang tag (olive green, cream, a thin gold line, a serif Latin wordmark); the panel took the olive and the cream (1.7b, ADR 0029). **Received 1405/09/19:** a clean picture of the logo (PNG, 772 × 701, on its paper), now both apps' icons and the browser's (10.4d, ADR 0052; `web/shared/brand/logo.png`). Still needed: the logo's own files (SVG, or PNG with a transparent background) for the store and, if wanted, the panel's mark beside its name, since that picture is a render whose handle touches its top edge. The hang tag reads «یافان» for «یلفان» twice, told to the developer | Phase 11 |
 | O.13 | Apply for eNamad and a payment gateway in the owner's name (slow; start early in Phase 11). First: both domains moved to the owner's name (O.1), because the application is in his name | Phase 12 |
 | O.14 | Choose shipping: post or courier for retail, freight for wholesale, and who pays | Phase 12 |
@@ -1266,20 +1265,12 @@ is applied for with (O.13), which is slow. Decided with it:
   Left open: the owner has not seen it; the real model names and the words come from the developer
   and the workshop; one card per pattern (as drawn) or per model, and whether the three groups are
   the workshop's own, are asked again in 11.0b.
-- **11.0b The store's look: a bag's page.** In the chosen variant: the gallery, a zoom close enough
-  for the stitching, the colours and sizes, the price, «به زودی» where the buyer would pay; and the
-  pages around it (the workshop's story, contact). *Done when:* the owner accepts it; the drawing is
-  then what 11.3 and 11.3b are built to.
-  **Choosing a colour brings that colour's photos up in the gallery** (the developer, 1405/09/24,
-  after kifeshikk.com, which he asked to be watched for ideas: «وقتی رنگ رو انتخاب میکنی همون عکس رو
-  برات بیاره بالا»); its plan looks at that site's bag pages first (`docs/design/store-brief.md`,
-  "References").
-  **Built 1405/09/24** (`docs/design/store.md`, "A bag's page"), with two design skills pinned for
-  the store at the developer's word (`.claude/skills/`; store-brief.md, "Tools"). Waiting for:
-  gallery A or B; and four questions, drawn with a default until answered: is a pattern a fabric or
-  a colour (default: one row of circles, each a real bag); one card per pattern or per model
-  (default: per pattern); how a buyer orders before Phase 12 (default: the contact page); are the
-  three groups the workshop's own (default: kept). Then the owner sees it.
+- **11.0b The store's look: a bag's page.** Done 1405/09/24 (`docs/design/store.md`, "A bag's
+  page"): gallery B, one photo with its small photos beside it, chosen by the developer
+  («ب به نظرم بهتره»), and the plan's four defaults kept («بقیه همون که گفتی»): a pattern as one
+  row of circles, a card per pattern, the contact page in place of buying until Phase 12, the
+  three groups.
+  Left open: the owner has not seen it; the photos at full size (O.12).
 - **11.1 Store API.** Public catalog endpoints with locale and currency, caching. *Done when:* a
   product is returned in the asked locale with a clean fallback to Persian.
 - **11.2 Store shell.** `web/store` on Next.js in the workspace (ADR 0048): locale in the URL, RTL

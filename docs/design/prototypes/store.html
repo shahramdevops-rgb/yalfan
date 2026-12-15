@@ -389,35 +389,33 @@ img { display: block; max-width: 100%; }
 .grid.grid-more { --cols: 2; }
 @container store (min-width: 700px) { .grid.grid-more { --cols: 4; } }
 
-/* The gallery. On a phone, and in variant B on a computer, the photos sit side by side and are swiped
-   (scroll snap, no library); in variant A on a computer they stand one under another. Dots (A) or
-   small photos (B) are the tap and keyboard way between them. */
+/* The gallery (variant B, chosen 1405/09/24): one photo at a time, swiped (scroll snap, no library),
+   and its small photos as the tap and keyboard way between them: a row under it on a phone, a rail
+   beside it on a computer. Either scrolls on its own when a bag has more photos than fit. */
 .gallery { display: grid; gap: .75rem; min-width: 0; }
 .gal-track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain; scrollbar-width: none; }
 .gal-track::-webkit-scrollbar { display: none; }
 .gal-item { display: block; position: relative; padding: 0; border: 0; background: none; scroll-snap-align: start;
   cursor: zoom-in; }
-.gal-dots { display: flex; justify-content: center; }
-.gal-dots button { width: 1.75rem; height: 1.75rem; display: grid; place-items: center; padding: 0; border: 0; background: none; }
-.gal-dots button::before { content: ''; width: .45rem; height: .45rem; border-radius: 999px; background: var(--hair-strong);
-  transition: background-color .3s var(--ease), transform .3s var(--ease); }
-.gal-dots [aria-current=true]::before { background: var(--accent); transform: scale(1.3); }
-.gal-thumbs { display: flex; gap: .5rem; }
+.gal-thumbs { display: flex; gap: .5rem; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
+  padding: 4px; margin: -4px; }
+.gal-thumbs::-webkit-scrollbar { display: none; }
 .gal-thumbs button { width: 4.25rem; flex: none; padding: 0; border: 0; background: none; opacity: .55;
   outline: 1px solid transparent; outline-offset: 3px; transition: opacity .3s var(--ease), outline-color .3s var(--ease); }
 .gal-thumbs button:hover { opacity: .85; }
 .gal-thumbs [aria-current=true] { opacity: 1; outline-color: var(--accent); }
 @container store (max-width: 899.98px) {
   .gallery { margin-inline: calc(-1 * var(--pad)); }
-  .gal-dots, .gal-thumbs { padding-inline: var(--pad); }
+  .gal-thumbs { margin: 0; padding-inline: var(--pad); }
 }
+/* On a computer the rail is as tall as the photo beside it: `contain: size` keeps the rail out of the
+   row's height, so the photo alone sets it and the rail scrolls within it. */
 @container store (min-width: 900px) {
-  .gal-a .gal-track { grid-auto-flow: row; grid-auto-columns: auto; gap: .75rem; overflow: visible; scroll-snap-type: none; }
-  .gal-a .gal-dots { display: none; }
-  .gal-b .gallery { grid-template-columns: 4.75rem minmax(0, 1fr); align-items: start; }
-  .gal-b .gal-thumbs { grid-column: 1; grid-row: 1; flex-direction: column; }
-  .gal-b .gal-track { grid-column: 2; grid-row: 1; }
+  .gallery { grid-template-columns: 4.75rem minmax(0, 1fr); }
+  .gal-thumbs { grid-column: 1; grid-row: 1; flex-direction: column; contain: size; }
+  .gal-thumbs button { width: auto; }
+  .gal-track { grid-column: 2; grid-row: 1; }
 }
 
 /* The zoom: the photo on the whole screen; a click or a tap takes it closer, and then the pointer (or
@@ -491,12 +489,7 @@ img { display: block; max-width: 100%; }
     <span class="spacer"></span>
     <button class="tab phone-toggle" type="button" data-proto="phone" aria-pressed="false">نمای گوشی</button>
   </div>
-  <div class="proto-row proto-more" id="proto-gal">
-    <span class="proto-label">گالری صفحهٔ کیف، برای انتخاب:</span>
-    <button class="tab" type="button" data-proto="gal" data-val="a">الف، عکس‌ها زیر هم</button>
-    <button class="tab" type="button" data-proto="gal" data-val="b">ب، یک عکس و عکس‌های کوچک کنارش</button>
-  </div>
-  <p class="proto-desc proto-more">انتخاب‌شده (1405/09/24): «کاتالوگ آرام» در زیتونی برند. صفحهٔ کیف (11.0b): نقش دیگری را بزنید تا عکس‌های همان نقش بالا بیایند؛ روی عکس بزنید تا بزرگ شود و دوخت دیده شود. روی گوشی عکس‌ها با انگشت ورق می‌خورند.</p>
+  <p class="proto-desc proto-more">انتخاب‌شده (1405/09/24): «کاتالوگ آرام» در زیتونی برند. صفحهٔ کیف (11.0b، گالری ب): نقش دیگری را بزنید تا عکس‌های همان نقش بالا بیایند؛ روی عکس بزنید تا بزرگ شود و دوخت دیده شود. روی گوشی عکس‌ها با انگشت ورق می‌خورند.</p>
   <p class="proto-msg proto-more" id="proto-msg" aria-live="polite"></p>
 </div>
 <div class="frame" id="frame">
@@ -764,7 +757,7 @@ const I = {
 // bag opens that bag in that pattern and size. ──
 const PAGES_OK = ['home', 'list', 'bag', 'story', 'contact'];
 const S = { page: 'home', lang: 'fa', phone: false, cat: '', pat: [], col: [], sort: 'new', q: '', fold: false,
-  m: 'alvand', v: 'shokufeh', sz: 'small', gal: 'a' };
+  m: 'alvand', v: 'shokufeh', sz: 'small' };
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   S.page = PAGES_OK.includes(h.get('p')) ? h.get('p') : 'home';
@@ -779,20 +772,17 @@ function readHash() {
   S.m = m.id;
   S.v = m.v.some((x) => x.id === h.get('v')) ? h.get('v') : m.v[0].id;
   S.sz = m.sizes?.some((s) => s.id === h.get('sz')) ? h.get('sz') : (m.sizes?.[0].id ?? '');
-  S.gal = h.get('g') === 'b' ? 'b' : 'a';
 }
 // The address of a bag's page, for its cards' links (so a card opens in a new tab too).
 function bagAddress(m, v) {
   const h = new URLSearchParams({ p: 'bag', l: S.lang, m: m.id, v: v.id });
   if (m.sizes) h.set('sz', m.sizes[0].id);
   if (S.phone) h.set('ph', '1');
-  if (S.gal === 'b') h.set('g', 'b');
   return '#' + h.toString();
 }
 function writeHash(push) {
   const h = new URLSearchParams({ p: S.page, l: S.lang });
   if (S.phone) h.set('ph', '1');
-  if (S.gal === 'b') h.set('g', 'b');
   if (S.page === 'bag') {
     h.set('m', S.m);
     h.set('v', S.v);
@@ -1001,9 +991,7 @@ function gallery(m, v) {
   const n = ps.length;
   const items = ps.map((p, i) => `<button class="gal-item" type="button" data-act="zoom" data-i="${i}" aria-label="${esc(`${t().zoom}${t().comma}${photoOf(i, n)}`)}">${ph(p, altOf(m, v), { eager: i === 0, vt: i === 0 })}</button>`).join('');
   const nav = n < 2 ? ''
-    : S.gal === 'b'
-      ? `<div class="gal-thumbs">${ps.map((p, i) => `<button type="button" data-act="gshow" data-i="${i}" aria-current="${i === 0}" aria-label="${photoOf(i, n)}">${ph(p, '')}</button>`).join('')}</div>`
-      : `<div class="gal-dots">${ps.map((p, i) => `<button type="button" data-act="gshow" data-i="${i}" aria-current="${i === 0}" aria-label="${photoOf(i, n)}"></button>`).join('')}</div>`;
+    : `<div class="gal-thumbs">${ps.map((p, i) => `<button type="button" data-act="gshow" data-i="${i}" aria-current="${i === 0}" aria-label="${photoOf(i, n)}">${ph(p, '')}</button>`).join('')}</div>`;
   return `<section class="gallery" aria-label="${esc(fill(t().photosOf, { m: altOf(m, v) }))}"><div class="gal-track">${items}</div>${nav}</section>`;
 }
 function bagPage() {
@@ -1032,7 +1020,7 @@ function bagPage() {
   const related = [...onePerModel(others.filter((x) => catOf(x.m) === cat)), ...onePerModel(others.filter((x) => catOf(x.m) !== cat))].slice(0, 4);
   return `<main class="bag-page"><div class="wrap">
     <nav class="crumbs" aria-label="${t().crumbs}"><a href="#" data-act="cat" data-cat="">${t().all}</a><span aria-hidden="true">/</span><a href="#" data-act="cat" data-cat="${cat}">${L(CATS[cat])}</a></nav>
-    <div class="pdp gal-${S.gal}">
+    <div class="pdp">
       ${gallery(m, v)}
       <div class="buy"><div class="buy-in">
         <div class="pdp-head"><h1 class="pdp-name">${L(m.name)} <span class="muted">${L(v.name)}</span></h1><p class="pdp-kind">${L(KINDS[m.kind])}</p></div>
@@ -1115,12 +1103,10 @@ function render() {
   document.querySelectorAll('[data-proto]').forEach((b) => {
     const k = b.dataset.proto;
     if (k === 'page') b.setAttribute('aria-pressed', S.page === b.dataset.val);
-    if (k === 'gal') b.setAttribute('aria-pressed', S.gal === b.dataset.val);
     if (k === 'phone') b.setAttribute('aria-pressed', S.phone);
     if (k === 'fold') b.setAttribute('aria-pressed', S.fold);
   });
   document.getElementById('proto').classList.toggle('folded', S.fold);
-  document.getElementById('proto-gal').hidden = S.page !== 'bag';
   watchImages();
   if (openSheet) {
     const d = store.querySelector('#' + openSheet);
@@ -1237,7 +1223,7 @@ store.addEventListener('click', (e) => {
     case 'story': shut(); go({ page: 'story' }); break;
     case 'contact': shut(); go({ page: 'contact' }); break;
     case 'insta': say('نشانی اینستاگرام واقعی را توسعه‌دهنده می‌دهد؛ در فروشگاه، این پیوند صفحهٔ یلفان را باز می‌کند.'); break;
-    // The gallery: a dot or a small photo brings its photo into view.
+    // The gallery: a small photo brings its photo into view.
     case 'gshow': {
       const track = store.querySelector('.gal-track');
       const item = track.children[Number(el.dataset.i)];
@@ -1262,12 +1248,21 @@ store.addEventListener('change', (e) => {
     });
   }
 });
-// The gallery's dots and small photos follow the photo in view.
+// The gallery's small photos follow the photo in view, and the current one is scrolled into the rail's
+// view (the rail's alone, never the page's) when a bag has more photos than the rail shows.
 store.addEventListener('scroll', (e) => {
   const track = e.target;
   if (!track.classList?.contains('gal-track') || !track.clientWidth) return;
   const i = Math.round(Math.abs(track.scrollLeft) / track.clientWidth);
   store.querySelectorAll('[data-act=gshow]').forEach((b) => b.setAttribute('aria-current', Number(b.dataset.i) === i));
+  const rail = store.querySelector('.gal-thumbs');
+  const cur = rail?.children[i];
+  if (!cur) return;
+  const r = rail.getBoundingClientRect();
+  const c = cur.getBoundingClientRect();
+  const dx = c.left < r.left ? c.left - r.left : c.right > r.right ? c.right - r.right : 0;
+  const dy = c.top < r.top ? c.top - r.top : c.bottom > r.bottom ? c.bottom - r.bottom : 0;
+  if (dx || dy) rail.scrollBy({ left: dx, top: dy, behavior: calm() ? 'auto' : 'smooth' });
 }, true);
 // In the zoom, the photo follows the mouse; a finger moves it by scrolling. The arrow keys go to the
 // next or the previous photo (the next is to the left in Persian and Arabic) until it is closer.
@@ -1312,7 +1307,6 @@ document.getElementById('proto').addEventListener('click', (e) => {
   if (!b) return;
   const k = b.dataset.proto;
   if (k === 'page') go({ page: b.dataset.val }, { push: false });
-  if (k === 'gal') go({ gal: b.dataset.val }, { push: false, keepScroll: true });
   if (k === 'phone') go({ phone: !S.phone }, { push: false, keepScroll: true });
   if (k === 'fold') { S.fold = !S.fold; render(); }
 });

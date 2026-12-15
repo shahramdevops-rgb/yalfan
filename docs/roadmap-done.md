@@ -3531,3 +3531,47 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Safari, by the owner.
   No reviewer run, because nothing in it is product code; every price drawn is the Rial figure
   alone, labelled «ریال», as amended.
+- **11.0b The store's look: a bag's page.** In the chosen variant: the gallery, a zoom close enough
+  for the stitching, the colours and sizes, the price, «به زودی» where the buyer would pay; and the
+  pages around it (the workshop's story, contact). *Done when:* the owner accepts it; the drawing is
+  then what 11.3 and 11.3b are built to.
+  **Choosing a colour brings that colour's photos up in the gallery** (the developer, 1405/09/24,
+  after kifeshikk.com, which he asked to be watched for ideas: «وقتی رنگ رو انتخاب میکنی همون عکس رو
+  برات بیاره بالا»); its plan looks at that site's bag pages first (`docs/design/store-brief.md`,
+  "References").
+  **Built 1405/09/24** (`docs/design/store.md`, "A bag's page"), with two design skills pinned for
+  the store at the developer's word (`.claude/skills/`; store-brief.md, "Tools"). Waiting for:
+  gallery A or B; and four questions, drawn with a default until answered: is a pattern a fabric or
+  a colour (default: one row of circles, each a real bag); one card per pattern or per model
+  (default: per pattern); how a buyer orders before Phase 12 (default: the contact page); are the
+  three groups the workshop's own (default: kept). Then the owner sees it.
+  **Done 1405/09/24.** Drawn in the same offline page as 11.0: a bag's page (the gallery and a
+  full-screen zoom; the pattern as circles cut from each bag's photo, which bring that bag's photos
+  into the gallery; sizes for a model that has them; the Rial price; «به زودی» with the contact
+  link, not a disabled button; four folding details; related bags), the workshop's story and the
+  contact page, whose phone and address are placeholders, since the repository is public. Drawn
+  with two galleries; **the developer chose B** («ب به نظرم بهتره»), one photo with its small photos
+  beside it (under it on a phone), and **kept the plan's four defaults** («بقیه همون که گفتی»): a
+  pattern is one row of circles, the list has a card per pattern, a buyer orders through the
+  contact page until Phase 12, and the three groups stay. A was then removed; the last commit with
+  it is `8e4e76c`. With B alone, a rail or row with more photos than fit scrolls on its own and
+  keeps the current small photo in sight. With it, at the developer's word, two design skills
+  pinned for the store (`.claude/skills/`: Anthropic's frontend-design for the plan and critique of
+  each store page, and an audit after Vercel's web-design-guidelines for its built code, from
+  11.2), and three marks of a page made by a tool removed from 11.0's drawing (labels above
+  headings, a middle dot, arrows after links; store-brief.md, "Tools"). Found: the developer's
+  photos are at most 1280 px, a messenger's size, so the zoom cannot show the stitching; O.12 now
+  asks for the camera's full size, sent as a file. What follows for 11.1, 11.4b and 11.5 is in
+  `docs/design/store.md` ("What it asks of later tasks").
+  How it was checked: the installed Chrome through Playwright (throwaway scripts, not a project
+  test), at 1440 and 390 pixels: a card opens its bag; a pattern brings its photos, keeps the focus
+  on its radio and replaces the address; the arrow keys move between patterns; a size; an open
+  detail stays open; the zoom (focus on its close button, the arrow keys, closer by a click, moved
+  by the mouse, Esc back to the photo); Back to the home; on the phone a swipe moves the current
+  small photo, a tap brings its photo, a tap takes the zoom closer, and the keyboard's focus ring
+  shows; eight photos scroll in the rail and the row, never the page; screenshots in Persian,
+  Arabic and English; the bundle opened offline from the disk with no network request; the
+  script's syntax with `node --check`; no page error (the only console line a missing favicon).
+  `check.ps1` green on the built state (11 checks: 1,168 .NET tests, 379 web tests, 204 and 51
+  screenshots, 54 stack checks; nothing in it is product code). Not seen: on a real phone, in Safari, by the owner.
+  No reviewer run, because nothing in it is product code.

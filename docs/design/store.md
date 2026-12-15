@@ -8,7 +8,8 @@ brief is the developer's, `docs/design/store-brief.md`, with how it applies to Y
 B was redrawn in three palettes, and **he chose olive**, the brand's own. The page now holds only
 B in olive; the variants and palettes not chosen are in git, and the last commit that has them is
 `c607281`. Task 11.0b drew a bag's page in this look, with the workshop's story and the contact
-page (below, "A bag's page"); 11.3 and 11.3b build to both drawings.
+page (below, "A bag's page"), and **the developer chose its gallery B** the same day; 11.3 and
+11.3b build to both drawings.
 
 ## The files
 
@@ -118,18 +119,20 @@ stays in the brand's own colours.
   photos and the rest («خودشون همش بتونن قیمت و ... مدل جدید و عکس ها و... همه رو اپلود کنن»).
   Recorded under Phase 11 in docs/ROADMAP.md, for 11.4b and 11.5.
 
-Still open: one card per model with its patterns as circles (A, C) or one card per pattern (B, as
-chosen for now), and whether the three groups (hand, shoulder, backpack) are the workshop's own.
+Answered in 11.0b (below, "The four questions, answered"): one card per pattern, and the three
+groups (hand, shoulder, backpack) are kept.
 
 ## The choice
 
 Variant B, «کاتالوگ آرام», for now, in olive (the developer, 1405/09/24).
-The bag's page: gallery A or B is waiting for the developer's and the owner's choice (below).
+A bag's page: gallery B, one photo with its small photos beside it (the developer, 1405/09/24:
+«ب به نظرم بهتره»), and the four questions answered with their defaults («بقیه همون که گفتی»).
 
 ## A bag's page, the story and contact (11.0b)
 
 Task 11.0b, drawn 1405/09/24 in the chosen look, in the same page (`store.html`, the bar's
-«صفحهٔ کیف», «داستان یلفان» and «تماس»). A card on the home or the list now opens its bag.
+«صفحهٔ کیف», «داستان یلفان» and «تماس»). A card on the home or the list now opens its bag. Drawn
+with two galleries; **the developer chose B** the same day, and the page now holds only B.
 
 ### The plan (frontend-design's form)
 
@@ -143,8 +146,8 @@ Task 11.0b, drawn 1405/09/24 in the chosen look, in the same page (`store.html`,
   **Choosing one brings that bag's photos into the gallery** (the developer's ask, 11.0b): on
   kifeshikk.com's product page a colour button changes the name only, not the photo.
 - **Layout**: on a computer two columns, the gallery the wider (1.3 to 1), and the buying column
-  stays beside it under the header while the photos scroll. On a phone the gallery runs edge to
-  edge and is swiped, with dots under it.
+  stays beside it under the header. On a phone the gallery runs edge to edge and is swiped, with
+  its small photos under it (below, "The gallery: B, chosen").
 - **Reviewed against the brief** (store-brief.md): the photo is the largest thing on the page;
   the price is in Rial alone (ADR 0002 point 9); logical properties only, so Arabic and Persian
   mirror and English does not; every control works from the keyboard; motion stops under
@@ -185,28 +188,30 @@ Task 11.0b, drawn 1405/09/24 in the chosen look, in the same page (`store.html`,
 - **The address** holds the bag, the pattern and the size (`#p=bag&m=alvand&v=palangi&sz=small`),
   so a link opens one exact bag, as the brief asks for every page.
 
-### The gallery: two variants, waiting for a choice
+### The gallery: B, chosen
 
-The bar's second row («الف» and «ب») switches them (`g=b` in the address). On a phone both are the same:
-one photo at a time, swiped, with dots.
+**One photo at a time, with its small photos beside it** (the developer, 1405/09/24: «ب به نظرم
+بهتره»): the way kifeshikk.com and most shops in Iran show a bag, so a buyer knows it at once,
+and the bag is seen whole in one photo. On a computer the small photos stand in a rail beside the
+photo, as tall as it; on a phone they run in a row under it, and the photo is swiped. When a bag
+has more photos than fit, the rail or the row scrolls on its own, never the page, and the small
+photo of the photo in view is kept in sight (checked with eight). Variant A, the photos one under
+another on a computer, with dots on a phone, was removed; the last commit that has it is
+`8e4e76c`.
 
-- **A, the photos one under another** (the default): every photo at full width, and the buying
-  column beside them as they scroll; the calm catalogue's way, at the cost of scrolling.
-- **B, one photo with small photos beside it**: the way kifeshikk.com and most shops in Iran do
-  it, the bag seen whole at once, each photo smaller.
+### The four questions, answered
 
-### The four questions, and the defaults the drawing uses
+Asked in the plan, drawn with a default each, and **the developer kept every default**
+(1405/09/24: «بقیه همون که گفتی»):
 
-Asked in the plan; the developer has not answered yet, so each default stands until he does.
-
-1. **Is a pattern a fabric or a colour?** Default: one row of circles, each a real bag, because
-   the buyer sees a print, not how the data splits it (a variant is fabric × colour × size,
-   ADR 0016, ADR 0023).
-2. **One card per pattern or per model in the list?** Default: per pattern, as chosen for now in
-   11.0 (above, "The answers").
-3. **How does a buyer order until buying online works (Phase 12)?** Default: the contact link
-   under «به زودی».
-4. **Are the three groups (hand, shoulder, backpack) the workshop's own?** Default: kept.
+1. **A pattern is chosen as one row of circles, each a real bag**, not as a fabric then a colour,
+   because the buyer sees a print, not how the data splits it (a variant is fabric × colour ×
+   size, ADR 0016, ADR 0023).
+2. **The list has one card per pattern**, as 11.0 drew it, so every print is seen without opening
+   a bag.
+3. **Until buying online works (Phase 12), a buyer orders through the contact page**, the link
+   under «به زودی», because the workshop sells by phone today.
+4. **The three groups (hand, shoulder, backpack) are kept** as the store's groups.
 
 ### What it asks of later tasks
 
@@ -217,8 +222,8 @@ Asked in the plan; the developer has not answered yet, so each default stands un
 - **O.12 (the photos)**: the developer's photos are at most 1280 px, the size a messenger cuts
   them to, so the zoom gets only about 1.5 to 1.8 times their own size and looks soft; it cannot
   show the stitching. The store's photos must come at the camera's full size, sent as a file.
-- **11.1**: the answers to questions 2 and 3, with its own open question, whether foreign buyers
-  see a price.
+- **11.1**: answers 2 and 3 above are where it starts (a card per pattern; the contact page in
+  place of buying); still open there, whether foreign buyers see a price.
 
 ### Removed from 11.0's drawing
 
