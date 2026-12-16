@@ -5,15 +5,19 @@
 .DESCRIPTION
     Task 3.1b's "done when" as a script (ADR 0008), run by check.ps1 (its "stack" step) and by
     CI's stack job:
-      - builds the three images with build-images.ps1, tagged "check";
-      - with -Ship, saves them to the file that goes to the server, removes them and loads that
-        file back, so the stack runs from exactly what is shipped (CI does this every push);
+      - builds the four images with build-images.ps1, tagged "check";
+      - with -Ship, saves the three the server runs to the file that goes to it, removes them and
+        loads that file back, so the stack runs from exactly what is shipped (CI does this every
+        push); the store's is not shipped until 11.7 (ADR 0062);
       - starts deploy/compose.yml as the project yalfan-check, with secrets made fresh for the run,
-        the host names panel.localhost and app.localhost, and the proxy on 127.0.0.1 only;
+        the host names panel.localhost, app.localhost and store.localhost, the store's profile on,
+        and the proxy on 127.0.0.1 only;
       - checks it from outside, through the published ports, with curl trusting Caddy's own root
         certificate, so TLS is really verified: both sites alike, the panel's and the workers' and
         contractors' app's (task 10.4d, ADR 0052), each forwarding only its own door to the API,
-        each with its manifest and icons, each in Chrome under the policy and installable; then
+        each with its manifest and icons, each in Chrome under the policy and installable; the
+        store's site (task 11.2b, ADR 0062), its pages each with a policy and a nonce of their own,
+        in Chrome at a phone's width, and its server, which reaches the API and nothing else; then
         the login limit per IP at the panel, and from inside, the database's guards;
       - checks that the image encrypts for the expected key, then takes two backups the way the
         server's timer does (task 3.3, ADR 0045), with a key pair made for the run, and opens the
@@ -27,7 +31,7 @@
     One line per check, "ok" or "FAIL"; the exit code is 1 when any failed, and then the services'
     logs are in artifacts/check/stack-compose.log.
 
-    Why panel.localhost and app.localhost and not localhost: a browser keeps HSTS per host for
+    Why panel.localhost, app.localhost and store.localhost and not localhost: a browser keeps HSTS per host for
     every port, so after https://localhost it would force every local development server (Vite on
     5173 and 5174, the API on 5080) onto https. Chrome and curl send *.localhost to this machine
     all the same.
@@ -41,15 +45,16 @@
     Save the images to the shipped file, remove them and load the file back before starting.
 
 .PARAMETER Keep
-    Leave the stack running for a look at https://panel.localhost:<HttpsPort>/ and
-    https://app.localhost:<HttpsPort>/.
+    Leave the stack running for a look at https://panel.localhost:<HttpsPort>/,
+    https://app.localhost:<HttpsPort>/ and https://store.localhost:<HttpsPort>/.
 
 .PARAMETER Server
     Check the stack deployed on the server instead (task 3.1c, ADR 0008 point 27): the host name in
     ~/.ssh/config. Nothing is built, started or stopped. The checks from outside go to
     https://<PanelHost> and https://<AppHost> with their real certificates, verified against this
     machine's trust store;
-    the checks from inside run through ssh, in the application's directory. More are the
+    the checks from inside run through ssh, in the application's directory. The store is not
+    checked there: the server runs none until 11.7 (ADR 0062). More are the
     server's own: each site's certificate is publicly trusted and not about to expire, the API logs each
     visitor's own IPv4 address, the server listens only on 22, 80 and 443 (probed from outside
     too, unless this network opens even a closed port of the server, 47811), and a host name
@@ -138,8 +143,14 @@ $sites = @(
     [pscustomobject]@{ Name = 'panel'; Host = $panelHost; Folder = 'panel'; Door = '/panel/'; OtherDoor = '/app/'; Route = '/contractors' },
     [pscustomobject]@{ Name = 'app'; Host = $appHost; Folder = 'contractor'; Door = '/app/'; OtherDoor = '/panel/'; Route = '/work' }
 )
+# The store's site (deploy/proxy/Caddyfile, ADR 0062): no app's files and no door of the API, so it
+# is checked apart. Only here: the server runs no store until 11.7.
+$storeSite = [pscustomobject]@{ Name = 'store'; Host = 'store.localhost'; Folder = 'store'; Door = ''; OtherDoor = ''; Route = '/fa' }
+$storeHost = $storeSite.Host
 $tag = 'check'
-$images = @("yalfan/api:$tag", "yalfan/db:$tag", "yalfan/proxy:$tag")
+# Every image build-images.ps1 builds, and the ones it ships: not the store's until 11.7.
+$images = @("yalfan/api:$tag", "yalfan/db:$tag", "yalfan/proxy:$tag", "yalfan/store:$tag")
+$shipped = $images[0..2]
 $onWindows = $env:OS -eq 'Windows_NT'
 $curl = if ($onWindows) { 'curl.exe' } else { 'curl' }
 $results = [System.Collections.Generic.List[bool]]::new()
@@ -223,7 +234,7 @@ function Invoke-Http {
         if ($onWindows) { $arguments += '--ssl-revoke-best-effort' }
     }
     else {
-        foreach ($site in $sites) {
+        foreach ($site in @($sites) + $storeSite) {
             $arguments += @('--resolve', "$($site.Host):${HttpsPort}:127.0.0.1", '--resolve', "$($site.Host):${HttpPort}:127.0.0.1")
         }
         $arguments += @('--cacert', $rootCertificate)
@@ -275,7 +286,7 @@ function Test-SecurityHeaders {
         if (-not $csp.Contains($directive)) { $missing.Add("Content-Security-Policy without $directive") }
     }
     if ($h.ContainsKey('server')) { $missing.Add("Server: $($h['server'])") }
-    if ($Path.StartsWith($Site.Door) -and $h['cache-control'] -ne 'no-store') { $missing.Add("Cache-Control '$($h['cache-control'])'") }
+    if ($Site.Door -and $Path.StartsWith($Site.Door) -and $h['cache-control'] -ne 'no-store') { $missing.Add("Cache-Control '$($h['cache-control'])'") }
     Add-Result $name ($missing.Count -eq 0) ($missing -join ', ')
     return $response
 }
@@ -345,6 +356,109 @@ function Invoke-SiteChecks($Site) {
         @(301, 308) -contains $plain.Status -and $location -eq "https://$($Site.Host)$($Site.Route)?page=2") "$($plain.Status) '$location' $($plain.Error)"
 }
 
+function Invoke-StoreChecks {
+    # The store's site (deploy/proxy/Caddyfile, ADR 0062): everything to the store's server, which
+    # sends each page with a Content-Security-Policy of its own and a nonce made for it; the proxy's
+    # other headers on every answer, and the panel's policy on any that comes without one.
+    $site = $storeSite
+    $base = Get-SiteBase $site 'https'
+
+    # A page: its policy allows its scripts by the nonce alone, every script of the page carries it,
+    # and the next visit gets another.
+    $page = Test-SecurityHeaders $site '/fa' 200
+    $policy = [string]$page.Headers['content-security-policy']
+    $nonce = if ($policy -match "script-src 'self' 'nonce-([A-Za-z0-9+/]+={0,2})'(;|$)") { $Matches[1] } else { '' }
+    $scripts = @([regex]::Matches($page.Body, '<script\b[^>]*>') | ForEach-Object { $_.Value })
+    $bare = @($scripts | Where-Object { -not $nonce -or $_ -notmatch ('\snonce="' + [regex]::Escape($nonce) + '"') })
+    Add-Result "${storeHost}: every script of a page carries the nonce of its policy, which allows nothing else" (
+        $nonce -and $scripts.Count -gt 0 -and $bare.Count -eq 0 -and $policy -notmatch 'unsafe-|strict-dynamic') (
+        "policy '$policy'; $($bare.Count) of $($scripts.Count) scripts without its nonce")
+    $again = Invoke-Http "$base/fa"
+    $second = if ([string]$again.Headers['content-security-policy'] -match "'nonce-([A-Za-z0-9+/]+={0,2})'") { $Matches[1] } else { '' }
+    Add-Result "${storeHost}: each page gets a nonce of its own" ($nonce -and $second -and $second -ne $nonce) "'$nonce', then '$second'"
+
+    # Each language in its address, with its direction (ADR 0061 point 4); / to Persian, not for good.
+    foreach ($locale in 'fa', 'ar', 'en') {
+        $answer = if ($locale -eq 'fa') { $page } else { Invoke-Http "$base/$locale" }
+        $dir = if ($locale -eq 'en') { 'ltr' } else { 'rtl' }
+        $html = [regex]::Match($answer.Body, '<html\b[^>]*>').Value
+        Add-Result "${storeHost}: /$locale is drawn in its language, $dir" (
+            $answer.Status -eq 200 -and $html -match "\slang=""$locale""" -and $html -match "\sdir=""$dir""") "$($answer.Status) $html $($answer.Error)"
+    }
+    $root = Invoke-Http "$base/"
+    $location = [string]$root.Headers['location']
+    Add-Result "${storeHost}: / goes to /fa, and no browser keeps it" ($root.Status -eq 307 -and $location -match '^(https://[^/]+)?/fa$') "$($root.Status) '$location' $($root.Error)"
+
+    # A built file, with the panel's policy from the proxy, kept a year by the store's own header; a
+    # missing one; and a page that does not exist, kept from search engines. Its words and frame are
+    # not read here: the server sends that page as Next.js's bare shell, drawn by its scripts (found
+    # here, 1405/09/25; the root layout sits under the language's segment), which 11.2c takes up.
+    $asset = [regex]::Match($page.Body, '/_next/static/[^"?]+\.js').Value
+    if ($asset) {
+        $built = Test-SecurityHeaders $site $asset 200
+        Add-Result "${storeHost}: a built file is cached for a year" ([string]$built.Headers['cache-control'] -match 'immutable') ([string]$built.Headers['cache-control'])
+    }
+    else { Add-Result "${storeHost}: the page names a built script" $false $page.Error }
+    Test-SecurityHeaders $site '/_next/static/chunks/missing-00000000.js' 404 | Out-Null
+    $missing = Test-SecurityHeaders $site '/fa/no-such-page' 404
+    $robots = [regex]::Match($missing.Body, '<meta name="robots"[^>]*>').Value
+    Add-Result "${storeHost}: a page that does not exist is kept from search engines" (
+        $robots -match 'content="[^"]*noindex') "$($missing.Status) '$robots'"
+
+    # Neither the store's own /health nor the API's door: at this host /store/... is one more address
+    # of the store, a page that does not exist, never the API's JSON.
+    $health = Invoke-Http "$base/health"
+    $door = Invoke-Http "$base/store/fa/catalog"
+    $type = [string]$door.Headers['content-type']
+    Add-Result "${storeHost}: neither its /health nor the API's /store door is reached from outside" (
+        $health.Status -eq 404 -and $health.Body -notmatch 'Healthy' -and $door.Status -eq 404 -and $type -match '^text/html') (
+        "/health $($health.Status); /store/fa/catalog $($door.Status) '$type'")
+
+    # Compressed by the proxy, which the store's server leaves to it (next.config.ts).
+    $packed = Invoke-Http "$base/fa" -Headers @{ 'Accept-Encoding' = 'zstd' }
+    Add-Result "${storeHost}: the proxy compresses its pages" ([string]$packed.Headers['content-encoding'] -eq 'zstd') (
+        "Content-Encoding '$([string]$packed.Headers['content-encoding'])' $($packed.Error)")
+
+    # Plain HTTP is redirected to HTTPS, path and query kept.
+    $plain = Invoke-Http "$(Get-SiteBase $site 'http')/fa?page=2"
+    $location = [string]$plain.Headers['location']
+    Add-Result "${storeHost}: plain HTTP redirects to HTTPS" (
+        @(301, 308) -contains $plain.Status -and $location -eq "https://$storeHost/fa?page=2") "$($plain.Status) '$location' $($plain.Error)"
+
+    # From inside: the store's server reads the API's door by the API's name on their own network,
+    # which the API answers (AllowedHosts), and reaches nothing else: no route out of the stack, and
+    # not even the database's name. Node.js, since the image has no other tool.
+    $read = Invoke-Compose @('exec', '-T', 'store', 'node', '-e',
+        "fetch('http://api:8080/store/fa/catalog').then((r) => console.log(r.status), (e) => console.log(e.cause?.code ?? e.message))")
+    Add-Result "the store's server reads the API's /store door" ($read.Output.Trim() -eq '200') $read.Output
+    $lookup = Invoke-Compose @('exec', '-T', 'store', 'node', '-e', "require('node:dns').lookup('db', (e) => console.log(e ? e.code : 'found'))")
+    $way = Get-DefaultGateway 'store'
+    Add-Result "the store's server has no way out of the stack and cannot find the database" (
+        $way -eq '' -and $lookup.Output.Trim() -match '^(ENOTFOUND|EAI_AGAIN)$') "default route via '$way'; db: $($lookup.Output)"
+}
+
+function Get-DefaultGateway([string]$Service) {
+    # A service's way out: the gateway of its default route, from /proc/net/route, which every image
+    # can print; '' when it has none. The kernel writes the address in hex, its bytes reversed.
+    $table = Invoke-Compose @('exec', '-T', $Service, 'cat', '/proc/net/route')
+    foreach ($line in $table.Output -split "`n") {
+        $fields = @($line.Trim() -split '\s+')
+        if ($fields.Count -ge 3 -and $fields[1] -eq '00000000' -and $fields[2] -match '^[0-9A-Fa-f]{8}$') {
+            $hex = $fields[2]
+            return (@(3, 2, 1, 0) | ForEach-Object { [Convert]::ToInt32($hex.Substring($_ * 2, 2), 16) }) -join '.'
+        }
+    }
+    ''
+}
+
+function Get-StoreErrors {
+    # The store's server's errors: Next.js's ("Error: ...", after its mark) and the catalog's
+    # (src/catalog/catalog.ts, src/app/[locale]/layout.tsx). Here only; the server runs no store.
+    if ($remote) { return }
+    $lines = @((Invoke-Compose @('logs', '--no-color', '--no-log-prefix', 'store')).Output -split "`n")
+    $lines | Where-Object { $_ -match '(^|\s)Error: |could not be (read|renewed)' } | ForEach-Object { "store: $_" }
+}
+
 function Invoke-Checks {
     # The migrate step ran as the table owner and exited cleanly; the API waited for it.
     $states = (Invoke-Compose @('ps', '--all', '--format', '{{.Service}} {{.ExitCode}}')).Output -split "`n"
@@ -369,14 +483,24 @@ function Invoke-Checks {
     Add-Result 'no service pulls its image from a registry' ($services.Count -gt 0 -and $never -eq $services.Count) (
         "$never of $($services.Count) services have pull_policy: never")
 
-    # Caddy, the only process facing the internet, and the API run as users of their own.
-    foreach ($service in 'proxy', 'api') {
+    # Caddy, the only process facing the internet, the API and the store's server run as users of
+    # their own.
+    foreach ($service in @('proxy', 'api') + @(if (-not $remote) { 'store' })) {
         $id = Invoke-Compose @('exec', '-T', $service, 'id', '-u')
         Add-Result "$service does not run as root" ($id.ExitCode -eq 0 -and $id.Output.Trim() -match '^[1-9]\d*$') $id.Output
     }
 
     # Both sites alike: the panel's and the app's (ADR 0052).
     foreach ($site in $sites) { Invoke-SiteChecks $site }
+    if (-not $remote) { Invoke-StoreChecks }
+
+    # Caddy and the API still go out by the proxy's network, the only one of theirs that leads out:
+    # Caddy for Let's Encrypt, the API for the SMS provider. Each is on internal networks too (the
+    # store's, ADR 0062), which must never become its way out.
+    $subnet = (Select-String -LiteralPath $composeFile -Pattern '^x-proxy-subnet: &proxy-subnet (\d+\.\d+\.\d+)\.0/24').Matches[0].Groups[1].Value
+    $ways = @('proxy', 'api' | ForEach-Object { "$_ via '$(Get-DefaultGateway $_)'" })
+    Add-Result "the proxy and the API go out by the proxy's network ($subnet.1)" (
+        @($ways | Where-Object { $_ -notmatch "via '$([regex]::Escape("$subnet.1"))'$" }).Count -eq 0) ($ways -join ', ')
 
     # A burst of logins from one IP: ten code tries pass the limit (each one refused as a wrong
     # code), the eleventh is a 429; and a client cannot get counted under another IP by sending
@@ -431,10 +555,27 @@ function Invoke-Checks {
         }
         else { Add-Result $name $false 'needs npm ci in web' }
     }
+    if (-not $remote) {
+        # The store at a phone's width, in its language, its menu opened by its own script (ADR 0062).
+        $name = "${storeHost}: a page comes up in Chrome under its policy and its menu opens"
+        if (Test-Path -LiteralPath $playwright) {
+            $browser = Invoke-Native node @((Join-Path $repoRoot 'web\scripts\stack-browser.mjs'), "$(Get-SiteBase $storeSite 'https')/fa", 'store')
+            Add-Result $name ($browser.ExitCode -eq 0) $browser.Output
+        }
+        else { Add-Result $name $false 'needs npm ci in web' }
 
-    # Nothing above may have made the API or the migrate step log an error.
-    $errors = @(@(Get-LoggedErrors 'migrate') + @(Get-LoggedErrors 'api') | Select-Object -First 5)
-    Add-Result 'the API and the migrate step logged no error' ($errors.Count -eq 0) ($errors -join "`n")
+        # What the store's server holds in memory once it has drawn the pages above, for the server's
+        # size (docs/ARCHITECTURE.md 13.1 planned 300 to 500 MB for it): a note, since the server
+        # runs no store until 11.7.
+        $id = (Invoke-Compose @('ps', '--quiet', 'store')).Output.Trim()
+        $memory = Invoke-Native docker @('stats', '--no-stream', '--format', '{{.MemUsage}}', $id)
+        Write-Host "note  the store's server uses $(($memory.Output -split '/')[0].Trim()) of memory after the checks (docs/ARCHITECTURE.md 13.1 planned 300 to 500 MB)"
+    }
+
+    # Nothing above may have made the API, the migrate step or the store's server log an error.
+    $errors = @(@(Get-LoggedErrors 'migrate') + @(Get-LoggedErrors 'api') + @(Get-StoreErrors) | Select-Object -First 5)
+    $named = if ($remote) { 'the API and the migrate step' } else { "the API, the migrate step and the store's server" }
+    Add-Result "$named logged no error" ($errors.Count -eq 0) ($errors -join "`n")
 }
 
 function ConvertTo-ShellCommand([string]$Script) {
@@ -1075,6 +1216,9 @@ $overrides = @(
     "YALFAN_TAG=$tag",
     "PANEL_HOST=$panelHost",
     "APP_HOST=$appHost",
+    # The store, which the server runs only from 11.7 (ADR 0062), on here.
+    "STORE_HOST=$storeHost",
+    'COMPOSE_PROFILES=store',
     'KAVENEGAR_API_KEY=stack-check-placeholder-not-a-key',
     # An owner account, so the API's start writes to the database as yalfan_app.
     'OWNER_FULL_NAME=Stack Check',
@@ -1125,11 +1269,11 @@ try {
     $built = $true
     try { & (Join-Path $PSScriptRoot 'build-images.ps1') -Tag $tag -Save:$Ship }
     catch { $built = $false; $buildError = $_.Exception.Message }
-    Add-Result 'the three images build' $built $(if (-not $built) { $buildError })
+    Add-Result 'the four images build' $built $(if (-not $built) { $buildError })
 
     if ($built -and $Ship) {
         $file = Join-Path $repoRoot "artifacts\images\yalfan-$tag.tar.gz"
-        $removed = Invoke-Native docker (@('image', 'rm') + $images)
+        $removed = Invoke-Native docker (@('image', 'rm') + $shipped)
         $loaded = Invoke-Native docker @('load', '--input', $file)
         Remove-Item -LiteralPath $file
         $built = $removed.ExitCode -eq 0 -and $loaded.ExitCode -eq 0
@@ -1151,7 +1295,7 @@ try {
             catch { $stamps = @() }
         }
         Add-Result 'each image carries the time it was built (org.opencontainers.image.created)' (
-            $inspected.ExitCode -eq 0 -and $stamps.Count -eq 3) $inspected.Output
+            $inspected.ExitCode -eq 0 -and $stamps.Count -eq $images.Count) $inspected.Output
     }
 
     if ($built) {
@@ -1185,7 +1329,7 @@ finally {
         Write-Host "The services' logs: artifacts\check\stack-compose.log"
     }
     if ($Keep -and $started) {
-        Write-Host "The stack is running: https://${panelHost}:$HttpsPort/ and https://${appHost}:$HttpsPort/ (Caddy's own certificate, so the browser warns)."
+        Write-Host "The stack is running: https://${panelHost}:$HttpsPort/, https://${appHost}:$HttpsPort/ and https://${storeHost}:$HttpsPort/ (Caddy's own certificate, so the browser warns)."
         Write-Host "Stop it with: docker compose --project-name $project down --volumes"
     }
     else {

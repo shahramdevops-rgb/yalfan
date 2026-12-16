@@ -82,7 +82,8 @@ phase's open list asked in it (points 15 to 18).
 8. **Who reaches it from outside is not decided here.** The proxy forwards only `/panel` and `/app`
    (ADR 0052), so the door is reachable only inside the stack until 11.2b decides where the store is
    served from (ADR 0008 point 15), and with it whether `/store` is forwarded and whether it needs a
-   request limit.
+   request limit. *(Decided by ADR 0062 point 8: not forwarded at any host, only the store's server
+   reads it from inside the stack, so no request limit.)*
 
 ### The two answers
 

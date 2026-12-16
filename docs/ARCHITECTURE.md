@@ -543,15 +543,16 @@ Decisions:
 - **The store's API** (11.1, ADR 0060): `/store/{locale}/catalog`, every shown model in one answer
   for the store's server to keep and filter, and `/store/{locale}/bags/{number}`, a bag's page; no
   login, read only, its document `store` committed as `web/store/openapi/store.json`. A found answer
-  may be kept a minute; the proxy does not forward `/store` until 11.2b decides where the store is
-  served from.
+  may be kept a minute. The proxy forwards `/store` at no host: only the store's server reads it,
+  from inside the stack (ADR 0062).
 - **The store's shell** (11.2, ADR 0061): `web/store`, Next.js 16 in the workspace, every page drawn
   on its server for each visit from a copy of the catalog it keeps a minute per language (the last
   copy kept when the API cannot be reached; the header and footer drawn without the groups when
   there is none). Its own theme in `src/app/globals.css`, the drawing's values by role, held by the
   same colour test as the panel's; its faces served by itself; its words in `src/i18n/`, three
   files under one type. It requests no other domain: Next.js's usage data and its registry check
-  are off. In development it runs on port 5175 and reads the API at `YALFAN_API_URL`.
+  are off. In development it runs on port 5175 and reads the API at `YALFAN_API_URL`. Its build is
+  Next.js's standalone server, which `npm run start` and its image run alike (ADR 0062).
 
 ## 10. Three languages
 
@@ -737,10 +738,11 @@ A future `Assistant` module would call existing handlers. It needs no change to 
 - Docker Compose on one VPS: API, PostgreSQL, the panels, a reverse proxy with HTTPS.
 - The server is bought only when Phase 3 starts; until then everything runs on the developer's
   machine. Why: an idle server is only a cost, and its size may still change.
-- **Open question:** a server in Iran is right for the panel, the Iranian payment gateway and SMS,
-  but slow for foreign visitors; a server abroad is the reverse. The likely answer is the backend
-  and panels in Iran and the store's pages served from a second place abroad. Decided by an ADR in
-  Phase 11, when the store starts.
+- **Where the store is served from (decided 1405/09/25, ADR 0062):** the same Iranian server, at
+  `yalfan.ir`, because the buyers who pay are in Iran and an Iranian server stays open to them
+  during a cut of the international internet; a server abroad would be a second one to pay for,
+  reading the catalog across the border. Foreign visitors' speed is measured in 11.7, and a CDN goes
+  in front of the store alone if it is poor. `yalfan.com` still only holds the brand.
 - Domains: `yalfan.ir` and `yalfan.com`, bought 1405/09/16 (O.1). **The panel and the API
   live only under `yalfan.ir`; `yalfan.com` only holds the brand for now** (decided 1405/09/16).
   The panel's address is `panel.yalfan.ir` (decided 1405/09/17); the workers' and contractors'
@@ -750,8 +752,8 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   Why: in November 2026 the `.com` domains of several Iranian sites registered through a US
   registrar were put on `clientHold` and went dark, and the National Cyberspace Center advised
   sites to move to `.ir`. The workshop's office must not stop because of a foreign registrar.
-  Whether the store uses `yalfan.com` for foreign buyers is decided in ADR 0008 (Phase 11), with
-  `yalfan.ir` kept as its fallback.
+  The store is at `yalfan.ir` (ADR 0062); whether `yalfan.com` is ever pointed at it is asked when
+  foreign selling is real, with `yalfan.ir` kept as its fallback.
 - **Behind the reverse proxy (task 3.1, ADR 0008):** the API reads the client's IP and scheme
   from `X-Forwarded-*` only when the request comes from `Proxy:KnownNetworks`, answers only for
   the domains in `AllowedHosts`, and limits login per client IP; outside Development and Testing
@@ -770,6 +772,14 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   each forwarding only its own door (`/panel/*`, `/app/*`) to the API, whose `AllowedHosts` holds
   both hosts. The stack check checks both alike, and opens each app in Chrome for its own verdict
   on installing it. On the server from 10.4f.
+- **The store in the stack (task 11.2b, ADR 0062):** a fourth image, `yalfan/store`, Next.js's
+  standalone server as its own user, read only; Caddy's third site, `STORE_HOST`, all of it to the
+  store's server and none of it to the API, whose `/store` door only the store's server reads, from
+  inside; the store's pages send their own Content-Security-Policy, the panel's with a nonce per
+  page for Next.js's inline scripts. The store's server sits on two internal networks of its own,
+  one with Caddy and one with the API, so it has no way out of the stack and no reach to the
+  database. It stays off the server until it goes public (11.7): its service is behind the compose
+  profile `store` and its image is built and checked but not shipped (11.2d puts it on the server).
 - **On the server (task 3.1c, ADR 0008 points 24 to 31):** `panel.yalfan.ir` runs since
   1405/09/18 from `/opt/yalfan` (its `compose.yml` and an `.env` whose keys were made there),
   deployed by `scripts/deploy.ps1` and checked by `scripts/stack-check.ps1 -Server yalfan`, with a
@@ -829,6 +839,9 @@ dumps and the previous image tags for rollback take most of the space.
 **Foreign store visitors:** nothing is bought for them now. In Phase 11 (ADR 0008) compare a CDN
 for the store's pages and images (usually simpler and cheaper) with a small second server abroad
 (only if a CDN is not enough). Whatever sits in front must pass WebSockets for SignalR.
+*(ADR 0062: the store is on this server; its speed abroad is measured in 11.7, and a CDN in front of
+the store alone comes then if needed. A CDN can keep its built files, not its pages, which carry a
+nonce each.)*
 
 **Choosing the provider:**
 
@@ -866,7 +879,7 @@ server in the developer's (both domains are in the developer's name until they a
 | 0005 | Gregorian UTC storage, localized display | 0.3 |
 | 0006 | Three-language store, Persian-only panels, catalog text in translation rows | 1.1 (written) |
 | 0007 | Attendance device: push protocol and chosen model | 4.0 |
-| 0008 | Deployment: the API behind the proxy, two database roles; where the store is served from | 3.1 (written) / 11.2b |
+| 0008 | Deployment: the API behind the proxy, two database roles; where the store is served from | 3.1 (written) / 11.2b (ADR 0062) |
 | 0009 | One sales order model for every channel | 8.2 |
 | 0010 | Payouts: provider port, chosen bank or provider, safety rules | 15.0 |
 | 0011 | Request pipeline: handlers, validation, error responses, logging | 0.4 (written) |
@@ -920,3 +933,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0059 | npm packages with a known flaw: the smallest move to the fix (the lock alone, then the package above, then an override), the two-week wait kept with no exception; an ESLint upgrade checked by its printed config and the build output; `npm audit` a `WARN` step in `check.ps1`, an unreadable answer included, not in CI | 3.8b (written) |
 | 0060 | The store's API: `/store/{locale}/…` with no login, read only, its own document; a switch per model, off for a new one; only bags still made, a hidden model answered as a missing one; patterns keyed by their lowest bag number; each text in the asked language or in Persian with its language; no price in Arabic and English for now; kept a minute, no cache inside the API | 11.1 (written) |
 | 0061 | The store's shell: Next.js in the workspace, each page drawn for each visit; the language in the address, `/` always Persian; the drawing's theme by role under the colour test; faces served by the store; the catalog kept a minute per language by the store's server, the last copy kept; no request to another domain | 11.2 (written) |
+| 0062 | The store in the stack: on the Iranian server at `yalfan.ir`; its own image, Next.js's standalone server; Caddy's third site, none of it to the API, whose `/store` door only the store's server reads; the panel's policy with a nonce per page; two internal networks of its own; off the server until 11.7 behind a compose profile, built and checked but not shipped | 11.2b (written) |

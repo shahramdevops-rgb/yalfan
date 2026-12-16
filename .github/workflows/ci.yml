@@ -121,14 +121,15 @@ jobs:
           path: artifacts/check/screens
           retention-days: 7
 
-  # The production stack on a clean machine (ADR 0008): the three images built, saved to the file
-  # that goes to the server, removed and loaded back from it, started with fresh secrets, and
-  # checked from outside: both sites, the panel's and the app's (ADR 0052), with the security
-  # headers, the redirect to HTTPS and each one's door alone, the login limit per IP, the database
-  # role that cannot drop a table, and each app in Chrome under its policy and installable.
+  # The production stack on a clean machine (ADR 0008): the four images built, the three the server
+  # runs saved to the file that goes to it, removed and loaded back from it, started with fresh
+  # secrets, and checked from outside: both apps' sites, the panel's and the app's (ADR 0052), with
+  # the security headers, the redirect to HTTPS and each one's door alone, the store's site with its
+  # own policy and nonce (ADR 0062), the login limit per IP, the database role that cannot drop a
+  # table, each app in Chrome under its policy and installable, and the store in Chrome.
   stack:
     runs-on: ubuntu-latest
-    # Two images built from nothing and four base images pulled on each run.
+    # Three images built from nothing and four base images pulled on each run.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
@@ -148,7 +149,7 @@ jobs:
         shell: pwsh
         run: ./scripts/stack-check.ps1 -Ship
 
-      # The services' logs and each app's login page as Chrome saw it.
+      # The services' logs, each app's login page and the store's page as Chrome saw them.
       - name: Keep the stack's logs
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7
@@ -157,4 +158,5 @@ jobs:
           path: |
             artifacts/check/stack-compose.log
             artifacts/check/stack-login-*.png
+            artifacts/check/stack-store.png
           retention-days: 7

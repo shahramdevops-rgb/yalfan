@@ -1,6 +1,7 @@
 # The reverse proxy with both apps' files (ADR 0008, ADR 0052): Caddy serves the built panel and
 # forwards /panel/* to the API at the panel's host, and the built workers' and contractors' app with
-# /app/* at the app's. Built from the repository root by scripts/build-images.ps1:
+# /app/* at the app's; at the store's host it forwards everything to the store's server, an image of
+# its own (deploy/store, ADR 0062). Built from the repository root by scripts/build-images.ps1:
 #   docker build -f deploy/proxy/Dockerfile .
 # What the build may see is listed in Dockerfile.dockerignore next to this file.
 
@@ -35,7 +36,7 @@ COPY --from=web /web/contractor/dist /srv/app
 # A mistake in the Caddyfile fails the build here instead of the first start on the server. The
 # check runs with throwaway data folders, removed in the same step, so no key it makes stays in
 # the image.
-RUN PANEL_HOST=panel.example.com APP_HOST=app.example.com XDG_DATA_HOME=/tmp/validate/data XDG_CONFIG_HOME=/tmp/validate/config \
+RUN PANEL_HOST=panel.example.com APP_HOST=app.example.com STORE_HOST=example.com XDG_DATA_HOME=/tmp/validate/data XDG_CONFIG_HOME=/tmp/validate/config \
         caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile \
     && rm -rf /tmp/validate
 

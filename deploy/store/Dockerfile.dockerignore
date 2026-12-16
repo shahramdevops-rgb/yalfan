@@ -1,0 +1,17 @@
+# What the store's image is built from (deploy/store/Dockerfile). Docker reads this file instead of
+# the repository's .dockerignore, which leaves web/ out for the API's image.
+*
+!web/package.json
+!web/package-lock.json
+!web/scripts
+!web/shared/package.json
+!web/panel/package.json
+!web/contractor/package.json
+!web/store
+web/*/node_modules
+web/store/.next
+web/store/next-env.d.ts
+web/store/src/shared/api/schema.d.ts
+# The unit tests: no part of the image, and `next build` would type-check them against Vitest, which
+# only the workspace's root installs.
+web/store/**/*.test.ts

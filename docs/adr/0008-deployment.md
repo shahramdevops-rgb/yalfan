@@ -127,7 +127,9 @@ on 1405/09/17 («تأیید است، شروع کن»), changed the login limits 
     ufw; the database on a network the proxy cannot reach; the security headers and HTTPS in Caddy,
     one place for the panel's files and the API; keys made new for the server.
 15. **Where the store is served from** stays open until Phase 11 (11.2): the panel and the API stay
-    on the Iranian server, under `yalfan.ir`.
+    on the Iranian server, under `yalfan.ir`. **Decided by ADR 0062 (task 11.2b):** the same server,
+    at `yalfan.ir`, its own image behind the proxy, off the server until it goes public (11.7);
+    foreign visitors' speed measured then, a CDN in front of the store alone if needed.
 
 ### The images and the stack (3.1b)
 

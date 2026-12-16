@@ -133,12 +133,15 @@ Run from the repository root. Keep this section up to date when commands change.
   `Encryption:IbanKey` come from user-secrets (the API does not start without either; ADR 0019)
 - Run the stack in Docker: `docker compose up --build --wait` (needs `.env`, copied from
   `.env.example`); health at `http://localhost:8080/health`; stop with `docker compose down`
-- Production images (ADR 0008): `./scripts/build-images.ps1` builds `yalfan/api`, `yalfan/db` and
-  `yalfan/proxy` (Caddy with both apps' sites, ADR 0052) tagged with the commit, and refuses uncommitted changes;
-  `-Save` writes the file to ship, `artifacts/images/yalfan-<tag>.tar.gz`. The stack is
+- Production images (ADR 0008): `./scripts/build-images.ps1` builds `yalfan/api`, `yalfan/db`,
+  `yalfan/proxy` (Caddy with both apps' sites, ADR 0052) and `yalfan/store` (the store's server, ADR
+  0062) tagged with the commit, and refuses uncommitted changes;
+  `-Save` writes the file to ship, `artifacts/images/yalfan-<tag>.tar.gz`, without the store's image
+  until the store goes public (11.7; until then the server runs no store, its compose profile `store` off). The stack is
   `deploy/compose.yml` with `deploy/.env.example`. `./scripts/stack-check.ps1` runs it from the
-  images on `https://panel.localhost:8443` and `https://app.localhost:8443` and checks both sites (Chrome's
-  install verdict on each included; ADR 0052) (check.ps1 and CI run it); `-Keep`
+  images on `https://panel.localhost:8443`, `https://app.localhost:8443` and `https://store.localhost:8443`
+  and checks the three sites (Chrome's install verdict on each app included, ADR 0052; the store's
+  policy with its nonce, ADR 0062) (check.ps1 and CI run it); `-Keep`
   leaves it running, stopped with `docker compose --project-name yalfan-check down --volumes`
 - The server (ADR 0008 points 24 to 39; docs/server.md): `./scripts/deploy.ps1` ships the commit's
   images and starts them (`-Tag <previous>` rolls back), sending only the layers the server lacks
@@ -208,7 +211,8 @@ Run from the repository root. Keep this section up to date when commands change.
   app's code, for a contractor's mobile. The store (from `web/store`; ADR 0061): `npm run dev`
   (`http://localhost:5175/fa`; Next.js, its server reads the API at `YALFAN_API_URL`, by default
   `http://localhost:5080`, and writes its addresses for search engines on `YALFAN_STORE_URL`, by
-  default `https://yalfan.ir`); `npm run build` then `npm run start` for the built one.
+  default `https://yalfan.ir`); `npm run build` then `npm run start` for the built one, Next.js's standalone server, the
+  one its image runs (ADR 0062).
   Vite cannot run from a path containing `#` (ADR 0014); the checkout lives in `D:\Yalfan`
   since 1405/09/06, so `npm run dev` runs as it is. Never move it under a folder with `#`
 - Panel screenshots (from `web/panel`; ADR 0028): `npm run screens` compares the main pages at

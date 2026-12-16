@@ -1,11 +1,14 @@
-# The reverse proxy (ADR 0008, ADR 0014, ADR 0052): HTTPS, the security headers on every response,
-# and two sites, each an app's files with its own door to the API on its own origin:
+# The reverse proxy (ADR 0008, ADR 0014, ADR 0052, ADR 0062): HTTPS, the security headers on every
+# response, and three sites. Two are an app's files with its own door to the API on its own origin,
+# the third the store's server:
 #   PANEL_HOST  the panel, /panel/* to the API     panel.yalfan.ir on the server
 #   APP_HOST    the workers' and contractors' app,  app.yalfan.ir on the server
 #               /app/* to the API
+#   STORE_HOST  the store, all of it to the store's server, none of it to the API; yalfan.ir from
+#               11.7, store.localhost until then (deploy/compose.yml)
 # On the server each site has a Let's Encrypt certificate; in the local and CI checks they are
-# panel.localhost and app.localhost, with Caddy's own. Plain HTTP is redirected to HTTPS by Caddy
-# itself. A host named by neither gets no certificate and no page.
+# panel.localhost, app.localhost and store.localhost, with Caddy's own. Plain HTTP is redirected to
+# HTTPS by Caddy itself. A host named by none of them gets no certificate and no page.
 {
 	# Nothing reconfigures the proxy while it runs; its configuration is part of the image.
 	admin off
@@ -13,16 +16,31 @@
 	skip_install_trust
 }
 
-# Why each one: ADR 0008, the images and the stack. A manifest is fetched under default-src
-# (manifest-src), so installing either app needs nothing more (ADR 0052).
-(security_headers) {
+# Why each one: ADR 0008, the images and the stack. Every site's, the store's included.
+(common_headers) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 		-Server
 	}
+}
+
+# The panel's and the app's Content-Security-Policy, written only here. Given "" it is set on every
+# answer; given "?", only on an answer that carries none, as at the store, whose pages bring their
+# own, this one with their scripts' nonce (ADR 0062; web/store/src/security/policy.test.ts holds the
+# two equal). Set as the answer is written, as the other headers are. A manifest is fetched under
+# default-src (manifest-src), so installing either app needs nothing more (ADR 0052).
+(policy) {
+	header {
+		{args[0]}Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		defer
+	}
+}
+
+(security_headers) {
+	import common_headers
+	import policy ""
 }
 
 # One app's site: its built files from the folder {args[0]}, and only its own door, {args[1]},
@@ -78,4 +96,37 @@
 
 {$APP_HOST} {
 	import app_site /srv/app /app/*
+}
+
+# The store (ADR 0062): every address to the store's server, which draws each page and sends its own
+# Content-Security-Policy with the page's nonce; an answer that comes without one, a built file or
+# Caddy's own error, gets the panel's. Nothing here reaches the API: only the store's server reads
+# its door, /store/*, from inside the stack, so at this host /store/... is one more of the store's
+# addresses, a page that does not exist.
+{$STORE_HOST} {
+	import common_headers
+	import policy ?
+
+	# As at the other sites, Caddy's own errors (502 while the store's server is down) get the headers.
+	handle_errors {
+		import common_headers
+		import policy ""
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+
+	# The stack's own check of the store's server (deploy/compose.yml); not the public's, as the API's
+	# /health is not.
+	handle /health {
+		respond 404
+	}
+
+	# Compressed here, with zstd as well as gzip; the store's server compresses nothing (its
+	# next.config.ts). Its pages hold no token or other secret for a compressed length to give away,
+	# and the nonce, the one value a stranger cannot know, is new on every answer. Its built files are
+	# cached for a year by its own Cache-Control, their names carrying their content's hash; its pages
+	# are never cached, since each one is drawn for its visit.
+	handle {
+		encode zstd gzip
+		reverse_proxy store:3000
+	}
 }

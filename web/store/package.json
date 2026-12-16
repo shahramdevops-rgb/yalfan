@@ -10,7 +10,8 @@
     "dev": "next dev --port 5175",
     "prebuild": "npm run api:types",
     "build": "next build",
-    "start": "next start --port 5175"
+    "postbuild": "node copy-static.mjs",
+    "start": "node start.mjs"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "^5.3.0",

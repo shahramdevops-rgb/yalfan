@@ -154,6 +154,8 @@ which no task held.
     types (`next typegen`). The proxy's image installs only the panel and the app
     (`npm ci --workspace panel --workspace contractor`), so Next.js stays out of it.
 22. **`npm run dev` in `web/store` runs it on port 5175**, beside the panel (5173) and the app (5174).
+    *(ADR 0062 point 3: the build is Next.js's standalone output, and `npm run start` runs that
+    server, as the image does.)*
 
 ## Consequences
 
@@ -163,7 +165,8 @@ which no task held.
   fields.
 - 11.2b must serve the store: its image (Node.js, `next start`), its site behind the proxy, and its
   own security headers, since the proxy's Content-Security-Policy (`script-src 'self'`) refuses the
-  inline scripts Next.js writes into each page; a nonce or hashes are decided there.
+  inline scripts Next.js writes into each page; a nonce or hashes are decided there. *(Done in ADR
+  0062: the standalone server in an image of its own, a nonce per page.)*
 - 11.2c puts the store's pages under screenshots and behaviour tests in the pinned Playwright image,
   as the other apps' (ADR 0028), with a stand-in API for the store's server; until then the store
   was checked by eye and by a script in the installed Chrome (`docs/roadmap-done.md`, 11.2).

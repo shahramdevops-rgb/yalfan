@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
 // The store (ADR 0061): server-rendered pages in Persian, Arabic and English, each language in its
@@ -7,6 +8,14 @@ import type { NextConfig } from 'next';
 process.env.NEXT_TELEMETRY_DISABLED = '1';
 
 const config: NextConfig = {
+  // The store's image (deploy/store, ADR 0062) runs the server Next.js writes into .next/standalone
+  // with only the files the pages need, not the workspace's packages. The packages are installed
+  // once for every frontend in web/ (ADR 0048), so that is where the trace starts; the server is
+  // then .next/standalone/store/server.js.
+  output: 'standalone',
+  outputFileTracingRoot: fileURLToPath(new URL('..', import.meta.url)),
+  // Compressed once, by the proxy in front of it, with zstd as well as gzip (deploy/proxy/Caddyfile).
+  compress: false,
   // No "X-Powered-By: Next.js": it tells a stranger what to try first and helps no visitor.
   poweredByHeader: false,
   experimental: {

@@ -1,5 +1,7 @@
-# The production stack (ADR 0008): the database, a one-shot migrate step, the API, and Caddy with
-# both apps' files, the panel's and the workers' and contractors' (ADR 0052). It runs from images built by scripts/build-images.ps1 and shipped as a file,
+# The production stack (ADR 0008): the database, a one-shot migrate step, the API, Caddy with both
+# apps' files, the panel's and the workers' and contractors' (ADR 0052), and the store's server
+# behind it (ADR 0062), which runs only where the profile "store" is on (COMPOSE_PROFILES in .env).
+# It runs from images built by scripts/build-images.ps1 and shipped as a file,
 # never from source: the server has no source and no build tools, and Docker Hub can drop from an
 # Iranian data centre. Settings come from .env next to this file (template: .env.example here).
 # The development stack is ../docker-compose.yml.
@@ -89,8 +91,10 @@ services:
       # No Kerberos: by default Npgsql tries GSS encryption first, which the runtime image cannot
       # load (it logs an error at every start), and the database takes passwords only.
       ConnectionStrings__Database: Host=db;Port=5432;Database=yalfan;Username=yalfan_app;Password=${YALFAN_APP_PASSWORD};GSS Encryption Mode=Disable
-      # The two sites' hosts; any other Host gets a bare 400 (ADR 0008 point 13, ADR 0052).
-      AllowedHosts: ${PANEL_HOST:?Set PANEL_HOST in .env};${APP_HOST:?Set APP_HOST in .env (app.yalfan.ir on the server)}
+      # The two sites' hosts, and api, the name the store's server reaches it by on their own network
+      # (ADR 0062); any other Host gets a bare 400 (ADR 0008 point 13, ADR 0052). The panel's stays
+      # first, for the health check below.
+      AllowedHosts: ${PANEL_HOST:?Set PANEL_HOST in .env};${APP_HOST:?Set APP_HOST in .env (app.yalfan.ir on the server)};api
       Proxy__KnownNetworks__0: *proxy-subnet
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
       # Losing it loses every stored IBAN: keep a copy off the server, apart from the backups.
@@ -114,8 +118,9 @@ services:
       Identity__Owners__1__MobileNumbers__1: ${DEVELOPER_MOBILE_2:-}
       # The day's late summary's numbers, separated by commas (ADR 0057); empty sends it to nobody.
       LateNotices__SummaryTo: ${LATE_SUMMARY_TO:-}
-    # The database's network and the proxy's; only the second leads out, for the SMS provider.
-    networks: [data, proxy]
+    # The database's network, the proxy's and the store's way in; only the proxy's leads out, for the
+    # SMS provider.
+    networks: [data, proxy, store-api]
     depends_on:
       db:
         condition: service_healthy
@@ -237,6 +242,47 @@ services:
     security_opt: ["no-new-privileges:true"]
     logging: *logging
 
+  # The store's server (ADR 0061, ADR 0062): Next.js drawing each page for its visit from a copy of
+  # the catalog it reads from the API's /store door. Only where the profile "store" is on: the store
+  # stays off the server until it goes public (11.7; the developer, 1405/09/25), so until then the
+  # server runs no store, loads no image of it, and a release needs none. The checks turn it on.
+  store:
+    profiles: [store]
+    image: yalfan/store:${YALFAN_TAG}
+    pull_policy: never
+    environment:
+      # The API by its name on store-api, the only network the two share; it answers that name
+      # (AllowedHosts above).
+      YALFAN_API_URL: http://api:8080
+      # The store's own address, for the addresses search engines read (ADR 0061 point 12).
+      YALFAN_STORE_URL: https://${STORE_HOST:-store.localhost}
+    # Two internal networks and no other: the proxy reaches it on one, it reaches the API on the
+    # other, and nothing else, neither the database nor the internet. It is the one process facing
+    # the public that runs a large tree of packages, so a flaw in one of them finds no way out and
+    # no data but what the store shows. Not on the proxy's network either, where the API would
+    # believe the X-Forwarded-For it sent (Proxy:KnownNetworks).
+    networks: [store-front, store-api]
+    depends_on:
+      # For the order only: without the API it still draws its frame (ADR 0061 point 17).
+      - api
+    healthcheck:
+      # The image has no curl or wget; Node.js asks its own /health, which reads nothing from the API.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
   proxy:
     image: yalfan/proxy:${YALFAN_TAG}
     pull_policy: never
@@ -244,6 +290,10 @@ services:
       # Each one a site of its own, with its certificate (deploy/proxy/Caddyfile).
       PANEL_HOST: ${PANEL_HOST}
       APP_HOST: ${APP_HOST}
+      # The store's (ADR 0062). Until it goes public (11.7) the server sets none, and the site is
+      # store.localhost, a name no visitor's DNS gives the server and Caddy gets no public
+      # certificate for; with the store's server not running there, it would only answer 502.
+      STORE_HOST: ${STORE_HOST:-store.localhost}
     ports:
       # 80 for the redirect to HTTPS and Let's Encrypt's check; 443 over TCP, and UDP for HTTP/3.
       # The checks publish elsewhere, on this machine only (scripts/stack-check.ps1).
@@ -254,9 +304,10 @@ services:
       # Certificates and their keys; losing them only means asking Let's Encrypt again.
       - caddy-data:/data
       - caddy-config:/config
-    networks: [proxy]
+    networks: [proxy, store-front]
     depends_on:
       # For the order only: without the API the panel's files are still served, its calls get 502.
+      # Not on the store, which may not run (its profile).
       - api
     restart: unless-stopped
     # Caddy runs as its own user (deploy/proxy/Dockerfile) with no capability at all; this lets
@@ -279,6 +330,14 @@ networks:
     ipam:
       config:
         - subnet: *proxy-subnet
+  # The store's two (ADR 0062), internal like the database's: the proxy and the store's server on
+  # one, the store's server and the API on the other. Two, not one, so that the proxy and the API
+  # still share only the proxy's network, where the API knows the proxy by its subnet, and the
+  # store's server shares neither with them.
+  store-front:
+    internal: true
+  store-api:
+    internal: true
 
 volumes:
   db-data:

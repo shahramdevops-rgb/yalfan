@@ -576,6 +576,10 @@ and installing the backup's units.
 
 - `@` exists only because ParsPack refuses a zone without one. Caddy answers only for `panel` and
   `app`, so the bare domain gets no certificate and no page (checked by `stack-check.ps1 -Server`).
+  The store will be served there (ADR 0062), but not before it goes public: until then the server's
+  `.env` leaves `STORE_HOST` and `COMPOSE_PROFILES` empty, the server runs no store, and Caddy's
+  store site is `store.localhost`, which no visitor reaches. Task 11.2d fills them and changes this
+  check.
 - `app` is a name of its own rather than a path under `panel`, because the contractors' app is a
   second site with its own door to the API, cookies and manifest (ADR 0046, ADR 0052); it is a
   second A record to the same address, no new machine and no new port.

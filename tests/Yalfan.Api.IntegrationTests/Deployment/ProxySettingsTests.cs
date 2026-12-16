@@ -15,8 +15,9 @@ namespace Yalfan.Api.IntegrationTests.Deployment;
 
 /// <summary>
 /// Behind the reverse proxy (ADR 0008) the API answers only for the two sites' domains, the panel's
-/// and the app's (ADR 0052), and outside Development and Testing it does not start without the
-/// proxy's network and the real domains.
+/// and the app's (ADR 0052), and for <c>api</c>, its name where the store's server reads it (ADR
+/// 0062); outside Development and Testing it does not start without the proxy's network and the real
+/// domains.
 /// </summary>
 public sealed class ProxySettingsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -28,14 +29,16 @@ public sealed class ProxySettingsTests(ApiFactory factory) : IClassFixture<ApiFa
     [Fact]
     public async Task A_request_for_another_host_is_refused()
     {
-        // As deploy/compose.yml passes it: both sites' hosts in one setting, apart by a semicolon.
+        // As deploy/compose.yml passes it: both sites' hosts and the API's name on the store's
+        // network, in one setting, apart by semicolons. The store's own host is not among them: the
+        // proxy forwards nothing there to the API.
         using var api = factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("AllowedHosts", $"{PanelDomain};{AppDomain}"));
+            builder.UseSetting("AllowedHosts", $"{PanelDomain};{AppDomain};api"));
         using var client = api.CreateClient();
 
         var forged = await client.GetAsync("/health", Cancel);
         var answered = new Dictionary<string, HttpStatusCode>();
-        foreach (var host in new[] { PanelDomain, AppDomain, "yalfan.ir" })
+        foreach (var host in new[] { PanelDomain, AppDomain, "api:8080", "yalfan.ir" })
         {
             var request = new HttpRequestMessage(HttpMethod.Get, "/health");
             request.Headers.Host = host;
@@ -45,6 +48,8 @@ public sealed class ProxySettingsTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
         Assert.Equal(HttpStatusCode.OK, answered[PanelDomain]);
         Assert.Equal(HttpStatusCode.OK, answered[AppDomain]);
+        // With its port, as the store's server sends it (http://api:8080).
+        Assert.Equal(HttpStatusCode.OK, answered["api:8080"]);
         Assert.Equal(HttpStatusCode.BadRequest, answered["yalfan.ir"]);
     }
 

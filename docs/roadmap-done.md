@@ -3676,3 +3676,48 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   204 and 51 screenshots, 54 stack checks with the new proxy image; the web checks run again after
   the review's fixes). Not checked: on the server (11.2b serves it), and the store's own
   screenshots (11.2c). The Arabic words are to be read by a native reader before 11.7.
+- **11.2b The store in the stack.** Its image, its site behind the proxy (ADR 0052), checked by
+  `stack-check.ps1`. *Done when:* the stack check opens the store's page through the proxy.
+  From 11.2 (ADR 0061): the proxy's Content-Security-Policy (`script-src 'self'`) refuses the
+  inline scripts Next.js writes into each page, so the store's site needs its own (a nonce or
+  hashes); the store's server reads the API at `YALFAN_API_URL` and writes its addresses on
+  `YALFAN_STORE_URL`; the image runs `next start` with no request to another domain.
+  **Plan approved 1405/09/25** («حالا شروع کن»), split in it into this task and 11.2d (the store on
+  the server). Of its two questions, the developer answered that the store waits until 11.7 to go
+  on the server, with no release now («فروشگاه تا ۱۱.۷ منتظر بمونه فعلا نیازی به ریلیس نیست»); where
+  it is served from, the plan's recommendation, was approved with the plan.
+  **Done 1405/09/25** (ADR 0062): the store on the same Iranian server, at `yalfan.ir` from 11.7,
+  its speed abroad measured then. `yalfan/store`, Next.js's standalone server (42 MB on
+  `node:24-slim`), as uid 10002, read only, no capability; `npm run start` runs the same server
+  (`start.mjs`, the built files copied in by `copy-static.mjs`). The store's pages send their own
+  Content-Security-Policy, the panel's with a nonce of 128 bits per page (`src/proxy.ts`,
+  `src/security/policy.ts`, held to the Caddyfile's by a test). The Caddyfile: the headers in
+  `common_headers`, the panel's policy written once (`policy`, set always at the apps, only where
+  missing at the store), the third site `STORE_HOST` all to the store's server, `/health` refused,
+  compressed by Caddy. Two internal networks, `store-front` and `store-api`; the API answers `api`.
+  The API's `/store` door is forwarded at no host, so no request limit on it; none on the pages
+  until 11.7. Kept off the server: the compose profile `store`, `STORE_HOST` falling back to
+  `store.localhost`, the store's image built and checked but not in the shipped file, so
+  `deploy.ps1` is unchanged.
+  Found while building: `next start` does not serve a standalone build, hence `start.mjs`; Next.js's
+  build type-checks the unit tests against Vitest, which the image's install lacks, so they are
+  left out of its context; Next.js's dev server writes an `AGENTS.md` into the app (deleted, not
+  committed). A page that does not exist comes from the server as Next.js's bare shell
+  (`<html id="__next_error__">`), drawn by its scripts, the same without `proxy.ts`: from 11.2, the
+  root layout under the language's segment; its 404 and `noindex` are right, and it is handed to
+  11.2c. The reviewer (sonnet, the developer's choice) found no broken rule and raised three points:
+  the store's server reaches every API route under `api` (accepted, with the reason, ADR 0062 point
+  11); a browser's `Purpose: prefetch` of a page passed without its nonce (fixed, the matcher lets
+  only Next.js's own data prefetch through; each prefetch's header checked against the built
+  store); the apps' policy now `defer` (no change: Caddy's adapted configuration of the old
+  Caddyfile shows the block deferred by its `-Server`).
+  How it was checked: the unit tests of the policy and the nonce; the API's hosts as compose passes
+  them; 20 new stack checks: the store's headers, the nonce on every script and new each page, the
+  three languages and directions, `/` to `/fa` with a 307, a built file cached a year under the
+  proxy's policy, a missing one, a missing page with `noindex`, neither `/health` nor `/store/`
+  reached from outside, zstd, HTTP redirected, the store's server reading the door, with no route
+  out and no database, not root, the proxy and the API still going out by the proxy's network, the
+  store's log clean, and Chrome at a phone's width: Persian, right to left, the faces, nothing
+  refused, the menu opened by its script. The store's server held about 65 MB after the checks.
+  `check.ps1` green (11 checks: 1,194 .NET tests, 402 web tests, 204 and 51 screenshots, 74 stack
+  checks; all run again after the review's fix). Not checked: on the server (11.2d).

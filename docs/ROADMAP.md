@@ -84,8 +84,10 @@ colour, so B was drawn in three palettes, and he chose olive the same day. **11.
 **11.0b done 1405/09/24**, a bag's page, the story and contact in that look, with gallery B, the
 developer's choice; **11.1 done 1405/09/24**, the store's API (ADR 0060), with the phase's open
 questions answered in its plan; **11.2 done 1405/09/24**, the store's shell (ADR 0061), with 11.2c
-(its screenshots) and 11.3c (the story and contact pages) split off in its plan; **next: 11.2b**,
-the store in the stack.
+(its screenshots) and 11.3c (the story and contact pages) split off in its plan; **11.2b done
+1405/09/25**, the store in the stack, served from the same server at `yalfan.ir` (ADR 0062), kept off
+the server until it goes public at the developer's word, with 11.2d (the store on the server, before
+11.7) split from it in its plan; **next: 11.2c**, the store's screenshots.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1247,6 +1249,11 @@ wholesale buyer who has logged in (13.1); Arabic and English text is typed in op
 model's store page in the panel (11.5), by whoever knows the language, the Persian showing until
 then; and a new model is not in the store until someone turns it on. Still open: O.12, and where
 the store is served from (11.2b).
+**Answered 1405/09/25 in 11.2b's plan (ADR 0062 points 1 and 15):** the store is served from the same
+Iranian server, at `yalfan.ir`, its speed abroad measured in 11.7 and a CDN in front of it alone if
+needed (the plan's recommendation, approved with the plan); and it stays off the server until it goes
+public in 11.7 («فروشگاه تا ۱۱.۷ منتظر بمونه فعلا نیازی به ریلیس نیست»), so 11.2d puts it there just
+before.
 
 **Order changed 1405/09/24: Phase 11 comes next, before Phases 4 to 9** (the developer: «میتونی
 ظاهر سایت یا فروشگاه رو درست کنی؟ … خودت این فاز رو تقسیم کن»). Why: Phases 4 and 5 wait for the
@@ -1267,7 +1274,8 @@ is applied for with (O.13), which is slow. Decided with it:
   the developer can change. The words are written by the developer and the workshop themselves
   («همه رو خودمون مینوسیم»); the real model names come from the developer.
 - **Split by the assistant at the developer's word**, so each task is one session: 11.0 and 11.0b
-  (the look), 11.2b (the stack), 11.3b (a bag's page) and 11.4b (the photos' screen) added.
+  (the look), 11.2b (the stack), 11.3b (a bag's page) and 11.4b (the photos' screen) added; 11.2d
+  (the store on the server) split from 11.2b in its plan.
 
 - **11.0 The store's look: the home and a list of bags.** Done 1405/09/24
   (`docs/design/store.md`): variant B «کاتالوگ آرام» in the brand's olive, chosen by the developer
@@ -1295,18 +1303,24 @@ is applied for with (O.13), which is slow. Decided with it:
   drawing's theme and faces; `hreflang` and the sitemap; the catalog kept a minute by the store's
   server. Left open: the Arabic words read by a native reader before 11.7; the store's screenshots
   (11.2c); serving it (11.2b).
-- **11.2b The store in the stack.** Its image, its site behind the proxy (ADR 0052), checked by
-  `stack-check.ps1`. *Done when:* the stack check opens the store's page through the proxy.
-  From 11.2 (ADR 0061): the proxy's Content-Security-Policy (`script-src 'self'`) refuses the
-  inline scripts Next.js writes into each page, so the store's site needs its own (a nonce or
-  hashes); the store's server reads the API at `YALFAN_API_URL` and writes its addresses on
-  `YALFAN_STORE_URL`; the image runs `next start` with no request to another domain.
+- **11.2b The store in the stack.** Done 1405/09/25 (ADR 0062): `yalfan/store`, Next.js's
+  standalone server as its own user, read only; Caddy's third site, `STORE_HOST`, none of it to the
+  API, whose `/store` door only the store's server reads; its pages' own Content-Security-Policy, the
+  panel's with a nonce per page; two internal networks of its own. Off the server until 11.7: its
+  compose profile `store` off there and its image not shipped, so the next release needs nothing of
+  it. Left open: the store on the server (11.2d); a request limit on its pages, and a CDN, in 11.7.
 - **11.2c The store's screenshots and behaviour tests.** The store's pages in the pinned Playwright
   image, as the other apps' (ADR 0028): Next.js built inside the image, a stand-in API for the
   store's server, each language at a phone's and a computer's width, the phone's menu, the
   language switch, the not-found and error pages; run by `check.ps1` and CI. Split from 11.2 in its
   plan (1405/09/24), so each diff stays small. *Done when:* the store's screens run in `check.ps1`
   and CI, and a page changed on purpose needs its pictures updated.
+  Found in 11.2b (1405/09/25): the server sends a page that does not exist (`/fa/xyz`, `/de`) as
+  Next.js's bare shell, `<html id="__next_error__">` with an empty body, and the store's not-found
+  page appears only once its scripts run; the 404 and `noindex` are right. Not caused by 11.2b (the
+  same without its `proxy.ts`): the root layout sits under the language's segment, which Next.js's
+  own docs name as the case for `global-not-found` (experimental). To be looked at with the
+  not-found pages' pictures here.
 - **11.3 Catalog pages: the home and the lists.** Server-rendered, filters in the URL. Stock state
   waits for finished stock (6.6). *Done when:* pages are server-rendered and pass a basic SEO and
   accessibility check, and match the drawing at both widths (screenshots, ADR 0028).
@@ -1335,6 +1349,16 @@ is applied for with (O.13), which is slow. Decided with it:
   and descriptions per locale, clean URLs, sitemap per language, page-speed budget, Google Search
   Console and analytics set up. *Done when:* every product page passes Google's rich-results
   test and the sitemap is accepted.
+- **11.2d The store on the server.** Before 11.7, at the developer's word (split from 11.2b in its
+  plan, 1405/09/25, because he keeps the store off the server until it goes public). In the server's
+  `.env` `STORE_HOST=yalfan.ir` and `COMPOSE_PROFILES=store`, or the profile and the fallback host
+  taken out of `deploy/compose.yml`, the store then always on; the store's image in the shipped file
+  and in `deploy.ps1`'s lists (the survey, the blobs a release lends, which the first release with
+  four images cannot borrow for the store's, the releases kept); `stack-check.ps1 -Server` given the
+  store's site, its certificate, and its check that the bare domain "gets neither app" changed, the
+  bare domain being the store; docs/server.md. With it, the server's memory: it has 3.8 GiB, and
+  ARCHITECTURE 13.1 planned 8 GB from Phase 11. *Done when:* `stack-check.ps1 -Server yalfan` passes
+  with the store's site at `yalfan.ir` and its Let's Encrypt certificate.
 - **11.7 Showcase release.** The catalog goes live on `yalfan.ir` without online payment
   («به زودی» where it will be).
   This is also what eNamad is applied for with (O.13). *Done when:* the site is public and indexed.
