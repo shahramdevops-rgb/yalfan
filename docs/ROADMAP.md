@@ -87,7 +87,9 @@ questions answered in its plan; **11.2 done 1405/09/24**, the store's shell (ADR
 (its screenshots) and 11.3c (the story and contact pages) split off in its plan; **11.2b done
 1405/09/25**, the store in the stack, served from the same server at `yalfan.ir` (ADR 0062), kept off
 the server until it goes public at the developer's word, with 11.2d (the store on the server, before
-11.7) split from it in its plan; **next: 11.2c**, the store's screenshots.
+11.7) split from it in its plan; **11.2c done 1405/09/25**, the store's screenshots and behaviour
+tests (ADR 0063), its "not found" and error pages left drawn by their scripts at the developer's
+word; **next: 11.3**, the home and the lists.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1309,18 +1311,12 @@ is applied for with (O.13), which is slow. Decided with it:
   panel's with a nonce per page; two internal networks of its own. Off the server until 11.7: its
   compose profile `store` off there and its image not shipped, so the next release needs nothing of
   it. Left open: the store on the server (11.2d); a request limit on its pages, and a CDN, in 11.7.
-- **11.2c The store's screenshots and behaviour tests.** The store's pages in the pinned Playwright
-  image, as the other apps' (ADR 0028): Next.js built inside the image, a stand-in API for the
-  store's server, each language at a phone's and a computer's width, the phone's menu, the
-  language switch, the not-found and error pages; run by `check.ps1` and CI. Split from 11.2 in its
-  plan (1405/09/24), so each diff stays small. *Done when:* the store's screens run in `check.ps1`
-  and CI, and a page changed on purpose needs its pictures updated.
-  Found in 11.2b (1405/09/25): the server sends a page that does not exist (`/fa/xyz`, `/de`) as
-  Next.js's bare shell, `<html id="__next_error__">` with an empty body, and the store's not-found
-  page appears only once its scripts run; the 404 and `noindex` are right. Not caused by 11.2b (the
-  same without its `proxy.ts`): the root layout sits under the language's segment, which Next.js's
-  own docs name as the case for `global-not-found` (experimental). To be looked at with the
-  not-found pages' pictures here.
+- **11.2c The store's screenshots and behaviour tests.** Done 1405/09/25 (ADR 0063): built and
+  served by its standalone server in the pinned image, with a stand-in API for its server and a
+  second store whose API is down; 21 pictures (the first page, "not found" and the error page in fa,
+  ar and en at both widths, the phone's menu) and 9 behaviour tests; on every page no error, nothing
+  refused by its policy, no request elsewhere; in `check.ps1` and CI. "Not found" and the error page
+  stay drawn by their scripts, with the reason (ADR 0063 point 7; the developer: «باشه»).
 - **11.3 Catalog pages: the home and the lists.** Server-rendered, filters in the URL. Stock state
   waits for finished stock (6.6). *Done when:* pages are server-rendered and pass a basic SEO and
   accessibility check, and match the drawing at both widths (screenshots, ADR 0028).

@@ -170,3 +170,4 @@ which no task held.
 - 11.2c puts the store's pages under screenshots and behaviour tests in the pinned Playwright image,
   as the other apps' (ADR 0028), with a stand-in API for the store's server; until then the store
   was checked by eye and by a script in the installed Chrome (`docs/roadmap-done.md`, 11.2).
+  *(Done in ADR 0063.)*

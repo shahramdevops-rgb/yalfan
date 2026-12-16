@@ -221,7 +221,12 @@ Run from the repository root. Keep this section up to date when commands change.
   expected, actual and diff pictures in `artifacts/check/screens/panel`. The contractors' app has
   its own, the same way from `web/contractor` (its pages, its login in `screens/login.spec.ts`, going
   between its pages in `screens/work.spec.ts` and `screens/account.spec.ts`, and its offer to install
-  it in `screens/install.spec.ts`, each phone's browser by its user agent; ADR 0049, ADR 0053); both run `web/scripts/screens.mjs`, where the image's digest is written once. When a page changes on
+  it in `screens/install.spec.ts`, each phone's browser by its user agent; ADR 0049, ADR 0053). The
+  store has its own from `web/store` (ADR 0063): built and run by its standalone server inside the
+  image, its `.next` a volume of its own, with a stand-in API for its server in `screens/serve.ts`
+  (a new API route the store reads needs its answer there) and a second store whose API is down,
+  for the error page; each page in fa, ar and en, its menu, language switch, "not found" and error
+  page. All three run `web/scripts/screens.mjs`, where the image's digest is written once. When a page changes on
   purpose, `npm run screens:update`, look at the new pictures and commit them with the change.
   A page that calls a new API route needs its answer in `screens/api.ts`. The same run holds the
   panel's behaviour tests (focus, keyboard, overlays, the data table; `screens/overlays.spec.ts`,

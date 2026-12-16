@@ -27,7 +27,9 @@ if (
   resolve(web, app) !== realpathSync.native(process.cwd()) ||
   !existsSync(resolve(web, app, 'playwright.config.ts'))
 ) {
-  console.error("Run the screenshots from an app's folder with `npm run screens` (web/panel, web/contractor).");
+  console.error(
+    "Run the screenshots from an app's folder with `npm run screens` (web/panel, web/contractor, web/store).",
+  );
   process.exit(1);
 }
 
@@ -45,6 +47,12 @@ if (locked !== playwrightVersion) {
 
 const out = resolve(web, '..', 'artifacts', 'check', 'screens', app);
 mkdirSync(out, { recursive: true });
+
+// A Next.js app (the store, ADR 0063) is built inside the image into its own .next, a Docker volume
+// as node_modules is: the PC's own build is never touched, and the build's cache is kept between runs.
+const nextBuild = existsSync(resolve(web, app, 'next.config.ts'))
+  ? ['-v', `yalfan-screens-${app}-next:/work/${app}/.next`]
+  : [];
 
 // node_modules is a Docker volume with Linux builds of the packages, hiding the PC's own
 // (Windows) node_modules; it is installed again only when package-lock.json changes. The
@@ -75,6 +83,7 @@ const docker = spawnSync(
     'yalfan-screens-node-modules:/work/node_modules',
     '-v',
     'yalfan-screens-npm-cache:/root/.npm',
+    ...nextBuild,
     '-v',
     `${out}:/out`,
     '-w',

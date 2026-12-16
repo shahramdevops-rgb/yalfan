@@ -3721,3 +3721,50 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   refused, the menu opened by its script. The store's server held about 65 MB after the checks.
   `check.ps1` green (11 checks: 1,194 .NET tests, 402 web tests, 204 and 51 screenshots, 74 stack
   checks; all run again after the review's fix). Not checked: on the server (11.2d).
+- **11.2c The store's screenshots and behaviour tests.** The store's pages in the pinned Playwright
+  image, as the other apps' (ADR 0028): Next.js built inside the image, a stand-in API for the
+  store's server, each language at a phone's and a computer's width, the phone's menu, the
+  language switch, the not-found and error pages; run by `check.ps1` and CI. Split from 11.2 in its
+  plan (1405/09/24), so each diff stays small. *Done when:* the store's screens run in `check.ps1`
+  and CI, and a page changed on purpose needs its pictures updated.
+  Found in 11.2b (1405/09/25): the server sends a page that does not exist (`/fa/xyz`, `/de`) as
+  Next.js's bare shell, `<html id="__next_error__">` with an empty body, and the store's not-found
+  page appears only once its scripts run; the 404 and `noindex` are right. Not caused by 11.2b (the
+  same without its `proxy.ts`): the root layout sits under the language's segment, which Next.js's
+  own docs name as the case for `global-not-found` (experimental). To be looked at with the
+  not-found pages' pictures here.
+  **Plan 1405/09/25:** the bare shell looked at first. Next.js 16's own code and a run of the built
+  store showed it is how Next.js recovers from any page that throws before its first byte, the
+  error page's 500 too, not the root layout under the language's segment. The plan recommended
+  leaving it, with the reason, and the developer answered «باشه»; the plan was approved («باشه
+  ادامه بده»).
+  **Done 1405/09/25** (ADR 0063): `npm run screens` in `web/store`, through the same
+  `web/scripts/screens.mjs` and image as the other apps, with the store's `.next` a Docker volume of
+  its own (`yalfan-screens-store-next`). `npm run build`, then `screens/serve.ts` (run by Node 26
+  itself): two standalone stores from the one build, one reading a stand-in API answering the
+  catalog from `screens/sample.ts` (made up, the drawing's three groups, one with no English), one
+  reading an API that answers 503; the stand-in's door opens once both answer. 21 pictures
+  (`home`, `not-found`, `error` × fa, ar, en × desktop, phone; `menu` × fa, ar, en on the phone,
+  852 KB) and 9 behaviour tests: the menu (focus, the keyboard never behind it, Esc, a tap outside,
+  its close button, a link; the focus back on its button), the language switch (the page and query
+  kept, `lang`, `dir`, `aria-current`; `/` to `/fa`), "not found" (404, `noindex` in the server's
+  HTML, `/de` in Persian, the way home), the error page (500, «دوباره امتحان کنید» asking the server
+  again). On every page: no error thrown, nothing refused by its Content-Security-Policy, no request
+  to another address, no request the stand-in could not answer. The screens are type-checked with
+  the store (its `tsconfig.json`) and left out of its image (`Dockerfile.dockerignore`);
+  `@playwright/test` 1.65.0 is the store's development package. `check.ps1` has `store screens`, CI
+  a step "Store screens".
+  Found while building: in Chrome, the Tab after a modal `<dialog>`'s last stop goes to the browser's
+  own bar, not round the dialog, so the test holds that the focus never reaches the page behind it.
+  The reviewer (sonnet, the developer's choice) found no broken rule and raised three points, all
+  taken: Playwright had gone into the store's `dependencies` (fixed, the lock then adding only the
+  development package and correcting the store's `typescript` range to its `~5.9.3`); the retry
+  test could be passed by a link's prefetch (it now waits for the click's own request, with `rsc`
+  and no prefetch header); the checks after a test's steps hid a step's error (now soft).
+  How it was checked: the pictures taken twice gave the same pixels; one Persian sentence of the
+  first page changed on purpose failed `home-fa` at both widths and the Persian menu (236 pixels
+  each) and was put back; the retry test, its click taken out on purpose, failed. `check.ps1` green
+  (12 checks: 1,194 .NET tests, 402 web tests, 204, 51 and 30 screenshots and behaviour tests, 74
+  stack checks; all run again after the review's fixes). Looked at: every picture, three languages
+  and both directions right, the frame without its groups on the error page; nothing in the look to
+  change here.

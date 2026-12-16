@@ -1,7 +1,8 @@
 {
   // The store's code, type-checked by `next build` with the project's own tsc (ADR 0061), as
-  // strictly as the panel's and the app's. `esModuleInterop`, `isolatedModules` and the `next` plugin
-  // are what Next.js writes into a tsconfig that lacks them, so they are here and it changes nothing.
+  // strictly as the panel's and the app's, and its screenshots with it (ADR 0063). `esModuleInterop`,
+  // `isolatedModules` and the `next` plugin are what Next.js writes into a tsconfig that lacks them,
+  // so they are here and it changes nothing.
   "compilerOptions": {
     "target": "ES2023",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
@@ -14,6 +15,8 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
+    // The stand-in API of the screenshots is run by Node itself, which needs a file's own extension.
+    "allowImportingTsExtensions": true,
     "moduleDetection": "force",
     "noEmit": true,
     "incremental": true,
@@ -27,6 +30,14 @@
     "noUncheckedSideEffectImports": true,
     "plugins": [{ "name": "next" }]
   },
-  "include": ["next-env.d.ts", "next.config.ts", "src", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+  "include": [
+    "next-env.d.ts",
+    "next.config.ts",
+    "src",
+    "screens",
+    "playwright.config.ts",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
   "exclude": ["node_modules"]
 }

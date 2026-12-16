@@ -685,7 +685,9 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   frontend logic; Playwright for the main flows (from 2.9), and since 1.7 for screenshots of
   the panel's main pages at desktop and phone width, run in Playwright's pinned Docker image with
   the API answered by sample data, one changed pixel failing (ADR 0028), and since 1.7c for the
-  panel's behaviour tests (focus, keyboard, overlays) in the same image (ADR 0030, ADR 0031). CI
+  panel's behaviour tests (focus, keyboard, overlays) in the same image (ADR 0030, ADR 0031); the
+  contractors' app the same way (ADR 0049), and since 11.2c the store, built and served in that
+  image with a stand-in API for its server, in its three languages (ADR 0063). CI
   (GitHub Actions, `.github/workflows/ci.yml`) builds and runs every test on each push, on Linux
   like the production image.
   - Format and lint (decided in task 0.9, ADR 0015): the .NET analyzers and code style rules run
@@ -934,3 +936,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0060 | The store's API: `/store/{locale}/…` with no login, read only, its own document; a switch per model, off for a new one; only bags still made, a hidden model answered as a missing one; patterns keyed by their lowest bag number; each text in the asked language or in Persian with its language; no price in Arabic and English for now; kept a minute, no cache inside the API | 11.1 (written) |
 | 0061 | The store's shell: Next.js in the workspace, each page drawn for each visit; the language in the address, `/` always Persian; the drawing's theme by role under the colour test; faces served by the store; the catalog kept a minute per language by the store's server, the last copy kept; no request to another domain | 11.2 (written) |
 | 0062 | The store in the stack: on the Iranian server at `yalfan.ir`; its own image, Next.js's standalone server; Caddy's third site, none of it to the API, whose `/store` door only the store's server reads; the panel's policy with a nonce per page; two internal networks of its own; off the server until 11.7 behind a compose profile, built and checked but not shipped | 11.2b (written) |
+| 0063 | The store's screenshots: built and served by its standalone server inside the pinned Playwright image, its `.next` a volume of its own; a stand-in API on its server's side, and a second store reading an API that is down; 21 pictures in three languages; on every page no error, nothing refused by its policy, no request elsewhere; "not found" and the error page left drawn by their scripts | 11.2c (written) |

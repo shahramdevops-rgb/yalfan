@@ -177,7 +177,9 @@ policy at the store only where the answer has none. Not checked: on the server (
 Found while building, not caused here (the same without `proxy.ts`): the server sends a page that
 does not exist as Next.js's bare shell (`<html id="__next_error__">`), drawn by its scripts; the
 404 and `noindex` are right. The root layout under the language's segment is the case Next.js's docs
-name for `global-not-found`; handed to 11.2c, which holds the not-found pages.
+name for `global-not-found`; handed to 11.2c, which holds the not-found pages. *(Looked at in ADR
+0063 point 7: not the root layout's doing but how Next.js 16 recovers from any page that throws
+before its first byte, the error page's 500 too; left as it is, with the reason.)*
 
 ## Review
 
@@ -201,7 +203,7 @@ points:
   domain is then the store; docs/server.md. With it, the server's memory: it has 3.8 GiB, and
   ARCHITECTURE 13.1 planned 8 GB from Phase 11.
 - 11.2c builds the store and runs it in the Playwright image the same way: `npm run build`, then
-  the standalone server.
+  the standalone server. *(Done in ADR 0063, with a stand-in API.)*
 - 11.4 decides the images: Next.js's image optimizer and `sharp` (19 MB of the image) are in the
   standalone output, unused until then.
 - A CDN in 11.7 can keep the built files, not the pages (point 6).

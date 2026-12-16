@@ -374,7 +374,7 @@ function Get-SubstRoot {
 function Invoke-WebChecks {
     # The frontends are one npm workspace (ADR 0048): lint, format, build and the unit tests run
     # once from web/ over every package; the screenshots from each app's folder.
-    $apps = @('panel', 'contractor')
+    $apps = @('panel', 'contractor', 'store')
     $names = @('web audit', 'web lint', 'web format', 'web build', 'web test') + @($apps | ForEach-Object { "$_ screens" })
     $webOnDisk = Join-Path $repoRoot 'web'
     $npm = if ($env:OS -eq 'Windows_NT') { 'npm.cmd' } else { 'npm' }

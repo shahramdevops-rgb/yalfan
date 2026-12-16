@@ -15,3 +15,6 @@ web/store/src/shared/api/schema.d.ts
 # The unit tests: no part of the image, and `next build` would type-check them against Vitest, which
 # only the workspace's root installs.
 web/store/**/*.test.ts
+# The screenshots: no part of the image either, and run in the Playwright image (ADR 0063).
+web/store/screens
+web/store/playwright.config.ts

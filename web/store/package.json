@@ -11,7 +11,9 @@
     "prebuild": "npm run api:types",
     "build": "next build",
     "postbuild": "node copy-static.mjs",
-    "start": "node start.mjs"
+    "start": "node start.mjs",
+    "screens": "node ../scripts/screens.mjs",
+    "screens:update": "node ../scripts/screens.mjs --update"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "^5.3.0",
@@ -23,6 +25,7 @@
   },
   "devDependencies": {
     "@next/eslint-plugin-next": "^16.4.6",
+    "@playwright/test": "1.65.0",
     "@tailwindcss/postcss": "^4.3.4",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
