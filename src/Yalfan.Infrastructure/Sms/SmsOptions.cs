@@ -28,6 +28,16 @@ public sealed class SmsOptions
     public string? AppHost { get; set; }
 
     /// <summary>
+    /// Whether the words name the sites (<see cref="PanelHost"/>, <see cref="AppHost"/>): the
+    /// login code's <c>@host #code</c> line and the site under three business messages. Off by
+    /// default, because Kavenegar refuses a message with a link in it (status 420) until the
+    /// account is allowed links; the developer asked for that on 1405/09/27 (task 3.0b, ADR 0044
+    /// point 17). Turned on in the server's <c>.env</c> (<c>SMS_LINKS=true</c>) once it is, with no
+    /// new release. The hosts are still required with Kavenegar, so turning it on needs nothing else.
+    /// </summary>
+    public bool Links { get; set; }
+
+    /// <summary>
     /// Outside Development and Testing, the log provider is allowed only until this instant, which
     /// must lie at most <see cref="SmsOptionsValidator.LogAtMost"/> ahead when the API starts. Then
     /// the provider writes no more codes, and the API does not start with it again. For the server
@@ -135,7 +145,8 @@ internal sealed class SmsOptionsValidator(IHostEnvironment environment, IClock c
         }
         else if (LoginCodeLength(host) > SmsTexts.OnePart)
         {
-            // The host is in every login code; a longer one would make each code two paid parts.
+            // With Sms:Links on, the host is in every login code; a longer one would make each code
+            // two paid parts. Checked with it off too, so turning it on can never break the start.
             failures.Add($"{setting} is too long: the login code would not fit in one SMS of {SmsTexts.OnePart} characters.");
         }
     }

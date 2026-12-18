@@ -2466,6 +2466,58 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Left open: 3.0b (the real send, with what the phone offers with «لغو11» last, the form POST, a
   reply of `11`, and the key limited to the server's IP); 10.1 (the queue, the delivery status, the
   switches).
+  - **3.0b The real send.** Split from 3.0 on 1405/09/17 (ADR 0044 point 1), because the API key
+    comes only once the service line is active (O.11). The key in user-secrets (`Sms:Provider`
+    `Kavenegar`, `Sms:PanelHost`, `Sms:Kavenegar:ApiKey`, `Sms:Kavenegar:Sender`), a first try in
+    Kavenegar's debug mode (sends nothing, charges nothing), then a real login code to a real
+    phone. Checked there (ADR 0044, Consequences): what the phone offers with «لغو11» after the
+    host line; that `sms/send` takes a form POST; whether replying `11` stops the codes; afterwards
+    the key limited to the server's IP, if Kavenegar's panel allows it. *Done when:* a real login
+    code reaches a real phone from the developer's machine; on the server, 3.1c sets Kavenegar.
+    Added by 10.2 (ADR 0046 point 15): Kavenegar also needs `Sms:AppHost` (`app.yalfan.ir`, in
+    user-secrets here), and the server's `.env` needs `APP_HOST=app.yalfan.ir` before it is
+    switched to Kavenegar, or the API does not start; a contractor's code is tried on a phone too.
+    **Done 1405/09/27** (ADR 0044 point 17). The line, 9982000226, and its key came that morning;
+    the developer had already tried both with his own `curl` (a send, and the account's credit), so
+    the debug mode was not needed. He typed the key into user-secrets himself, after it had passed
+    through the chat (so limiting it to the server's IP matters more); the session set the provider,
+    the line and both hosts, and read the key from nowhere. His first login codes were refused
+    with 420, «استفاده از لینک در متن پیام برای شما محدود شده است» (Kavenegar's REST documentation):
+    it reads `@panel.yalfan.ir #code` as a link, found in Seq and in `sent_sms`. With the site's
+    line taken out for a try («یه لحظه اون لینک رو بردار … ببینیم که میره اصلا»), the next code was
+    accepted, its message id on its row, and reached his phone («پیامک اومد و خوب و درست بود»); the
+    queue's round brought its status back a few minutes later (5, with the operator). He opened a
+    ticket with Kavenegar for the links the same day and chose «نشانی لازم نیست برداشته بشه، ولی
+    برای شروع فعلا برش میداریم»; the session proposed a switch rather than words changed back later,
+    accepted («اینجوری خیلی بهتره»), and no release now («الان نیازی نیست فعلا چون توش داده هم وجود
+    نداره»). His machine went back to the log provider afterwards, keeping the key and the line.
+    - Infrastructure: `SmsOptions.Links` (`Sms:Links`, off by default); `SmsHosts.From` gives no
+      hosts while it is off, and Kavenegar words through it too; `SmsTexts.For` takes no hosts:
+      the login code's last line is then the code alone, and a work order cancelled, a deduction
+      and the late summary leave their site's line out. The validator still words the code with
+      its host, so turning the switch on cannot stop the start.
+    - The stack: `Sms__Links: ${SMS_LINKS:-false}` (`deploy/compose.yml`), `SMS_LINKS=false` in
+      `deploy/.env.example`; docs/server.md: the key's step names the line and the switch, and a
+      code read from the server's log is found by its kind, as the site is no longer on its line.
+    - Docs: ADR 0044 point 17 and its Consequences; `docs/design/sms.md`; O.11 closed.
+  How it was checked: `scripts/check.ps1`, all 12 green (1213 .NET tests, 402 web tests; 204 panel,
+  51 contractor and 30 store screenshots and behaviour tests, unchanged; the stack's 74 checks), with
+  one warning: `web audit` found `vite` 8.3.5's critical flaw (GHSA-p4f5-76q4-ffq7, development
+  tools only), new since 3.8c and not from this task, so 3.8d was added for it. New or changed, 19:
+  `SmsTextsTests` (18 new: with links off, no kind names a site and each still ends with «لغو11»;
+  each door's code alone on its last line; the three messages without their site's line; the
+  approved words stay as they were, with links on); `KavenegarSmsSenderTests` (the whole text sent
+  with links off; each door's host with links on, a theory of two); `LoggingSmsSenderTests` (the
+  host no longer looked for in the log line). The first real sends are the rows of `sent_sms` on
+  his machine: two failed with 420, one accepted with its message id.
+  Review: not run, as the plan said and the developer accepted: the words and one setting, nothing
+  of money, access, the audit or the architecture.
+  Left open: on the server, with the next release and before 2027-01-07 (the log stopgap's end):
+  the key typed into its `.env` by the developer, `SMS_PROVIDER=Kavenegar`, `KAVENEGAR_SENDER`,
+  `SMS_LOG_UNTIL` emptied, a real code on each door; Kavenegar's answer on the links, then
+  `SMS_LINKS=true` and what the phone offers with «لغو11» after the site's line; the key limited to
+  the server's IP; a reply of `11` (not tried); a contractor's code on a phone (the same words as
+  the panel's while links are off).
 - **3.2 Server setup.** Hardening, firewall, non-root deploy user, written runbook.
   *Done when:* a second person could repeat the setup from the document.
   Partly done 1405/09/16 by the developer (docs/server.md): non-root user, key-only SSH, ufw,

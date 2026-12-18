@@ -7,7 +7,8 @@ namespace Yalfan.Infrastructure.Sms;
 /// <summary>
 /// Words a message again for the owner's list (ADR 0055) with <see cref="SmsTexts"/>, on the
 /// hosts the providers write: the configured ones, or <c>localhost</c> where none is set, as the
-/// log provider writes them in Development.
+/// log provider writes them in Development; none while <c>Sms:Links</c> is off. The words are those
+/// a message would have now, so one sent before the switch was turned reads as the switch is.
 /// </summary>
 internal sealed class SmsWords(IOptionsMonitor<SmsOptions> options) : ISmsWords
 {

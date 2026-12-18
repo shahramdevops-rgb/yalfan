@@ -26,6 +26,11 @@ late messages; ADR 0057) build from it. Once
 - **No name**: the message goes to his own phone, and a long name pushes it past one SMS.
 - **A reason is never in the message**: the office's reason can be any length; the message links
   to the app, where it is.
+- **Until Kavenegar allows the account links, no message names a site** (1405/09/27, task 3.0b;
+  ADR 0044 point 17): Kavenegar refuses a message with one (status 420). The lines below that are
+  a site alone (`app.yalfan.ir`, `دلیلش: app.yalfan.ir`, `panel.yalfan.ir`) are left out, and the
+  login code's last line is the code alone; with `SMS_LINKS=true` on the server every message goes
+  as written here.
 - **Every message starts with «یلفان»** so he knows who sent it, and ends with «لغو11».
 - **The app's own words**: «تکه» for a piece, «سالم», «تعمیر», «خراب», «شبا», as the app says
   them (`web/contractor/src/shared/i18n/fa.ts`). **A work order is «برگهٔ کار»**, not the app's

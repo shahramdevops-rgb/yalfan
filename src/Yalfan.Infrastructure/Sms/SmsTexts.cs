@@ -51,32 +51,37 @@ internal static class SmsTexts
 
     private static readonly PersianCalendar Jalali = new();
 
-    public static string For(SmsMessage message, SmsHosts hosts)
+    /// <param name="message">The kind and its values.</param>
+    /// <param name="hosts">
+    /// The sites the words name, or null while <c>Sms:Links</c> is off: then no message names one,
+    /// because Kavenegar refuses a message with a link in it until the account is allowed links
+    /// (status 420; task 3.0b, ADR 0044 point 17).
+    /// </param>
+    public static string For(SmsMessage message, SmsHosts? hosts)
     {
         ArgumentNullException.ThrowIfNull(message);
-        ArgumentNullException.ThrowIfNull(hosts);
 
         var values = message.Values;
         var words = message.Kind switch
         {
-            SmsKinds.LoginCode => LoginCode(values["code"], hosts.Panel),
-            SmsKinds.AppLoginCode => LoginCode(values["code"], hosts.App),
+            SmsKinds.LoginCode => LoginCode(values["code"], hosts?.Panel),
+            SmsKinds.AppLoginCode => LoginCode(values["code"], hosts?.App),
             SmsKinds.WorkOrderIssued =>
                 $"یلفان: {WorkOrder} {Number(values["number"])} برای شما نوشته شد.\n"
                 + $"{Number(values["pieces"])} تکه، برگشت تا {Day(values["dueOn"])}",
             SmsKinds.DeliveryChecked => Check("تحویل", values),
             SmsKinds.CheckCorrected => Check("اصلاح", values),
-            SmsKinds.WorkOrderCancelled => $"یلفان: {WorkOrder} {Number(values["number"])} باطل شد.\n{hosts.App}",
+            SmsKinds.WorkOrderCancelled => $"یلفان: {WorkOrder} {Number(values["number"])} باطل شد.{Under(hosts?.App)}",
             SmsKinds.Payment => $"یلفان: {Rial(values["amount"])} به شبای شما واریز شد.",
             SmsKinds.Advance => $"یلفان: {Rial(values["amount"])} مساعده به شبای شما واریز شد.",
-            SmsKinds.Deduction => $"یلفان: {Rial(values["amount"])} از حساب شما کسر شد.\nدلیلش: {hosts.App}",
+            SmsKinds.Deduction => $"یلفان: {Rial(values["amount"])} از حساب شما کسر شد.{Under(hosts is null ? null : $"دلیلش: {hosts.App}")}",
             SmsKinds.Credit =>
                 $"یلفان: {Rial(values["amount"])} {Credit} {WorkOrder} {Number(values["number"])} به حساب شما اضافه شد.",
             SmsKinds.EntryReversed => $"یلفان: {EntryName(values["entry"])} {Rial(values["amount"])} اشتباه بود و پس گرفته شد.",
             SmsKinds.WorkOrderLate =>
                 $"یلفان: روز برگشت {WorkOrder} {Number(values["number"])} گذشته است.\n"
                 + $"{Number(values["pieces"])} تکه هنوز پیش شماست.",
-            SmsKinds.LateSummary => $"یلفان: {Number(values["count"])} {WorkOrder} از روز برگشت گذشته است.\n{hosts.Panel}",
+            SmsKinds.LateSummary => $"یلفان: {Number(values["count"])} {WorkOrder} از روز برگشت گذشته است.{Under(hosts?.Panel)}",
             _ => throw new ArgumentOutOfRangeException(nameof(message), message.Kind, "No words for this kind of SMS."),
         };
         return words + "\n" + OptOut;
@@ -86,12 +91,13 @@ internal static class SmsTexts
     /// The code appears only on the last line of its own words, as <c>@host #code</c>, the form
     /// phones read a code from (the developer, 1405/09/17: «کد ورود یلفان … همون پایینیه کافیه»).
     /// The host is the site the code is for: the panel's, or the app's for a contractor (ADR 0046).
+    /// Without a host (<c>Sms:Links</c> off) the line is the code alone.
     /// </summary>
-    private static string LoginCode(string code, string host)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(host);
-        return $"کد ورود یلفان\nاین کد را به کسی ندهید.\n@{host} #{code}";
-    }
+    private static string LoginCode(string code, string? host) =>
+        $"کد ورود یلفان\nاین کد را به کسی ندهید.\n{(host is null ? code : $"@{host} #{code}")}";
+
+    /// <summary>A line of its own under a message's words, or nothing when there is none to write.</summary>
+    private static string Under(string? line) => line is null ? string.Empty : "\n" + line;
 
     /// <summary>
     /// A delivery checked, or its check corrected: the counts with a zero left out, then the pay,

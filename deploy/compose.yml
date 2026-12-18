@@ -108,6 +108,8 @@ services:
       Sms__AppHost: ${APP_HOST}
       Sms__Kavenegar__ApiKey: ${KAVENEGAR_API_KEY:-}
       Sms__Kavenegar__Sender: ${KAVENEGAR_SENDER:-}
+      # Whether the messages name the sites; off until Kavenegar allows links (ADR 0044 point 17).
+      Sms__Links: ${SMS_LINKS:-false}
       # Owner accounts (ADR 0026), as in the development stack; see .env.example.
       Identity__Owners__0__FullName: ${OWNER_FULL_NAME:-}
       Identity__Owners__0__MobileNumbers__0: ${OWNER_MOBILE:-}

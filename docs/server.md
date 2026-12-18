@@ -433,12 +433,16 @@ and installing the backup's units.
 - **Logging in before Kavenegar's key** (ADR 0044 point 16): `.env` has `SMS_PROVIDER=Log` and
   `SMS_LOG_UNTIL` (2027-01-07 for the server running today); ask for a code on the panel or the
   app, then on the server read it with `docker compose logs --since 5m api | grep -A3 "SMS not
-  sent"` in `/opt/yalfan`; the line ending `@panel.yalfan.ir #<code>` or `@app.yalfan.ir #<code>`
-  says which door it opens. A code lasts two minutes, so whoever logs in reads it: from here,
-  `ssh yalfan 'cd /opt/yalfan && docker compose logs --since 3m api | grep "@app.yalfan.ir"'`.
+  sent"` in `/opt/yalfan`; the kind on its first line says which door the code opens,
+  `login_code` the panel's and `app_login_code` the app's, and the code is the last line before
+  «لغو11» (with `SMS_LINKS=true` it reads `@panel.yalfan.ir #<code>` or `@app.yalfan.ir #<code>`;
+  ADR 0044 point 17). A code lasts two minutes, so whoever logs in reads it: from here,
+  `ssh yalfan 'cd /opt/yalfan && docker compose logs --since 3m api | grep -A3 "app_login_code"'`.
 - **When Kavenegar's key comes:** in the server's `.env`, set `SMS_PROVIDER=Kavenegar`, empty
-  `SMS_LOG_UNTIL`, fill `KAVENEGAR_API_KEY` (and `KAVENEGAR_SENDER`), then `docker compose up -d`.
-  The key is typed only there.
+  `SMS_LOG_UNTIL`, fill `KAVENEGAR_API_KEY` and `KAVENEGAR_SENDER` (the service line,
+  9982000226), then `docker compose up -d`. The key is typed only there, by the developer.
+  `SMS_LINKS` stays `false` (or absent) until Kavenegar allows the account links (ADR 0044 point
+  17); then `SMS_LINKS=true` and `docker compose up -d`, with no release.
 - **The late summary's numbers** (`LATE_SUMMARY_TO`, ADR 0057; the owner's one number for now):
   optional, so a deploy does not stop without it, but until the server's `.env` has it the day's
   summary of late work orders goes to nobody, and the API logs a warning each day one is late. It

@@ -7,7 +7,8 @@ namespace Yalfan.Api.IntegrationTests.Sms;
 /// <summary>
 /// The words of every kind of SMS (ADR 0044, ADR 0054; `docs/design/sms.md`): a login code in one
 /// part, a business message in two at most with its largest numbers, the opt-out line last, and
-/// each message exactly as the developer approved it.
+/// each message exactly as the developer approved it, with the sites named (<c>Sms:Links</c> on);
+/// with it off, no site named (ADR 0044 point 17).
 /// </summary>
 public sealed class SmsTextsTests
 {
@@ -184,6 +185,44 @@ public sealed class SmsTextsTests
         ["pay"] = pay,
     };
 
-    private static string Text(string kind, Dictionary<string, string> values) =>
-        SmsTexts.For(new SmsMessage(MobileNumber.Create("09121234567").Value, kind, values), Hosts);
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void With_links_off_no_message_names_a_site_and_each_still_ends_with_the_opt_out_line(string kind)
+    {
+        // Kavenegar refuses a message with a link until the account is allowed one (status 420,
+        // ADR 0044 point 17).
+        var text = Text(kind, Largest[kind], hosts: null);
+
+        Assert.DoesNotContain("yalfan.ir", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("@", text, StringComparison.Ordinal);
+        Assert.EndsWith("\nلغو11", text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(SmsKinds.LoginCode)]
+    [InlineData(SmsKinds.AppLoginCode)]
+    public void With_links_off_the_code_is_its_last_line_alone(string kind)
+    {
+        Assert.Equal("کد ورود یلفان\nاین کد را به کسی ندهید.\n999999\nلغو11", Text(kind, Largest[kind], hosts: null));
+    }
+
+    /// <summary>The three messages that end with a site, as they go while links are off.</summary>
+    public static TheoryData<string, Dictionary<string, string>, string> WithoutLinks => new()
+    {
+        { SmsKinds.WorkOrderCancelled, new() { ["number"] = "123" }, "یلفان: برگهٔ کار ۱۲۳ باطل شد.\nلغو11" },
+        { SmsKinds.Deduction, new() { ["amount"] = "500000" }, "یلفان: ۵۰۰٬۰۰۰ ریال از حساب شما کسر شد.\nلغو11" },
+        { SmsKinds.LateSummary, new() { ["count"] = "3" }, "یلفان: ۳ برگهٔ کار از روز برگشت گذشته است.\nلغو11" },
+    };
+
+    [Theory]
+    [MemberData(nameof(WithoutLinks))]
+    public void With_links_off_a_message_that_ends_with_a_site_leaves_that_line_out(string kind, Dictionary<string, string> values, string expected)
+    {
+        Assert.Equal(expected, Text(kind, values, hosts: null));
+    }
+
+    private static string Text(string kind, Dictionary<string, string> values) => Text(kind, values, Hosts);
+
+    private static string Text(string kind, Dictionary<string, string> values, SmsHosts? hosts) =>
+        SmsTexts.For(new SmsMessage(MobileNumber.Create("09121234567").Value, kind, values), hosts);
 }

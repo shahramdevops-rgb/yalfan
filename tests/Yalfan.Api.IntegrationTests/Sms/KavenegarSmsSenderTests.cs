@@ -55,7 +55,9 @@ public sealed class KavenegarSmsSenderTests
         var form = HttpUtility.ParseQueryString(body);
         Assert.Equal(Mobile, form["receptor"]);
         Assert.Equal("2000660110", form["sender"]);
-        Assert.Equal($"کد ورود یلفان\nاین کد را به کسی ندهید.\n@panel.yalfan.ir #{Code}\nلغو11", form["message"]);
+        // Sms:Links is off by default: Kavenegar refuses a link until the account is allowed one
+        // (status 420, ADR 0044 point 17), so the code is the last line alone.
+        Assert.Equal($"کد ورود یلفان\nاین کد را به کسی ندهید.\n{Code}\nلغو11", form["message"]);
 
         // A login code is never tried again, so it carries no local id (ADR 0054).
         Assert.Null(form["localid"]);
@@ -96,17 +98,20 @@ public sealed class KavenegarSmsSenderTests
         Assert.Equal(retryable, receipt.Retryable);
     }
 
-    [Fact]
-    public async Task A_contractors_code_names_the_apps_host()
+    [Theory]
+    [InlineData(SmsKinds.LoginCode, "panel.yalfan.ir")]
+    [InlineData(SmsKinds.AppLoginCode, "app.yalfan.ir")]
+    public async Task With_links_on_each_doors_code_names_its_own_host(string kind, string host)
     {
-        // The phone offers the code only on the site the message names (ADR 0044, ADR 0046).
+        // The phone offers the code only on the site the message names (ADR 0044, ADR 0046), once
+        // Kavenegar allows the account links (ADR 0044 point 17).
         var kavenegar = new StubKavenegar((_, _) => Answer(HttpStatusCode.OK, Approved));
-        await using var services = Services(kavenegar, new CapturingLoggerProvider());
+        await using var services = Services(kavenegar, new CapturingLoggerProvider(), new() { ["Sms:Links"] = "true" });
 
-        await services.GetRequiredService<ISmsSender>().SendAsync(LoginCode with { Kind = SmsKinds.AppLoginCode }, Cancel);
+        await services.GetRequiredService<ISmsSender>().SendAsync(LoginCode with { Kind = kind }, Cancel);
 
         var (_, body) = Assert.Single(kavenegar.Requests);
-        Assert.Equal($"کد ورود یلفان\nاین کد را به کسی ندهید.\n@app.yalfan.ir #{Code}\nلغو11", HttpUtility.ParseQueryString(body)["message"]);
+        Assert.Equal($"کد ورود یلفان\nاین کد را به کسی ندهید.\n@{host} #{Code}\nلغو11", HttpUtility.ParseQueryString(body)["message"]);
     }
 
     [Fact]

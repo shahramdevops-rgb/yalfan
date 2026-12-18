@@ -89,7 +89,12 @@ questions answered in its plan; **11.2 done 1405/09/24**, the store's shell (ADR
 the server until it goes public at the developer's word, with 11.2d (the store on the server, before
 11.7) split from it in its plan; **11.2c done 1405/09/25**, the store's screenshots and behaviour
 tests (ADR 0063), its "not found" and error pages left drawn by their scripts at the developer's
-word; **next: 11.3**, the home and the lists.
+word; **next: 11.3**, the home and the lists. **3.0b done 1405/09/27**, taken before 11.3 when
+Kavenegar's key came (a real login code reached the developer's phone from his machine; no message
+names a site until Kavenegar allows links, `SMS_LINKS`, ADR 0044 point 17; on the server: with the
+next release). **2.12 added 1405/09/27** from the developer's own try of the panel (the production
+order without colours; reason under 2.12), not started. **3.8d added 1405/09/27**: `vite`'s critical
+flaw, development tools only, found by 3.0b's checks (reason under 3.8d), not started.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -155,7 +160,7 @@ its holder is changed where it was bought.
 | O.9 | Decide how each in-house worker is paid (fixed, piecework, mixed). **Answered 1405/09/02: a day wage** (روزمزد) | Phase 5 |
 | O.9b | Open a separate bank account used only for payouts; documents for a bank or provider contract if 15.0 says go | Phase 15 |
 | O.10 | List materials and count the stock on hand; write the material recipe of each model | Phase 6 |
-| O.11 | An SMS provider account and a **service line** (خط خدماتی), in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store. **1405/09/17:** a service line that sends the application's own text, with no provider template (pattern). The provider is Kavenegar or another, not final yet; Kavenegar is the likely one, because the developer used it on another project and knows its API and the service line's process. There the service line took about two weeks to be activated; this one takes about 20 days, so it is started now. **Answered 1405/09/17:** any text can be sent, within the provider's content rules, which the developer brings before 3.0; once the line is a service line it reaches every number, the blacklist included. **1405/09/17:** every message ends with «لغو11», which the rules require; the adapter is built (3.0, ADR 0044) and the real send waits for the line and its API key (3.0b). **1405/09/23: Kavenegar it is;** the developer has sent it the documents on paper, and expects the line active this week (by about 1405/09/28), its API key with it; 3.0b starts then. The server's login codes go to its log until 2027-01-07 (1405/10/17, `SMS_LOG_UNTIL`), so the line arrives before that stopgap ends | Phase 3 (task 3.0b) |
+| O.11 | An SMS provider account and a **service line** (خط خدماتی), in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store. **1405/09/17:** a service line that sends the application's own text, with no provider template (pattern). The provider is Kavenegar or another, not final yet; Kavenegar is the likely one, because the developer used it on another project and knows its API and the service line's process. There the service line took about two weeks to be activated; this one takes about 20 days, so it is started now. **Answered 1405/09/17:** any text can be sent, within the provider's content rules, which the developer brings before 3.0; once the line is a service line it reaches every number, the blacklist included. **1405/09/17:** every message ends with «لغو11», which the rules require; the adapter is built (3.0, ADR 0044) and the real send waits for the line and its API key (3.0b). **1405/09/23: Kavenegar it is;** the developer has sent it the documents on paper, and expects the line active this week (by about 1405/09/28), its API key with it; 3.0b starts then. The server's login codes go to its log until 2027-01-07 (1405/10/17, `SMS_LOG_UNTIL`), so the line arrives before that stopgap ends. **Done 1405/09/27:** the service line 9982000226 is active and its key sends (3.0b); links in a message wait for Kavenegar's answer to the developer's ticket (ADR 0044 point 17) | Phase 3 (task 3.0b) |
 | O.12 | Photograph the products properly. **Sent at the camera's full size, as a file** (found in 11.0b, 1405/09/24): the photos sent so far are at most 1280 px, the size a messenger cuts them to, so a bag's zoom gets only about 1.5 to 1.8 times their own size and cannot show the stitching | Phase 11 |
 | O.12b | Brand identity for the store: logo, colours and typeface by a graphic designer, not by the developer (added 1405/09/04). Why: the store is the brand's face, and code cannot make up for a weak visual identity. Start well before Phase 11, alongside the photography. **Received 1405/09/06:** the logo, the business card and the hang tag (olive green, cream, a thin gold line, a serif Latin wordmark); the panel took the olive and the cream (1.7b, ADR 0029). **Received 1405/09/19:** a clean picture of the logo (PNG, 772 × 701, on its paper), now both apps' icons and the browser's (10.4d, ADR 0052; `web/shared/brand/logo.png`). Still needed: the logo's own files (SVG, or PNG with a transparent background) for the store and, if wanted, the panel's mark beside its name, since that picture is a render whose handle touches its top edge. The hang tag reads «یافان» for «یلفان» twice, told to the developer | Phase 11 |
 | O.13 | Apply for eNamad and a payment gateway in the owner's name (slow; start early in Phase 11). First: both domains moved to the owner's name (O.1), because the application is in his name | Phase 12 |
@@ -728,6 +733,34 @@ reasons in `docs/design/flows.md`):
     page. Decided on the plan (all nine proposals); two more while building (a switched-off contractor
     marked, not greyed; a report drawn only from a read made on opening it); the review on sonnet.
     Left open: the owner has not seen the reports.
+- **2.12 The production order as the workshop gives it.** Added 1405/09/27 from the developer's
+  own try of the panel; not started, its plan in a session of its own. He did not know how to
+  bring an order in and give its work to the contractors («هنوز نمیدونم چجوری باید یه کار رو سفارش
+  بدم و تحویل کنترات کار ها بدم … خیلی به نظرم جالب طراحی نشده»), and «سفارش تازه» asks for
+  colours the workshop does not have («اصلا ما رنگ نداریم و کلا باید غیر فعال بشه»). An order, in
+  his words: a model, its number of pieces, its size if it has sizes, and the sewing parts given to
+  the contractors; the days to bring work back are set when it is given out, per work order
+  («موعد تحویل رو هم توی دادن کار به کنترات کار ها مشخص میکنیم»). Not to be changed now («نمیگم
+  الان بشینیم تغییرش بدیم»). Today an order is a line per bag, fabric × colour × size (ADR 0016,
+  ADR 0034), with a due date of its own, optional.
+  **Answered the same day** («این ها رو بذار توی یه برنامه که بعدا انجامش بدی»):
+  - **No fabric on an order** («پارچه هم نمیخاد بمونه روی سفارش، اگه تعیین شد که هیچ، اگه نشد
+    نمیخاد بمونه»): an order does not ask for it; whether it may still be noted when it is known is
+    asked in the plan, the proposal being no.
+  - **The days to bring work back only on the work order** («سفارش که میدیم به کنترات کار موعد
+    تحویل داشته باشه و جای دیگه ای نیاز نیست»): the order's own due date goes, and with it
+    «دیرکرد» on an order; a work order keeps its days, its late messages and its place in the
+    reports (ADR 0043, ADR 0057).
+  - **Colours stay, for the store only** («رنگ هم برای فروشگاه بمونه»): a bag per colour with its
+    photo stays in the catalog (ADR 0016, Phase 11); production no longer asks for one.
+  The plan's outline, to be checked against the code in its session: an order is a model and its
+  pieces, a number per size when the model has sizes, else one number; work is given out of it by
+  its outside parts as today (ADR 0033, ADR 0003); a new model needs no fabric or colour to be
+  ordered, while the store's bags keep theirs. To settle in the plan: what an order line points at
+  once it is no longer a bag (ADR 0034 point 1, and what 2.2 to 2.11 read from it, the contractor's
+  app included); stock (Phase 6), which counts bags; a new ADR superseding ADR 0034's lines and due
+  date; the orders already entered, test data only (on the server and here). Probably split before
+  building (the API, then the screens), as 2.1 was.
 
 ## Phase 3 — First release
 
@@ -758,17 +791,18 @@ on, on the day the developer names.
   last and one SMS each, every send recorded in `sent_sms` without its text, a code not sent
   answered as one sent, the key kept out of the logs. Moved to 10.1: the delivery status and the
   on/off switches (who may turn them is asked there).
-  - **3.0b The real send.** Split from 3.0 on 1405/09/17 (ADR 0044 point 1), because the API key
-    comes only once the service line is active (O.11). The key in user-secrets (`Sms:Provider`
-    `Kavenegar`, `Sms:PanelHost`, `Sms:Kavenegar:ApiKey`, `Sms:Kavenegar:Sender`), a first try in
-    Kavenegar's debug mode (sends nothing, charges nothing), then a real login code to a real
-    phone. Checked there (ADR 0044, Consequences): what the phone offers with «لغو11» after the
-    host line; that `sms/send` takes a form POST; whether replying `11` stops the codes; afterwards
-    the key limited to the server's IP, if Kavenegar's panel allows it. *Done when:* a real login
-    code reaches a real phone from the developer's machine; on the server, 3.1c sets Kavenegar.
-    Added by 10.2 (ADR 0046 point 15): Kavenegar also needs `Sms:AppHost` (`app.yalfan.ir`, in
-    user-secrets here), and the server's `.env` needs `APP_HOST=app.yalfan.ir` before it is
-    switched to Kavenegar, or the API does not start; a contractor's code is tried on a phone too.
+  - **3.0b The real send.** Done 1405/09/27 (ADR 0044 point 17; report in docs/roadmap-done.md):
+    a real login code reached the developer's phone from his machine, on the service line
+    9982000226; Kavenegar refused the code while it named the panel's site (420, links not
+    allowed), so no message names a site while `Sms:Links` is off (`SMS_LINKS` on the server), the
+    default. **On the server: with the next release** (the developer, 1405/09/27: nothing real is
+    there yet): the release, then the key typed into the server's `.env` by the developer,
+    `SMS_PROVIDER=Kavenegar`, `KAVENEGAR_SENDER`, `SMS_LOG_UNTIL` emptied (docs/server.md, part 2),
+    a real code on `panel.yalfan.ir` and one on `app.yalfan.ir`; the log stopgap ends 2027-01-07
+    (1405/10/17), so that release comes before it. Still open: Kavenegar's answer to the
+    developer's ticket asking for `yalfan.ir`'s links, then `SMS_LINKS=true` and what the phone
+    offers with «لغو11» after the site's line; the key limited to the server's IP once the server
+    sends (it passed through a chat); whether replying `11` stops the codes (not tried).
 - **3.1 Production images.** Split on 1405/09/17, before building, into three tasks (ADR 0008
   point 1), so each diff and each review stays small and the inactive domain (`yalfan.ir` had no
   name servers yet) holds back only the last one.
@@ -903,6 +937,13 @@ on, on the day the developer names.
   `minimatch` 11.0.10 in all three places beneath ESLint and typescript-eslint, the lock alone,
   taken once its two weeks had passed; `npm audit` in `web` lists nothing and `web audit` is `PASS`.
   Nothing open.
+- **3.8d `vite`'s critical flaw.** Added 1405/09/27, found by `web audit` in 3.0b's checks, not from
+  that task: `vite` 8.3.5, under the panel and the contractors' app, GHSA-p4f5-76q4-ffq7 (a
+  development server reachable over the network lets its caller run code). Development tools only
+  (ADR 0059): no image ships `vite`, and the development servers listen on this machine only
+  (`localhost:5173` and `5174`), so it needs `--host` or a changed config to be reached. In a session
+  of its own, by ADR 0059's rule: the smallest step to the fixed release, taken once two weeks have
+  passed since it was published. *Done when:* `web audit` is `PASS` again.
 - **3.9 The monthly rebuild.** Done 1405/09/23 (ADR 0008 points 45 to 50; report in
   docs/roadmap-done.md): `deploy.ps1 -Rebuild` builds the commit checked out again on fresh base
   images under `<commit>-<yyyymmdd>` and ships only what changed; a dated tag is read as its commit

@@ -44,7 +44,6 @@ public sealed class LoggingSmsSenderTests
         Assert.True(receipt.IsAccepted);
         var line = Assert.Single(logs.Lines, line => line.Contains(Code, StringComparison.Ordinal));
         Assert.Contains("*******4567", line, StringComparison.Ordinal);
-        Assert.Contains("@panel.yalfan.ir", line, StringComparison.Ordinal);
         Assert.DoesNotContain(logs.Lines, line => line.Contains("09121234567", StringComparison.Ordinal));
     }
 

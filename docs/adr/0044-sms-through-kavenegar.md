@@ -3,7 +3,8 @@
 - Status: accepted
 - Date: 2026-12-08 (1405/09/17)
 - Written in: roadmap task 3.0 (the adapter against a stand-in for Kavenegar's API); the real
-  send is task 3.0b; 3.1c adds point 16 (the log provider on the server until the key comes)
+  send is task 3.0b, which adds point 17 (no site named until Kavenegar allows links); 3.1c adds
+  point 16 (the log provider on the server until the key comes)
 - Builds on: ADR 0012 (staff log in with an SMS code; the log provider; the same answer for every
   number), ADR 0026 (codes, waits and limits per number), ADR 0008 point 2 (3.0 no longer waits
   for the service line)
@@ -177,6 +178,28 @@ The plan was answered on 1405/09/17: no key yet, as the line is not active («ا
     days, O.11) and can be renewed only by someone editing the server's `.env` on purpose.
     Accepted by the developer on 1405/09/18 («اره همونجور که گفتی روی لاگ سرور باشه»).
 
+### The real send (3.0b)
+
+17. **No message names a site until Kavenegar allows the account links: `Sms:Links`, off by
+    default.** The first real login code, sent from the developer's machine on 1405/09/27, was
+    refused with status 420, «استفاده از لینک در متن پیام برای شما محدود شده است» (Kavenegar's REST
+    documentation): it reads `@panel.yalfan.ir #code` as a link. The same code without that line
+    was taken and reached his phone. With the switch off, the login code's last line is the code
+    alone, and the three business messages that end with a site (a work order cancelled, a
+    deduction, the late summary) leave that line out; with it on, every message is as approved
+    (points 3 and 4, `docs/design/sms.md`). On the server it is `SMS_LINKS` in `.env`. Why a switch
+    and not the words changed back later: the developer asked Kavenegar's support the same day to
+    allow the links («نشانی لازم نیست برداشته بشه، ولی برای شروع فعلا برش میداریم»), and on its
+    answer the server gets them back with one line in `.env` and a restart, no new code or release.
+    The hosts stay required with Kavenegar, and the length check of point 13 still words the code
+    with its host, so turning the switch on can never stop the start. Little is lost meanwhile: a
+    phone ties a code to a site only when `@host #code` is the message's last line, which
+    «لغو11» after it (point 4) may already prevent (the open point of point 3), and «این کد را به کسی
+    ندهید.» stays. The owner's list words each message as the switch is now (ADR 0055).
+    Also found on the real API: `sms/send` takes the form POST of point 6, and a delivery's status
+    comes back through the queue's round (ADR 0054; 5, with the operator, a few minutes after the
+    phone already had it).
+
 ### Tested
 
 Against a stand-in for Kavenegar's API registered as the API registers the real one: the request
@@ -198,7 +221,10 @@ no account gets no SMS and no row.
   server's IP in Kavenegar's panel if it allows it, after the test from the developer's machine,
   so a leaked key cannot spend the credit from elsewhere. Kavenegar's debug mode sends nothing and
   charges nothing, for a first try against the real API; a trial account sends only to its
-  owner's own number (501).
+  owner's own number (501). **Done 1405/09/27** but for the server and the phone's offer (point 17):
+  the debug mode was not needed, the developer's own `curl` having proved the key and the line;
+  what the phone offers with «لغو11» last waits for `Sms:Links` on. The key also passed through a
+  chat, so limiting it to the server's IP matters more.
 - Also for 3.0b: whether a person who replies `11` to a login code stops getting codes from the
   line; if so, staff are told not to reply.
 - If another provider is chosen, it is a second adapter behind `ISmsSender`; the words, the
