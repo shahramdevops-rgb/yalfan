@@ -55,12 +55,18 @@
   --ease-*: initial;
   --ease-store: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* A sheet rises from the foot of a phone's screen when it opens. */
+  /* A sheet rises from the foot of a phone's screen when it opens, or comes down from its top. */
   --animate-*: initial;
   --animate-sheet-up: sheet-up 0.5s var(--ease-store);
+  --animate-sheet-down: sheet-down 0.5s var(--ease-store);
   @keyframes sheet-up {
     from {
       transform: translateY(100%);
+    }
+  }
+  @keyframes sheet-down {
+    from {
+      transform: translateY(-100%);
     }
   }
 }
@@ -149,7 +155,7 @@
       overscroll-behavior-block: none;
     }
   }
-  /* While the phone's menu is open, the page under it does not scroll. */
+  /* While the phone's menu or search is open, the page under it does not scroll. */
   html:has(dialog[open]) {
     overflow: hidden;
   }
@@ -157,6 +163,11 @@
   a,
   button {
     touch-action: manipulation;
+  }
+  /* A search field without the browser's own cross: Esc or the keyboard empties it, and beside the
+     sheet's close button a second cross would be read as closing it too. */
+  [type='search']::-webkit-search-cancel-button {
+    appearance: none;
   }
   /* Latin words and numbers inside a right-to-left line keep their own order. */
   [dir='ltr'] {

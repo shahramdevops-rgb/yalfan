@@ -8,11 +8,14 @@ import {
   cardsPerPage,
   choiceIn,
   coloursToChoose,
+  groupsToChoose,
   pageIn,
   queryOf,
   relOf,
   withColour,
   withGroup,
+  withoutFilters,
+  withoutSearch,
 } from './choice';
 
 const option = (id: string, text: string): StoreOption => ({ id, name: { text, lang: 'fa' } });
@@ -71,13 +74,21 @@ describe('the cards', () => {
 describe('the choice in an address', () => {
   it('is the group and the colours the address names, in one order however it has them', () => {
     const choice = choiceIn({ group: 'hand', colour: 'cream,rust' }, catalog);
-    expect(choice).toEqual({ group: hand, colours: [rust, cream] });
+    expect(choice).toEqual({ search: '', group: hand, colours: [rust, cream] });
     expect(keys(cardsIn(cards, choice))).toEqual(['101-1', '101-2', '101-3']);
   });
 
   it('leaves out what the catalog does not have, and takes the first of a name given twice', () => {
-    expect(choiceIn({ group: 'gone', colour: 'cream,<script>,,' }, catalog)).toEqual({ group: null, colours: [cream] });
-    expect(choiceIn({ group: ['hand', 'backpack'], colour: undefined }, catalog)).toEqual({ group: hand, colours: [] });
+    expect(choiceIn({ group: 'gone', colour: 'cream,<script>,,' }, catalog)).toEqual({
+      search: '',
+      group: null,
+      colours: [cream],
+    });
+    expect(choiceIn({ group: ['hand', 'backpack'], colour: undefined }, catalog)).toEqual({
+      search: '',
+      group: hand,
+      colours: [],
+    });
     expect(keys(cardsIn(cards, choiceIn({}, catalog)))).toEqual(keys(cards));
   });
 
@@ -117,8 +128,39 @@ describe('a link to a list', () => {
     expect(relOf(queryOf(choice, 2))).toBe('nofollow');
     // The one colour taken off: the group's own list.
     expect(relOf(withColour(catalog, choice, cream))).toBeUndefined();
-    expect(relOf(queryOf({ group: hand, colours: [] }, 2))).toBeUndefined();
+    expect(relOf(queryOf({ search: '', group: hand, colours: [] }, 2))).toBeUndefined();
     expect(relOf({})).toBeUndefined();
+  });
+});
+
+describe('a search in an address', () => {
+  const choice = choiceIn({ q: ' كيف  سبز ', group: 'hand', colour: 'cream' }, catalog);
+
+  it('is what was typed, on one line, beside the group and the colours', () => {
+    expect(choice).toEqual({ search: 'كيف سبز', group: hand, colours: [cream] });
+    expect(choiceIn({ q: ['کوله', 'کیف'] }, catalog).search).toBe('کوله');
+    expect(choiceIn({ q: '؟!' }, catalog).search).toBe('');
+  });
+
+  it('stays in every link of the list, and is taken off alone', () => {
+    const search = 'كيف سبز';
+    expect(withColour(catalog, choice, cream)).toEqual({ search, group: 'hand', colours: [], page: 1 });
+    expect(withGroup(cards, choice, null)).toEqual({ search, group: undefined, colours: ['cream'], page: 1 });
+    expect(queryOf(choice, 2)).toEqual({ search, group: 'hand', colours: ['cream'], page: 2 });
+    expect(withoutFilters(choice)).toEqual({ search, group: undefined, colours: [], page: 1 });
+    expect(bagsPath(withoutSearch(choice))).toBe('/bags?group=hand&colour=cream');
+  });
+
+  it('offers only the groups it found a bag in, and the one chosen', () => {
+    const found = cards.filter((card) => card.group === backpack);
+    expect(groupsToChoose(found, { search: 'کوله', group: null, colours: [] }, catalog)).toEqual([backpack]);
+    expect(groupsToChoose(found, { search: 'کوله', group: hand, colours: [] }, catalog)).toEqual([hand, backpack]);
+    expect(groupsToChoose(cards, { search: '', group: null, colours: [] }, catalog)).toEqual([hand, backpack]);
+  });
+
+  it('is never for a search engine to follow, whatever else the link holds', () => {
+    expect(relOf(withoutFilters(choice))).toBe('nofollow');
+    expect(relOf(withoutSearch({ ...choice, colours: [] }))).toBeUndefined();
   });
 });
 
@@ -146,6 +188,7 @@ describe('the list’s addresses', () => {
     expect(links.bags('en', { group: 'g', colours: ['a', 'b'], page: 1 })).toBe('/en/bags?group=g&colour=a,b');
     expect(links.bags('ar', { colours: [], page: 3 })).toBe('/ar/bags?page=3');
     expect(links.bag('fa', 101, 3)).toBe('/fa/bags/101?p=3');
+    expect(bagsPath({ search: 'a&b=c کیف', group: 'g' })).toBe('/bags?q=a%26b%3Dc%20%DA%A9%DB%8C%D9%81&group=g');
   });
 
   it('know the page that is open by its path and its group, whatever else is chosen', () => {

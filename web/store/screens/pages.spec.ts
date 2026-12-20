@@ -16,6 +16,9 @@ interface Screen {
   heading: string;
 }
 
+/** «Navy» as each language types it, the Persian one on an Arabic keyboard. */
+const searches = { fa: 'سرمه اي', ar: 'كحلي', en: 'navy' };
+
 // The store's pages (ADR 0063), each in its three languages: Persian and Arabic right to left, English
 // left to right. A page added to the store is added here too.
 const screens: Screen[] = locales.flatMap((locale) => {
@@ -29,6 +32,14 @@ const screens: Screen[] = locales.flatMap((locale) => {
     {
       name: `list-${locale}`,
       path: links.bags(locale, { group: shoulder.id, colours: [ids.colour('navy'), ids.colour('green')] }),
+      status: 200,
+      heading: shoulder.name.text,
+    },
+    // A search with one of the groups it found chosen: the words under the title and in the header's
+    // field, and only the groups and colours it found a bag in.
+    {
+      name: `search-${locale}`,
+      path: links.bags(locale, { search: searches[locale], group: shoulder.id }),
       status: 200,
       heading: shoulder.name.text,
     },
@@ -56,6 +67,7 @@ screens.push(
     status: 200,
     heading: 'کیف دستی',
   },
+  { name: 'search-none-fa', path: links.bags('fa', { search: 'چمدان' }), status: 200, heading: fa.shell.all },
 );
 
 for (const screen of screens) {

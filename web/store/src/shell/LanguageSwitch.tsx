@@ -1,7 +1,9 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
+import { relOf } from '../catalog/choice';
 import { languageNames, locales, pathIn, type Locale } from '../i18n/locales';
+import { searchKey } from './links';
 
 interface LanguageSwitchProps {
   locale: Locale;
@@ -14,19 +16,22 @@ interface LanguageSwitchProps {
  * script follow them too; the query is kept, so a filtered list stays filtered. Each language is
  * named in its own script and marked with its language, so a screen reader says «العربية» in Arabic
  * on a Persian page. A full load, not the router's: the page's language and direction are on <html>.
+ * On a list searched or narrowed by colour, a search engine is told not to follow them (`relOf`).
  *
  * Every page of the store is drawn for each visit (src/catalog/catalog.ts), so the address is read on
  * the server; a page drawn once at build would need a <Suspense> around this, and the build says so.
  */
 export function LanguageSwitch({ locale, label }: LanguageSwitchProps) {
   const pathname = usePathname();
-  const search = useSearchParams().toString();
+  const query = useSearchParams();
+  const rel = relOf({ search: query.get(searchKey) ?? '', colours: query.getAll('colour') });
   return (
     <div role="group" aria-label={label} translate="no" className="flex items-center text-xs">
       {locales.map((each) => (
         <a
           key={each}
-          href={pathIn(each, pathname, search)}
+          href={pathIn(each, pathname, query.toString())}
+          rel={rel}
           lang={each}
           hrefLang={each}
           aria-label={languageNames[each].full}

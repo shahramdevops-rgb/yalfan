@@ -18,10 +18,14 @@ drawing's, in `web/store/src/app/globals.css`, by role; a change of the look is 
 **The home and the list** (11.3, ADR 0064), in what the catalog has today. Different from the drawing,
 each until its data comes: a photo's frame carries the bag's own sewn label (11.4); no circles of
 prints in the band and no photo beside the workshop's steps, their heading standing there (11.4); no
-price and no order by it, no collections, no filter by print (11.5); no search (11.3d). Different for
+price and no order by it, no collections, no filter by print (11.5). Different for
 good: colours are chips with their names, not dots; a card says the fabric and the colour, not a
 print's own name; the home stops at twenty cards and the list at forty a page, since the models are
 many; the steps' numbers have no leading zero in English.
+**The search** (11.3d, ADR 0065): the header's field on a computer and the sheet on a phone, as drawn.
+Different for good: it searches on Enter or by the sign in the field, not on each letter; what was
+searched for stands under the list's title, with the link that takes it off, since a phone's field is
+behind its sign. Until 11.5 it does not look by print, and its hint does not offer one.
 
 ## The files
 

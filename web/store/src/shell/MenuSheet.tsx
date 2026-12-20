@@ -1,6 +1,8 @@
 'use client';
 
 import { useRef, type MouseEvent, type ReactNode } from 'react';
+import { RoundButton } from './RoundButton';
+import { closeFromOutside } from './sheets';
 
 interface MenuSheetProps {
   /** The button's and the sheet's name, in the page's language. */
@@ -20,25 +22,21 @@ export function MenuSheet({ label, closeLabel, head, children }: MenuSheetProps)
   const sheet = useRef<HTMLDialogElement>(null);
 
   const closeOnLinkOrOutside = (event: MouseEvent<HTMLDialogElement>) => {
-    const target = event.target as HTMLElement;
-    if (target === event.currentTarget || target.closest('a')) {
+    closeFromOutside(event);
+    if ((event.target as HTMLElement).closest('a')) {
       event.currentTarget.close();
     }
   };
 
   return (
     <>
-      <button
-        type="button"
-        aria-label={label}
+      <RoundButton
+        icon="menu"
+        label={label}
         aria-haspopup="dialog"
         onClick={() => sheet.current?.showModal()}
-        className="-ms-2 inline-grid size-11 place-items-center rounded-full text-ink transition-colors duration-300 ease-store hover:bg-canvas-deep wide:hidden"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[1.375rem] fill-none stroke-current stroke-[1.4]">
-          <path d="M4 8.5h16M4 15.5h16" strokeLinecap="round" />
-        </svg>
-      </button>
+        className="-ms-2 wide:hidden"
+      />
       <dialog
         ref={sheet}
         aria-label={label}
@@ -47,20 +45,7 @@ export function MenuSheet({ label, closeLabel, head, children }: MenuSheetProps)
       >
         <div className="flex items-center justify-between border-b border-hair py-3 ps-5 pe-3">
           {head}
-          <button
-            type="button"
-            aria-label={closeLabel}
-            onClick={() => sheet.current?.close()}
-            className="inline-grid size-11 place-items-center rounded-full transition-colors duration-300 ease-store hover:bg-canvas-deep"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="size-[1.375rem] fill-none stroke-current stroke-[1.4]"
-            >
-              <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-            </svg>
-          </button>
+          <RoundButton icon="close" label={closeLabel} onClick={() => sheet.current?.close()} />
         </div>
         <div className="grid gap-7 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
       </dialog>

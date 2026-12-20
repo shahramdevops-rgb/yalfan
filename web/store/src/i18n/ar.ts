@@ -18,6 +18,8 @@ export const ar: Messages = {
     menu: 'القائمة',
     close: 'إغلاق',
     language: 'اللغة',
+    search: 'بحث',
+    searchHint: 'اسم الحقيبة أو القماش أو اللون…',
     shop: 'المتجر',
     brandLine: 'حقائب قماشية بنقوش إيرانية، من ورشة يلفان في همدان.',
     copyright: '© يلفان، همدان',
@@ -35,6 +37,10 @@ export const ar: Messages = {
     colour: 'اللون',
     none: 'لا توجد حقيبة بهذا الاختيار.',
     clear: 'مسح التصفية',
+    searched: 'البحث:',
+    clearSearch: 'مسح',
+    noneFound: 'لم نجد حقيبة لهذا البحث. اكتب اسم الحقيبة أو قماشها أو لونها.',
+    searchTitle: 'البحث عن «{search}»',
     nothingYet: 'ستظهر الحقائب هنا قريبًا.',
     pages: 'صفحات القائمة',
     previous: 'الصفحة السابقة',
@@ -52,6 +58,9 @@ export const ar: Messages = {
     sewingText: 'تُخاط أجزاء كل حقيبة بأيدي خيّاطي يلفان.',
     checking: 'الفحص والتغليف',
     checkingText: 'تُفحص كل حقيبة على حدة قبل تغليفها.',
+  },
+  search: {
+    everyBag: 'حقيبة، حقائب، قماش، قماشية، موديل، لون، يلفان، من، مع، في، و',
   },
   counts: {
     bags: {

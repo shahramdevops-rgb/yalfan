@@ -3855,3 +3855,36 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   keeps a choice of colours (a search engine would walk every combination), ADR 0064 point 14 said the
   further pages were in the sitemap (they are reached by the page links), and the first page's twenty
   bags described exactly. The change to the picture tests came after the review.
+- **11.3d Search.** Split from 11.3 in its plan (1405/09/28), so each diff stays small. The header's
+  field on a computer and its sheet on a phone, as drawn (11.0): a bag found by its model, group,
+  fabric and colour in any of the store's languages, and by its print once 11.5 has it; Persian and
+  Arabic letters, half-spaces and digits taken as the same; the search in the address like the
+  filters (ADR 0064 point 1). Before 11.3b, since it finishes the list it searches. *Done when:*
+  «کوله» typed with an Arabic ك finds what it finds with a Persian ک, the search and the filters work
+  together, and both widths match the drawing.
+  **Plan approved 1405/09/29** («شروع کن»), with two changes to the drawing named in it: the search runs
+  on Enter and not on each letter, and what was searched for stands under the list's title with the link
+  that takes it off.
+  **Done 1405/09/29** (ADR 0065). The search (`web/store/src/catalog/search.ts`), run by the store's server
+  over its three copies of the catalog, with no change in the API: every word typed must be in the bag's
+  model, group, fabric or colour, in any of the three languages, or be the model's number; letters, marks,
+  half-spaces, digits and Arabic's «ال» taken as the same; from the start of a word; words true of every
+  bag («کیف», «مدل») never stop it. In the address (`?q=`) beside the group and colours, which narrow
+  it and offer only what it found; a new search looks among every bag. The header's field, whose form
+  works with no script, and the phone's sheet from the top of the screen. `noindex` and no canonical, and
+  `nofollow` on every link that keeps a search.
+  Found while looking at it: a long word pushed the phone's page wider than the screen; Esc emptied the
+  sheet's field before it closed it; the count stood alone in an empty row when a search left one colour
+  (now at the end of the last row of chips). All fixed, the first two held by tests. The stack check
+  opened the menu as the header's only button with a sheet, and now as the first of two.
+  `web-design-guidelines` over the new code: three points, all taken (the sheet's field shows its focus,
+  no red underline under a bag's name, the two fields' shared parts in one place).
+  Checked: `check.ps1` green on the final code, 12 checks (.NET 1213, web 439, the panel's screens 204,
+  the contractors' 51, the store's 81, the stack 74), `WARN` for `vite`'s known flaw (development tools
+  only, 3.8d). The store's 33 older pictures compared point by point with the new ones: changed only where
+  the field or its sign stands. Measured on a thousand made-up bags: the slowest search 6 ms. Not seen on a
+  real phone: an iPhone's keyboard coming up with the sheet. The developer was given a local copy with
+  made-up bags before the commit.
+  Review (`reviewer` on sonnet): no blocker; two points, both taken, with a test each: half of a word true
+  of every bag («پار» of «پارچه», "mo" of "model") found the whole store, so those words now count only
+  whole; and the language switch's links kept a search, or a choice of colours, without `nofollow`.

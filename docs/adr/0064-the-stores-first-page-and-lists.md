@@ -32,7 +32,8 @@ pages. The search was split off in the same plan (11.3d).
    and the count under the filters is read out (`role="status"`).
 3. **What an address names and the catalog does not have is left out**, never an error: a mistyped id,
    a group switched off since the link was sent. Nothing from the address is written on the page, only
-   what the catalog has. A page past the last opens the last.
+   what the catalog has *(but the words of a search, as text: ADR 0065 point 2)*. A page past the last
+   opens the last.
 4. **No choice offered leads to an empty list.** Only the colours the chosen group is made in are
    offered, with those already chosen so they can be taken off; another group keeps of the chosen
    colours those it is made in. «کیفی با این انتخاب پیدا نشد» is left for an old or hand-made address.
@@ -75,7 +76,7 @@ pages. The search was split off in the same plan (11.3d).
     `hreflang` and place in `/sitemap.xml`. Each further page has its own title and canonical too, and is
     reached by the page links, not listed in the sitemap. **A choice of colours is not a page of its
     own**: its canonical is its group's list, and every chip or page link that keeps a colour is
-    `nofollow` (`relOf`, the one place that says so), since it is the same bags again, and every mix of
+    `nofollow` (`relOf`, the one place that says so; *the language links too, since ADR 0065 point 16*), since it is the same bags again, and every mix of
     colours would be an address to crawl.
 15. **`/sitemap.xml` is drawn from the catalog when asked, and fails when there is none to read**,
     because a search engine asks again later, while a list without the groups would say they are gone.

@@ -1,9 +1,10 @@
 import type { Locale } from '../i18n/locales';
-import type { ListQuery } from '../shell/links';
+import { searchKey, type ListQuery } from '../shell/links';
 import type { BagCard } from './cards';
 import type { StoreCatalog, StoreOption } from './catalog';
+import { searchText } from './search';
 
-// What a visitor has chosen in the list of bags. It lives in the address alone (the brief), so a
+// What a visitor has searched for and chosen in the list of bags. It lives in the address alone (the brief), so a
 // filtered list can be sent to someone, Back returns to it, and the server draws it whole.
 
 /** How many cards a page of the list holds: full rows at two, four and five across. */
@@ -13,6 +14,8 @@ export const cardsPerPage = 40;
 export type AddressQuery = Record<string, string | string[] | undefined>;
 
 export interface Choice {
+  /** The words searched for, as typed (search.ts), or nothing. */
+  search: string;
   /** One group, or every bag. */
   group: StoreOption | null;
   /** Any of these colours, or every one when none is chosen. */
@@ -28,16 +31,27 @@ export function choiceIn(query: AddressQuery, catalog: StoreCatalog): Choice {
   const groupId = first(query.group).toLowerCase();
   const colourIds = new Set(first(query.colour).toLowerCase().split(','));
   return {
+    search: searchText(first(query[searchKey])),
     group: catalog.groups.find((group) => group.id === groupId) ?? null,
     colours: catalog.colours.filter((colour) => colourIds.has(colour.id)),
   };
 }
 
-export function cardsIn(cards: readonly BagCard[], { group, colours }: Choice): BagCard[] {
+/** The cards of the chosen group and colours, among those a search has found (or every one). */
+export function cardsIn(cards: readonly BagCard[], { group, colours }: Pick<Choice, 'group' | 'colours'>): BagCard[] {
   const colourIds = new Set(colours.map((colour) => colour.id));
   return cards.filter(
     (card) => (!group || card.group?.id === group.id) && (colourIds.size === 0 || colourIds.has(card.colour.id)),
   );
+}
+
+/**
+ * The groups to choose from: those a search has found a bag in, so no group offered leads to an empty
+ * list, and the one already chosen. With no search, every group the store shows.
+ */
+export function groupsToChoose(cards: readonly BagCard[], choice: Choice, catalog: StoreCatalog): StoreOption[] {
+  const found = new Set(cards.map((card) => card.group?.id));
+  return catalog.groups.filter((group) => found.has(group.id) || group.id === choice.group?.id);
 }
 
 /**
@@ -54,7 +68,7 @@ export function coloursToChoose(cards: readonly BagCard[], choice: Choice, local
 /** The list's address with another group, keeping of the chosen colours those that group is made in. */
 export function withGroup(cards: readonly BagCard[], choice: Choice, group: StoreOption | null): ListQuery {
   const made = new Set(cardsIn(cards, { group, colours: [] }).map((card) => card.colour.id));
-  return queryOf({ group, colours: choice.colours.filter((colour) => made.has(colour.id)) });
+  return queryOf({ ...choice, group, colours: choice.colours.filter((colour) => made.has(colour.id)) });
 }
 
 /** The list's address with a colour added to the choice, or taken off it. */
@@ -63,28 +77,39 @@ export function withColour(catalog: StoreCatalog, choice: Choice, colour: StoreO
   if (!chosen.delete(colour.id)) {
     chosen.add(colour.id);
   }
-  return queryOf({ group: choice.group, colours: catalog.colours.filter((each) => chosen.has(each.id)) });
+  return queryOf({ ...choice, colours: catalog.colours.filter((each) => chosen.has(each.id)) });
 }
 
-export function queryOf({ group, colours }: Choice, page = 1): ListQuery {
-  return { group: group?.id, colours: colours.map((colour) => colour.id), page };
+/** The list's address with the search taken off and the rest of the choice kept. */
+export function withoutSearch(choice: Choice): ListQuery {
+  return queryOf({ ...choice, search: '' });
+}
+
+/** The list's address with the group and colours taken off and the search kept. */
+export function withoutFilters({ search }: Choice): ListQuery {
+  return queryOf({ search, group: null, colours: [] });
+}
+
+export function queryOf({ search, group, colours }: Choice, page = 1): ListQuery {
+  return { search: search || undefined, group: group?.id, colours: colours.map((colour) => colour.id), page };
 }
 
 /**
  * The list's address for search engines: the group and the page. A choice of colours is the same
- * bags again, fewer of them, so it points to its group's list rather than being a page of its own.
+ * bags again, fewer of them, so it points to its group's list rather than being a page of its own. A
+ * search has none: its page asks not to be kept at all (the list's metadata).
  */
 export function canonicalQuery({ group, colours }: Choice, page: number): ListQuery {
-  return queryOf({ group, colours: [] }, colours.length > 0 ? 1 : page);
+  return queryOf({ search: '', group, colours: [] }, colours.length > 0 ? 1 : page);
 }
 
 /**
- * What a link to a list tells a search engine: not to follow one that has colours chosen, whichever
- * link it is (a colour, a group that keeps the colours, the next page), since every mix of colours
- * would be an address to crawl for the same bags.
+ * What a link to a list tells a search engine: not to follow one that has colours chosen or a search,
+ * whichever link it is (a colour, a group that keeps the colours, the next page, another language),
+ * since every mix of colours and every word would be an address to crawl for the same bags.
  */
-export function relOf({ colours = [] }: ListQuery): 'nofollow' | undefined {
-  return colours.length > 0 ? 'nofollow' : undefined;
+export function relOf({ search, colours = [] }: ListQuery): 'nofollow' | undefined {
+  return search || colours.length > 0 ? 'nofollow' : undefined;
 }
 
 export interface ListPage {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { longestSearch } from '../src/catalog/search';
 import { locales } from '../src/i18n/locales';
 import { messagesFor } from '../src/i18n/messages';
 import { links } from '../src/shell/links';
@@ -199,6 +200,9 @@ for (const locale of locales) {
     const pages = [
       { path: `/${locale}`, heading: words.home.headline },
       { path: `/${locale}/bags`, heading: words.shell.all },
+      { path: links.bags(locale, { search: words.shell.search }), heading: words.shell.all },
+      // One word as long as is read, wider than a phone.
+      { path: links.bags(locale, { search: 'س'.repeat(longestSearch) }), heading: words.shell.all },
     ];
     for (const { path, heading } of pages) {
       await onPage(page, path, { status: 200, heading }, async () => {
@@ -208,7 +212,7 @@ for (const locale of locales) {
           const idsOf = [...document.querySelectorAll('[id]')].map((element) => element.id);
           return {
             levels: [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((each) => Number(each.tagName[1])),
-            unnamed: [...document.querySelectorAll('a, button, nav, dialog, [role=group]')]
+            unnamed: [...document.querySelectorAll('a, button, input, nav, dialog, form, [role=group]')]
               .filter((element) => !named(element))
               .map((element) => element.outerHTML.slice(0, 200)),
             mains: document.querySelectorAll('main').length,

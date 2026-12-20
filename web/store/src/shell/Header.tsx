@@ -6,6 +6,8 @@ import { LanguageSwitch } from './LanguageSwitch';
 import { links } from './links';
 import { MenuSheet } from './MenuSheet';
 import { MenuLink, NavLink } from './NavLink';
+import { SearchField } from './SearchField';
+import { SearchSheet } from './SearchSheet';
 import { Wordmark } from './Wordmark';
 
 interface HeaderProps {
@@ -17,8 +19,8 @@ interface HeaderProps {
 
 /**
  * The header, as drawn (variant B): a line in the store's colour above it; then, staying in view, the
- * wordmark at the start, the groups and the story beside it, the languages at the end. On a phone
- * the groups and the languages are in the menu. Search comes in 11.3d.
+ * wordmark at the start, the groups and the story beside it, the search and the languages at the end.
+ * On a phone the groups and the languages are in the menu, and the search is a sheet behind its sign.
  */
 export function Header({ locale, words, groups }: HeaderProps) {
   const wordmark = <Wordmark locale={locale} sub={words.sub} label={words.home} />;
@@ -52,9 +54,11 @@ export function Header({ locale, words, groups }: HeaderProps) {
             ))}
             <NavLink href={links.story(locale)}>{words.story}</NavLink>
           </nav>
-          <div className="ms-auto hidden wide:block">
+          <div className="ms-auto hidden flex-none items-center gap-3 wide:flex">
+            <SearchField locale={locale} label={words.search} hint={words.searchHint} />
             <LanguageSwitch locale={locale} label={words.language} />
           </div>
+          <SearchSheet locale={locale} label={words.search} hint={words.searchHint} closeLabel={words.close} />
         </div>
       </header>
     </>

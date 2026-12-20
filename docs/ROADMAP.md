@@ -96,7 +96,7 @@ next release). **2.12 added 1405/09/27** from the developer's own try of the pan
 order without colours; reason under 2.12), not started. **3.8d added 1405/09/27**: `vite`'s critical
 flaw, development tools only, found by 3.0b's checks (reason under 3.8d), not started.
 **11.3 done 1405/09/29**, the store's home and lists (ADR 0064), its search split off in its plan
-into 11.3d; **next: 11.3d**, the search, then 11.3b, a bag's page.
+into 11.3d; **11.3d done 1405/09/29**, the store's search (ADR 0065); **next: 11.3b**, a bag's page.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1367,13 +1367,11 @@ is applied for with (O.13), which is slow. Decided with it:
   the catalog has not, in 11.4 (photos, the prints as circles, the workshop's photo) and 11.5 (price
   and its order, collections, the filter by print); stock state, with finished stock (6.6); a card
   opens "not found" until 11.3b.
-- **11.3d Search.** Split from 11.3 in its plan (1405/09/28), so each diff stays small. The header's
-  field on a computer and its sheet on a phone, as drawn (11.0): a bag found by its model, group,
-  fabric and colour in any of the store's languages, and by its print once 11.5 has it; Persian and
-  Arabic letters, half-spaces and digits taken as the same; the search in the address like the
-  filters (ADR 0064 point 1). Before 11.3b, since it finishes the list it searches. *Done when:*
-  «کوله» typed with an Arabic ك finds what it finds with a Persian ک, the search and the filters work
-  together, and both widths match the drawing.
+- **11.3d Search.** Done 1405/09/29 (ADR 0065): the header's field on a computer and a sheet on a
+  phone, run on Enter; every word found in a bag's model, group, fabric, colour or number, in the three
+  languages at once and however it is spelled; in the address beside the filters, which narrow it; kept
+  by no search engine. Left open: a bag's print, with the field that names it (11.5); suggestions while
+  typing, asked again after the photos (11.4); the Arabic words, read with the rest before 11.7.
 - **11.3b A bag's page.** Its gallery and zoom, colours and sizes, «به زودی» in place of the cart.
   *Done when:* the same checks as 11.3.
 - **11.3c The story and contact pages.** As drawn in 11.0b (`docs/design/store.md`), linked from

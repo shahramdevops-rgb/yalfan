@@ -72,7 +72,8 @@ try {
   await page.goto(url, { waitUntil: 'networkidle' });
   if (store) {
     // Its language and direction from the address (ADR 0061 point 4), and the menu, a <dialog> the
-    // page's script opens: with a script refused, the button does nothing.
+    // page's script opens: with a script refused, the button does nothing. The header's first such
+    // button is the menu's; the search's sheet comes after it (ADR 0065).
     const locale = new URL(url).pathname.split('/')[1];
     const html = await page.evaluate(() => ({
       lang: document.documentElement.lang,
@@ -81,7 +82,7 @@ try {
     const dir = locale === 'en' ? 'ltr' : 'rtl';
     if (html.lang !== locale || html.dir !== dir)
       problems.push(`the page is lang="${html.lang}" dir="${html.dir}", not ${locale} and ${dir}`);
-    await page.locator('header button[aria-haspopup="dialog"]').click({ timeout: 15_000 });
+    await page.locator('header button[aria-haspopup="dialog"]').first().click({ timeout: 15_000 });
     await page.locator('dialog[open]').waitFor({ state: 'visible', timeout: 5_000 });
   } else {
     const form = page.locator('input[autocomplete="tel"]');

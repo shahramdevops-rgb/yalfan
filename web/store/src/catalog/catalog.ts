@@ -1,6 +1,6 @@
 import { connection } from 'next/server';
 import createClient from 'openapi-fetch';
-import type { Locale } from '../i18n/locales';
+import { locales, type Locale } from '../i18n/locales';
 import type { components, paths } from '../shared/api/schema';
 import { createShelf } from './shelf';
 
@@ -60,4 +60,22 @@ const shelf = createShelf({
 export async function catalogIn(locale: Locale): Promise<StoreCatalog> {
   await connection();
   return shelf(locale);
+}
+
+/**
+ * The catalogs a search looks in: the page's own, and those of the store's other languages, whose
+ * names find the same bags (search.ts). One of those that cannot be read is left out, so the search
+ * still finds by the page's own names.
+ */
+export async function catalogsToSearch(own: StoreCatalog, locale: Locale): Promise<StoreCatalog[]> {
+  const others = locales.filter((each) => each !== locale);
+  const read = await Promise.all(
+    others.map((other) =>
+      catalogIn(other).catch((error: unknown) => {
+        console.error(`The ${other} catalog could not be read; the search looks without it.`, error);
+        return null;
+      }),
+    ),
+  );
+  return [own, ...read.filter((catalog) => catalog !== null)];
 }
