@@ -33,6 +33,8 @@ measurements and no body's colour (11.5); none of the four folding details, whos
 (care and delivery when the workshop writes them, the rest with 11.5). Different for good: the patterns
 and sizes are links, not radio buttons, as the list's filters are; the bag's code stands in the
 «به زودی» block, for the telephone (the developer, 1405/09/29).
+**To be drawn again (11.0c):** on seeing the built page the developer called it good for a start but
+too plain, one any beginner could build (1405/09/29); docs/ROADMAP.md, 11.0c.
 
 ## The files
 

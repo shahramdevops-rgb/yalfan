@@ -97,8 +97,10 @@ order without colours; reason under 2.12), not started. **3.8d added 1405/09/27*
 flaw, development tools only, found by 3.0b's checks (reason under 3.8d), not started.
 **11.3 done 1405/09/29**, the store's home and lists (ADR 0064), its search split off in its plan
 into 11.3d; **11.3d done 1405/09/29**, the store's search (ADR 0065); **11.3b done 1405/09/29**, a
-bag's page (ADR 0066), its gallery and zoom split off in its plan into 11.4c, after the photos;
-**next: 11.3c**, the story and contact pages.
+bag's page (ADR 0066), its gallery and zoom split off in its plan into 11.4c, after the photos.
+**11.0c added 1405/09/29**, the store's look drawn again, since the developer found it too plain
+(reason under 11.0c). **Next: 11.0c is proposed before 11.3c**, the story and contact pages; the
+developer's word on the order is awaited.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1336,6 +1338,22 @@ is applied for with (O.13), which is slow. Decided with it:
   row of circles, a card per pattern, the contact page in place of buying until Phase 12, the
   three groups.
   Left open: the owner has not seen it; the photos at full size (O.12).
+- **11.0c The store's look, second pass.** Added 1405/09/29 from the developer's look at 11.3b: «خوبه
+  برای شروع ولی خب طرحت اینقد ساده اس که مثلا یه برنامه نویس خیلی ساده هم میتونه ای فرانت رو بزنه
+  امیدوارم در اینده برنامه ای برای تغییرش داشته باشی». The missing photos are only a part of it: the
+  look itself is even frames in an even grid, chips and hairlines, with nothing of the workshop's own to
+  remember it by, and the prints, the one thing no other shop has, are nowhere but inside the photos.
+  Drawn first, with the developer's own photos (`artifacts/photos`), as 11.0 was: the home, the list and
+  a bag's page, in at least two directions that differ in layout, type and use of the prints, not in
+  palette. To start from, none decided: the print as the page's own material (a close crop of the
+  cloth, large, behind or beside the words); the stitch and the sewn label as the store's lines; a
+  layout that breaks the grid; a Persian face for headings with a character of its own; motion that
+  belongs to a bag (the photo growing from its card, the cloth changing with the pattern chosen).
+  Kept: the brand's colours (O.12b), the brief's speed targets, the three languages, the keyboard, and
+  how the pages work (ADR 0064 to 0066), so building it changes the look and not the logic. Then split
+  into building tasks, page by page. *Proposed before 11.3c*, because the story, the contact page and the
+  gallery (11.4c) would otherwise be built twice. *Done when:* the developer has chosen a direction from
+  the drawings, recorded in `docs/design/store.md`.
 - **11.1 Store API.** Done 1405/09/24 (ADR 0060): `/store/{locale}/catalog` and
   `/store/{locale}/bags/{number}`, no login, read only, the store's document committed as
   `web/store/openapi/store.json`; a switch per model, off for a new one, turned in the API by every
