@@ -1,0 +1,230 @@
+import { expect, test, type Page } from '@playwright/test';
+import { locales } from '../src/i18n/locales';
+import { messagesFor } from '../src/i18n/messages';
+import { links } from '../src/shell/links';
+import { desktopOnly, onPage, phoneOnly, waitUntilDrawn } from './open';
+import { storeApiDown } from './ports';
+import { cardCount, catalogs, ids } from './sample';
+
+// The first page's bags and the list (11.3, ADR 0064): the choice lives in the address, so it can be
+// sent, Back returns to it, and the server draws it whole for a search engine or a visitor with no
+// script.
+
+const fa = messagesFor('fa');
+const en = messagesFor('en');
+
+const main = (page: Page) => page.getByRole('main');
+/** The cards, by their names: a card's name is its link and its heading. */
+const cards = (page: Page) => main(page).locator('ul.bag-grid > li');
+const chip = (page: Page, group: string, name: string) =>
+  main(page).getByRole('group', { name: group }).getByRole('link', { name, exact: true });
+
+test('a group and colours are chosen in place, kept in the address, and Back undoes them', async ({ page }) => {
+  desktopOnly();
+  await onPage(page, '/fa/bags', { status: 200, heading: fa.shell.all }, async () => {
+    const count = main(page).getByRole('status');
+    await expect(count).toHaveText('۴۴ کیف');
+
+    await chip(page, fa.list.groups, 'کیف دوشی').click();
+    await expect(page).toHaveURL(links.bags('fa', { group: ids.group('shoulder') }));
+    await expect(page.getByRole('heading', { level: 1, name: 'کیف دوشی' })).toBeVisible();
+    await expect(count).toHaveText('۲۲ کیف');
+    await expect(cards(page)).toHaveCount(22);
+    // The focus stays on the chip, so the keyboard goes on from where it was.
+    await expect(chip(page, fa.list.groups, 'کیف دوشی')).toBeFocused();
+    await expect(chip(page, fa.list.groups, 'کیف دوشی')).toHaveAttribute('aria-current', 'true');
+    // The header says which list is open.
+    await expect(page.getByRole('banner').getByRole('link', { name: 'کیف دوشی' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    await chip(page, fa.list.colour, 'سبز').click();
+    await expect(count).toHaveText('۵ کیف');
+    await chip(page, fa.list.colour, 'سرمه‌ای').click();
+    await expect(count).toHaveText('۸ کیف');
+    // In the catalog's order, whichever was chosen first.
+    const both = { group: ids.group('shoulder'), colours: [ids.colour('navy'), ids.colour('green')] };
+    await expect(page).toHaveURL(links.bags('fa', both));
+    await expect(cards(page)).toHaveCount(8);
+
+    // Chosen again, a colour is taken off.
+    await chip(page, fa.list.colour, 'سبز').click();
+    await expect(count).toHaveText('۳ کیف');
+    await page.goBack();
+    await expect(page).toHaveURL(links.bags('fa', both));
+    await expect(count).toHaveText('۸ کیف');
+  });
+});
+
+test('another group keeps only the colours it is made in, so no choice offered is empty', async ({ page }) => {
+  desktopOnly();
+  const chosen = { group: ids.group('shoulder'), colours: [ids.colour('navy'), ids.colour('green')] };
+  await onPage(page, links.bags('fa', chosen), { status: 200, heading: 'کیف دوشی' }, async () => {
+    // No hand bag is green.
+    await chip(page, fa.list.groups, 'کیف دستی').click();
+    await expect(page).toHaveURL(links.bags('fa', { group: ids.group('hand'), colours: [ids.colour('navy')] }));
+    await expect(chip(page, fa.list.colour, 'سبز')).toHaveCount(0);
+    await expect(cards(page)).toHaveCount(2);
+  });
+});
+
+test('an address with a choice that has no bag says so and clears it', async ({ page }) => {
+  phoneOnly();
+  const none = { group: ids.group('hand'), colours: [ids.colour('green')] };
+  await onPage(page, links.bags('fa', none), { status: 200, heading: 'کیف دستی' }, async () => {
+    await expect(main(page).getByText(fa.list.none)).toBeVisible();
+    await main(page).getByRole('link', { name: fa.list.clear }).click();
+    await expect(page).toHaveURL('/fa/bags');
+    await expect(main(page).getByRole('status')).toHaveText('۴۴ کیف');
+  });
+});
+
+test('what the store does not have is left out of an address, and a page past the last is the last', async ({
+  page,
+}) => {
+  phoneOnly();
+  const path = '/fa/bags?group=gone&colour=%3Cscript%3E,x&page=99&other=1';
+  await onPage(page, path, { status: 200, heading: fa.shell.all }, async () => {
+    await expect(main(page).getByRole('status')).toHaveText('۴۴ کیف');
+    await expect(main(page).getByText('صفحهٔ ۲ از ۲')).toBeVisible();
+  });
+});
+
+test('a long list goes on to its next page, from the top', async ({ page }) => {
+  phoneOnly();
+  await onPage(page, '/en/bags', { status: 200, heading: en.shell.all }, async () => {
+    await expect(cards(page)).toHaveCount(40);
+    const pages = page.getByRole('navigation', { name: en.list.pages });
+    await expect(pages.getByRole('link', { name: en.list.previous })).toHaveCount(0);
+    await pages.getByRole('link', { name: en.list.next }).click();
+    await expect(page).toHaveURL('/en/bags?page=2');
+    await expect(cards(page)).toHaveCount(cardCount - 40);
+    await expect(pages.getByRole('link', { name: en.list.next })).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await pages.getByRole('link', { name: en.list.previous }).click();
+    await expect(page).toHaveURL('/en/bags');
+  });
+});
+
+test('on a phone, a colour chosen far along its row is in sight when the page opens', async ({ page }) => {
+  phoneOnly();
+  for (const locale of ['fa', 'en'] as const) {
+    const words = messagesFor(locale);
+    // The last of the alphabet in both: «کرم» in Persian, «Rust» in English.
+    const last = locale === 'fa' ? { colour: 'cream', name: 'کرم' } : { colour: 'rust', name: 'Rust' };
+    const path = links.bags(locale, { colours: [ids.colour(last.colour as 'cream' | 'rust')] });
+    await onPage(page, path, { status: 200, heading: words.shell.all }, async () => {
+      await expect(chip(page, words.list.colour, last.name)).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
+  }
+});
+
+test('a card is one stop of the keyboard, and opens its bag in its own pattern', async ({ page }) => {
+  desktopOnly();
+  await onPage(page, '/fa', { status: 200, heading: fa.home.headline }, async () => {
+    await expect(cards(page)).toHaveCount(20);
+    // Every model is on the first page, though some have seven patterns.
+    for (const bag of catalogs.fa.bags) {
+      await expect(cards(page).filter({ hasText: bag.name.text }).first()).toBeVisible();
+    }
+    const first = cards(page).nth(0).getByRole('link');
+    await expect(first).toHaveAccessibleName('الوند کتان طوسی');
+    await first.focus();
+    await page.keyboard.press('Tab');
+    await expect(cards(page).nth(1).getByRole('link')).toBeFocused();
+    await page.keyboard.press('Enter');
+    // A bag's page is built in 11.3b; until then its address is the store's "not found".
+    await expect(page).toHaveURL('/fa/bags/109?p=2');
+    await waitUntilDrawn(page, fa.notFound.title);
+  });
+});
+
+test('the list whose catalog cannot be read is the error page, answered 500', async ({ page }) => {
+  phoneOnly();
+  await onPage(page, `${storeApiDown}/fa/bags`, { status: 500, heading: fa.error.title }, () => Promise.resolve());
+});
+
+test.describe('what the server sends, before any script', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('is the whole list, its filters as links, its title and its addresses for search engines', async ({ page }) => {
+    phoneOnly();
+    const group = ids.group('shoulder');
+    await page.goto(links.bags('en', { group, colours: [ids.colour('navy')] }));
+    await expect(cards(page)).toHaveCount(3);
+    await expect(page).toHaveTitle('Shoulder bags | Yalfan');
+    await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /^Shoulder bags from Yalfan/);
+    // A choice of colours is its group's list again, for a search engine.
+    const address = (locale: string) => `https://yalfan.ir/${locale}/bags?group=${group}`;
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', address('en'));
+    for (const locale of locales) {
+      await expect(page.locator(`link[rel=alternate][hreflang=${locale}]`)).toHaveAttribute('href', address(locale));
+    }
+    await expect(page.locator('link[rel=alternate][hreflang=x-default]')).toHaveAttribute('href', address('fa'));
+    // No link that keeps a colour is for a search engine to follow, a group's included.
+    await expect(chip(page, en.list.colour, 'Green')).toHaveAttribute('rel', 'nofollow');
+    await expect(chip(page, en.list.groups, 'Handbags')).toHaveAttribute('rel', 'nofollow');
+    await expect(chip(page, en.list.colour, 'Navy')).not.toHaveAttribute('rel');
+    await chip(page, en.list.colour, 'Navy').click();
+    await expect(page).toHaveURL(links.bags('en', { group }));
+    await expect(cards(page)).toHaveCount(22);
+    await expect(chip(page, en.list.groups, 'Handbags')).not.toHaveAttribute('rel');
+  });
+
+  test('numbers its further pages, each an address of its own', async ({ page }) => {
+    phoneOnly();
+    await page.goto('/fa/bags?page=2');
+    await expect(page).toHaveTitle('همهٔ کیف‌ها، صفحهٔ ۲ | یلفان');
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://yalfan.ir/fa/bags?page=2');
+    const pages = page.getByRole('navigation', { name: fa.list.pages });
+    await expect(pages.getByRole('link', { name: fa.list.previous })).not.toHaveAttribute('rel');
+  });
+});
+
+test('the sitemap lists the first page, the list and each group’s, in every language', async ({ request }) => {
+  phoneOnly();
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, address]) => address);
+  const paths = ['', '/bags', ...catalogs.fa.groups.map((group) => `/bags?group=${group.id}`)];
+  expect(listed).toEqual(paths.flatMap((path) => locales.map((locale) => `https://yalfan.ir/${locale}${path}`)));
+  // Not a shorter one when the catalog cannot be read: a search engine asks again later.
+  expect((await request.get(`${storeApiDown}/sitemap.xml`)).status()).toBe(500);
+});
+
+for (const locale of locales) {
+  test(`the headings, names and landmarks of the pages are in order (${locale})`, async ({ page }) => {
+    const words = messagesFor(locale);
+    const pages = [
+      { path: `/${locale}`, heading: words.home.headline },
+      { path: `/${locale}/bags`, heading: words.shell.all },
+    ];
+    for (const { path, heading } of pages) {
+      await onPage(page, path, { status: 200, heading }, async () => {
+        const found = await page.evaluate(() => {
+          const named = (element: Element) =>
+            (element.getAttribute('aria-label') ?? element.textContent ?? '').trim() !== '';
+          const idsOf = [...document.querySelectorAll('[id]')].map((element) => element.id);
+          return {
+            levels: [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((each) => Number(each.tagName[1])),
+            unnamed: [...document.querySelectorAll('a, button, nav, dialog, [role=group]')]
+              .filter((element) => !named(element))
+              .map((element) => element.outerHTML.slice(0, 200)),
+            mains: document.querySelectorAll('main').length,
+            repeatedIds: idsOf.filter((id, index) => idsOf.indexOf(id) !== index),
+            sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          };
+        });
+        expect(found.levels.filter((level) => level === 1)).toHaveLength(1);
+        expect(found.levels[0]).toBe(1);
+        // No level is skipped on the way down.
+        expect(found.levels.filter((level, index) => index > 0 && level > found.levels[index - 1]! + 1)).toEqual([]);
+        expect(found.unnamed).toEqual([]);
+        expect(found.mains).toBe(1);
+        expect(found.repeatedIds).toEqual([]);
+        expect(found.sideways, 'the page is wider than the screen').toBe(false);
+      });
+    }
+  });
+}

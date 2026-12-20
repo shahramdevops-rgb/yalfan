@@ -89,12 +89,14 @@ questions answered in its plan; **11.2 done 1405/09/24**, the store's shell (ADR
 the server until it goes public at the developer's word, with 11.2d (the store on the server, before
 11.7) split from it in its plan; **11.2c done 1405/09/25**, the store's screenshots and behaviour
 tests (ADR 0063), its "not found" and error pages left drawn by their scripts at the developer's
-word; **next: 11.3**, the home and the lists. **3.0b done 1405/09/27**, taken before 11.3 when
+word. **3.0b done 1405/09/27**, taken before 11.3 when
 Kavenegar's key came (a real login code reached the developer's phone from his machine; no message
 names a site until Kavenegar allows links, `SMS_LINKS`, ADR 0044 point 17; on the server: with the
 next release). **2.12 added 1405/09/27** from the developer's own try of the panel (the production
 order without colours; reason under 2.12), not started. **3.8d added 1405/09/27**: `vite`'s critical
 flaw, development tools only, found by 3.0b's checks (reason under 3.8d), not started.
+**11.3 done 1405/09/29**, the store's home and lists (ADR 0064), its search split off in its plan
+into 11.3d; **next: 11.3d**, the search, then 11.3b, a bag's page.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1358,9 +1360,20 @@ is applied for with (O.13), which is slow. Decided with it:
   ar and en at both widths, the phone's menu) and 9 behaviour tests; on every page no error, nothing
   refused by its policy, no request elsewhere; in `check.ps1` and CI. "Not found" and the error page
   stay drawn by their scripts, with the reason (ADR 0063 point 7; the developer: «باشه»).
-- **11.3 Catalog pages: the home and the lists.** Server-rendered, filters in the URL. Stock state
-  waits for finished stock (6.6). *Done when:* pages are server-rendered and pass a basic SEO and
-  accessibility check, and match the drawing at both widths (screenshots, ADR 0028).
+- **11.3 Catalog pages: the home and the lists.** Done 1405/09/29 (ADR 0064): twenty bags, the
+  newest models first, and the workshop's steps on the first page; the list of every bag, forty a page, with the group and
+  colours chosen kept in the address and drawn whole by the server; a group's list in the sitemap. No
+  photo yet: a card's frame carries the label sewn on the bags. Left open: what the drawing has and
+  the catalog has not, in 11.4 (photos, the prints as circles, the workshop's photo) and 11.5 (price
+  and its order, collections, the filter by print); stock state, with finished stock (6.6); a card
+  opens "not found" until 11.3b.
+- **11.3d Search.** Split from 11.3 in its plan (1405/09/28), so each diff stays small. The header's
+  field on a computer and its sheet on a phone, as drawn (11.0): a bag found by its model, group,
+  fabric and colour in any of the store's languages, and by its print once 11.5 has it; Persian and
+  Arabic letters, half-spaces and digits taken as the same; the search in the address like the
+  filters (ADR 0064 point 1). Before 11.3b, since it finishes the list it searches. *Done when:*
+  «کوله» typed with an Arabic ك finds what it finds with a Persian ک, the search and the filters work
+  together, and both widths match the drawing.
 - **11.3b A bag's page.** Its gallery and zoom, colours and sizes, «به زودی» in place of the cart.
   *Done when:* the same checks as 11.3.
 - **11.3c The story and contact pages.** As drawn in 11.0b (`docs/design/store.md`), linked from
@@ -1369,6 +1382,10 @@ is applied for with (O.13), which is slow. Decided with it:
   *Done when:* both pages render in fa, ar and en and match the drawing at both widths.
 - **11.4 Images.** Upload, resizing, modern formats, alt text per locale. *Done when:* a product
   page loads fast on a mobile connection.
+  From 11.3 (ADR 0064 points 11 and 12): the photos take the place of the label in each card's frame,
+  the second one under the pointer; the prints as circles come into the first page's band, and a photo
+  beside the workshop's steps. No `style` attribute written by the server: the store's policy refuses
+  it (ADR 0062).
 - **11.4b The photos in the panel.** The operator adds a bag's photos, orders them and picks the
   first. *Done when:* a bag gets its photos without the developer.
   Photos belong to each colour of a model, not only to the model, so that choosing a colour on a
@@ -1382,6 +1399,13 @@ is applied for with (O.13), which is slow. Decided with it:
   (`…/show-in-store`, `…/hide-from-store`) and gets its place on the model's page here; the
   translations are optional Arabic and English fields on the model's store page, never on the
   production screens (point 17); the price is Rial and sent only on Persian pages (point 15).
+  From 11.3 (ADR 0064 point 13): the list's order by price; the collections among the bags, their
+  photo and words typed here; and **a bag's print** («پلنگی», «گلیم»), asked of the developer in 11.3's
+  plan: «میتونه خوب باشه که با طرح هم ببینه مثلا پلنگی مثلا گلیم … ولی این ها فقط برای سرچ کردن هستش»
+  (1405/09/28). A word for finding a bag, filtered by in the list and searched (11.3d), never part of
+  what a bag is, and never asked by production. To settle in the plan: one print or several for a
+  bag, whether from a shared list (the proposal, so «گلیم» is not typed two ways), and whether the
+  store calls it «طرح», his word, or the drawing's «نقش».
 - **11.6 SEO foundation (asked by the developer 1405/08/24).** Structured product data, titles
   and descriptions per locale, clean URLs, sitemap per language, page-speed budget, Google Search
   Console and analytics set up. *Done when:* every product page passes Google's rich-results

@@ -1,35 +1,116 @@
 import type { components } from '../src/shared/api/schema';
 
 // The catalog the stand-in API answers with (ADR 0063), typed by the store's contract, so a change of
-// the API it no longer fits fails the store's build. Made up: the three groups are the drawing's
-// (docs/design/store.md), never a model or a name of the workshop's. The pages the shell draws show
-// only the groups; the bags come with the lists (11.3), and their sample with them.
+// the API it no longer fits fails the store's build. Made up, as the drawing's is
+// (docs/design/store.md): never a model, a fabric or a name of the workshop's. Enough bags that the
+// first page cannot show them all and the list has a second page.
 
 type StoreCatalog = components['schemas']['StoreCatalog'];
 type Locale = components['schemas']['Locale'];
 type StoreText = components['schemas']['StoreText'];
 
-const hand = '0b9d5c1e-4a2f-4c3e-9b1a-2f6d8e0c7a11';
-const shoulder = '1c8e6d2f-5b3a-4d4f-8c2b-3a7e9f1d8b22';
-const backpack = '2d7f5e3a-6c4b-4e5a-9d3c-4b8f0a2e9c33';
+/** A name in Persian, and in Arabic and English where the workshop has typed them. */
+type Names = { fa: string; ar?: string; en?: string };
 
 /** A text in the language asked, or in Persian where the workshop has not typed that language yet. */
-function text(locale: Locale, fa: string, own: Partial<Record<Locale, string>>): StoreText {
-  const translated = own[locale];
-  return translated === undefined ? { text: fa, lang: 'fa' } : { text: translated, lang: locale };
+function text(locale: Locale, names: Names): StoreText {
+  const translated = names[locale];
+  return translated === undefined ? { text: names.fa, lang: 'fa' } : { text: translated, lang: locale };
 }
 
+const groups = {
+  hand: ['0b9d5c1e-4a2f-4c3e-9b1a-2f6d8e0c7a11', { fa: 'کیف دستی', ar: 'حقائب اليد', en: 'Handbags' }],
+  shoulder: ['1c8e6d2f-5b3a-4d4f-8c2b-3a7e9f1d8b22', { fa: 'کیف دوشی', ar: 'حقائب الكتف', en: 'Shoulder bags' }],
+  // No English yet: the English pages show it in Persian, marked as Persian (ADR 0060 point 13).
+  backpack: ['2d7f5e3a-6c4b-4e5a-9d3c-4b8f0a2e9c33', { fa: 'کوله‌پشتی', ar: 'حقائب الظهر' }],
+} as const satisfies Record<string, readonly [id: string, names: Names]>;
+
+const fabrics = {
+  suede: ['3e6a4f4b-7d5c-4f6b-8e4d-5c9a1b3f0d44', { fa: 'جیر', ar: 'شمواه', en: 'suede' }],
+  linen: ['4f5b3a5c-8e6d-4a7c-9f5e-6d0b2c4a1e55', { fa: 'کتان', ar: 'كتان', en: 'linen' }],
+  kilim: ['5a4c2b6d-9f7e-4b8d-8a6f-7e1c3d5b2f66', { fa: 'گلیم', ar: 'كليم', en: 'kilim' }],
+} as const satisfies Record<string, readonly [id: string, names: Names]>;
+
+const colours = {
+  grey: ['6b3d1c7e-0a8f-4c9e-9b7a-8f2d4e6c3a77', { fa: 'طوسی', ar: 'رمادي', en: 'Grey' }],
+  cream: ['7c2e0d8f-1b9a-4d0f-8c8b-9a3e5f7d4b88', { fa: 'کرم', ar: 'كريمي', en: 'Cream' }],
+  rust: ['8d1f9e9a-2c0b-4e1a-9d9c-0b4f6a8e5c99', { fa: 'آجری', ar: 'آجري', en: 'Rust' }],
+  navy: ['9e0a8f0b-3d1c-4f2b-8e0d-1c5a7b9f6d00', { fa: 'سرمه‌ای', ar: 'كحلي', en: 'Navy' }],
+  brown: ['af9b7a1c-4e2d-4a3c-9f1e-2d6b8c0a7e11', { fa: 'قهوه‌ای', ar: 'بني', en: 'Brown' }],
+  green: ['ba8c6b2d-5f3e-4b4d-8a2f-3e7c9d1b8f22', { fa: 'سبز', ar: 'أخضر', en: 'Green' }],
+  mustard: ['cb7d5c3e-6a4f-4c5e-9b3a-4f8d0e2c9a33', { fa: 'خردلی', ar: 'خردلي', en: 'Mustard' }],
+} as const satisfies Record<string, readonly [id: string, names: Names]>;
+
+type Fabric = keyof typeof fabrics;
+type Colour = keyof typeof colours;
+
+/** A made-up model, and the colours it is sewn in, by fabric. */
+interface Model {
+  names: Names;
+  group: keyof typeof groups | null;
+  made: Partial<Record<Fabric, readonly Colour[]>>;
+}
+
+// Newest first, as the API answers.
+const models: readonly Model[] = [
+  {
+    names: { fa: 'الوند', ar: 'ألوند', en: 'Alvand' },
+    group: 'hand',
+    made: { linen: ['grey', 'cream', 'rust', 'navy'], kilim: ['rust', 'mustard'] },
+  },
+  {
+    names: { fa: 'گنجنامه', ar: 'كنجنامه', en: 'Ganjnameh' },
+    group: 'shoulder',
+    made: { suede: ['green', 'brown', 'navy', 'grey'], kilim: ['rust', 'brown', 'green'] },
+  },
+  // A long name, with no Arabic or English yet.
+  { names: { fa: 'کولهٔ دانش‌آموزی بزرگ سه‌جیبه' }, group: 'backpack', made: { linen: ['navy', 'grey'] } },
+  { names: { fa: 'سیمین', ar: 'سيمين', en: 'Simin' }, group: 'shoulder', made: { linen: ['navy', 'cream', 'green'] } },
+  {
+    names: { fa: 'بوعلی', ar: 'بو علي', en: 'Bu Ali' },
+    group: 'backpack',
+    made: { linen: ['cream', 'navy', 'green', 'grey'], suede: ['brown', 'navy'] },
+  },
+  {
+    names: { fa: 'اکباتان', ar: 'إكباتان', en: 'Ekbatan' },
+    group: 'shoulder',
+    made: { suede: ['brown', 'navy', 'green', 'grey', 'rust'], linen: ['cream', 'grey'] },
+  },
+  // In no group: only among every bag.
+  { names: { fa: 'علیصدر', ar: 'علي صدر', en: 'Alisadr' }, group: null, made: { kilim: ['mustard', 'rust'] } },
+  {
+    names: { fa: 'لالجین', ar: 'لالجين', en: 'Lalejin' },
+    group: 'shoulder',
+    made: { linen: ['cream', 'grey', 'mustard'], suede: ['brown', 'green'] },
+  },
+  {
+    names: { fa: 'هگمتانه', ar: 'هكمتانه', en: 'Hegmataneh' },
+    group: 'hand',
+    made: { suede: ['navy', 'brown', 'grey'], kilim: ['rust', 'mustard'], linen: ['cream'] },
+  },
+];
+
+const newest = 100 + models.length;
+
 function catalogIn(locale: Locale): StoreCatalog {
+  const options = (list: Record<string, readonly [id: string, names: Names]>) =>
+    Object.values(list).map(([id, names]) => ({ id, name: text(locale, names) }));
   return {
-    groups: [
-      { id: hand, name: text(locale, 'کیف دستی', { fa: 'کیف دستی', ar: 'حقائب اليد', en: 'Handbags' }) },
-      { id: shoulder, name: text(locale, 'کیف دوشی', { fa: 'کیف دوشی', ar: 'حقائب الكتف', en: 'Shoulder bags' }) },
-      // No English yet: the English pages show it in Persian, marked as Persian (ADR 0060 point 13).
-      { id: backpack, name: text(locale, 'کوله‌پشتی', { fa: 'کوله‌پشتی', ar: 'حقائب الظهر' }) },
-    ],
-    fabrics: [],
-    colours: [],
-    bags: [],
+    groups: options(groups),
+    fabrics: options(fabrics),
+    colours: options(colours),
+    bags: models.map((model, index) => ({
+      number: newest - index,
+      name: text(locale, model.names),
+      groupId: model.group === null ? null : groups[model.group][0],
+      patterns: (Object.entries(model.made) as [Fabric, readonly Colour[]][])
+        .flatMap(([fabric, made]) => made.map((colour) => [fabric, colour] as const))
+        .map(([fabric, colour], pattern) => ({
+          key: pattern + 1,
+          fabricId: fabrics[fabric][0],
+          colourId: colours[colour][0],
+        })),
+    })),
   };
 }
 
@@ -39,3 +120,12 @@ export const catalogs: Record<Locale, StoreCatalog> = {
   ar: catalogIn('ar'),
   en: catalogIn('en'),
 };
+
+/** The ids a test writes into an address, by the names above. */
+export const ids = {
+  group: (name: keyof typeof groups) => groups[name][0],
+  colour: (name: Colour) => colours[name][0],
+};
+
+/** How many cards the store has of these bags, one per pattern. */
+export const cardCount = catalogs.fa.bags.reduce((sum, bag) => sum + bag.patterns.length, 0);

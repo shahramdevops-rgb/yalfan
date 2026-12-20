@@ -76,6 +76,19 @@ bare shell, `<html id="__next_error__">` with an empty body, drawn by its script
    and `/de` would need its routes listed) and does nothing for the error page. The cost, a moment
    of cream before the page on a slow phone, and nothing without scripts. The pictures are taken
    once the page is drawn.
+8. **Chrome draws every tile whole in these tests** (`--disable-partial-raster` in
+   `playwright.config.ts`; 1405/09/29, task 11.3). One full check failed on `list-fa` at the phone's
+   width and the next runs passed: 99 pixels, at most 2 of 255 apart, all on the soft edges in the
+   list's two rows that are swiped sideways. Chrome redraws only the changed part of a tile over what
+   it had, so those edges depended on when the picture was taken: in a probe of 738 pictures under
+   load there were three versions of the same page, the failed one among them, byte for byte, and two
+   of the committed pictures were of a late version. Tried and not enough: an opaque ground on the
+   row, whole-pixel places, a layer of its own, waiting, two pictures taken first and thrown away.
+   With the switch, 310 pictures gave one version, and the store's tests of pictures, 14 times over,
+   passed 462 of 462, where before it 9 of 144 had failed. The other way, a small allowance of
+   differing pixels, would break ADR 0028's rule that any changed pixel fails. The panel and the
+   contractors' app keep theirs as they are, since neither has failed this way; the same line is the
+   fix if one does.
 
 Checked: `check.ps1` green (12 checks; the store's 30 tests, 21 pictures and 9 behaviour tests, in
 about fifteen seconds); the pictures taken twice gave the same pixels; one Persian sentence of the

@@ -15,6 +15,13 @@ page (below, "A bag's page"), and **the developer chose its gallery B** the same
 header, the phone's menu as a sheet from the foot of the screen, the footer, the languages, and the
 first page's band with its headline and groups. Its colours, faces, sizes and easing are the
 drawing's, in `web/store/src/app/globals.css`, by role; a change of the look is made there first.
+**The home and the list** (11.3, ADR 0064), in what the catalog has today. Different from the drawing,
+each until its data comes: a photo's frame carries the bag's own sewn label (11.4); no circles of
+prints in the band and no photo beside the workshop's steps, their heading standing there (11.4); no
+price and no order by it, no collections, no filter by print (11.5); no search (11.3d). Different for
+good: colours are chips with their names, not dots; a card says the fabric and the colour, not a
+print's own name; the home stops at twenty cards and the list at forty a page, since the models are
+many; the steps' numbers have no leading zero in English.
 
 ## The files
 

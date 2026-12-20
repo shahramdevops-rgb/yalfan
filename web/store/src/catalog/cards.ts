@@ -1,0 +1,57 @@
+import type { StoreCatalog, StoreOption, StoreText } from './catalog';
+
+/**
+ * A card of the store's home and lists: one pattern (a fabric and a colour) of one model, so a buyer
+ * sees every bag without opening one (11.0b, docs/design/store.md).
+ */
+export interface BagCard {
+  /** The model's number, and the pattern's key in it: together the bag's address (ADR 0060 point 11). */
+  number: number;
+  key: number;
+  name: StoreText;
+  group: StoreOption | null;
+  fabric: StoreOption;
+  colour: StoreOption;
+}
+
+/** Every card of the store, in the catalog's order: the newest model first, its patterns together. */
+export function cardsOf(catalog: StoreCatalog): BagCard[] {
+  const groups = byId(catalog.groups);
+  const fabrics = byId(catalog.fabrics);
+  const colours = byId(catalog.colours);
+  return catalog.bags.flatMap((bag) =>
+    bag.patterns.flatMap((pattern) => {
+      const fabric = fabrics.get(pattern.fabricId);
+      const colour = colours.get(pattern.colourId);
+      // The API lists every fabric and colour its patterns name (ADR 0060 point 9).
+      if (!fabric || !colour) {
+        return [];
+      }
+      const group = bag.groupId === null ? null : (groups.get(bag.groupId) ?? null);
+      return [{ number: bag.number, key: pattern.key, name: bag.name, group, fabric, colour }];
+    }),
+  );
+}
+
+/**
+ * The first page's cards, `limit` at most. A model may have a dozen patterns, and the newest alone
+ * would then fill the page; so each model gives its first pattern, the newest models first, then each
+ * its second, until the page is full. A model's patterns still stand together.
+ */
+export function cardsForHome(cards: readonly BagCard[], limit: number): BagCard[] {
+  const given = new Map<number, number>();
+  return cards
+    .map((card, place) => {
+      const round = given.get(card.number) ?? 0;
+      given.set(card.number, round + 1);
+      return { card, place, round };
+    })
+    .sort((a, b) => a.round - b.round || a.place - b.place)
+    .slice(0, limit)
+    .sort((a, b) => a.place - b.place)
+    .map(({ card }) => card);
+}
+
+function byId(options: readonly StoreOption[]): Map<string, StoreOption> {
+  return new Map(options.map((option) => [option.id, option]));
+}

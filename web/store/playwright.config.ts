@@ -35,6 +35,10 @@ export default defineConfig({
     locale: 'fa-IR',
     timezoneId: 'Asia/Tehran',
     colorScheme: 'light',
+    // Every tile of the page drawn whole. Chrome otherwise redraws only the changed part of one over
+    // what it had, and the soft edges in a row that scrolls sideways (the list's filters on a phone)
+    // came out up to 2 of 255 different, by when the picture was taken (ADR 0063 point 8).
+    launchOptions: { args: ['--disable-partial-raster'] },
   },
   projects: [
     { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1280, height: 800 } } },

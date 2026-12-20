@@ -18,6 +18,9 @@ const config: NextConfig = {
   compress: false,
   // No "X-Powered-By: Next.js": it tells a stranger what to try first and helps no visitor.
   poweredByHeader: false,
+  // `next dev` started by a coding agent would write its own AGENTS.md into the store. Off: the
+  // project's rules are in CLAUDE.md, and a file nobody asked for shows in every diff.
+  agentRules: false,
   experimental: {
     // Next.js 16 asks npm's registry for advisories against itself on every build and start, to
     // offer an upgrade (`security`, its default). Off: the store requests no other domain, and a flaw

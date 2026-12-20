@@ -3820,3 +3820,38 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   stack checks; all run again after the review's fixes). Looked at: every picture, three languages
   and both directions right, the frame without its groups on the error page; nothing in the look to
   change here.
+- **11.3 Catalog pages: the home and the lists.** Server-rendered, filters in the URL. Stock state
+  waits for finished stock (6.6). *Done when:* pages are server-rendered and pass a basic SEO and
+  accessibility check, and match the drawing at both widths (screenshots, ADR 0028).
+  **Plan approved 1405/09/28** («خوبه این رو انجام بده»): the pages before the photos, since a bag with
+  no photo yet is a state the store always has; what the drawing has and the catalog has not moved to
+  the task that brings its data (photos, the prints as circles and the workshop's photo to 11.4; the
+  price, its order and the collections to 11.5); the search split off into 11.3d. Asked in it whether a
+  buyer should look for a bag by its print too: «میتونه خوب باشه که با طرح هم ببینه مثلا پلنگی مثلا
+  گلیم … ولی این ها فقط برای سرچ کردن هستش», recorded under 11.5.
+  **Done 1405/09/29** (ADR 0064). The first page: the band with every group, twenty bags, the
+  newest models first (every bag when there are no more; every model before any model's second pattern),
+  with the way to the rest, the workshop's three steps. The list, `/fa/bags`: one group and any number of colours, chosen by
+  links and kept in the address alone, the count read out, no choice offered empty, forty cards a page;
+  its title, description, canonical and `hreflang` per group and page, a choice of colours pointing to
+  its group's list; `/sitemap.xml` with the list and each group's. A card per pattern, one link and one
+  stop of the keyboard, its 4:5 frame with the label sewn on the bags until a photo comes. The header
+  marks the list that is open. Numbers and counts in each language's digits and forms (Arabic's six).
+  Persian names in English headings now in Vazirmatn, not the system's face (from 11.2, seen here).
+  `next dev` run by an agent had written an `AGENTS.md` into the store; switched off.
+  Found while looking at it: the phone's list wider than the screen (a grid column sized to its
+  chips), a chosen colour out of sight at the end of its row, an English «1» that read as «I», a long
+  group's name past a phone's edge on the first page; all fixed, the first two held by tests.
+  Checked: `check.ps1` green on the final code, 12 checks (.NET 1213, web 420, the panel's screens 204,
+  the contractors' 51, the store's 59, the stack 74), `WARN` for `vite`'s known flaw (development
+  tools only, 3.8d). Seen by eye: the first page and the list in the three languages, the list's last
+  page, a choice that leaves nothing, and a store with no bags at all (this last one by eye only, no
+  test holds it).
+  One full check before that had failed on one picture, `list-fa` at the phone's width, and passed when
+  run again. Not taken again and passed by: the cause was Chrome redrawing part of a tile over the old
+  one, not the store; the store's picture tests now draw every tile whole (ADR 0063 point 8), and two
+  pictures taken in the wrong state were replaced.
+  Review (`reviewer` on sonnet): no broken rule; three points, all taken: `nofollow` on every link that
+  keeps a choice of colours (a search engine would walk every combination), ADR 0064 point 14 said the
+  further pages were in the sitemap (they are reached by the page links), and the first page's twenty
+  bags described exactly. The change to the picture tests came after the review.

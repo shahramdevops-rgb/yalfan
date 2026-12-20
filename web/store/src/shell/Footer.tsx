@@ -34,7 +34,7 @@ export function Footer({ locale, words, brand, groups }: FooterProps) {
           </div>
           <FooterColumn id="footer-shop" title={words.shop}>
             {groups.map((group) => (
-              <FooterLink key={group.id} href={links.bags(locale, group.id)}>
+              <FooterLink key={group.id} href={links.bags(locale, { group: group.id })}>
                 <LocalText value={group.name} locale={locale} />
               </FooterLink>
             ))}

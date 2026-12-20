@@ -4,6 +4,8 @@ import { directionOf, isLocale, pathIn } from './locales';
 import { ar } from './ar';
 import { en } from './en';
 import { fa } from './fa';
+import type { Messages } from './messages';
+import { countIn, fill, numberIn } from './numbers';
 import { sitemapEntries } from './sitemap';
 
 describe('the store’s languages', () => {
@@ -63,11 +65,16 @@ describe('a page’s addresses for search engines', () => {
 });
 
 describe('the message files', () => {
-  /** Every key of a message file, as `section.key`. */
-  const keys = (messages: object): string[] =>
-    Object.entries(messages).flatMap(([section, words]) =>
-      Object.keys(words as object).map((key) => `${section}.${key}`),
+  /** The words of a message file by `section.key`, without the counted ones, whose forms differ by language. */
+  const wordsOf = (messages: Messages): Record<string, string> => {
+    const sections = Object.entries(messages).filter(([section]) => section !== 'counts');
+    return Object.fromEntries(
+      sections.flatMap(([section, words]) =>
+        Object.entries(words as Record<string, string>).map(([key, text]) => [`${section}.${key}`, text]),
+      ),
     );
+  };
+  const holes = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(([hole]) => hole).sort();
 
   // The type already demands every field; this keeps an empty one, or Persian left in place of a
   // translation, from passing.
@@ -75,14 +82,46 @@ describe('the message files', () => {
     ['ar', ar],
     ['en', en],
   ])('%s has every word Persian has, none empty and none still in Persian', (_, messages) => {
-    expect(keys(messages)).toEqual(keys(fa));
-    for (const [section, words] of Object.entries(messages)) {
-      for (const [key, text] of Object.entries(words as Record<string, string>)) {
-        expect(text.trim(), `${section}.${key}`).not.toBe('');
-        expect(text, `${section}.${key}`).not.toBe(
-          (fa as unknown as Record<string, Record<string, string>>)[section]?.[key],
-        );
-      }
+    const persian = wordsOf(fa);
+    const words = wordsOf(messages);
+    expect(Object.keys(words)).toEqual(Object.keys(persian));
+    for (const [key, text] of Object.entries(words)) {
+      expect(text.trim(), key).not.toBe('');
+      expect(text, key).not.toBe(persian[key]);
+      // What is filled into the sentence is the same in every language.
+      expect(holes(text), key).toEqual(holes(persian[key] ?? ''));
     }
+  });
+
+  it.each([
+    ['ar', ar],
+    ['en', en],
+  ])('%s has a count in every form its own rules ask for', (locale, messages) => {
+    const forms = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
+    expect(Object.keys(messages.counts.bags).sort()).toEqual([...forms].sort());
+  });
+});
+
+describe('numbers and counts', () => {
+  it('writes a number in the digits of its language', () => {
+    expect([numberIn('fa', 1405), numberIn('ar', 14), numberIn('en', 1405)]).toEqual(['۱٬۴۰۵', '١٤', '1,405']);
+  });
+
+  it('counts bags as each language does', () => {
+    expect([0, 1, 14].map((count) => countIn('fa', fa.counts.bags, count))).toEqual(['۰ کیف', '۱ کیف', '۱۴ کیف']);
+    expect([1, 14].map((count) => countIn('en', en.counts.bags, count))).toEqual(['1 bag', '14 bags']);
+    expect([0, 1, 2, 3, 14, 100].map((count) => countIn('ar', ar.counts.bags, count))).toEqual([
+      'لا حقائب',
+      'حقيبة واحدة',
+      'حقيبتان',
+      '٣ حقائب',
+      '١٤ حقيبة',
+      '١٠٠ حقيبة',
+    ]);
+  });
+
+  it('fills the holes of a sentence and leaves one it has no value for', () => {
+    expect(fill('صفحهٔ {page} از {pages}', { page: '۱', pages: '۲' })).toBe('صفحهٔ ۱ از ۲');
+    expect(fill('{title}', {})).toBe('{title}');
   });
 });

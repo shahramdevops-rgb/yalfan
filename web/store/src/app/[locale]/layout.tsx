@@ -72,9 +72,9 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           {words.shell.skip}
         </a>
         <Header locale={locale} words={words.shell} groups={groups} />
-        {/* The page ends in cream before the footer, so a block in the store's colour at its end (the
-            first page's band) never runs into the footer's. */}
-        <main id="main" tabIndex={-1} className="flex-1 pb-[clamp(3.5rem,8vw,7rem)] outline-none">
+        {/* Each page leaves its own room before the footer (`pb-page-end`), since the first page ends
+            in a band that meets it, as drawn. */}
+        <main id="main" tabIndex={-1} className="flex-1 outline-none">
           {children}
         </main>
         <Footer locale={locale} words={words.shell} brand={words.meta.brand} groups={groups} />

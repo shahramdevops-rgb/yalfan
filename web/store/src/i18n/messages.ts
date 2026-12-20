@@ -2,6 +2,7 @@ import { ar } from './ar';
 import { en } from './en';
 import { fa } from './fa';
 import type { Locale } from './locales';
+import type { CountForms } from './numbers';
 
 /**
  * Every word the store's pages show, one file per language (CLAUDE.md: no text in a component). The
@@ -32,7 +33,46 @@ export interface Messages {
     brandLine: string;
     copyright: string;
   };
-  home: { headline: string; lead: string };
+  home: {
+    headline: string;
+    lead: string;
+    /** Over the first page's bags when there are more than it shows; `shell.all` when it shows them all. */
+    latest: string;
+    /** Beside that heading. */
+    seeAll: string;
+    /** After the last card, where a visitor who has seen them all goes on. */
+    seeAllBags: string;
+    /** The way to the list when the first page shows every bag: there they can be filtered. */
+    filter: string;
+  };
+  /** The list of bags. `{group}`, `{title}`, `{page}` and `{pages}` are filled in. */
+  list: {
+    groups: string;
+    colour: string;
+    none: string;
+    clear: string;
+    /** No bag is in the store at all. */
+    nothingYet: string;
+    pages: string;
+    previous: string;
+    next: string;
+    page: string;
+    /** The browser tab's title of the second page and on. */
+    pageTitle: string;
+    description: string;
+    groupDescription: string;
+  };
+  /** The workshop's three steps, in their order. */
+  workshop: {
+    title: string;
+    cutting: string;
+    cuttingText: string;
+    sewing: string;
+    sewingText: string;
+    checking: string;
+    checkingText: string;
+  };
+  counts: { bags: CountForms };
   notFound: { title: string; text: string; back: string };
   error: { title: string; text: string; retry: string };
 }

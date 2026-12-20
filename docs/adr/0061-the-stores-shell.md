@@ -140,7 +140,7 @@ which no task held.
 
 ### Left out, each with its reason
 
-20. Search comes with the list it searches (11.3). The groups' lists, the story and contact answer
+20. Search comes with the list it searches (11.3; *split from it into 11.3d, ADR 0064*). The groups' lists, the story and contact answer
     404 until their tasks (11.3, 11.3c); the store is not public before 11.7. No year in the
     copyright line, since it goes stale. No place held for the trust seal (after 11.7, O.13) or
     Instagram (its address is asked in 11.3c): an empty box reads as unfinished to a buyer.

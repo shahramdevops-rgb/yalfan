@@ -3,8 +3,8 @@
 import { useParams } from 'next/navigation';
 import { firstLocale, isLocale } from '../../i18n/locales';
 import { messagesFor } from '../../i18n/messages';
+import { textLink } from '../../shell/linkStyles';
 import { Notice } from '../../shell/Notice';
-import { noticeAction } from '../../shell/noticeAction';
 
 /**
  * A page that failed, most often because the catalog could not be read (the API is down and the store
@@ -20,7 +20,7 @@ export default function PageError({ retry }: { error: unknown; retry: () => void
       title={words.title}
       text={words.text}
       action={
-        <button type="button" onClick={retry} className={noticeAction}>
+        <button type="button" onClick={retry} className={`${textLink} min-h-11`}>
           {words.retry}
         </button>
       }

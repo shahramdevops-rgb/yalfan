@@ -27,15 +27,24 @@
 
   /* The faces, served by the store itself (src/app/fonts.ts): Vazirmatn for Persian and Arabic text
      and for the Latin letters among them; Cormorant Garamond for the Latin wordmark and English
-     headings. The variables are set on <html> by the font loader. */
+     headings. Vazirmatn's Arabic letters stand first in both, so a Persian name in an English
+     heading (ADR 0060 point 13) is in the store's own face and not the system's: that file covers no
+     Latin letter, so it takes none from Cormorant, while Cormorant's sized fallback, the system's
+     Times, would take the Persian ones. The variables are set on <html> by the font loader. */
   --font-*: initial;
   --font-text: var(--font-vazirmatn-arabic), var(--font-vazirmatn-latin), Tahoma, sans-serif;
-  --font-mark: var(--font-cormorant), Georgia, serif;
+  --font-mark: var(--font-vazirmatn-arabic), var(--font-cormorant), Georgia, serif;
 
   /* Sizes the drawing uses that Tailwind's scale has not. */
   --text-mark-sub: 0.625rem;
   --text-caption: 0.8125rem;
   --text-headline: clamp(1.9rem, 1rem + 2.9vw, 3.5rem);
+
+  --text-section: clamp(1.35rem, 1rem + 1.5vw, 2.1rem);
+  --text-page-title: clamp(1.6rem, 1rem + 2vw, 2.6rem);
+
+  /* The room above a band, and between a page's end and the footer: `mt-page-end`, `pb-page-end`. */
+  --spacing-page-end: clamp(3.5rem, 8vw, 7rem);
 
   /* One width where the store changes its layout, the drawing's: a phone's below it, a computer's
      from it. */
@@ -84,6 +93,23 @@
   max-width: 88rem;
   margin-inline: auto;
   padding-inline: var(--pad);
+}
+
+/* The bags' cards: two across on a phone, up to five on a wide screen. Its own widths, the drawing's,
+   since a card needs its own room, not the layout's. */
+@utility bag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.5rem, 2.4vw, 2.25rem) clamp(0.5rem, 1.1vw, 1rem);
+  @media (min-width: 43.75rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (min-width: 62.5rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  @media (min-width: 77.5rem) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 /* A block in the store's colour: its words and lines turn light, so every part inside it still
