@@ -5,7 +5,7 @@ import { ar } from './ar';
 import { en } from './en';
 import { fa } from './fa';
 import type { Messages } from './messages';
-import { countIn, fill, numberIn } from './numbers';
+import { codeIn, countIn, fill, numberIn } from './numbers';
 import { sitemapEntries } from './sitemap';
 
 describe('the store’s languages', () => {
@@ -105,6 +105,14 @@ describe('the message files', () => {
 describe('numbers and counts', () => {
   it('writes a number in the digits of its language', () => {
     expect([numberIn('fa', 1405), numberIn('ar', 14), numberIn('en', 1405)]).toEqual(['۱٬۴۰۵', '١٤', '1,405']);
+  });
+
+  it('writes a code in the digits of its language, as on the label, never grouped', () => {
+    expect([codeIn('fa', '1109-12'), codeIn('ar', '1109-12'), codeIn('en', '1109-12')]).toEqual([
+      '۱۱۰۹-۱۲',
+      '١١٠٩-١٢',
+      '1109-12',
+    ]);
   });
 
   it('counts bags as each language does', () => {

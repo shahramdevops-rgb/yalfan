@@ -50,6 +50,17 @@ export const en: Messages = {
     description: 'Every Yalfan fabric bag with Persian patterns, sewn in the Yalfan workshop in Hamedan.',
     groupDescription: '{group} from Yalfan: fabric, with Persian patterns, sewn in the Yalfan workshop in Hamedan.',
   },
+  bag: {
+    path: 'Breadcrumb',
+    pattern: 'Fabric and colour',
+    size: 'Size',
+    soon: 'Online ordering, coming soon',
+    soonText: 'Until then, contact the workshop and give them this bag’s code.',
+    code: 'Bag code',
+    more: 'More bags',
+    title: '{name}, fabric bag',
+    description: '{name} from Yalfan: a fabric bag, sewn in the Yalfan workshop in Hamedan.',
+  },
   workshop: {
     title: 'From cutting to checking',
     cutting: 'Cutting',

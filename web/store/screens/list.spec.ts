@@ -136,9 +136,8 @@ test('a card is one stop of the keyboard, and opens its bag in its own pattern',
     await page.keyboard.press('Tab');
     await expect(cards(page).nth(1).getByRole('link')).toBeFocused();
     await page.keyboard.press('Enter');
-    // A bag's page is built in 11.3b; until then its address is the store's "not found".
     await expect(page).toHaveURL('/fa/bags/109?p=2');
-    await waitUntilDrawn(page, fa.notFound.title);
+    await waitUntilDrawn(page, 'الوند کتان کرم');
   });
 });
 
@@ -184,11 +183,18 @@ test.describe('what the server sends, before any script', () => {
   });
 });
 
-test('the sitemap lists the first page, the list and each group’s, in every language', async ({ request }) => {
+test('the sitemap lists the first page, the list, each group’s and each model, in every language', async ({
+  request,
+}) => {
   phoneOnly();
   const sitemap = await (await request.get('/sitemap.xml')).text();
   const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, address]) => address);
-  const paths = ['', '/bags', ...catalogs.fa.groups.map((group) => `/bags?group=${group.id}`)];
+  const paths = [
+    '',
+    '/bags',
+    ...catalogs.fa.groups.map((group) => `/bags?group=${group.id}`),
+    ...catalogs.fa.bags.map((bag) => `/bags/${bag.number}`),
+  ];
   expect(listed).toEqual(paths.flatMap((path) => locales.map((locale) => `https://yalfan.ir/${locale}${path}`)));
   // Not a shorter one when the catalog cannot be read: a search engine asks again later.
   expect((await request.get(`${storeApiDown}/sitemap.xml`)).status()).toBe(500);
@@ -203,6 +209,9 @@ for (const locale of locales) {
       { path: links.bags(locale, { search: words.shell.search }), heading: words.shell.all },
       // One word as long as is read, wider than a phone.
       { path: links.bags(locale, { search: 'س'.repeat(longestSearch) }), heading: words.shell.all },
+      // A bag with patterns and sizes, and one with neither sizes nor names in every language.
+      { path: `/${locale}/bags/109`, heading: catalogs[locale].bags[0]!.name.text },
+      { path: `/${locale}/bags/107`, heading: catalogs[locale].bags[2]!.name.text },
     ];
     for (const { path, heading } of pages) {
       await onPage(page, path, { status: 200, heading }, async () => {

@@ -3888,3 +3888,34 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Review (`reviewer` on sonnet): no blocker; two points, both taken, with a test each: half of a word true
   of every bag («پار» of «پارچه», "mo" of "model") found the whole store, so those words now count only
   whole; and the language switch's links kept a search, or a choice of colours, without `nofollow`.
+- **11.3b A bag's page.** Its gallery and zoom, colours and sizes, «به زودی» in place of the cart.
+  *Done when:* the same checks as 11.3.
+  **Plan approved 1405/09/29** («اره»), the page in what the catalog has today, as 11.3, and with it: the
+  gallery and zoom split off into 11.4c, after the photos; the bag's code in the «به زودی» block, not in
+  the drawing, since the buyer orders by telephone; no care or delivery text until the workshop writes
+  them, the drawing's being made up; the review on `sonnet`, as no money or access is touched.
+  **Done 1405/09/29** (ADR 0066). `/fa/bags/109?p=8`: the way back, the photo's frame with the sewn label
+  beside a column that stays in view, the model's name with its fabric and colour, its group and the
+  workshop's words; the patterns and sizes as links, the address the only place they live, a choice
+  taking the place of the one before it, another pattern keeping the size when it is made in it; the
+  «به زودی» block with the code of the very bag chosen, always written left to right; four bags beside
+  it, one per model, the same group first, from the next one round. No change in the API or the panel.
+  One canonical address per model, in the sitemap. The store's copies now hold each bag asked for too
+  (only for a number the catalog has), renew one older than ten minutes before showing it, and never
+  keep "not found".
+  Found on the way: checked against the real API, a model taken off the store and put back stayed "not
+  found" past its minute, because that answer was kept like any other; now held by a test. The code's
+  digits stood apart («۱ ۰ ۹») in the face's equal-width figures. The frame's label, rewritten in relative
+  sizes, had moved every older picture by a fraction of a pixel; put back, and the older pictures are
+  unchanged.
+  `web-design-guidelines` over the new code: one point, taken (no word left alone on a paragraph's last
+  line).
+  Checked: `check.ps1`, 12 checks green on the final code (.NET 1213, web 456, the panel's screens 204,
+  the contractors' 51, the store's 97, the stack 74), `WARN` for `vite`'s known flaw (development tools
+  only, 3.8d); the store's screens failed once in it on two pictures taken before the last line's fix,
+  were taken again and looked at, and every frontend check run again. Against the real API on a
+  throwaway database: models with and without sizes, one not in the store, one taken off and put back, a
+  bag switched off. Not seen on a real phone.
+  Review (`reviewer` on sonnet): no broken rule; two questions and a note, answered in ADR 0066 (how late
+  a change may show on a quiet store, that "not found" is not kept on purpose, a Persian name in an
+  English title).

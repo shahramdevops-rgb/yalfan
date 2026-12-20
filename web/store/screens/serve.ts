@@ -9,21 +9,27 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer, type Server } from 'node:http';
 import { ports } from './ports.ts';
-import { catalogs } from './sample.ts';
+import { bagOf, catalogs } from './sample.ts';
 
 const catalogPath = /^\/store\/(fa|ar|en)\/catalog$/;
+const bagPath = /^\/store\/(fa|ar|en)\/bags\/(\d+)$/;
 
 /** What the stand-in had no answer for; a test fails naming it (screens/open.ts). */
 const unanswered: string[] = [];
 
 const api = createServer((request, response) => {
   const path = new URL(request.url ?? '/', 'http://stand-in').pathname;
-  const catalog = request.method === 'GET' ? catalogPath.exec(path) : null;
-  if (catalog) {
-    const locale = catalog[1] as keyof typeof catalogs;
-    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' });
-    response.end(JSON.stringify(catalogs[locale]));
-    return;
+  const [, locale, number] = (request.method === 'GET' && (catalogPath.exec(path) ?? bagPath.exec(path))) || [];
+  if (locale) {
+    const language = locale as keyof typeof catalogs;
+    // A bag the stand-in has not is an address it has no answer for: the store asks only for those its
+    // catalog has (ADR 0066), so asking for another is a mistake the tests should name.
+    const answer = number === undefined ? catalogs[language] : bagOf(language, Number(number));
+    if (answer) {
+      response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' });
+      response.end(JSON.stringify(answer));
+      return;
+    }
   }
   if (request.method === 'GET' && path === '/ready') {
     response.end('ready');
@@ -41,7 +47,7 @@ const api = createServer((request, response) => {
 });
 
 /**
- * An API that is down: the store fails on any answer but the catalog as it does on none
+ * An API that is down: the store fails on an answer of its failing as it does on none
  * (src/catalog/catalog.ts), and an answer comes at once where an address with no server could wait.
  */
 const apiDown = createServer((_request, response) => {

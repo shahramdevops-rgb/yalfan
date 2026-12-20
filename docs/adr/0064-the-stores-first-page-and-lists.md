@@ -96,7 +96,7 @@ pages. The search was split off in the same plan (11.3d).
 
 - The list costs no trip to the API: the store's server filters and pages its own copy (ADR 0060
   point 9, ADR 0061 point 15).
-- A card's link answers the store's "not found" until 11.3b builds a bag's page.
+- A card's link answers the store's "not found" until 11.3b builds a bag's page. *(Built, ADR 0066.)*
 - The photos of 11.4 cannot set their colour or place with a `style` attribute the server writes, since
   the store's policy allows none (`style-src 'self'`, ADR 0062).
 - The screenshots' sample now has nine made-up models in 44 patterns, enough for a second page.

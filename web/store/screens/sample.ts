@@ -6,6 +6,7 @@ import type { components } from '../src/shared/api/schema';
 // first page cannot show them all and the list has a second page.
 
 type StoreCatalog = components['schemas']['StoreCatalog'];
+type StoreBag = components['schemas']['StoreBag'];
 type Locale = components['schemas']['Locale'];
 type StoreText = components['schemas']['StoreText'];
 
@@ -41,6 +42,11 @@ const colours = {
   mustard: ['cb7d5c3e-6a4f-4c5e-9b3a-4f8d0e2c9a33', { fa: 'خردلی', ar: 'خردلي', en: 'Mustard' }],
 } as const satisfies Record<string, readonly [id: string, names: Names]>;
 
+const sizes = {
+  small: ['dc6e4f2d-7b5a-4d6f-8c4b-5a9e1f3d0b44', { fa: 'کوچک', ar: 'صغير', en: 'Small' }],
+  large: ['ed5f3a1c-8c6b-4e7a-9d5c-6b0f2a4e1c55', { fa: 'بزرگ', ar: 'كبير', en: 'Large' }],
+} as const satisfies Record<string, readonly [id: string, names: Names]>;
+
 type Fabric = keyof typeof fabrics;
 type Colour = keyof typeof colours;
 
@@ -49,6 +55,10 @@ interface Model {
   names: Names;
   group: keyof typeof groups | null;
   made: Partial<Record<Fabric, readonly Colour[]>>;
+  /** What the workshop wrote about it, on the model's own page. */
+  about?: Names;
+  /** Made in a small and a large size; the patterns by these numbers in one of them only. */
+  sized?: { onlySmall: readonly number[]; onlyLarge: readonly number[] };
 }
 
 // Newest first, as the API answers.
@@ -57,6 +67,13 @@ const models: readonly Model[] = [
     names: { fa: 'الوند', ar: 'ألوند', en: 'Alvand' },
     group: 'hand',
     made: { linen: ['grey', 'cream', 'rust', 'navy'], kilim: ['rust', 'mustard'] },
+    // In two lines, as the workshop may type it.
+    about: {
+      fa: 'ساکی جادار برای هر روز.\nبالای کیف و دسته‌ها از پارچهٔ ساده، با برچسب یلفان.',
+      ar: 'حقيبة واسعة لكل يوم.\nأعلى الحقيبة والمقابض من قماش سادة، مع ملصق يلفان.',
+      en: 'A roomy everyday tote.\nA plain top and handles, with the Yalfan label.',
+    },
+    sized: { onlySmall: [5], onlyLarge: [6] },
   },
   {
     names: { fa: 'گنجنامه', ar: 'كنجنامه', en: 'Ganjnameh' },
@@ -64,7 +81,12 @@ const models: readonly Model[] = [
     made: { suede: ['green', 'brown', 'navy', 'grey'], kilim: ['rust', 'brown', 'green'] },
   },
   // A long name, with no Arabic or English yet.
-  { names: { fa: 'کولهٔ دانش‌آموزی بزرگ سه‌جیبه' }, group: 'backpack', made: { linen: ['navy', 'grey'] } },
+  {
+    names: { fa: 'کولهٔ دانش‌آموزی بزرگ سه‌جیبه' },
+    group: 'backpack',
+    made: { linen: ['navy', 'grey'] },
+    about: { fa: 'کوله‌ای با سه جیب (دو جیب کنار، یک جیب جلو)، برای مدرسه.' },
+  },
   { names: { fa: 'سیمین', ar: 'سيمين', en: 'Simin' }, group: 'shoulder', made: { linen: ['navy', 'cream', 'green'] } },
   {
     names: { fa: 'بوعلی', ar: 'بو علي', en: 'Bu Ali' },
@@ -92,6 +114,13 @@ const models: readonly Model[] = [
 
 const newest = 100 + models.length;
 
+/** A model's patterns in their order, each with its key (ADR 0060 point 11). */
+function patternsOf(model: Model): { key: number; fabric: Fabric; colour: Colour }[] {
+  return (Object.entries(model.made) as [Fabric, readonly Colour[]][])
+    .flatMap(([fabric, made]) => made.map((colour) => ({ fabric, colour })))
+    .map((pattern, index) => ({ key: index + 1, ...pattern }));
+}
+
 function catalogIn(locale: Locale): StoreCatalog {
   const options = (list: Record<string, readonly [id: string, names: Names]>) =>
     Object.values(list).map(([id, names]) => ({ id, name: text(locale, names) }));
@@ -103,13 +132,43 @@ function catalogIn(locale: Locale): StoreCatalog {
       number: newest - index,
       name: text(locale, model.names),
       groupId: model.group === null ? null : groups[model.group][0],
-      patterns: (Object.entries(model.made) as [Fabric, readonly Colour[]][])
-        .flatMap(([fabric, made]) => made.map((colour) => [fabric, colour] as const))
-        .map(([fabric, colour], pattern) => ({
-          key: pattern + 1,
-          fabricId: fabrics[fabric][0],
-          colourId: colours[colour][0],
-        })),
+      patterns: patternsOf(model).map(({ key, fabric, colour }) => ({
+        key,
+        fabricId: fabrics[fabric][0],
+        colourId: colours[colour][0],
+      })),
+    })),
+  };
+}
+
+/** A model's own page, by its number, or nothing when the store has no such model. */
+export function bagOf(locale: Locale, number: number): StoreBag | null {
+  const model = models[newest - number];
+  if (!model) {
+    return null;
+  }
+  const option = ([id, names]: readonly [id: string, names: Names]) => ({ id, name: text(locale, names) });
+  const patterns = patternsOf(model);
+  return {
+    number,
+    name: text(locale, model.names),
+    description: model.about ? text(locale, model.about) : null,
+    group: model.group === null ? null : option(groups[model.group]),
+    sizes: model.sized ? [option(sizes.small), option(sizes.large)] : [],
+    patterns: patterns.map(({ key, fabric, colour }) => ({
+      key,
+      fabric: option(fabrics[fabric]),
+      colour: option(colours[colour]),
+      // The large size was added later, so its bags come after every small one, in the same order.
+      sizes: model.sized
+        ? [
+            { sizeId: sizes.small[0], key },
+            { sizeId: sizes.large[0], key: patterns.length + key },
+          ].filter(
+            ({ sizeId }) =>
+              !(sizeId === sizes.small[0] ? model.sized!.onlyLarge : model.sized!.onlySmall).includes(key),
+          )
+        : [],
     })),
   };
 }

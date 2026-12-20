@@ -4,18 +4,21 @@ import { links } from '../shell/links';
 import type { BagCard } from './cards';
 import { LocalText } from './LocalText';
 import { PatternName } from './PatternName';
+import { PhotoToCome } from './PhotoToCome';
 
 interface BagCardsProps {
   cards: readonly BagCard[];
   locale: Locale;
   /** The level of each card's name, one under the heading the cards stand beneath. */
   heading: 'h2' | 'h3';
+  /** One row of four, or two of two on a phone, rather than a whole list. */
+  few?: boolean;
 }
 
-/** The bags in rows, one card per pattern, as drawn (variant B): the first page's and the list's. */
-export function BagCards({ cards, locale, heading: Heading }: BagCardsProps) {
+/** The bags in rows, one card per pattern, as drawn (variant B): the first page's, the list's and those beside a bag. */
+export function BagCards({ cards, locale, heading: Heading, few = false }: BagCardsProps) {
   return (
-    <ul className="bag-grid">
+    <ul className={few ? 'bag-row' : 'bag-grid'}>
       {cards.map((card) => (
         <li key={`${card.number}-${card.key}`} className="relative flex min-w-0 flex-col gap-[0.6rem]">
           <PhotoToCome />
@@ -43,24 +46,5 @@ export function BagCards({ cards, locale, heading: Heading }: BagCardsProps) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/**
- * Where a bag's photo goes, in the 4:5 frame every photo of the store has, so nothing moves when one
- * comes (the brief). Until the workshop has put one in (11.4, 11.4b), the frame carries the small
- * label sewn on every Yalfan bag, rather than a grey box or a drawing of some other bag.
- */
-function PhotoToCome() {
-  return (
-    <div aria-hidden="true" className="grid aspect-[4/5] place-items-center bg-canvas-deep">
-      <span
-        dir="ltr"
-        translate="no"
-        className="rounded-[3px] border border-gold p-[3px] font-mark text-lg leading-none font-semibold text-olive-deep"
-      >
-        <span className="block rounded-[1px] border border-dashed border-gold px-3 pt-1 pb-[0.4rem]">Yalfan</span>
-      </span>
-    </div>
   );
 }

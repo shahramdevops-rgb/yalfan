@@ -96,7 +96,9 @@ next release). **2.12 added 1405/09/27** from the developer's own try of the pan
 order without colours; reason under 2.12), not started. **3.8d added 1405/09/27**: `vite`'s critical
 flaw, development tools only, found by 3.0b's checks (reason under 3.8d), not started.
 **11.3 done 1405/09/29**, the store's home and lists (ADR 0064), its search split off in its plan
-into 11.3d; **11.3d done 1405/09/29**, the store's search (ADR 0065); **next: 11.3b**, a bag's page.
+into 11.3d; **11.3d done 1405/09/29**, the store's search (ADR 0065); **11.3b done 1405/09/29**, a
+bag's page (ADR 0066), its gallery and zoom split off in its plan into 11.4c, after the photos;
+**next: 11.3c**, the story and contact pages.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1365,15 +1367,17 @@ is applied for with (O.13), which is slow. Decided with it:
   colours chosen kept in the address and drawn whole by the server; a group's list in the sitemap. No
   photo yet: a card's frame carries the label sewn on the bags. Left open: what the drawing has and
   the catalog has not, in 11.4 (photos, the prints as circles, the workshop's photo) and 11.5 (price
-  and its order, collections, the filter by print); stock state, with finished stock (6.6); a card
-  opens "not found" until 11.3b.
+  and its order, collections, the filter by print); stock state, with finished stock (6.6).
 - **11.3d Search.** Done 1405/09/29 (ADR 0065): the header's field on a computer and a sheet on a
   phone, run on Enter; every word found in a bag's model, group, fabric, colour or number, in the three
   languages at once and however it is spelled; in the address beside the filters, which narrow it; kept
   by no search engine. Left open: a bag's print, with the field that names it (11.5); suggestions while
   typing, asked again after the photos (11.4); the Arabic words, read with the rest before 11.7.
-- **11.3b A bag's page.** Its gallery and zoom, colours and sizes, «به زودی» in place of the cart.
-  *Done when:* the same checks as 11.3.
+- **11.3b A bag's page.** Done 1405/09/29 (ADR 0066): its pattern and size chosen by links and kept in
+  the address in one number, the workshop's words about it, «به زودی» with the bag's code to say on the
+  telephone, four bags beside it, one address per model for search engines. Left open: the photos'
+  gallery, their zoom and the patterns as circles (11.4c); the price, the measurements and the material
+  (11.5); care and delivery, when the workshop writes them; the contact link, "not found" until 11.3c.
 - **11.3c The story and contact pages.** As drawn in 11.0b (`docs/design/store.md`), linked from
   the header and footer since 11.2. Their real phone, Instagram and address are asked in its plan;
   the footer's Instagram link comes with them. Added in 11.2's plan (1405/09/24): no task held them.
@@ -1390,6 +1394,13 @@ is applied for with (O.13), which is slow. Decided with it:
   bag's page shows its own photos (11.0b; the developer, 1405/09/24).
   Short silent videos of a bag come later, for certain (the developer, 1405/09/24), so 11.4 and
   11.4b leave room for them; whether they come in Phase 11 or after is decided in 11.4's plan.
+- **11.4c A bag's gallery and zoom.** Split from 11.3b in its plan (the developer, 1405/09/29: «اره»),
+  because with no photo they can be neither seen nor tried, and the photos' sizes and addresses are
+  decided in 11.4. As drawn (`docs/design/store.md`, "The gallery: B, chosen"): one photo with its small
+  photos beside it, swiped on a phone; the zoom on the whole screen, in the native `<dialog>`; the
+  patterns as circles of their own print in place of the chips' names, choosing one bringing its photos;
+  the photo growing from the card (View Transitions). *Done when:* a bag with one photo, with several
+  and with none all match the drawing at both widths, and the zoom works by mouse, finger and keyboard.
 - **11.5 Store admin in the panel.** Which products show, order, translations, prices, and a new
   model's place in the store (the workshop does all of it, decided 1405/09/24 under Phase 11).
   *Done when:* the operator publishes a product without the developer.
@@ -1404,6 +1415,10 @@ is applied for with (O.13), which is slow. Decided with it:
   what a bag is, and never asked by production. To settle in the plan: one print or several for a
   bag, whether from a shared list (the proposal, so «گلیم» is not typed two ways), and whether the
   store calls it «طرح», his word, or the drawing's «نقش».
+  From 11.3b (ADR 0066): a model's measurements (per size) and its body's material and colour, for its
+  page; **the panel says beside a model's «توضیح» that the store shows it**, since it is public once the
+  model is in the store and may hold a note meant for the workshop; and the store's care and delivery
+  texts, written once for every bag, if the workshop is to change them itself.
 - **11.6 SEO foundation (asked by the developer 1405/08/24).** Structured product data, titles
   and descriptions per locale, clean URLs, sitemap per language, page-speed budget, Google Search
   Console and analytics set up. *Done when:* every product page passes Google's rich-results

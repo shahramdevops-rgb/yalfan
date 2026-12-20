@@ -26,6 +26,13 @@ many; the steps' numbers have no leading zero in English.
 Different for good: it searches on Enter or by the sign in the field, not on each letter; what was
 searched for stands under the list's title, with the link that takes it off, since a phone's field is
 behind its sign. Until 11.5 it does not look by print, and its hint does not offer one.
+**A bag's page** (11.3b, ADR 0066), in what the catalog has today. Different from the drawing, each
+until its data comes: the photo's frame carries the sewn label, with no small photos and no zoom, and
+the patterns are chips with their names, not circles of their prints (11.4c); no price, no
+measurements and no body's colour (11.5); none of the four folding details, whose texts were made up
+(care and delivery when the workshop writes them, the rest with 11.5). Different for good: the patterns
+and sizes are links, not radio buttons, as the list's filters are; the bag's code stands in the
+«به زودی» block, for the telephone (the developer, 1405/09/29).
 
 ## The files
 

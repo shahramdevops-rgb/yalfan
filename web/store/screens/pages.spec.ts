@@ -19,6 +19,8 @@ interface Screen {
 /** «Navy» as each language types it, the Persian one on an Arabic keyboard. */
 const searches = { fa: 'سرمه اي', ar: 'كحلي', en: 'navy' };
 
+const bagHeadings = { fa: 'الوند کتان کرم', ar: 'ألوند كتان كريمي', en: 'Alvand Cream linen' };
+
 // The store's pages (ADR 0063), each in its three languages: Persian and Arabic right to left, English
 // left to right. A page added to the store is added here too.
 const screens: Screen[] = locales.flatMap((locale) => {
@@ -43,6 +45,13 @@ const screens: Screen[] = locales.flatMap((locale) => {
       status: 200,
       heading: shoulder.name.text,
     },
+    // A bag in its large size: the workshop's words, the patterns, the sizes, its code, the bags beside it.
+    {
+      name: `bag-${locale}`,
+      path: links.bag(locale, 109, 8),
+      status: 200,
+      heading: bagHeadings[locale],
+    },
     // An address no page answers, inside the store's frame.
     { name: `not-found-${locale}`, path: `/${locale}/xyz`, status: 404, heading: words.notFound.title },
     // The catalog cannot be read: the frame without its groups, and the error page in it.
@@ -66,6 +75,13 @@ screens.push(
     path: links.bags('fa', { group: ids.group('hand'), colours: [ids.colour('green')] }),
     status: 200,
     heading: 'کیف دستی',
+  },
+  // A bag with no sizes, its name, group and the workshop's words still in Persian on an English page.
+  {
+    name: 'bag-persian-name-en',
+    path: '/en/bags/107',
+    status: 200,
+    heading: 'کولهٔ دانش‌آموزی بزرگ سه‌جیبه Navy linen',
   },
   { name: 'search-none-fa', path: links.bags('fa', { search: 'چمدان' }), status: 200, heading: fa.shell.all },
 );

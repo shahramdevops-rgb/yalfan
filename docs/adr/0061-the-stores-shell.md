@@ -115,6 +115,7 @@ which no task held.
     at once and one renewal runs behind it; two visits at once share one request. Why our own and
     not Next.js's data cache: its rules change between versions and are hard to see in a test; this
     is some 50 lines with their own tests, and the whole catalog of a workshop's models is small.
+    *(Since ADR 0066 point 10, a copy older than ten minutes is renewed before it is shown.)*
 16. **When a renewal fails, the last copy stays** and the failure goes to the log; the visitors see
     the catalog as it was a minute ago rather than an error. The API is then asked again after ten
     seconds, not on the next visit, so an API that is down is not asked once a visit and the log

@@ -5,12 +5,13 @@ import { createShelf } from './shelf';
 /** A shelf over a fake API whose answers the test hands out, with a clock the test moves. */
 function setup() {
   let time = 0;
-  const requests: { locale: Locale; resolve: (value: string) => void; reject: (error: Error) => void }[] = [];
+  const requests: { locale: Locale; resolve: (value: string | null) => void; reject: (error: Error) => void }[] = [];
   const errors: unknown[] = [];
-  const read = createShelf<string>({
+  const read = createShelf<Locale, string | null>({
     load: (locale) => new Promise((resolve, reject) => requests.push({ locale, resolve, reject })),
     now: () => time,
     maxAgeMs: 60_000,
+    waitAfterMs: 600_000,
     retryAfterMs: 10_000,
     onError: (_, error) => errors.push(error),
   });
@@ -106,6 +107,72 @@ describe('the catalog’s copy on the store’s server', () => {
     // And a minute from the answer that came, not from the failures.
     advance(59_999);
     expect(await read('ar')).toBe('ar 2');
+    expect(requests).toHaveLength(4);
+  });
+
+  it('renews a copy nobody has asked for in ten minutes before it answers, once for all who wait', async () => {
+    const { read, requests, advance } = setup();
+    const first = read('fa');
+    requests[0]!.resolve('fa 1');
+    await first;
+
+    advance(599_999);
+    expect(await read('fa')).toBe('fa 1');
+    expect(requests).toHaveLength(2);
+
+    advance(1);
+    const waiting = [read('fa'), read('fa')];
+    expect(requests).toHaveLength(2);
+    requests[1]!.resolve('fa 2');
+    expect(await Promise.all(waiting)).toEqual(['fa 2', 'fa 2']);
+  });
+
+  it('answers a very old copy when the API fails, says so once, and nobody waits again until it is back', async () => {
+    const { read, requests, errors, advance, settle } = setup();
+    const first = read('fa');
+    requests[0]!.resolve('fa 1');
+    await first;
+
+    advance(3_600_000);
+    const waiting = [read('fa'), read('fa')];
+    requests[1]!.reject(new Error('API down'));
+    expect(await Promise.all(waiting)).toEqual(['fa 1', 'fa 1']);
+    expect(errors).toHaveLength(1);
+
+    advance(3_600_000);
+    // Asked again behind it: this visitor is answered with the request still open.
+    expect(await read('fa')).toBe('fa 1');
+    expect(requests).toHaveLength(3);
+    requests[2]!.resolve('fa 2');
+    await settle();
+    expect(await read('fa')).toBe('fa 2');
+
+    // And from then on a very old copy is waited for again.
+    advance(600_000);
+    const next = read('fa');
+    requests[3]!.resolve('fa 3');
+    expect(await next).toBe('fa 3');
+  });
+
+  it('does not keep an answer of nothing, and forgets the copy it replaces', async () => {
+    const { read, requests, advance, settle } = setup();
+    const first = read('fa');
+    requests[0]!.resolve('fa 1');
+    await first;
+
+    advance(60_000);
+    expect(await read('fa')).toBe('fa 1');
+    requests[1]!.resolve(null);
+    await settle();
+
+    // Gone, and asked for again on each visit, so it is there the moment it is back.
+    const gone = read('fa');
+    requests[2]!.resolve(null);
+    expect(await gone).toBeNull();
+    const back = read('fa');
+    requests[3]!.resolve('fa 2');
+    expect(await back).toBe('fa 2');
+    expect(await read('fa')).toBe('fa 2');
     expect(requests).toHaveLength(4);
   });
 

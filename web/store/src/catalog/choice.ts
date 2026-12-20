@@ -127,6 +127,7 @@ export function pageIn(query: AddressQuery, cards: readonly BagCard[]): ListPage
   return { shown: cards.slice((page - 1) * cardsPerPage, page * cardsPerPage), page, pages };
 }
 
-function first(value: string | string[] | undefined): string {
+/** A name's value in the address: the first when it is there more than once, `''` when it is not. */
+export function first(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? '';
 }

@@ -4,10 +4,13 @@ import { locales, type Locale } from '../i18n/locales';
 import type { components, paths } from '../shared/api/schema';
 import { createShelf } from './shelf';
 
-// The catalog, read from the store's door of the API (ADR 0060) by the store's own server, never by
-// the browser: the API's address stays on the server, and a visitor's page arrives whole.
+// The catalog and each bag, read from the store's door of the API (ADR 0060) by the store's own
+// server, never by the browser: the API's address stays on the server, and a visitor's page arrives
+// whole.
 
 export type StoreCatalog = components['schemas']['StoreCatalog'];
+export type StoreBag = components['schemas']['StoreBag'];
+export type StorePattern = components['schemas']['StorePattern'];
 export type StoreOption = components['schemas']['StoreOption'];
 export type StoreText = components['schemas']['StoreText'];
 
@@ -30,13 +33,19 @@ function apiUrl(): string {
 /** A request that hangs is given up after this long, so it cannot hold a page or the next renewal. */
 const timeoutMs = 5_000;
 
+/** One request to the API. */
+const requestOptions = () =>
+  ({
+    // Kept by the shelves below, not by Next.js's data cache as well.
+    cache: 'no-store',
+    signal: AbortSignal.timeout(timeoutMs),
+  }) as const;
+
 async function loadCatalog(locale: Locale): Promise<StoreCatalog> {
   const client = createClient<paths>({ baseUrl: apiUrl() });
   const { data, response } = await client.GET('/store/{locale}/catalog', {
     params: { path: { locale } },
-    // Kept by the shelf below, not by Next.js's data cache as well.
-    cache: 'no-store',
-    signal: AbortSignal.timeout(timeoutMs),
+    ...requestOptions(),
   });
   if (!data) {
     throw new Error(`The store's API answered ${response.status} for the ${locale} catalog.`);
@@ -44,22 +53,73 @@ async function loadCatalog(locale: Locale): Promise<StoreCatalog> {
   return data;
 }
 
-const shelf = createShelf({
-  load: loadCatalog,
+/** A bag's page, or nothing when the store no longer shows it. */
+async function loadBag(locale: Locale, number: number): Promise<StoreBag | null> {
+  const client = createClient<paths>({ baseUrl: apiUrl() });
+  const { data, response } = await client.GET('/store/{locale}/bags/{number}', {
+    params: { path: { locale, number } },
+    ...requestOptions(),
+  });
+  if (data) {
+    return data;
+  }
+  if (response.status === 404) {
+    return null;
+  }
+  throw new Error(`The store's API answered ${response.status} for bag ${number} in ${locale}.`);
+}
+
+/** How long each copy is kept, the same for the catalog and for a bag. */
+const ages = {
   now: () => Date.now(),
   // The API lets its answer be kept a minute (ADR 0060 point 19): a change made in the panel shows
   // in the store about a minute later, from the visit after the copy is renewed.
   maxAgeMs: 60_000,
+  // A copy nobody has opened for ten minutes is renewed before it is shown: a bag's page may go
+  // days without a visit, and its first visitor should see the bag as it is today (ADR 0066).
+  waitAfterMs: 600_000,
   // While the API is down, it is asked again every ten seconds, not on every visit: soon enough that
   // the store catches up within moments of its return, seldom enough to leave it alone meanwhile.
   retryAfterMs: 10_000,
+};
+
+const shelf = createShelf<Locale, StoreCatalog>({
+  ...ages,
+  load: loadCatalog,
   onError: (locale, error) => console.error(`The ${locale} catalog could not be renewed; the last copy stays.`, error),
 });
+
+const bagShelf = (locale: Locale) =>
+  createShelf<number, StoreBag | null>({
+    ...ages,
+    load: (number) => loadBag(locale, number),
+    onError: (number, error) =>
+      console.error(`Bag ${number} in ${locale} could not be renewed; the last copy stays.`, error),
+  });
+const bagShelves: Record<Locale, ReturnType<typeof bagShelf>> = {
+  fa: bagShelf('fa'),
+  ar: bagShelf('ar'),
+  en: bagShelf('en'),
+};
 
 /** The catalog in a language. Every page that shows it is drawn for each visit, from the copy. */
 export async function catalogIn(locale: Locale): Promise<StoreCatalog> {
   await connection();
   return shelf(locale);
+}
+
+/**
+ * The bag an address names by its model's number, or nothing: a number no model of the store has, or
+ * a model taken off it since the catalog's copy was made. The API is asked only for a number the
+ * catalog has, so addresses made up by the thousand cost it nothing and fill no memory here.
+ */
+export async function bagIn(catalog: StoreCatalog, locale: Locale, number: string): Promise<StoreBag | null> {
+  const known = catalog.bags.find((bag) => String(bag.number) === number);
+  if (!known) {
+    return null;
+  }
+  await connection();
+  return bagShelves[locale](known.number);
 }
 
 /**

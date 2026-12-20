@@ -73,6 +73,24 @@ export interface Messages {
     description: string;
     groupDescription: string;
   };
+  /** A bag's page. `{name}` is the model's, filled in. */
+  bag: {
+    /** The way back, for a screen reader: every bag, then the bag's group. */
+    path: string;
+    /** Over the choice of a fabric and colour, and of a size. */
+    pattern: string;
+    size: string;
+    /** Where the bag will be bought (Phase 12), and how to order it until then. */
+    soon: string;
+    soonText: string;
+    /** Before the code on the bag's label, which a buyer says on the telephone. */
+    code: string;
+    more: string;
+    /** The browser tab's title of the model itself, with no pattern chosen. */
+    title: string;
+    /** For a search engine, while the workshop has written none in the page's language. */
+    description: string;
+  };
   /** The workshop's three steps, in their order. */
   workshop: {
     title: string;

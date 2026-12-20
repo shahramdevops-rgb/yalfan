@@ -1,3 +1,4 @@
+import type { Locale } from '../i18n/locales';
 import type { StoreCatalog, StoreOption, StoreText } from './catalog';
 
 /**
@@ -50,6 +51,24 @@ export function cardsForHome(cards: readonly BagCard[], limit: number): BagCard[
     .slice(0, limit)
     .sort((a, b) => a.place - b.place)
     .map(({ card }) => card);
+}
+
+/** A pattern: a fabric in a colour. */
+export type Pattern = Pick<BagCard, 'fabric' | 'colour'>;
+
+/**
+ * A pattern's two names in the order the language says them: «جیر قهوه‌ای» in Persian and Arabic, the
+ * colour after the cloth; «Brown suede» in English, the colour before it.
+ */
+export function namesOf({ fabric, colour }: Pattern, locale: Locale): [StoreText, StoreText] {
+  return locale === 'en' ? [colour.name, fabric.name] : [fabric.name, colour.name];
+}
+
+/** A pattern's name as plain text, for a page's title. */
+export function patternText(pattern: Pattern, locale: Locale): string {
+  return namesOf(pattern, locale)
+    .map((name) => name.text)
+    .join(' ');
 }
 
 function byId(options: readonly StoreOption[]): Map<string, StoreOption> {

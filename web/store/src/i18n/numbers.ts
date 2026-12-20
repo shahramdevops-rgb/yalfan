@@ -15,6 +15,11 @@ export function numberIn(locale: Locale, value: number): string {
   return formats[locale].format(value);
 }
 
+/** A code as it stands on the bag's label, in the language's digits and never grouped: «۱۰۹-۳». */
+export function codeIn(locale: Locale, code: string): string {
+  return code.replace(/\d/g, (digit) => numberIn(locale, Number(digit)));
+}
+
 /**
  * A counted noun in each of its language's forms: Persian has one, English two, Arabic six
  * («حقيبة واحدة», «حقيبتان», «٣ حقائب»). `{n}` is the number, where the form names it. A test holds
