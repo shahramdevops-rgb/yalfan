@@ -3919,3 +3919,34 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Review (`reviewer` on sonnet): no broken rule; two questions and a note, answered in ADR 0066 (how late
   a change may show on a quiet store, that "not found" is not kept on purpose, a Persian name in an
   English title).
+- **11.0c The store's look, second pass.** Added 1405/09/29 from the developer's look at 11.3b: «خوبه
+  برای شروع ولی خب طرحت اینقد ساده اس که مثلا یه برنامه نویس خیلی ساده هم میتونه ای فرانت رو بزنه
+  امیدوارم در اینده برنامه ای برای تغییرش داشته باشی». The missing photos are only a part of it: the
+  look itself is even frames in an even grid, chips and hairlines, with nothing of the workshop's own to
+  remember it by, and the prints, the one thing no other shop has, are nowhere but inside the photos.
+  Drawn first, with the developer's own photos (`artifacts/photos`), as 11.0 was: the home, the list and
+  a bag's page, in at least two directions that differ in layout, type and use of the prints, not in
+  palette. To start from, none decided: the print as the page's own material (a close crop of the
+  cloth, large, behind or beside the words); the stitch and the sewn label as the store's lines; a
+  layout that breaks the grid; a Persian face for headings with a character of its own; motion that
+  belongs to a bag (the photo growing from its card, the cloth changing with the pattern chosen).
+  Kept: the brand's colours (O.12b), the brief's speed targets, the three languages, the keyboard, and
+  how the pages work (ADR 0064 to 0066), so building it changes the look and not the logic. Then split
+  into building tasks, page by page. *Proposed before 11.3c*, because the story, the contact page and the
+  gallery (11.4c) would otherwise be built twice. *Done when:* the developer has chosen a direction from
+  the drawings, recorded in `docs/design/store.md`.
+  **Done 1405/09/30** (`docs/design/store.md`, "The second look"; `docs/design/prototypes/store-look.html`).
+  Drawn in two steps, since he asked that it cost less: the first page in two directions, with the photos of
+  the workshop's Instagram page, which he gave: «چهل‌تکه», patches of photo and cloth sewn edge to edge, and
+  «طاقه», cloths hung from a rail. He took the first («همون الف»), the assistant's proposal, and turned it down
+  when its list and a bag's page were drawn: «همه چی رفته توی هم دیگه ادم سرگیجه میگیره … برش گردون به همون
+  قبلیه یا اینکه از این استفاده کن فقط», with a page of his own. **That page is the look chosen.**
+  Changed in it, each for a decision already made or a fact: its photos, which were other brands' bags, are
+  the workshop's; Rial, and no price in Arabic and English; «به زودی» with the bag's code in place of the cart
+  (until 12.2); fonts from the store itself; no sentence not known to be true (hand sewn, natural cloth, twelve
+  made, shipping everywhere); its small golden words darkened, since they could not be read (2.5 to 1).
+  What was learned: the prints are busy in themselves, so the page around them must be quiet. The complaint
+  about the first look was the missing photos and the plain first screen, not its order and its space.
+  Checked in Chrome by script: no error, no request elsewhere, no page wider than its screen, a cloth chosen
+  brings its bag's photos and keeps the place on the page, the filters and the phone's menu. Looked at in fa at
+  both widths, in ar and en on a sample. Not seen on a real phone.

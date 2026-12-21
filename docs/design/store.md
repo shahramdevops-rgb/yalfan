@@ -1,4 +1,65 @@
-# The store's look: the prototype and the owner's choice
+# The store's look: the prototypes and the choices
+
+**Two looks were drawn. The second (11.0c, 1405/09/30) is the one the store is to have** and is described
+first. The first, «کاتالوگ آرام» (11.0 and 11.0b), is what is built today; its part of this file still holds
+for the colours, for what each page holds and for the four questions answered.
+
+## The second look (11.0c)
+
+**A page the developer brought himself** («از این استفاده کن فقط», 1405/09/30), kept as he gave it. Before it
+the assistant drew two busier directions, a quilt of patches sewn edge to edge and cloths hung from a rail;
+he turned the quilt down: «همه چی رفته توی هم دیگه ادم سرگیجه میگیره». So the rule under everything here:
+**the prints are busy, so the page is quiet**: one even grid, clear space around each bag, cloth only small.
+
+### Its rules
+
+- **Colours are unchanged** (the brand's cream, olive and gold, O.12b). Gold is a line or a border, never small
+  words, since on the cream it is 2.5 to 1.
+- **Faces are unchanged:** Vazirmatn, headings in bold (700), not the first look's light ones; Cormorant for the
+  Latin wordmark and the English headline.
+- **Rounded corners:** 8 px for small pictures, 12 px for a card's photo, 16 px for a large one; buttons and
+  filters are pills. Soft shadows only under the main button, the first photo and the sewn label.
+- **One column** at most 1320 px wide, with wide space between the parts.
+- **The sewn label** (a cream card, a dashed gold line inside it) stands once, on the first photo.
+- **Motion:** a photo comes a little closer under the pointer, a button rises by 2 px; nothing plays by itself.
+
+### Its pages
+
+- **The first page:** a headline with two links beside one tall photo; the three groups, each a wide photo of two
+  bags; the eight newest bags, four across (two on a phone); the workshop's three steps on the tint; the six
+  prints as squares, each opening its list.
+- **A card:** the photo (4:5), the model, its fabric and colour, the price, and the cloths it is made in as small
+  circles, three and then a number. The price has a line of its own on a phone.
+- **The list:** its title and count, then the filters in one tinted box (group, print, colour), then the same grid.
+  The print's row comes with its field (11.5).
+- **A bag's page:** the photo with its small photos under it; beside it the name, the price, a few words, **the
+  cloths as squares, choosing one bringing that bag's photos**, the size, «خرید آنلاین، به زودی» with the bag's code
+  and the way to call, and the measurements; four other bags.
+- **A bag with no photo yet** shows a woven ground with a stitched border and the name «Yalfan».
+
+### What was changed in the page he gave, and why
+
+| In his page | Now | Why |
+|---|---|---|
+| Sample photos of other brands' bags | The workshop's own | Another brand's bag cannot stand in this store |
+| Toman; dollars in Arabic and English | Rial; no price in Arabic and English | ADR 0002 point 9; ADR 0060 point 15 |
+| A cart and «add to cart» | «به زودی» with the code; the cart's place comes back with 12.2 | The developer, 1405/09/24 |
+| Fonts from Google | Served by the page | The brief, "Changed for Yalfan" |
+| «Daily bags» | Backpacks | The workshop's three groups (11.0b) |
+| Hand sewn, natural cloth, limited to twelve, shipping everywhere, a street | Taken out | Not known to be true; the words are the workshop's to write |
+
+In the building, a card, a filter and a cloth are links with addresses (ADR 0064, ADR 0066), which this drawing
+only imitates.
+
+### Its files
+
+`docs/design/prototypes/store-look.html`; its photos made by `store-look-photos.mjs` from `artifacts/photos` and
+`artifacts/instagram` (neither committed, nor what it makes: the photos show people, and the repository is
+public; where one shows a child, only the bag is cut out). To look at it or send it:
+`node docs/design/prototypes/store-bundle.mjs look` writes `artifacts/store-look.html`, one file that opens
+offline. `#page=bag&lang=en&bag=panda` opens one exact view. Every name, price, size and sentence is made up.
+
+# The first look: «کاتالوگ آرام» (11.0, 11.0b)
 
 Task 11.0 (docs/ROADMAP.md). Before any store page is built, the home and a list of bags were
 drawn as a clickable prototype in three variants and shown to the owner, because changing a

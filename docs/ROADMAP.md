@@ -99,8 +99,10 @@ flaw, development tools only, found by 3.0b's checks (reason under 3.8d), not st
 into 11.3d; **11.3d done 1405/09/29**, the store's search (ADR 0065); **11.3b done 1405/09/29**, a
 bag's page (ADR 0066), its gallery and zoom split off in its plan into 11.4c, after the photos.
 **11.0c added 1405/09/29**, the store's look drawn again, since the developer found it too plain
-(reason under 11.0c). **Next: 11.0c is proposed before 11.3c**, the story and contact pages; the
-developer's word on the order is awaited.
+(reason under 11.0c); **11.0c done 1405/09/30**, the developer's own page chosen. **Next, proposed: 11.4
+and 11.4b, the photos, then 11.4d, that look built**, because its first page, its groups and its cloths
+are photos, and without them it would look as plain as today's; the developer's word on the order is
+awaited.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1338,22 +1340,11 @@ is applied for with (O.13), which is slow. Decided with it:
   row of circles, a card per pattern, the contact page in place of buying until Phase 12, the
   three groups.
   Left open: the owner has not seen it; the photos at full size (O.12).
-- **11.0c The store's look, second pass.** Added 1405/09/29 from the developer's look at 11.3b: «خوبه
-  برای شروع ولی خب طرحت اینقد ساده اس که مثلا یه برنامه نویس خیلی ساده هم میتونه ای فرانت رو بزنه
-  امیدوارم در اینده برنامه ای برای تغییرش داشته باشی». The missing photos are only a part of it: the
-  look itself is even frames in an even grid, chips and hairlines, with nothing of the workshop's own to
-  remember it by, and the prints, the one thing no other shop has, are nowhere but inside the photos.
-  Drawn first, with the developer's own photos (`artifacts/photos`), as 11.0 was: the home, the list and
-  a bag's page, in at least two directions that differ in layout, type and use of the prints, not in
-  palette. To start from, none decided: the print as the page's own material (a close crop of the
-  cloth, large, behind or beside the words); the stitch and the sewn label as the store's lines; a
-  layout that breaks the grid; a Persian face for headings with a character of its own; motion that
-  belongs to a bag (the photo growing from its card, the cloth changing with the pattern chosen).
-  Kept: the brand's colours (O.12b), the brief's speed targets, the three languages, the keyboard, and
-  how the pages work (ADR 0064 to 0066), so building it changes the look and not the logic. Then split
-  into building tasks, page by page. *Proposed before 11.3c*, because the story, the contact page and the
-  gallery (11.4c) would otherwise be built twice. *Done when:* the developer has chosen a direction from
-  the drawings, recorded in `docs/design/store.md`.
+- **11.0c The store's look, second pass.** Done 1405/09/30 (`docs/design/store.md`, "The second look"):
+  a page the developer brought himself, calm and even, with the workshop's photos in it. Two busier
+  directions drawn first were turned down. Building it is 11.4d, after the photos.
+  Left open: whether the workshop can photograph each cloth from close up (11.4b); the owner has not
+  seen it; the story and contact pages in this look (11.3c).
 - **11.1 Store API.** Done 1405/09/24 (ADR 0060): `/store/{locale}/catalog` and
   `/store/{locale}/bags/{number}`, no login, read only, the store's document committed as
   `web/store/openapi/store.json`; a switch per model, off for a new one, turned in the API by every
@@ -1400,6 +1391,7 @@ is applied for with (O.13), which is slow. Decided with it:
   the header and footer since 11.2. Their real phone, Instagram and address are asked in its plan;
   the footer's Instagram link comes with them. Added in 11.2's plan (1405/09/24): no task held them.
   *Done when:* both pages render in fa, ar and en and match the drawing at both widths.
+  Since 11.0c they are built in the second look (what they hold is still 11.0b's), so they come after 11.4d.
 - **11.4 Images.** Upload, resizing, modern formats, alt text per locale. *Done when:* a product
   page loads fast on a mobile connection.
   From 11.3 (ADR 0064 points 11 and 12): the photos take the place of the label in each card's frame,
@@ -1412,6 +1404,10 @@ is applied for with (O.13), which is slow. Decided with it:
   bag's page shows its own photos (11.0b; the developer, 1405/09/24).
   Short silent videos of a bag come later, for certain (the developer, 1405/09/24), so 11.4 and
   11.4b leave room for them; whether they come in Phase 11 or after is decided in 11.4's plan.
+  From 11.0c: **one more photo per fabric and colour, the cloth from close up**, for the small circles on a
+  card, the choice on a bag's page and the cloths on the first page; taken once, since every model sewn from
+  that cloth shows the same one. Until there is one, a square cut from the bag's own photo (proposal; asked
+  in the plan). And one photo for each group and one for the first page, chosen in the panel.
 - **11.4c A bag's gallery and zoom.** Split from 11.3b in its plan (the developer, 1405/09/29: «اره»),
   because with no photo they can be neither seen nor tried, and the photos' sizes and addresses are
   decided in 11.4. As drawn (`docs/design/store.md`, "The gallery: B, chosen"): one photo with its small
@@ -1419,6 +1415,12 @@ is applied for with (O.13), which is slow. Decided with it:
   patterns as circles of their own print in place of the chips' names, choosing one bringing its photos;
   the photo growing from the card (View Transitions). *Done when:* a bag with one photo, with several
   and with none all match the drawing at both widths, and the zoom works by mouse, finger and keyboard.
+- **11.4d The second look, built.** Split from 11.0c (1405/09/30): the first page (a photo with the headline,
+  the three groups, the newest bags, the workshop's steps, the cloths), the list and a bag's page, as drawn;
+  its colours are today's, its sizes and rounded corners go into `web/store/src/app/globals.css` first. How
+  the pages work stays (ADR 0064 to 0066). If its plan finds it too large, a bag's page is split off, with
+  11.4c. *Done when:* the pages match the drawing in fa, ar and en at both widths, with a bag of one photo, of
+  several and of none.
 - **11.5 Store admin in the panel.** Which products show, order, translations, prices, and a new
   model's place in the store (the workshop does all of it, decided 1405/09/24 under Phase 11).
   *Done when:* the operator publishes a product without the developer.
