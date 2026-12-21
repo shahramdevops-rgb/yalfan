@@ -6,6 +6,10 @@ for the colours, for what each page holds and for the four questions answered.
 
 ## The second look (11.0c)
 
+**Accepted for now, not settled:** the developer said it is fine for the moment, that he did not take to its
+look, and that he may change the first page later (1405/09/30). So the first page is built last (11.4d), and
+nothing else should lean on its layout.
+
 **A page the developer brought himself** («از این استفاده کن فقط», 1405/09/30), kept as he gave it. Before it
 the assistant drew two busier directions, a quilt of patches sewn edge to edge and cloths hung from a rail;
 he turned the quilt down: «همه چی رفته توی هم دیگه ادم سرگیجه میگیره». So the rule under everything here:

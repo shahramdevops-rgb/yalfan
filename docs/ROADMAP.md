@@ -1342,7 +1342,8 @@ is applied for with (O.13), which is slow. Decided with it:
   Left open: the owner has not seen it; the photos at full size (O.12).
 - **11.0c The store's look, second pass.** Done 1405/09/30 (`docs/design/store.md`, "The second look"):
   a page the developer brought himself, calm and even, with the workshop's photos in it. Two busier
-  directions drawn first were turned down. Building it is 11.4d, after the photos.
+  directions drawn first were turned down. Building it is 11.4d, after the photos. **Accepted for now, not
+  loved** (the developer, 1405/09/30: «فعلا خوبه، با ظاهرش که حال نکردم»); he may change the first page.
   Left open: whether the workshop can photograph each cloth from close up (11.4b); the owner has not
   seen it; the story and contact pages in this look (11.3c).
 - **11.1 Store API.** Done 1405/09/24 (ADR 0060): `/store/{locale}/catalog` and
@@ -1418,8 +1419,9 @@ is applied for with (O.13), which is slow. Decided with it:
 - **11.4d The second look, built.** Split from 11.0c (1405/09/30): the first page (a photo with the headline,
   the three groups, the newest bags, the workshop's steps, the cloths), the list and a bag's page, as drawn;
   its colours are today's, its sizes and rounded corners go into `web/store/src/app/globals.css` first. How
-  the pages work stays (ADR 0064 to 0066). If its plan finds it too large, a bag's page is split off, with
-  11.4c. *Done when:* the pages match the drawing in fa, ar and en at both widths, with a bag of one photo, of
+  the pages work stays (ADR 0064 to 0066). **The first page is built last, and its drawing is asked about
+  again in the plan**, because the developer may change it (1405/09/30). If its plan finds it too large, a
+  bag's page is split off, with 11.4c. *Done when:* the pages match the drawing in fa, ar and en at both widths, with a bag of one photo, of
   several and of none.
 - **11.5 Store admin in the panel.** Which products show, order, translations, prices, and a new
   model's place in the store (the workshop does all of it, decided 1405/09/24 under Phase 11).
