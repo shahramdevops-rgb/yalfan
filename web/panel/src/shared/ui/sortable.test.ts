@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropIndex, moveItem, shiftOf } from './sortable';
+import { dropIndex, dropPlace, moveItem, shiftOf } from './sortable';
 
 describe('moveItem', () => {
   const stages = ['cutting', 'sewing', 'packing', 'handles'];
@@ -17,6 +17,27 @@ describe('moveItem', () => {
   it('refuses a place outside the list', () => {
     expect(() => moveItem(stages, 0, 4)).toThrow(RangeError);
     expect(() => moveItem(stages, -1, 0)).toThrow(RangeError);
+  });
+});
+
+describe('dropPlace', () => {
+  // Three tiles in a row from the right, and a fourth under the first.
+  const middles = [
+    { x: 300, y: 50 },
+    { x: 200, y: 50 },
+    { x: 100, y: 50 },
+    { x: 300, y: 170 },
+  ];
+
+  it('is the place whose middle is nearest, in either direction', () => {
+    expect(dropPlace(middles, { x: 290, y: 60 })).toBe(0);
+    expect(dropPlace(middles, { x: 160, y: 40 })).toBe(1);
+    expect(dropPlace(middles, { x: 310, y: 130 })).toBe(3);
+  });
+
+  it('stays at an end when the pointer goes past it', () => {
+    expect(dropPlace(middles, { x: -500, y: 20 })).toBe(2);
+    expect(dropPlace(middles, { x: 300, y: 900 })).toBe(3);
   });
 });
 

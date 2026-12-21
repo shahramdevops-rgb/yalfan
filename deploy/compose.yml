@@ -99,6 +99,9 @@ services:
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
       # Losing it loses every stored IBAN: keep a copy off the server, apart from the backups.
       Encryption__IbanKey: ${IBAN_ENCRYPTION_KEY:?Set IBAN_ENCRYPTION_KEY in .env}
+      # The bags' photos, outside the database (ADR 0067). Not in the nightly backup, which is the
+      # database alone: docs/ROADMAP.md, 11.4e, before the workshop's own photos are put in.
+      Photos__Directory: /photos
       # Kavenegar, or Log with an end date at most 30 days ahead until its key comes (ADR 0044
       # point 16). The API itself refuses Kavenegar without a key and Log without the date.
       Sms__Provider: ${SMS_PROVIDER:-Kavenegar}
@@ -120,6 +123,8 @@ services:
       Identity__Owners__1__MobileNumbers__1: ${DEVELOPER_MOBILE_2:-}
       # The day's late summary's numbers, separated by commas (ADR 0057); empty sends it to nobody.
       LateNotices__SummaryTo: ${LATE_SUMMARY_TO:-}
+    volumes:
+      - photos:/photos
     # The database's network, the proxy's and the store's way in; only the proxy's leads out, for the
     # SMS provider.
     networks: [data, proxy, store-api]
@@ -343,5 +348,6 @@ networks:
 
 volumes:
   db-data:
+  photos:
   caddy-data:
   caddy-config:

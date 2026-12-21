@@ -77,6 +77,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>The same database as the application role, the way the API connects to it.</summary>
     public string ApplicationConnectionString => PostgresServer.AsApplication(_connectionString);
 
+    /// <summary>Where this test class's API keeps its photos; removed with the class.</summary>
+    public string PhotosDirectory { get; } = Path.Combine(Path.GetTempPath(), $"yalfan-photos-{Guid.NewGuid():N}");
+
     /// <summary>A database of its own on the same server, for tests that build their own DbContext.</summary>
     public static async Task<string> CreateDatabaseConnectionStringAsync()
     {
@@ -100,6 +103,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // A login code is sent a moment after the login answers (ADR 0054): reading the captured
         // codes first waits for it, so a test reads the code its request asked for.
         Sms.WaitForLoginCodes = () => WaitForLoginCodesAsync().GetAwaiter().GetResult();
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        if (Directory.Exists(PhotosDirectory))
+        {
+            Directory.Delete(PhotosDirectory, recursive: true);
+        }
     }
 
     /// <summary>Waits, ten seconds at most, until every login code handed over has been sent and recorded.</summary>
@@ -278,6 +290,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Sms:Provider", "Log");
         builder.UseSetting("Jwt:SigningKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)));
         builder.UseSetting("Encryption:IbanKey", IbanKey);
+        builder.UseSetting("Photos:Directory", PhotosDirectory);
         builder.UseSetting("Identity:Owners:0:FullName", "Seeded Owner");
         builder.UseSetting("Identity:Owners:0:MobileNumbers:0", SeededOwnerMobile);
         builder.UseSetting("Identity:Owners:0:MobileNumbers:1", SeededOwnerSecondMobile);

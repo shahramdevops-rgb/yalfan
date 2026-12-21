@@ -45,19 +45,20 @@ const fieldLabels: Record<HistoryFieldName, MessageKey> = {
   place: 'history.field.place',
   stage: 'history.field.stage',
   inStore: 'history.field.inStore',
+  removed: 'history.field.removed',
 };
 
 type RecordPart = 'model' | 'contractor' | 'worker';
 
-/** A line, and whether it is about a bag or the order of the sizes or parts, to fold or merge afterwards. */
+/** A line, and whether it is about a bag or the order of the sizes, parts or photos, to fold or merge afterwards. */
 interface Drafted extends HistoryLine {
-  about?: 'bag' | 'sizeOrder' | 'partOrder';
+  about?: 'bag' | 'sizeOrder' | 'partOrder' | 'photoOrder';
 }
 
 /**
- * The lines of one save, in the API's order: the record itself, then its sizes, bags, parts, rates
- * and stages. The sizes or parts dragged into a new order become one line each; more than a few
- * bags fold under one.
+ * The lines of one save, in the API's order: the record itself, then its sizes, bags, photos, parts,
+ * rates and stages. The sizes, parts or photos dragged into a new order become one line each; more
+ * than a few bags fold under one.
  */
 export function describeSave(changes: readonly HistoryChange[]): HistoryLine[] {
   const drafted = changes.flatMap(describeChange);
@@ -69,7 +70,7 @@ export function describeSave(changes: readonly HistoryChange[]): HistoryLine[] {
   let bagsShown = false;
 
   for (const { about, ...line } of drafted) {
-    if (about === 'sizeOrder' || about === 'partOrder') {
+    if (about === 'sizeOrder' || about === 'partOrder' || about === 'photoOrder') {
       if (!ordersShown.has(about)) {
         lines.push(line);
         ordersShown.add(about);
@@ -97,6 +98,8 @@ function describeChange(change: HistoryChange): Drafted[] {
       return describeSize(change);
     case 'bag':
       return describeBag(change).map((text) => ({ text, about: 'bag' }));
+    case 'photo':
+      return describePhoto(change);
     case 'part':
       return describePart(change);
     case 'rate':
@@ -186,6 +189,21 @@ function describeBag(change: HistoryChange): string[] {
 
     return t('history.ofBag', { code, change: changed(field) });
   });
+}
+
+/** A photo (ADR 0067), named by the fabric and colour it is of: put in, taken off, or dragged with the others. */
+function describePhoto(change: HistoryChange): Drafted[] {
+  const name = change.label ?? '';
+
+  if (change.action === 'created') {
+    return [{ text: t('history.photoAdded', { name }) }];
+  }
+
+  return change.fields.map((field) =>
+    field.name === 'removed'
+      ? { text: t('history.photoRemoved', { name }) }
+      : { text: t('history.photosReordered', { name }), about: 'photoOrder' },
+  );
 }
 
 /** A part of the model's making (ADR 0033): added on its side, renamed, moved, switched, given another kind of work. */

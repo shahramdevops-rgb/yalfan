@@ -15,6 +15,8 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/panel': apiUrl,
+      // The bags' photos, files the API serves beside its door (ADR 0067).
+      '/photos': apiUrl,
     },
   },
   // Run with every frontend's tests from web/ (`npm test`, ADR 0048).

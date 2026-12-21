@@ -58,6 +58,18 @@ internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IRead
             ["isActive"] = HistoryFieldName.Active,
             ["productId"] = null,
         }),
+        [AuditedTables.ProductPhotos] = new(HistoryPart.Photo, OwnerKey.Whole, new Dictionary<string, HistoryFieldName?>
+        {
+            // The fabric and colour are the photo's label; its size says nothing to the owner.
+            ["productId"] = null,
+            ["fabricId"] = null,
+            ["colourId"] = null,
+            ["width"] = null,
+            ["height"] = null,
+            ["position"] = HistoryFieldName.Position,
+            ["addedAt"] = null,
+            ["removedAt"] = HistoryFieldName.Removed,
+        }),
         [AuditedTables.PieceRates] = new(HistoryPart.Rate, OwnerKey.Whole, new Dictionary<string, HistoryFieldName?>
         {
             // The part is the rate's label (ADR 0033). The rates per stage, dropped in 2.0c with

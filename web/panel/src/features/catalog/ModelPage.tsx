@@ -33,6 +33,7 @@ import {
   type ProductDetails,
   type ProductProfile,
 } from './productsApi';
+import { StoreSection } from './StoreSection';
 
 type Bag = ProductDetails['variants'][number];
 
@@ -51,7 +52,8 @@ const sizeMaxLength = 30;
  * soon as it is changed, with no save button (decided 1405/09/03); a switch for the model and one
  * for each bag; its parts, outside and inside, with each outside part's piece rate on its row
  * (ADR 0033), right under the name, because they are what a new model still lacks when the operator
- * lands here (ADR 0024); its sizes, renamed in place and dragged into order; and more bags (ADR 0023).
+ * lands here (ADR 0024); its sizes, renamed in place and dragged into order; more bags (ADR 0023); and
+ * what the store shows of it, its switch and its photos (ADR 0067).
  */
 export function ModelPage() {
   const { id = '' } = useParams();
@@ -93,6 +95,7 @@ export function ModelPage() {
       <PartsSection productId={model.id} productIsActive={model.isActive} />
       <Sizes product={model} write={write} />
       <Bags product={model} write={write} />
+      <StoreSection product={model} write={write} />
     </div>
   );
 }

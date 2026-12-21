@@ -36,7 +36,9 @@ internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<G
             .Select(rate => new { rate.Id, rate.PartId })
             .ToListAsync(cancellationToken);
 
-        // Sizes, bags, parts and rates are never deleted, so today's rows are every row the model
+        var photos = await db.ProductPhotos.AsNoTracking().Where(photo => photo.ProductId == product.Id).ToListAsync(cancellationToken);
+
+        // Sizes, bags, photos, parts and rates are never deleted (a photo taken off keeps its row), so today's rows are every row the model
         // ever had. Only the Persian translation is read: the panel is Persian, and the store's other
         // languages join the history when they get a screen (Phase 11).
         var sizeKeys = product.Sizes.Select(size => Key(size.Id)).ToList();
@@ -48,6 +50,7 @@ internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<G
                 new AuditedRows(AuditedTables.ProductSizes, sizeKeys),
                 new AuditedRows(AuditedTables.ProductSizeTranslations, product.Sizes.Select(size => Persian(size.Id)).ToList()),
                 new AuditedRows(AuditedTables.ProductVariants, product.Variants.Select(variant => Key(variant.Id)).ToList()),
+                new AuditedRows(AuditedTables.ProductPhotos, photos.Select(photo => Key(photo.Id)).ToList()),
                 new AuditedRows(AuditedTables.ProductParts, parts.Select(part => Key(part.Id)).ToList()),
                 new AuditedRows(AuditedTables.PieceRates, rates.Select(rate => Key(rate.Id)).ToList()),
             ],
@@ -95,16 +98,23 @@ internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<G
             names.Ids[Key(category.Id)] = category.PersianName;
         }
 
-        var fabricIds = page.IdsIn(AuditedTables.ProductVariants, "fabricId");
+        // The fabrics and colours named on this page of the history, and those the photos are of.
+        var fabricIds = page.IdsIn(AuditedTables.ProductVariants, "fabricId").Concat(photos.Select(photo => photo.FabricId)).Distinct().ToList();
         foreach (var fabric in await db.Fabrics.AsNoTracking().Where(f => fabricIds.Contains(f.Id)).ToListAsync(cancellationToken))
         {
             names.Ids[Key(fabric.Id)] = fabric.PersianName;
         }
 
-        var colourIds = page.IdsIn(AuditedTables.ProductVariants, "colourId");
+        var colourIds = page.IdsIn(AuditedTables.ProductVariants, "colourId").Concat(photos.Select(photo => photo.ColourId)).Distinct().ToList();
         foreach (var colour in await db.Colours.AsNoTracking().Where(c => colourIds.Contains(c.Id)).ToListAsync(cancellationToken))
         {
             names.Ids[Key(colour.Id)] = colour.PersianName;
+        }
+
+        // A photo is named by what it is of, «برزنت مشکی», as the panel heads its photos.
+        foreach (var photo in photos)
+        {
+            names.Parts[Key(photo.Id)] = new PartName($"{names.Ids[Key(photo.FabricId)]} {names.Ids[Key(photo.ColourId)]}", photo.Position);
         }
 
         return await HistoryAssembler.AssembleAsync(db, page, names, cancellationToken);

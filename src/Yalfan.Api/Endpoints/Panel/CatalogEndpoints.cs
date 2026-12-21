@@ -3,6 +3,7 @@ using Yalfan.Api.Common.Endpoints;
 using Yalfan.Api.Common.Errors;
 using Yalfan.Api.Common.Security;
 using Yalfan.Application.Catalog;
+using Yalfan.Application.Catalog.AddPhoto;
 using Yalfan.Application.Catalog.AddSize;
 using Yalfan.Application.Catalog.AddVariants;
 using Yalfan.Application.Catalog.CreateCategory;
@@ -13,10 +14,13 @@ using Yalfan.Application.Catalog.GetProduct;
 using Yalfan.Application.Catalog.ListCategories;
 using Yalfan.Application.Catalog.ListColours;
 using Yalfan.Application.Catalog.ListFabrics;
+using Yalfan.Application.Catalog.ListPhotos;
+using Yalfan.Application.Catalog.RemovePhoto;
 using Yalfan.Application.Catalog.RenameCategory;
 using Yalfan.Application.Catalog.RenameColour;
 using Yalfan.Application.Catalog.RenameFabric;
 using Yalfan.Application.Catalog.RenameSize;
+using Yalfan.Application.Catalog.ReorderPhotos;
 using Yalfan.Application.Catalog.ReorderSizes;
 using Yalfan.Application.Catalog.SearchProducts;
 using Yalfan.Application.Catalog.SetCategoryActive;
@@ -28,6 +32,8 @@ using Yalfan.Application.Catalog.SetVariantActive;
 using Yalfan.Application.Catalog.UpdateProduct;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Common.Paging;
+using Yalfan.Domain.Catalog;
+using Yalfan.Domain.Common;
 
 namespace Yalfan.Api.Endpoints.Panel;
 
@@ -193,7 +199,7 @@ public sealed class CatalogEndpoints : IEndpointModule
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new SetProductActiveCommand(id, IsActive: true), cancellationToken)).ToOk());
 
-        // The store's switch (task 11.1, ADR 0060); its place on the model's page comes in 11.5.
+        // The store's switch (task 11.1, ADR 0060), on the model's page with its photos.
         products.MapPost("/{id:guid}/show-in-store", async Task<Results<Ok<ProductDetails>, ProblemHttpResult>> (
                 Guid id,
                 ICommandHandler<SetProductInStoreCommand, ProductDetails> handler,
@@ -208,6 +214,80 @@ public sealed class CatalogEndpoints : IEndpointModule
 
         MapVariants(products.MapGroup("/{id:guid}/variants"));
         MapSizes(products.MapGroup("/{id:guid}/sizes"));
+        MapPhotos(products.MapGroup("/{id:guid}/photos"));
+    }
+
+    /// <summary>The model's photos per fabric and colour (ADR 0067); the files themselves are PhotoEndpoints'.</summary>
+    private static void MapPhotos(RouteGroupBuilder photos)
+    {
+        photos.MapGet("/", async Task<Results<Ok<IReadOnlyList<PhotoDetails>>, ProblemHttpResult>> (
+                Guid id,
+                IQueryHandler<ListPhotosQuery, IReadOnlyList<PhotoDetails>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new ListPhotosQuery(id), cancellationToken)).ToOk());
+
+        // The file itself is the body, not a form: one file and two ids need none. What it is, is
+        // read from its bytes, so its declared type is always the same.
+        photos.MapPost("/", async Task<Results<Ok<IReadOnlyList<PhotoDetails>>, ProblemHttpResult>> (
+                Guid id,
+                Guid fabricId,
+                Guid colourId,
+                HttpRequest request,
+                ICommandHandler<AddPhotoCommand, IReadOnlyList<PhotoDetails>> handler,
+                CancellationToken cancellationToken) =>
+            {
+                var picture = await ReadPhotoAsync(request, cancellationToken);
+                return picture.IsFailure
+                    ? Result.Failure<IReadOnlyList<PhotoDetails>>(picture.Error).ToOk()
+                    : (await handler.Handle(new AddPhotoCommand(id, fabricId, colourId, picture.Value), cancellationToken)).ToOk();
+            })
+            .Accepts<Stream>("application/octet-stream");
+
+        photos.MapPut("/order", async Task<Results<Ok<IReadOnlyList<PhotoDetails>>, ProblemHttpResult>> (
+                Guid id,
+                ReorderPhotosRequest request,
+                ICommandHandler<ReorderPhotosCommand, IReadOnlyList<PhotoDetails>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(
+                    new ReorderPhotosCommand(id, request.FabricId, request.ColourId, request.PhotoIds), cancellationToken)).ToOk());
+
+        photos.MapDelete("/{photoId:guid}", async Task<Results<Ok<IReadOnlyList<PhotoDetails>>, ProblemHttpResult>> (
+                Guid id,
+                Guid photoId,
+                ICommandHandler<RemovePhotoCommand, IReadOnlyList<PhotoDetails>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new RemovePhotoCommand(id, photoId), cancellationToken)).ToOk());
+    }
+
+    /// <summary>
+    /// The heaviest photo taken, 25 MB: a phone's largest JPEG is about 15. Under the server's own
+    /// limit of 30 MB, so what is a little too heavy is refused with a code the panel has words for.
+    /// </summary>
+    private const int MaxPhotoBytes = 25 * 1024 * 1024;
+
+    /// <summary>The whole file in memory, never more than the limit whatever its length was said to be.</summary>
+    private static async Task<Result<ReadOnlyMemory<byte>>> ReadPhotoAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        if (request.ContentLength > MaxPhotoBytes)
+        {
+            return CatalogErrors.PhotoTooLarge;
+        }
+
+        using var picture = new MemoryStream((int)(request.ContentLength ?? 0));
+        var buffer = new byte[81920];
+        int read;
+        while ((read = await request.Body.ReadAsync(buffer, cancellationToken)) > 0)
+        {
+            if (picture.Length + read > MaxPhotoBytes)
+            {
+                return CatalogErrors.PhotoTooLarge;
+            }
+
+            picture.Write(buffer, 0, read);
+        }
+
+        // The stream's own memory, not a copy of it: two photos' worth would be held for one.
+        return new ReadOnlyMemory<byte>(picture.GetBuffer(), 0, (int)picture.Length);
     }
 
     private static void MapVariants(RouteGroupBuilder variants)
@@ -268,3 +348,6 @@ public sealed record AddVariantsRequest(IReadOnlyList<VariantToAdd>? Variants);
 
 /// <summary>The body of putting a model's sizes in a new order: every size, once.</summary>
 public sealed record ReorderSizesRequest(IReadOnlyList<Guid>? SizeIds);
+
+/// <summary>The body of putting the photos of one fabric and colour in a new order: every photo, once.</summary>
+public sealed record ReorderPhotosRequest(Guid FabricId, Guid ColourId, IReadOnlyList<Guid>? PhotoIds);

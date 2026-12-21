@@ -494,6 +494,20 @@ function Invoke-Checks {
     foreach ($site in $sites) { Invoke-SiteChecks $site }
     if (-not $remote) { Invoke-StoreChecks }
 
+    # The bags' photos (ADR 0067): the panel's host asks the API for them, whose refusal of a photo
+    # there is none of is kept by no browser, and the app's host, which shows none, does not. And the
+    # API can make one where it runs: it makes a picture of its own into a photo and removes it.
+    $photo = '/photos/00000000-0000-4000-8000-000000000000/360.jpg'
+    $missing = Test-SecurityHeaders $sites[0] $photo 404
+    Add-Result "$($panelHost): a missing photo is not cached" (
+        $missing.Headers['cache-control'] -eq 'no-store') ([string]$missing.Headers['cache-control'])
+    $elsewhere = Invoke-Http "https://$appHost$(if ($remote) { '' } else { ":$HttpsPort" })$photo"
+    Add-Result "$($appHost): /photos/* is not forwarded to the API" (
+        $elsewhere.Status -eq 200 -and $elsewhere.Body -match '<div id="root">') "$($elsewhere.Status) $($elsewhere.Error)"
+    $made = Invoke-Compose @('exec', '-T', 'api', 'dotnet', 'Yalfan.Api.dll', 'check-photos')
+    Add-Result 'the API can make a photo and keep it' (
+        $made.ExitCode -eq 0 -and $made.Output -match 'Photos can be made and kept here') $made.Output
+
     # Caddy and the API still go out by the proxy's network, the only one of theirs that leads out:
     # Caddy for Let's Encrypt, the API for the SMS provider. Each is on internal networks too (the
     # store's, ADR 0062), which must never become its way out.

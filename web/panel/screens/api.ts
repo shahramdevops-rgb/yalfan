@@ -92,6 +92,12 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
   // His account, as this page's own entries left it.
   let account = sample.account;
 
+  // The model's switch and photos (ADR 0067), as this page's own changes left them.
+  let model = sample.model;
+  let photos = sample.photos;
+  const ofModel = (id: string | undefined, answer: () => unknown): Answer =>
+    id === model.id ? { body: answer() } : notFound('catalog.product_not_found');
+
   // The SMS groups as this page's own turns left them.
   let smsGroups = sample.smsGroups;
 
@@ -110,10 +116,36 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       /^\/panel\/catalog\/products$/,
       (_, query) => ({ body: paged(activeOnly(matching(sample.modelList, query.get('search')), query), query) }),
     ],
+    ['GET', new RegExp(`^/panel/catalog/products/${uuid}$`), ([, id]) => ofModel(id, () => model)],
     [
-      'GET',
-      new RegExp(`^/panel/catalog/products/${uuid}$`),
-      ([, id]) => (id === sample.model.id ? { body: sample.model } : notFound('catalog.product_not_found')),
+      'POST',
+      new RegExp(`^/panel/catalog/products/${uuid}/(show-in-store|hide-from-store)$`),
+      ([, id, step]) => ofModel(id, () => (model = { ...model, isInStore: step === 'show-in-store' })),
+    ],
+    ['GET', new RegExp(`^/panel/catalog/products/${uuid}/photos$`), ([, id]) => ofModel(id, () => photos)],
+    [
+      'POST',
+      new RegExp(`^/panel/catalog/products/${uuid}/photos$`),
+      ([, id], query) =>
+        ofModel(id, () => {
+          const added = sample.newPhoto(photos.length, query.get('fabricId')!, query.get('colourId')!);
+          return (photos = [...photos, added]);
+        }),
+    ],
+    [
+      'PUT',
+      new RegExp(`^/panel/catalog/products/${uuid}/photos/order$`),
+      ([, id], _, body) =>
+        ofModel(id, () => {
+          const order = (body as Schemas['ReorderPhotosRequest']).photoIds ?? [];
+          const moved = order.map((photoId) => photos.find((each) => each.id === photoId)!);
+          return (photos = [...moved, ...photos.filter((each) => !order.includes(each.id))]);
+        }),
+    ],
+    [
+      'DELETE',
+      new RegExp(`^/panel/catalog/products/${uuid}/photos/${uuid}$`),
+      ([, id, photoId]) => ofModel(id, () => (photos = photos.filter((each) => each.id !== photoId))),
     ],
     ['GET', /^\/panel\/production\/stages$/, () => ({ body: sample.stages })],
     [
@@ -405,7 +437,10 @@ export async function answerApi(page: Page, { signedIn }: { signedIn: boolean })
     for (const [method, path, handler] of table) {
       const match = method === request.method() ? path.exec(url.pathname) : null;
       if (match) {
-        const answer = handler(match, url.searchParams, request.postData() ? request.postDataJSON() : null);
+        // A photo is sent as the file itself, every other body is JSON.
+        const isFile = request.headers()['content-type'] === 'application/octet-stream';
+        const body: unknown = !isFile && request.postData() ? request.postDataJSON() : null;
+        const answer = handler(match, url.searchParams, body);
         await route.fulfill({ status: answer.status ?? 200, json: answer.body });
         return;
       }
@@ -413,6 +448,19 @@ export async function answerApi(page: Page, { signedIn }: { signedIn: boolean })
 
     unanswered.push(`${request.method()} ${url.pathname}${url.search}`);
     await route.fulfill({ status: 500, json: { code: 'screens.unanswered' } });
+  });
+
+  // The photos' files, beside the panel's door (ADR 0067).
+  await page.route('**/photos/*/*.{avif,jpg}', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const drawing = sample.photoDrawing(pathname.split('/')[2]!);
+    if (drawing) {
+      await route.fulfill({ contentType: 'image/svg+xml', body: drawing });
+      return;
+    }
+
+    unanswered.push(`GET ${pathname}`);
+    await route.fulfill({ status: 404 });
   });
 
   return unanswered;

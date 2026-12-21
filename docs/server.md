@@ -503,7 +503,8 @@ and installing the backup's units.
     server still runs, take a backup by hand (above) and `backup-pull.ps1` as a way back; that one
     is the newest now, and it is not the one to restore. Then on the server, in `/opt/yalfan`,
     `docker compose down` and `docker volume rm yalfan_db-data`, which **deletes the database
-    for good**. Then here, in Git Bash, `./scripts/restore.ps1 -Server yalfan -Backup <name>` (the
+    for good**. (The bags' photos are files in a volume of their own, `yalfan_photos`, which stays:
+    they are not in the backup until 11.4e, so never remove it with the database.) Then here, in Git Bash, `./scripts/restore.ps1 -Server yalfan -Backup <name>` (the
     name is required): it starts the database, restores into it, compares the rows, runs the
     migrations, reads the IBANs with the server's own key and only then starts the stack, so a
     wrong key never goes live. Then the check (above).

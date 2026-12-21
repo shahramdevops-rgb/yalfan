@@ -92,6 +92,12 @@
 
 {$PANEL_HOST} {
 	import app_site /srv/panel /panel/*
+
+	# The bags' photos, which the operator puts in here (ADR 0067). Not at the app's host, which shows
+	# none; the store's comes with its pages (docs/ROADMAP.md, 11.4d).
+	handle /photos/* {
+		reverse_proxy api:8080
+	}
 }
 
 {$APP_HOST} {

@@ -65,6 +65,20 @@ describe('describeSave', () => {
     ).toEqual(['مدل در فروشگاه گذاشته شد', 'مدل از فروشگاه برداشته شد']);
   });
 
+  it('says a photo was put in or taken off, and makes one line of photos dragged into order (ADR 0067)', () => {
+    const moved = (old: string, now: string) =>
+      change('photo', 'updated', 'برزنت مشکی', [{ name: 'position', old, new: now }]);
+
+    expect(
+      texts([
+        change('photo', 'created', 'برزنت مشکی', [{ name: 'position', old: null, new: '3' }]),
+        change('photo', 'updated', 'برزنت مشکی', [{ name: 'removed', old: 'false', new: 'true' }]),
+        moved('1', '2'),
+        moved('2', '1'),
+      ]),
+    ).toEqual(['عکسی برای «برزنت مشکی» گذاشته شد', 'عکسی از «برزنت مشکی» حذف شد', 'ترتیب عکس‌های «برزنت مشکی» عوض شد']);
+  });
+
   it('tells an IBAN set, replaced and removed apart, and never shows a number', () => {
     const iban = (old: string | null, now: string | null) =>
       texts([change('worker', 'updated', null, [{ name: 'iban', old, new: now }])]);

@@ -102,6 +102,7 @@ const messages = {
   'pager.pageOf': 'صفحهٔ {page} از {pages}',
 
   'sortable.handle': 'جابه‌جا کردن «{name}»؛ با کلیدهای بالا و پایین هم می‌شود',
+  'sortable.gridHandle': 'جابه‌جا کردن «{name}»؛ با کلیدهای جهت هم می‌شود',
   'sortable.moved': '«{name}» به جای {place} رفت.',
 
   'lists.title': 'فهرست‌ها',
@@ -674,6 +675,23 @@ const messages = {
   'model.addBagsNone': 'افزودن کیف',
   'model.addBagsButton': 'افزودن {count} کیف',
   'model.inactiveNoAdd': 'برای افزودن، اول مدل را فعال کنید.',
+  'store.title': 'فروشگاه',
+  'store.hint':
+    'نام، توضیح و عکس‌های مدلی که در فروشگاه باشد را همه می‌بینند. عکس اول، عکس اصلی است؛ برای جابه‌جا کردن، عکس را بکشید.',
+  'store.shown': 'نمایش',
+  'store.shownLabel': 'نمایش مدل «{name}» در فروشگاه',
+  'store.inactiveNote': 'این مدل غیرفعال است. تا فعال نشود، در فروشگاه دیده نمی‌شود.',
+  'photos.noBags': 'اول کیف‌های این مدل را ثبت کنید. عکس هر پارچه و رنگ همین‌جا گذاشته می‌شود.',
+  'photos.name': 'عکس {number} {pattern}',
+  'photos.first': 'عکس اصلی',
+  'photos.add': 'افزودن عکس',
+  'photos.addLabel': 'افزودن عکس برای {pattern}',
+  'photos.sending': 'در حال فرستادن…',
+  'photos.refused': '«{file}»: {message}',
+  'photos.remove': 'حذف عکس',
+  'photos.removeLabel': 'حذف {name}',
+  'photos.removeTitle': 'این عکس حذف شود؟',
+  'photos.removeBody': 'این عکسِ {pattern} از پنل و فروشگاه پاک می‌شود و برنمی‌گردد.',
 
   'parts.title': 'قسمت‌ها',
   'parts.hint':
@@ -906,6 +924,9 @@ const messages = {
   'history.ofBag': 'کیف {code}، {change}',
   'history.bagsAdded': '{count} کیف اضافه شد',
   'history.bagsChanged': '{count} تغییر در کیف‌ها',
+  'history.photoAdded': 'عکسی برای «{name}» گذاشته شد',
+  'history.photoRemoved': 'عکسی از «{name}» حذف شد',
+  'history.photosReordered': 'ترتیب عکس‌های «{name}» عوض شد',
   'history.rateAdded': 'نرخ {part} از {date}',
   'history.partAddedOutside': 'قسمت «{name}» اضافه شد: بیرون کارگاه، {stage}',
   'history.partAddedInside': 'قسمت «{name}» اضافه شد: داخل کارگاه',
@@ -928,6 +949,7 @@ const messages = {
   'history.field.place': 'جای کار',
   'history.field.stage': 'نوع کار',
   'history.field.inStore': 'فروشگاه',
+  'history.field.removed': 'حذف',
 } as const;
 
 // API error codes (ADR 0011) in the panel's words. A code that is missing here falls back to
@@ -974,6 +996,13 @@ const errorMessages: Record<string, string> = {
   'catalog.too_many_sizes': 'یک مدل بیش از بیست سایز نمی‌گیرد.',
   'catalog.size_order_outdated':
     'سایزهای این مدل در این فاصله عوض شده بود. فهرست تازه آمد؛ سایز را دوباره جابه‌جا کنید.',
+  'catalog.pattern_not_found':
+    'این مدل دیگر با این پارچه و رنگ دوخته نمی‌شود، پس عکس تازه نمی‌گیرد. صفحه را دوباره باز کنید.',
+  'catalog.photo_not_found': 'این عکس از قبل حذف شده بود.',
+  'catalog.photo_unreadable': 'این فایل عکس سالمی نیست. عکس باید JPG، PNG یا WebP باشد.',
+  'catalog.photo_too_large': 'این عکس بیش از اندازه بزرگ است. عکس تا ۲۵ مگابایت پذیرفته می‌شود.',
+  'catalog.too_many_photos': 'هر پارچه و رنگ بیش از دوازده عکس نمی‌گیرد.',
+  'catalog.photo_order_outdated': 'عکس‌ها در این فاصله عوض شده بود. فهرست تازه آمد؛ عکس را دوباره جابه‌جا کنید.',
   'production.name_required': 'نام را بنویسید.',
   'production.name_too_long': 'این نام بیش از اندازه بلند است.',
   'production.name_taken': 'مرحله‌ای با این نام هست.',
@@ -1059,6 +1088,7 @@ const errorMessages: Record<string, string> = {
   'request.unauthenticated': 'زمان ورود شما تمام شده است. دوباره وارد شوید.',
   'request.forbidden': 'اجازهٔ این کار را ندارید.',
   'request.not_found': 'پیدا نشد.',
+  'request.too_large': 'این فایل بیش از اندازه بزرگ است.',
   'request.too_many': 'برای ورود بیش از اندازه تلاش شد. ده دقیقه صبر کنید و دوباره امتحان کنید.',
   'server.unexpected': 'خطای پیش‌بینی‌نشده‌ای رخ داد. دوباره امتحان کنید.',
   'network.unreachable': 'ارتباط با سرور برقرار نشد. اینترنت را بررسی کنید و دوباره امتحان کنید.',

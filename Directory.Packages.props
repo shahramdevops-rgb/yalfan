@@ -52,6 +52,15 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
   </ItemGroup>
 
+  <!-- The bags' photos in their sizes and formats (ADR 0067). NetVips binds libvips, whose own files
+       come in one package per system: Windows here, Linux in CI and in the image. The two native
+       ones move together. -->
+  <ItemGroup Label="Photos">
+    <PackageVersion Include="NetVips" Version="3.2.0" />
+    <PackageVersion Include="NetVips.Native.linux-x64" Version="8.18.8" />
+    <PackageVersion Include="NetVips.Native.win-x64" Version="8.18.8" />
+  </ItemGroup>
+
   <ItemGroup Label="Analyzers">
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
   </ItemGroup>

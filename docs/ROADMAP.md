@@ -99,10 +99,10 @@ flaw, development tools only, found by 3.0b's checks (reason under 3.8d), not st
 into 11.3d; **11.3d done 1405/09/29**, the store's search (ADR 0065); **11.3b done 1405/09/29**, a
 bag's page (ADR 0066), its gallery and zoom split off in its plan into 11.4c, after the photos.
 **11.0c added 1405/09/29**, the store's look drawn again, since the developer found it too plain
-(reason under 11.0c); **11.0c done 1405/09/30**, the developer's own page chosen. **Next, proposed: 11.4
-and 11.4b, the photos, then 11.4d, that look built**, because its first page, its groups and its cloths
-are photos, and without them it would look as plain as today's; the developer's word on the order is
-awaited.
+(reason under 11.0c); **11.0c done 1405/09/30**, the developer's own page chosen. **11.4
+and 11.4b done 1405/09/30**, as one task at the developer's word: the workshop puts in its own photos on
+the model's page, under the store's switch (ADR 0067); 11.4e (their backup) split from it. **Next,
+proposed: 11.4d, the second look built**, now that there are photos to build it with.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1393,22 +1393,18 @@ is applied for with (O.13), which is slow. Decided with it:
   the footer's Instagram link comes with them. Added in 11.2's plan (1405/09/24): no task held them.
   *Done when:* both pages render in fa, ar and en and match the drawing at both widths.
   Since 11.0c they are built in the second look (what they hold is still 11.0b's), so they come after 11.4d.
-- **11.4 Images.** Upload, resizing, modern formats, alt text per locale. *Done when:* a product
-  page loads fast on a mobile connection.
-  From 11.3 (ADR 0064 points 11 and 12): the photos take the place of the label in each card's frame,
-  the second one under the pointer; the prints as circles come into the first page's band, and a photo
-  beside the workshop's steps. No `style` attribute written by the server: the store's policy refuses
-  it (ADR 0062).
-- **11.4b The photos in the panel.** The operator adds a bag's photos, orders them and picks the
-  first. *Done when:* a bag gets its photos without the developer.
-  Photos belong to each colour of a model, not only to the model, so that choosing a colour on a
-  bag's page shows its own photos (11.0b; the developer, 1405/09/24).
-  Short silent videos of a bag come later, for certain (the developer, 1405/09/24), so 11.4 and
-  11.4b leave room for them; whether they come in Phase 11 or after is decided in 11.4's plan.
-  From 11.0c: **one more photo per fabric and colour, the cloth from close up**, for the small circles on a
-  card, the choice on a bag's page and the cloths on the first page; taken once, since every model sewn from
-  that cloth shows the same one. Until there is one, a square cut from the bag's own photo (proposal; asked
-  in the plan). And one photo for each group and one for the first page, chosen in the panel.
+- **11.4 and 11.4b The photos, in the panel.** Done 1405/09/30 (ADR 0067), as one task: on the model's
+  page, under the store's switch, a strip per fabric and colour where the operator puts in photos, drags
+  them into order, the first being the main one, and takes one off; each made into six sizes, AVIF and
+  JPEG. Left open: the photos in the store (11.4d); their backup (11.4e); a cloth from close up, a group's
+  photo and the first page's (11.4d's plan); the time a photo takes on the server, measured only on two cores here (3 to 5 seconds); short
+  silent videos, which come for certain (the developer, 1405/09/24), after 11.7.
+- **11.4e The photos' backup.** Split from 11.4 (1405/09/30). They are files beside the database, so the
+  nightly backup does not hold them (ADR 0067): copied off the server with it, encrypted for the same
+  key, only what is new since the last copy, since a photo never changes; the restore brings them back;
+  the disk's room counted; files with no row, left by a server that stopped while making them, removed.
+  *Done when:* a restore onto an empty stack shows the photos.
+  **Before the workshop's own photos are put on the server**; until then it holds test data only.
 - **11.4c A bag's gallery and zoom.** Split from 11.3b in its plan (the developer, 1405/09/29: «اره»),
   because with no photo they can be neither seen nor tried, and the photos' sizes and addresses are
   decided in 11.4. As drawn (`docs/design/store.md`, "The gallery: B, chosen"): one photo with its small
@@ -1419,15 +1415,22 @@ is applied for with (O.13), which is slow. Decided with it:
 - **11.4d The second look, built.** Split from 11.0c (1405/09/30): the first page (a photo with the headline,
   the three groups, the newest bags, the workshop's steps, the cloths), the list and a bag's page, as drawn;
   its colours are today's, its sizes and rounded corners go into `web/store/src/app/globals.css` first. How
-  the pages work stays (ADR 0064 to 0066). **The first page is built last, and its drawing is asked about
+  the pages work stays (ADR 0064 to 0066). From 11.4 (ADR 0067): the store's API answers a bag's photos,
+  `/photos/*` is forwarded at the store's host too, and each page asks for the size it shows.
+  From 11.3 (ADR 0064 points 11 and 12): the photos take the place of the label in each card's frame,
+  the second one under the pointer; the prints as circles in the first page's band, and a photo beside
+  the workshop's steps. No `style` attribute written by the server: the store's policy refuses it (ADR
+  0062). From 11.0c, asked in the plan: **the cloth from close up**, one photo per fabric and colour, for
+  the small circles, taken once, since every model sewn from that cloth shows the same one, and until
+  there is one a square cut from the bag's own photo (proposal); one photo for each group and one for the
+  first page, chosen in the panel. **The first page is built last, and its drawing is asked about
   again in the plan**, because the developer may change it (1405/09/30). If its plan finds it too large, a
   bag's page is split off, with 11.4c. *Done when:* the pages match the drawing in fa, ar and en at both widths, with a bag of one photo, of
-  several and of none.
+  several and of none, and a bag's page loads fast on a mobile connection.
 - **11.5 Store admin in the panel.** Which products show, order, translations, prices, and a new
   model's place in the store (the workshop does all of it, decided 1405/09/24 under Phase 11).
   *Done when:* the operator publishes a product without the developer.
-  From 11.1 (ADR 0060): the store's switch of a model exists in the API
-  (`…/show-in-store`, `…/hide-from-store`) and gets its place on the model's page here; the
+  The switch that shows a model is on its page since 11.4 (ADR 0067). From 11.1 (ADR 0060): the
   translations are optional Arabic and English fields on the model's store page, never on the
   production screens (point 17); the price is Rial and sent only on Persian pages (point 15).
   From 11.3 (ADR 0064 point 13): the list's order by price; the collections among the bags, their
@@ -1438,8 +1441,7 @@ is applied for with (O.13), which is slow. Decided with it:
   bag, whether from a shared list (the proposal, so «گلیم» is not typed two ways), and whether the
   store calls it «طرح», his word, or the drawing's «نقش».
   From 11.3b (ADR 0066): a model's measurements (per size) and its body's material and colour, for its
-  page; **the panel says beside a model's «توضیح» that the store shows it**, since it is public once the
-  model is in the store and may hold a note meant for the workshop; and the store's care and delivery
+  page (that its «توضیح» is public is said beside the store's switch since 11.4); and the store's care and delivery
   texts, written once for every bag, if the workshop is to change them itself.
 - **11.6 SEO foundation (asked by the developer 1405/08/24).** Structured product data, titles
   and descriptions per locale, clean URLs, sitemap per language, page-speed budget, Google Search

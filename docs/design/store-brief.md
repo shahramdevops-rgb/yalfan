@@ -66,7 +66,7 @@ Proposed 1405/09/24 with the plan of 11.0.
 - **Short videos come later, for certain** (the developer, 1405/09/24: «بعدا ویدئو هم حتما گذاشته
   میشه»): a card and a bag's gallery keep a place for a short silent loop that plays only while it
   is in view, so a video is added without a new layout. The drawings show none, since there is
-  none yet; uploading one is a part of 11.4 and 11.4b.
+  none yet; uploading one comes after 11.7 (ADR 0067).
 - **The numbers** (50+ models, 300+ variants) are the brief's; the workshop has «many» (Q.10), so
   every page must hold any number.
 

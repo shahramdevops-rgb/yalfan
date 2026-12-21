@@ -9,6 +9,7 @@ using Yalfan.Api.Common.OpenApi;
 using Yalfan.Api.Common.Security;
 using Yalfan.Application;
 using Yalfan.Infrastructure;
+using Yalfan.Infrastructure.Catalog;
 using Yalfan.Infrastructure.Persistence;
 using Yalfan.Infrastructure.Persistence.Encryption;
 
@@ -90,6 +91,16 @@ try
             Log.Warning("No IBAN is stored, so this does not prove the key");
         }
 
+        return 0;
+    }
+
+    // `check-photos`: makes one plain picture into a photo and removes it again (ADR 0067), so an
+    // image without libvips, or a photos' folder the API may not write, is found by the stack's
+    // check and not by the operator at the first photo.
+    if (args is ["check-photos"])
+    {
+        var copies = await PhotoCheck.RunAsync(app.Services, CancellationToken.None);
+        Log.Information("Photos can be made and kept here: {Copies} copies of one were made and removed", copies);
         return 0;
     }
 

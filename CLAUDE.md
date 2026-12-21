@@ -180,6 +180,9 @@ Run from the repository root. Keep this section up to date when commands change.
   `gh run view <id> --log-failed` for a red run's errors (`gh` installed 1405/09/06; if the shell
   does not find it, `C:\Program Files\GitHub CLI\gh.exe`). Read only: never push, open a pull
   request or change the repository with `gh`
+- The bags' photos (ADR 0067): files in `artifacts/dev-photos` in Development (git-ignored), in the
+  volume `photos` in both stacks; `check-photos`, the API's own command, makes one and removes it
+  (`stack-check.ps1` runs it)
 - Logs: console; in Development also Seq at `http://localhost:5342` (compose service `seq`)
 - Run the API from the host: `docker compose up db seq --wait`, then
   `dotnet run --project src/Yalfan.Api` (`http://localhost:5080`; the connection string comes
@@ -239,7 +242,9 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/account.spec.ts`, a contractor's account and settling, ADR 0039 and 0040;
   `screens/statement.spec.ts`, the printed statement and a settlement's receipt, ADR 0040;
   `screens/reports.spec.ts`, the reports' tabs and the late work orders on the home page, ADR 0043;
-  `screens/sms.spec.ts`, the owner's SMS switches and the messages sent, ADR 0055)
+  `screens/sms.spec.ts`, the owner's SMS switches and the messages sent, ADR 0055;
+  `screens/photos.spec.ts`, a model's store switch and its photos, ADR 0067; the sample's photos are
+  drawings, never the workshop's own, which show people)
 - API types: each app's from its committed contract, `web/panel/openapi/panel.json` and
   `web/contractor/openapi/app.json` (ADR 0049), before every dev, build and test run, and the store's from
   `web/store/openapi/store.json` (ADR 0060) the same way; `npm run lint` also writes the store's

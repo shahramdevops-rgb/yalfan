@@ -24,6 +24,10 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
 
+# The bags' photos (ADR 0067): a volume mounted here takes its owner from this folder, so the API,
+# which is not root, may write it.
+RUN mkdir /photos && chown $APP_UID /photos
+
 # The base image provides a non-root user and listens on 8080.
 USER $APP_UID
 EXPOSE 8080

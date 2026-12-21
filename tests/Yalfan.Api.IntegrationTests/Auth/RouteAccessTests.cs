@@ -28,8 +28,14 @@ public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFact
         "/app/auth/otp", "/app/auth/login", "/app/auth/refresh", "/app/auth/logout",
     ];
 
-    /// <summary>Outside both doors: the stack's health check, the API documents (Development and Testing only), the tests' own sample.</summary>
-    private static readonly HashSet<string> OutsideTheDoors = ["/health", "/openapi/{documentName}.json", "/sample"];
+    /// <summary>
+    /// Outside both doors: the stack's health check, the API documents (Development and Testing only),
+    /// the bags' photos as files (ADR 0067), the tests' own sample.
+    /// </summary>
+    private static readonly HashSet<string> OutsideTheDoors =
+    [
+        "/health", "/openapi/{documentName}.json", "/photos/{id:guid}/{width:int}.avif", "/photos/{id:guid}/{width:int}.jpg", "/sample",
+    ];
 
     [Fact]
     public void Every_panel_route_needs_a_staff_role_and_every_app_route_the_contractor_role()

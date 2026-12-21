@@ -73,7 +73,7 @@ export const model: Schemas['ProductDetails'] = {
   description: 'کوله سبک با جیب لپ‌تاپ و بند قابل تنظیم',
   category: backpacks,
   isActive: true,
-  isInStore: false,
+  isInStore: true,
   sizes: [small, large],
   variants: [
     bag(1, canvas, black, small),
@@ -84,6 +84,56 @@ export const model: Schemas['ProductDetails'] = {
     bag(6, cotton, grey, large, false),
   ],
 };
+
+const photo = (n: number, variant: Schemas['VariantDetails']): Schemas['PhotoDetails'] => ({
+  id: id(7100 + n),
+  fabricId: variant.fabric.id,
+  colourId: variant.colour.id,
+  width: 960,
+  height: 1280,
+  widths: [360, 540, 720, 960],
+});
+
+/** Its photos (ADR 0067): three of the black canvas, one of the navy, none yet of the grey cotton. */
+export const photos: Schemas['PhotoDetails'][] = [
+  photo(1, model.variants[0]!),
+  photo(2, model.variants[0]!),
+  photo(3, model.variants[0]!),
+  photo(4, model.variants[2]!),
+];
+
+/** A photo as the API makes one, for a file the page sends. */
+export const newPhoto = (n: number, fabricId: string, colourId: string): Schemas['PhotoDetails'] => ({
+  ...photos[0]!,
+  id: id(7200 + n),
+  fabricId,
+  colourId,
+});
+
+/**
+ * The picture at a photo's address: a drawing of a bag, never a photo of the workshop's, since those
+ * show people and this repository is public. Its cloth is the photo's colour, and the dots under it
+ * its number, so one photo is told from another in a picture.
+ */
+export function photoDrawing(photoId: string): string | undefined {
+  const at = photos.findIndex((each) => each.id === photoId);
+  if (at < 0 && !photoId.startsWith(id(7200).slice(0, -2))) {
+    return undefined;
+  }
+
+  const cloth = at >= 0 && at < 3 ? '#3b3734' : at === 3 ? '#2f3f63' : '#8a8580';
+  const dots = Array.from(
+    { length: at < 0 ? 5 : at + 1 },
+    (_, dot) => `<circle cx="${380 + dot * 60}" cy="1090" r="18"/>`,
+  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1280" viewBox="0 0 960 1280">
+    <rect width="960" height="1280" fill="#e9e1d6"/>
+    <path d="M370 330c0-150 220-150 220 0" fill="none" stroke="${cloth}" stroke-width="34"/>
+    <rect x="240" y="310" width="480" height="640" rx="110" fill="${cloth}"/>
+    <rect x="310" y="620" width="340" height="250" rx="40" fill="none" stroke="#e9e1d6" stroke-width="10"/>
+    <g fill="${cloth}">${dots.join('')}</g>
+  </svg>`;
+}
 
 const listedModel = (
   number: number,

@@ -179,6 +179,62 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.ToTable("products", (string)null);
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Catalog.ProductPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<Guid>("ColourId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("colour_id");
+
+                    b.Property<Guid>("FabricId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fabric_id");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer")
+                        .HasColumnName("height");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer")
+                        .HasColumnName("width");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_photos");
+
+                    b.HasIndex("ColourId")
+                        .HasDatabaseName("ix_product_photos_colour_id");
+
+                    b.HasIndex("FabricId")
+                        .HasDatabaseName("ix_product_photos_fabric_id");
+
+                    b.HasIndex("ProductId", "FabricId", "ColourId")
+                        .HasDatabaseName("ix_product_photos_product_id_fabric_id_colour_id");
+
+                    b.ToTable("product_photos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_product_photos_size_positive", "width > 0 AND height > 0");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Catalog.ProductSize", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1443,6 +1499,30 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Catalog.ProductPhoto", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Catalog.Colour", null)
+                        .WithMany()
+                        .HasForeignKey("ColourId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_photos_colours_colour_id");
+
+                    b.HasOne("Yalfan.Domain.Catalog.Fabric", null)
+                        .WithMany()
+                        .HasForeignKey("FabricId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_photos_fabrics_fabric_id");
+
+                    b.HasOne("Yalfan.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_photos_products_product_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Catalog.ProductSize", b =>

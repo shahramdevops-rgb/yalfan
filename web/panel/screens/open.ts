@@ -15,6 +15,16 @@ export async function waitUntilLoaded(page: Page, shows: string | null) {
       : page.getByText(shows, { exact: true }).filter({ visible: true }).first();
   await expect(main).toBeVisible();
   await expect(page.locator('.animate-pulse')).toHaveCount(0);
+  // A photo far down the page is asked for only when it is near (`loading="lazy"`), which a picture of
+  // the whole page never waits for: asked for now, and drawn.
+  await page.evaluate(() =>
+    Promise.all(
+      Array.from(document.images, (image) => {
+        image.loading = 'eager';
+        return image.decode();
+      }),
+    ),
+  );
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
 }

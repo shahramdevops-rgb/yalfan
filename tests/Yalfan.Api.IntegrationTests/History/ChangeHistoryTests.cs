@@ -238,6 +238,33 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Equal("created", Changes(second.GetProperty("saves").EnumerateArray().Last())[0].GetProperty("action").GetString());
     }
 
+    [Fact]
+    public async Task A_photo_is_told_by_what_it_is_of_when_added_and_still_when_taken_off()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var (canvas, black) = (CatalogApi.UniqueName("برزنت"), CatalogApi.UniqueName("مشکی"));
+        var (fabric, colour) = (await client.CreateFabricAsync(canvas), await client.CreateColourAsync(black));
+        var (id, _) = await client.CreateProductAsync(new
+        {
+            name = CatalogApi.UniqueName("کیف"),
+            variants = new[] { new { fabricId = fabric, colourId = colour } },
+        });
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        var photo = await client.AddPhotoAsync(id, fabric, colour);
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        await Step(client.DeleteAsync($"/panel/catalog/products/{id}/photos/{photo}", Cancel));
+
+        using var owner = await OwnerAsync();
+        var saves = (await (await owner.GetAsync($"{History}/models/{id}", Cancel)).Body()).GetProperty("saves").EnumerateArray().ToList();
+
+        var removed = Assert.Single(Changes(saves[0]));
+        Assert.Equal(new Head("photo", "updated", $"{canvas} {black}"), HeadOf(removed));
+        Assert.Equal("removed", Assert.Single(Fields(removed)).Name);
+        var added = Assert.Single(Changes(saves[1]));
+        Assert.Equal(new Head("photo", "created", $"{canvas} {black}"), HeadOf(added));
+        Assert.Empty(Fields(added));
+    }
+
     [Theory]
     [InlineData(Role.Manager)]
     [InlineData(Role.Operator)]
@@ -274,14 +301,16 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
     {
         // A created row records every field it has, so creating one of each kind shows them all.
         using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var (fabric, colour) = (await client.CreateFabricAsync(), await client.CreateColourAsync());
         var (product, _) = await client.CreateProductAsync(new
         {
             name = CatalogApi.UniqueName("کیف"),
             description = "دو جیب",
             categoryId = await client.CreateCategoryAsync(),
             sizes = Small,
-            variants = new[] { new { fabricId = await client.CreateFabricAsync(), colourId = await client.CreateColourAsync(), size = "کوچک" } },
+            variants = new[] { new { fabricId = fabric, colourId = colour, size = "کوچک" } },
         });
+        await client.AddPhotoAsync(product, fabric, colour);
         await client.AddRateAsync(product, await client.AddOutsidePartAsync(product, "تنه"), 10_000, "2026-01-01");
         await client.CreateContractorAsync(iban: Iban);
         await client.CreateWorkerAsync(iban: Iban);

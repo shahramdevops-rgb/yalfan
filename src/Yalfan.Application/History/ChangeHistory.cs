@@ -32,6 +32,9 @@ public enum HistoryPart
     Model,
     Size,
     Bag,
+
+    /// <summary>A photo (ADR 0067), named after the fabric and colour it is of.</summary>
+    Photo,
     Rate,
 
     /// <summary>A part of the model's making (ADR 0033), named after its part, like a size.</summary>
@@ -74,4 +77,7 @@ public enum HistoryFieldName
 
     /// <summary>Whether the store shows the model (ADR 0060): <c>true</c> or <c>false</c>. Off for every new model.</summary>
     InStore,
+
+    /// <summary>When a photo was taken off its model (ADR 0067); it never comes back.</summary>
+    Removed,
 }

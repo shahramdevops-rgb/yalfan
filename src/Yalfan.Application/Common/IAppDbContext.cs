@@ -30,6 +30,9 @@ public interface IAppDbContext
     /// <summary>Models; their sizes and variants are reached through the model.</summary>
     DbSet<Product> Products { get; }
 
+    /// <summary>The models' photos per fabric and colour, those taken off included (ADR 0067).</summary>
+    DbSet<ProductPhoto> ProductPhotos { get; }
+
     /// <summary>The shared list of stages (ADR 0018).</summary>
     DbSet<Stage> Stages { get; }
 

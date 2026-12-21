@@ -42,6 +42,13 @@ export const productsApi = {
         ? api.POST('/panel/catalog/products/{id}/activate', at(id))
         : api.POST('/panel/catalog/products/{id}/deactivate', at(id)),
     ),
+  /** Whether the store shows it (ADR 0060). */
+  setInStore: (id: string, isInStore: boolean) =>
+    unwrap(
+      isInStore
+        ? api.POST('/panel/catalog/products/{id}/show-in-store', at(id))
+        : api.POST('/panel/catalog/products/{id}/hide-from-store', at(id)),
+    ),
   addVariants: (id: string, variants: BagToAdd[]) =>
     unwrap(api.POST('/panel/catalog/products/{id}/variants', { ...at(id), body: { variants } })),
   setVariantActive: (id: string, variantId: string, isActive: boolean) =>

@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddPersistence(configuration);
         services.AddIdentity(configuration);
         services.AddSms(configuration);
+        services.AddPhotos(configuration);
 
         // Tests replace TimeProvider to set the time; everything else reads IClock.
         services.TryAddSingleton(TimeProvider.System);
@@ -93,6 +94,17 @@ public static class DependencyInjection
 
         services.AddHealthChecks()
             .AddDbContextCheck<AppDbContext>(DatabaseHealthCheckName);
+    }
+
+    private static void AddPhotos(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<PhotoOptions>()
+            .Bind(configuration.GetSection(PhotoOptions.SectionName))
+            .Validate(
+                photos => !string.IsNullOrWhiteSpace(photos.Directory),
+                "Photos:Directory is not set: the bags' photos have nowhere to be kept (ADR 0067).")
+            .ValidateOnStart();
+        services.AddSingleton<IPhotoFiles, PhotoFiles>();
     }
 
     private static void AddIdentity(this IServiceCollection services, IConfiguration configuration)

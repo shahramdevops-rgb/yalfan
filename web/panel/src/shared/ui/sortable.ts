@@ -22,6 +22,22 @@ export function dropIndex(middles: readonly number[], from: number, draggedMiddl
   return middles.reduce((count, middle, index) => (index !== from && middle < draggedMiddle ? count + 1 : count), 0);
 }
 
+/** A point on the page, in CSS pixels. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * Where a dragged tile lands in a grid: the place whose middle is nearest to the pointer. `middles`
+ * are the tiles' middles measured when the drag started, in the list's order; the tiles are all of
+ * one size, so a place keeps its middle whichever tile stands in it.
+ */
+export function dropPlace(middles: readonly Point[], pointer: Point): number {
+  const distance = (middle: Point) => Math.hypot(middle.x - pointer.x, middle.y - pointer.y);
+  return middles.reduce((best, middle, index) => (distance(middle) < distance(middles[best]!) ? index : best), 0);
+}
+
 /**
  * How far a row that is not dragged moves to make room, as a multiple of the dragged row's slot:
  * -1 (up one slot), 1 (down one slot) or 0.

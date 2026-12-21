@@ -3950,3 +3950,30 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Checked in Chrome by script: no error, no request elsewhere, no page wider than its screen, a cloth chosen
   brings its bag's photos and keeps the place on the page, the filters and the phone's menu. Looked at in fa at
   both widths, in ar and en on a sample. Not seen on a real phone.
+- **11.4 and 11.4b The photos, in the panel.** 11.4 was "upload, resizing, modern formats, alt text per
+  locale", 11.4b "the operator adds a bag's photos, orders them and picks the first". Built as one after the
+  developer turned down a plan that was the upload's inside alone: «در جریان که هستی ما عکس ها رو آپلود نمیکنیم
+  / ما یه محیط درست میکنیم که خودشون بتونن عکس ها رو اپلود کنن و اسم هاشون رو هم بذارن» (1405/09/30). The plan
+  approved the same day («شروع کن تا زود تر بخش فروشگاه رو تموم کنیم»): the photos per fabric and colour on the
+  model's page, and the store's switch, which 11.5 was to place; the photos in the store moved to 11.4d, their
+  backup split off as 11.4e, videos left until after 11.7.
+  **Done 1405/09/30** (ADR 0067). The model's page ends with «فروشگاه»: the switch, the sentence that what is in
+  the store is seen by everyone, and a strip per fabric and colour. Photos are chosen several at once or
+  dropped from the computer, sent one after another, each shown when it is ready, a refused one named by its
+  file; dragged by the mouse, by the handle with a finger, or by the arrow keys; the first marked «عکس اصلی»;
+  taken off after a question with the photo in it. The history says each. Behind it: six sizes in AVIF and
+  JPEG by libvips, files in a volume beside the database, `/photos/*` open and kept for a year, the original
+  kept and never served, `check-photos` in the stack's check. A new shared part, `SortableGrid`.
+  Found on the way: a JPEG cut in half was taken in with a grey half, since libvips' thumbnail does not notice
+  a file that ends early; the file is opened first now, and a test holds it. The screenshots did not wait for
+  photos far down the page, which a browser asks for only when near; they do now.
+  Checked: .NET 1234, web 464, the panel's screens 212 (seven new behaviour tests, a finger's drag among
+  them), the contractors' 51, the store's 97, the stack 78, `WARN` for `vite`'s known flaw (development tools
+  only, 3.8d). In Chrome against the real API on a throwaway database, with the workshop's photos: chosen, one
+  refused, dragged, taken off, the history read. How long a photo takes, and that nobody else waits for it:
+  ADR 0067 point 16. Not seen on a real phone, nor with an iPhone's own photos.
+  Review (`reviewer` on sonnet, the developer's choice; opus was proposed for the open route): no broken access,
+  money or layer rule. Fixed: the API itself refuses a photo of a fabric and colour no longer made, which only
+  the panel did; a photo is held once in memory, not three times. Answered in ADR 0067: two people adding the
+  twelfth at once, a photo taken off that a browser has already seen, files left by a server that stops dead
+  (11.4e).
