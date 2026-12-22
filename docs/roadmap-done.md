@@ -4013,4 +4013,5 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   stand-in API; not with the workshop's own photos, nor on a real phone.
   Review (`reviewer` on sonnet, approved by the developer): no broken rule. Its one note, a photo just taken off
   named for a minute by the kept catalog, is answered in ADR 0068's consequences.
-  Left open: whether the workshop can photograph each cloth from close up (11.4g), asked again 1405/10/01.
+  Left open: whether the workshop can photograph each cloth from close up (11.4g), asked again 1405/10/01;
+  answered the same day: yes, the developer asks the workshop, and 11.4g is built meanwhile.

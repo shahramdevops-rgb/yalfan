@@ -106,8 +106,8 @@ the model's page, under the store's switch (ADR 0067); 11.4e (their backup) spli
 11.4c), 11.4g (the cloth from close up, if the workshop can take them) and 11.4h (the first page, last);
 reason in docs/roadmap-done.md under 11.4d. **11.4d done 1405/10/01** (the bags' photos in the store at its own
 address, in the width each page shows them; the second look's card, list and theme; ADR 0068); still open:
-whether the workshop can photograph each cloth (11.4g). **Next, proposed: 11.4f, a bag's page in the second
-look, with its gallery and zoom.**
+whether the workshop can photograph each cloth (11.4g), **answered the same day: yes** (the developer asks the
+workshop to take them), so 11.4g is to be built. **Next, proposed: 11.4g, then 11.4f** (reason under 11.4g).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1415,8 +1415,7 @@ is applied for with (O.13), which is slow. Decided with it:
   gallery is that page's largest part and would otherwise be built twice.
 - **11.4d The photos in the store, the card and the list.** Done 1405/10/01 (ADR 0068): each page asks for
   the width it shows, at the store's own address; the card, the list and the theme in the second look. Left
-  open: the cloth from close up (11.4g, the workshop's answer awaited); a bag's page (11.4f); the first page
-  (11.4h).
+  open: the cloth from close up (11.4g); a bag's page (11.4f); the first page (11.4h).
 - **11.4f A bag's page in the second look, with 11.4c.** Split from 11.4d (1405/10/01). As drawn
   (`docs/design/store.md`, "The second look"): the photo with its small photos under it, swiped on a phone;
   beside it the name, a few words, **the cloths as squares, choosing one bringing that bag's photos**, the
@@ -1424,8 +1423,11 @@ is applied for with (O.13), which is slow. Decided with it:
   screen, in the native `<dialog>`; the photo growing from the card (View Transitions). *Done when:* a bag
   with one photo, with several and with none all match the drawing in fa, ar and en at both widths, the zoom
   works by mouse, finger and keyboard, and a bag's page loads fast on a mobile connection.
-- **11.4g The cloth from close up, in the panel.** Split from 11.4d (1405/10/01), **only if the workshop
-  can take them**: asked in 11.4d's plan, not yet answered. One photo per fabric and colour, taken once,
+- **11.4g The cloth from close up, in the panel.** Split from 11.4d (1405/10/01). **The workshop will take
+  them** (the developer, 1405/10/01: «آره بعدا میگیم که این کار رو انجام بدن … من به اونور میگم که عکس بگیره
+  برامون»), so it is built now, without waiting for the photos. **Proposed before 11.4f**, because the workshop
+  can put each cloth's photo in as soon as it is taken, and a bag's page then shows its cloths as squares of
+  their own photo from the start rather than of a cut from the bag's (built once, not twice). One photo per fabric and colour, taken once,
   since every model sewn from that cloth shows the same one, put in by the operator where the fabrics are;
   the store's small circles and squares then show it in place of the square cut from a bag's photo, which
   sometimes falls on a strap or the ground. Backend and screen in one task.
