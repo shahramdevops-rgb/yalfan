@@ -111,8 +111,10 @@ workshop to take them), so 11.4g is to be built. **11.4g turned in its plan the 
 cloth; the store's bags are to come from what their photos show, the fabric asked when they are put in
 (the developer's reasons and the questions still open under 11.4g). **Kavenegar allows links, 1405/10/01**
 (under 3.0b). **11.4g done 1405/10/01** (the colours guessed from a bag's photo, ADR 0069; 11.4i split
-from it: the store's bags from their photos, the fabric asked, a wrong colour put right). **Next: 11.4i**,
-then 11.4f.
+from it: the store's bags from their photos, the fabric asked, a wrong colour put right). **11.4i split
+1405/10/01 in its plan** into 11.4i (the bags from their photos, with a fabric or none, the store moved to them)
+and 11.4j (a wrong colour put right, colours in search), the developer: «شروع کن» (reason under 11.4i).
+**Next: 11.4i**, then 11.4j, then 11.4f.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1451,12 +1453,39 @@ is applied for with (O.13), which is slow. Decided with it:
     into a page's title, a photo's words for one who cannot see it and what search engines read; the filter
     and the search (in the three languages) use the colours; a colour's list becomes a page for search
     engines (ADR 0064 said not), here or in 11.6.
-  Probably split in its plan into the panel's half and the store's, the store's API and its pages changing
-  together, since the store's types come from its contract. To settle there: a bag's code for the telephone
-  and its address (ADR 0060 point 11, ADR 0066); the photos already stored, test data only; which of a bag's
-  photos the guess reads (ADR 0069 point 9); 2.12, which takes the colours out of production.
-  *Done when:* the operator makes a bag of a model from its photos, with a fabric or none, puts a wrong colour
-  right, and the store shows it, filtered and found by its colours, in fa, ar and en.
+  **Split 1405/10/01 in its plan** (the developer: «شروع کن»), by what it does, not into the panel's half and
+  the store's: one change of the data moves both APIs and both frontends, each frontend's types coming from its
+  contract, so a panel's half alone would leave the store's API unable to answer. The colours' correction cuts
+  off cleanly. So 11.4i is the bags from their photos, the store's contract changed once to its final shape,
+  the colours in it the guess's; 11.4j the operator putting a wrong colour right and the colours in search.
+  Settled in the plan, approved with it:
+  - **A bag of the store is a row of its own, `ProductPattern`**: its number in the model (1, 2, …, never
+    reused), an optional fabric, and its photos; a photo belongs to one bag, no longer to a fabric and colour.
+    Production's bags (fabric × colour × size, ADR 0016) are untouched, since work orders point at them; 2.12
+    takes the colour out of them.
+  - **The first photo makes the bag** («کیف تازه», choosing its photos): a bag never exists with none put in.
+    **A bag whose photos are all taken off is gone** from the panel and the store; its row stays for the
+    history, and its number is never given again, since a buyer may have been told it.
+  - **Each photo keeps its own guess; a bag's colours are its first photo's**, the one usually showing the
+    bag alone on a plain ground, where the guess reads right (ADR 0069 point 8).
+  - **Every bag in every size of the model**, so the size is chosen apart: `/fa/bags/109?p=2&s=1`.
+  - **The code said on the telephone is the model's number and the bag's, «۱۰۹-۲»**, written on that bag's
+    strip on the model's page too, so the operator finds it at a glance (the plan's proposal; the developer
+    started it without choosing «۱۰۹/۲», the alternative given for the production codes on the same page).
+  - **A model with no bag of photos is not in the store**: it showed the woven ground until now, but its bags
+    now come from the photos.
+  - **The photos already stored**, test data only, become one bag per fabric and colour with that fabric, and
+    are not guessed again: a guess made again is code for data that is thrown away.
+  - **A colour's list as a page for search engines goes to 11.6**, which makes the titles and the sitemap.
+  *Done when:* the operator makes a bag of a model from its photos, with a fabric or none, and the store shows
+  it, filtered by its guessed colours, in fa, ar and en.
+- **11.4j A wrong colour put right, and the colours in search.** Split from 11.4i in its plan (1405/10/01).
+  On each bag's strip the thirteen circles, the guessed ones ticked; the operator taps one only where the guess
+  is wrong, and a new guess (another first photo) never undoes him. The store's search counts the colours'
+  words in the three languages («کیف رودوشی زرد»); the colour's word in a page's title and a photo's words for
+  one who cannot see it (ADR 0069's consequences).
+  *Done when:* the operator puts a wrong colour right and the store shows it, found by its colour's word, in
+  fa, ar and en.
 - **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
   may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group
   and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall
