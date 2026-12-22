@@ -33,7 +33,7 @@ const screens: Screen[] = locales.flatMap((locale) => {
     // The list with a group and two colours chosen.
     {
       name: `list-${locale}`,
-      path: links.bags(locale, { group: shoulder.id, colours: [ids.colour('navy'), ids.colour('green')] }),
+      path: links.bags(locale, { group: shoulder.id, colours: ['green', 'navy'] }),
       status: 200,
       heading: shoulder.name.text,
     },
@@ -45,10 +45,11 @@ const screens: Screen[] = locales.flatMap((locale) => {
       status: 200,
       heading: shoulder.name.text,
     },
-    // A bag in its large size: the workshop's words, the patterns, the sizes, its code, the bags beside it.
+    // A bag in its large size: the workshop's words, the model's bags, two alike told by their numbers, the
+    // sizes, its code and size, the bags beside it.
     {
       name: `bag-${locale}`,
-      path: links.bag(locale, 109, 8),
+      path: links.bag(locale, 109, 2, 2),
       status: 200,
       heading: bagHeadings[locale],
     },
@@ -65,14 +66,14 @@ screens.push(
   // A group with no English yet: its Persian name as an English page's title, in the store's own face.
   {
     name: 'list-persian-name-en',
-    path: links.bags('en', { group: ids.group('backpack'), colours: [ids.colour('brown')] }),
+    path: links.bags('en', { group: ids.group('backpack'), colours: ['brown'] }),
     status: 200,
     heading: 'کوله‌پشتی',
   },
   { name: 'list-last-fa', path: '/fa/bags?page=2', status: 200, heading: fa.shell.all },
   {
     name: 'list-none-fa',
-    path: links.bags('fa', { group: ids.group('hand'), colours: [ids.colour('green')] }),
+    path: links.bags('fa', { group: ids.group('hand'), colours: ['green'] }),
     status: 200,
     heading: 'کیف دستی',
   },

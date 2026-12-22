@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { locales } from '../i18n/locales';
 import { messagesFor } from '../i18n/messages';
 import { cardsOf } from './cards';
-import type { StoreCatalog, StoreOption } from './catalog';
-import { cardsFound, longestSearch, searchText, wordsOf } from './search';
+import type { ColourCode, StoreCatalog, StoreOption } from './catalog';
+import { cardsFound, longestSearch, searchText, searchWords, wordsOf } from './search';
 
 type Names = { fa: string; ar?: string; en?: string };
 
@@ -12,12 +12,13 @@ const groups = {
   backpack: { fa: 'کوله‌پشتی', ar: 'حقائب الظهر' },
 };
 const fabrics = { suede: { fa: 'جیر', ar: 'شمواه', en: 'suede' }, kilim: { fa: 'گلیم', ar: 'كليم', en: 'kilim' } };
-const colours = {
-  green: { fa: 'سبز', ar: 'أخضر', en: 'Green' },
-  navy: { fa: 'سرمه‌ای', ar: 'كحلي', en: 'Navy' },
-  blue: { fa: 'آبی', ar: 'أزرق', en: 'Blue' },
-};
-const models: { number: number; names: Names; group: string | null; made: [fabric: string, colour: string][] }[] = [
+// A bag's colours are named by the store's own words in each language (ADR 0069).
+const models: {
+  number: number;
+  names: Names;
+  group: string | null;
+  made: [fabric: string | null, ...ColourCode[]][];
+}[] = [
   { number: 103, names: { fa: 'گلابی' }, group: 'hand', made: [['suede', 'green']] },
   {
     number: 102,
@@ -33,8 +34,8 @@ const models: { number: number; names: Names; group: string | null; made: [fabri
     names: { fa: 'الوند', ar: 'ألوند', en: 'Alvand' },
     group: null,
     made: [
-      ['kilim', 'blue'],
-      ['kilim', 'green'],
+      ['kilim', 'blue', 'cream'],
+      [null, 'green'],
     ],
   },
 ];
@@ -50,31 +51,45 @@ const catalogs = locales.map((locale): StoreCatalog => {
   return {
     groups: options(groups),
     fabrics: options(fabrics),
-    colours: options(colours),
+    colours: ['cream', 'green', 'blue', 'navy'],
     bags: models.map(({ number, names, group, made }) => ({
       number,
       name: text(names),
       groupId: group,
-      patterns: made.map(([fabricId, colourId], index) => ({ key: index + 1, fabricId, colourId, photos: [] })),
+      patterns: made.map(([fabricId, ...colours], index) => ({ key: index + 1, fabricId, colours, photos: [] })),
     })),
   };
 });
-const everyBag = locales.map((locale) => messagesFor(locale).search.everyBag);
+const words = searchWords(locales.map((locale) => messagesFor(locale)));
 
-/** What a search finds, as «model-pattern». */
-const found = (search: string, among = catalogs) =>
-  cardsFound(cardsOf(catalogs[0]!), search, { catalogs: among, everyBag }).map((card) => `${card.number}-${card.key}`);
+/** What a search finds, as «model-bag». */
+const found = (search: string, among = catalogs, languages = words) =>
+  cardsFound(cardsOf(catalogs[0]!), search, { catalogs: among, ...languages }).map(
+    (card) => `${card.number}-${card.key}`,
+  );
 
 const backpacks = ['102-1', '102-2'];
 const greens = ['103-1', '102-1', '101-2'];
 const every = ['103-1', '102-1', '102-2', '101-1', '101-2'];
 
 describe('the search', () => {
-  it('finds a bag by its model, its group, its fabric and its colour', () => {
+  it('finds a bag by its model, its group, its fabric and any of its colours', () => {
     expect(found('الوند')).toEqual(['101-1', '101-2']);
     expect(found('کوله')).toEqual(backpacks);
-    expect(found('گلیم')).toEqual(['101-1', '101-2']);
+    // Bag 2 of the model has no fabric said.
+    expect(found('گلیم')).toEqual(['101-1']);
     expect(found('سبز')).toEqual(greens);
+    expect(found('کرم')).toEqual(['101-1']);
+    expect(found('آبی کرم')).toEqual(['101-1']);
+  });
+
+  it('finds a colour by its other names, in each language', () => {
+    for (const word of ['سورمه‌ای', 'سرمه ای', 'كحلي', 'navy']) {
+      expect(found(word), word).toEqual(['102-2']);
+    }
+    for (const word of ['بژ', 'شیری', 'بيج', 'beige', 'ivory', 'Cream', 'كريمي']) {
+      expect(found(word), word).toEqual(['101-1']);
+    }
   });
 
   it('asks for every word, in any order and whatever it names', () => {
@@ -115,9 +130,9 @@ describe('the search', () => {
   });
 
   it('looks from the start of a word, not inside one', () => {
-    // «آبی» is in «گلابی» too.
+    // «آبی» is in «گلابی» too, and so is «لابی».
     expect(found('آبی')).toEqual(['101-1']);
-    expect(found('بی')).toEqual([]);
+    expect(found('لابی')).toEqual([]);
   });
 
   it('finds an Arabic word with its article and without it', () => {
@@ -162,8 +177,11 @@ describe('the search', () => {
 
   it('finds every bag for nothing typed, and by the page’s own names when the other languages cannot be read', () => {
     expect(found('')).toEqual(every);
-    expect(found('سبز', [catalogs[0]!])).toEqual(greens);
-    expect(found('green', [catalogs[0]!])).toEqual([]);
+    expect(found('الوند', [catalogs[0]!])).toEqual(['101-1', '101-2']);
+    expect(found('Alvand', [catalogs[0]!])).toEqual([]);
+    // The colours' words are the store's own, never the API's: every language's are there.
+    expect(found('green', [catalogs[0]!])).toEqual(greens);
+    expect(found('green', catalogs, searchWords([messagesFor('fa')]))).toEqual([]);
   });
 });
 

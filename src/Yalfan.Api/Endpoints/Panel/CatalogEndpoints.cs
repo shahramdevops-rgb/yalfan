@@ -14,13 +14,14 @@ using Yalfan.Application.Catalog.GetProduct;
 using Yalfan.Application.Catalog.ListCategories;
 using Yalfan.Application.Catalog.ListColours;
 using Yalfan.Application.Catalog.ListFabrics;
-using Yalfan.Application.Catalog.ListPhotos;
+using Yalfan.Application.Catalog.ListPatterns;
 using Yalfan.Application.Catalog.RemovePhoto;
 using Yalfan.Application.Catalog.RenameCategory;
 using Yalfan.Application.Catalog.RenameColour;
 using Yalfan.Application.Catalog.RenameFabric;
 using Yalfan.Application.Catalog.RenameSize;
 using Yalfan.Application.Catalog.ReorderPhotos;
+using Yalfan.Application.Catalog.SetPatternFabric;
 using Yalfan.Application.Catalog.ReorderSizes;
 using Yalfan.Application.Catalog.SearchProducts;
 using Yalfan.Application.Catalog.SetCategoryActive;
@@ -214,49 +215,79 @@ public sealed class CatalogEndpoints : IEndpointModule
 
         MapVariants(products.MapGroup("/{id:guid}/variants"));
         MapSizes(products.MapGroup("/{id:guid}/sizes"));
+        MapPatterns(products.MapGroup("/{id:guid}/patterns"));
         MapPhotos(products.MapGroup("/{id:guid}/photos"));
     }
 
-    /// <summary>The model's photos per fabric and colour (ADR 0067); the files themselves are PhotoEndpoints'.</summary>
-    private static void MapPhotos(RouteGroupBuilder photos)
+    /// <summary>
+    /// The model's bags in the store, each made by its photos (task 11.4i, ADR 0067); the files themselves are
+    /// PhotoEndpoints'. Every change answers all the bags, so the page shows exactly what was saved.
+    /// </summary>
+    private static void MapPatterns(RouteGroupBuilder patterns)
     {
-        photos.MapGet("/", async Task<Results<Ok<IReadOnlyList<PhotoDetails>>, ProblemHttpResult>> (
+        patterns.MapGet("/", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
                 Guid id,
-                IQueryHandler<ListPhotosQuery, IReadOnlyList<PhotoDetails>> handler,
+                IQueryHandler<ListPatternsQuery, IReadOnlyList<PatternDetails>> handler,
                 CancellationToken cancellationToken) =>
-                (await handler.Handle(new ListPhotosQuery(id), cancellationToken)).ToOk());
+                (await handler.Handle(new ListPatternsQuery(id), cancellationToken)).ToOk());
 
-        // The file itself is the body, not a form: one file and two ids need none. What it is, is
-        // read from its bytes, so its declared type is always the same.
-        photos.MapPost("/", async Task<Results<Ok<IReadOnlyList<PhotoDetails>>, ProblemHttpResult>> (
+        // A new bag, made by its first photo, so none exists with no photo. The file itself is the body,
+        // not a form: one file and the ids in the path need none. What it is, is read from its bytes, so
+        // its declared type is always the same.
+        patterns.MapPost("/", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
                 Guid id,
-                Guid fabricId,
-                Guid colourId,
                 HttpRequest request,
-                ICommandHandler<AddPhotoCommand, IReadOnlyList<PhotoDetails>> handler,
+                ICommandHandler<AddPhotoCommand, IReadOnlyList<PatternDetails>> handler,
                 CancellationToken cancellationToken) =>
-            {
-                var picture = await ReadPhotoAsync(request, cancellationToken);
-                return picture.IsFailure
-                    ? Result.Failure<IReadOnlyList<PhotoDetails>>(picture.Error).ToOk()
-                    : (await handler.Handle(new AddPhotoCommand(id, fabricId, colourId, picture.Value), cancellationToken)).ToOk();
-            })
+                await AddPhotoAsync(request, handler, id, patternId: null, cancellationToken))
             .Accepts<Stream>("application/octet-stream");
 
-        photos.MapPut("/order", async Task<Results<Ok<IReadOnlyList<PhotoDetails>>, ProblemHttpResult>> (
+        patterns.MapPost("/{patternId:guid}/photos", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
                 Guid id,
-                ReorderPhotosRequest request,
-                ICommandHandler<ReorderPhotosCommand, IReadOnlyList<PhotoDetails>> handler,
+                Guid patternId,
+                HttpRequest request,
+                ICommandHandler<AddPhotoCommand, IReadOnlyList<PatternDetails>> handler,
                 CancellationToken cancellationToken) =>
-                (await handler.Handle(
-                    new ReorderPhotosCommand(id, request.FabricId, request.ColourId, request.PhotoIds), cancellationToken)).ToOk());
+                await AddPhotoAsync(request, handler, id, patternId, cancellationToken))
+            .Accepts<Stream>("application/octet-stream");
 
-        photos.MapDelete("/{photoId:guid}", async Task<Results<Ok<IReadOnlyList<PhotoDetails>>, ProblemHttpResult>> (
+        patterns.MapPut("/{patternId:guid}/photos/order", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
+                Guid id,
+                Guid patternId,
+                ReorderPhotosRequest request,
+                ICommandHandler<ReorderPhotosCommand, IReadOnlyList<PatternDetails>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new ReorderPhotosCommand(id, patternId, request.PhotoIds), cancellationToken)).ToOk());
+
+        patterns.MapPut("/{patternId:guid}/fabric", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
+                Guid id,
+                Guid patternId,
+                SetPatternFabricRequest request,
+                ICommandHandler<SetPatternFabricCommand, IReadOnlyList<PatternDetails>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetPatternFabricCommand(id, patternId, request.FabricId), cancellationToken)).ToOk());
+    }
+
+    /// <summary>A photo is taken off by its own id, whichever bag it is of; the last takes its bag with it.</summary>
+    private static void MapPhotos(RouteGroupBuilder photos) =>
+        photos.MapDelete("/{photoId:guid}", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
                 Guid id,
                 Guid photoId,
-                ICommandHandler<RemovePhotoCommand, IReadOnlyList<PhotoDetails>> handler,
+                ICommandHandler<RemovePhotoCommand, IReadOnlyList<PatternDetails>> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new RemovePhotoCommand(id, photoId), cancellationToken)).ToOk());
+
+    private static async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> AddPhotoAsync(
+        HttpRequest request,
+        ICommandHandler<AddPhotoCommand, IReadOnlyList<PatternDetails>> handler,
+        Guid productId,
+        Guid? patternId,
+        CancellationToken cancellationToken)
+    {
+        var picture = await ReadPhotoAsync(request, cancellationToken);
+        return picture.IsFailure
+            ? Result.Failure<IReadOnlyList<PatternDetails>>(picture.Error).ToOk()
+            : (await handler.Handle(new AddPhotoCommand(productId, patternId, picture.Value), cancellationToken)).ToOk();
     }
 
     /// <summary>
@@ -349,5 +380,8 @@ public sealed record AddVariantsRequest(IReadOnlyList<VariantToAdd>? Variants);
 /// <summary>The body of putting a model's sizes in a new order: every size, once.</summary>
 public sealed record ReorderSizesRequest(IReadOnlyList<Guid>? SizeIds);
 
-/// <summary>The body of putting the photos of one fabric and colour in a new order: every photo, once.</summary>
-public sealed record ReorderPhotosRequest(Guid FabricId, Guid ColourId, IReadOnlyList<Guid>? PhotoIds);
+/// <summary>The body of putting the photos of one of a model's bags in the store in a new order: every photo, once.</summary>
+public sealed record ReorderPhotosRequest(IReadOnlyList<Guid>? PhotoIds);
+
+/// <summary>The body of saying what a bag in the store is made of: a fabric of the list, or null for nothing.</summary>
+public sealed record SetPatternFabricRequest(Guid? FabricId);

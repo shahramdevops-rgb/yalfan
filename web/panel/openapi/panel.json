@@ -1073,7 +1073,7 @@
         }
       }
     },
-    "/panel/catalog/products/{id}/photos": {
+    "/panel/catalog/products/{id}/patterns": {
       "get": {
         "tags": [
           "Catalog"
@@ -1097,7 +1097,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/PhotoDetails"
+                    "$ref": "#/components/schemas/PatternDetails"
                   }
                 }
               }
@@ -1113,24 +1113,6 @@
           {
             "name": "id",
             "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "fabricId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "colourId",
-            "in": "query",
             "required": true,
             "schema": {
               "type": "string",
@@ -1156,7 +1138,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/PhotoDetails"
+                    "$ref": "#/components/schemas/PatternDetails"
                   }
                 }
               }
@@ -1165,7 +1147,59 @@
         }
       }
     },
-    "/panel/catalog/products/{id}/photos/order": {
+    "/panel/catalog/products/{id}/patterns/{patternId}/photos": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "patternId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "$ref": "#/components/schemas/Stream"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PatternDetails"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/catalog/products/{id}/patterns/{patternId}/photos/order": {
       "put": {
         "tags": [
           "Catalog"
@@ -1173,6 +1207,15 @@
         "parameters": [
           {
             "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "patternId",
             "in": "path",
             "required": true,
             "schema": {
@@ -1199,7 +1242,59 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/PhotoDetails"
+                    "$ref": "#/components/schemas/PatternDetails"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/catalog/products/{id}/patterns/{patternId}/fabric": {
+      "put": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "patternId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPatternFabricRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PatternDetails"
                   }
                 }
               }
@@ -1241,7 +1336,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/PhotoDetails"
+                    "$ref": "#/components/schemas/PatternDetails"
                   }
                 }
               }
@@ -5026,6 +5121,7 @@
           "model",
           "size",
           "bag",
+          "pattern",
           "photo",
           "rate",
           "part",
@@ -5961,6 +6057,38 @@
           }
         }
       },
+      "PatternDetails": {
+        "required": [
+          "id",
+          "number",
+          "fabricId",
+          "photos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fabricId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoDetails"
+            }
+          }
+        }
+      },
       "PayLine": {
         "required": [
           "workOrderId",
@@ -5996,8 +6124,6 @@
       "PhotoDetails": {
         "required": [
           "id",
-          "fabricId",
-          "colourId",
           "width",
           "height",
           "widths"
@@ -6005,14 +6131,6 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "fabricId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "colourId": {
             "type": "string",
             "format": "uuid"
           },
@@ -6471,20 +6589,10 @@
       },
       "ReorderPhotosRequest": {
         "required": [
-          "fabricId",
-          "colourId",
           "photoIds"
         ],
         "type": "object",
         "properties": {
-          "fabricId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "colourId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "photoIds": {
             "type": [
               "null",
@@ -6745,6 +6853,21 @@
           },
           "user": {
             "$ref": "#/components/schemas/UserSummary"
+          }
+        }
+      },
+      "SetPatternFabricRequest": {
+        "required": [
+          "fabricId"
+        ],
+        "type": "object",
+        "properties": {
+          "fabricId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

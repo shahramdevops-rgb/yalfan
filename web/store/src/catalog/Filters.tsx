@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
 import { links } from '../shell/links';
-import type { BagCard } from './cards';
+import { upperFirst, type BagCard } from './cards';
 import type { StoreCatalog } from './catalog';
 import { Chip, ChoiceLink } from './Chip';
 import { ChipRow } from './ChipRow';
@@ -23,15 +23,15 @@ interface FiltersProps {
 /**
  * The list's filters, always in view, in one tinted box as drawn in the second look (11.0c): a row for
  * the groups, one at a time, and one for the colours, any number, each named at its start, and the way
- * to take every choice off once there is one. Colours by name and not as dots, since the workshop's list
- * has their names alone, and a name is read by everyone. The drawing's row of prints (tile, kilim,
+ * to take every choice off once there is one. Colours by name and not as dots (the second look), the
+ * thirteen guessed from the bags' photos in the page's words (ADR 0069). The drawing's row of prints (tile, kilim,
  * leopard) comes with the field that names them (11.5), its order by price with the price. How many bags
  * they leave stands beside the list's title.
  */
 export function Filters({ locale, words, catalog, cards, choice, count }: FiltersProps) {
   const groups = groupsToChoose(cards, choice, catalog);
-  const colours = coloursToChoose(cards, choice, locale);
-  const chosen = new Set(choice.colours.map((colour) => colour.id));
+  const colours = coloursToChoose(cards, choice, catalog);
+  const chosen = new Set(choice.colours);
   // One colour is no choice, unless it is the one chosen, which can be taken off.
   const colourRow = colours.length > 1 || chosen.size > 0;
   const clearable = count > 0 && (choice.group !== null || chosen.size > 0);
@@ -62,13 +62,13 @@ export function Filters({ locale, words, catalog, cards, choice, count }: Filter
         <Row label={words.list.colour}>
           {colours.map((colour) => (
             <Chip
-              key={colour.id}
+              key={colour}
               to={withColour(catalog, choice, colour)}
               locale={locale}
-              chosen={chosen.has(colour.id)}
+              chosen={chosen.has(colour)}
               stay
             >
-              <LocalText value={colour.name} locale={locale} />
+              {upperFirst(words.colours[colour])}
             </Chip>
           ))}
         </Row>

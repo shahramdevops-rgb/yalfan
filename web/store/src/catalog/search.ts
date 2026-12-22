@@ -1,5 +1,6 @@
+import type { Messages } from '../i18n/messages';
 import type { BagCard } from './cards';
-import type { StoreCatalog, StoreOption, StoreText } from './catalog';
+import type { ColourCode, StoreCatalog, StoreOption } from './catalog';
 
 // The store's search (11.3d, ADR 0065): the cards whose names hold every word a visitor typed, in any
 // of the store's languages and however the words are spelled. Run by the store's server over its own
@@ -74,14 +75,31 @@ export interface SearchedIn {
    * backpack too. Whole words only: by its start, as a name is, «پار» or "mo" would find every bag.
    */
   everyBag: readonly string[];
+  /**
+   * Each colour's names, from each language's `colours` and `alsoColours` («،» between several),
+   * so that «سرمه‌ای», «سورمه‌ای», «كحلي» and "navy" each find a navy bag on every page (ADR 0069).
+   */
+  colourNames: readonly Partial<Record<ColourCode, string>>[];
+}
+
+/** The words of the store's languages a search reads besides the catalogs': each language's messages. */
+export function searchWords(languages: readonly Messages[]): Omit<SearchedIn, 'catalogs'> {
+  return {
+    everyBag: languages.map((words) => words.search.everyBag),
+    colourNames: languages.flatMap((words) => [words.colours, words.alsoColours]),
+  };
 }
 
 /**
  * The cards a search finds, in the order they came. Every word typed must be in a card: in its model's
- * name, its group, its fabric or its colour, or be its model's number, as the workshop says it on the
- * phone («مدل ۱۰۳»). Words typed apart may stand together in a name, and the other way round.
+ * name, its group, its fabric or one of its colours, or be its model's number, as the workshop says it on
+ * the phone («مدل ۱۰۳»). Words typed apart may stand together in a name, and the other way round.
  */
-export function cardsFound(cards: readonly BagCard[], search: string, { catalogs, everyBag }: SearchedIn): BagCard[] {
+export function cardsFound(
+  cards: readonly BagCard[],
+  search: string,
+  { catalogs, everyBag, colourNames }: SearchedIn,
+): BagCard[] {
   const words = wordsOf(search).slice(0, mostWords);
   if (words.length === 0) {
     return [...cards];
@@ -91,17 +109,28 @@ export function cardsFound(cards: readonly BagCard[], search: string, { catalogs
   const options = new Map<string, string[]>();
   for (const catalog of catalogs) {
     for (const bag of catalog.bags) {
-      add(models, bag.number, bag.name);
+      add(models, bag.number, bag.name.text);
     }
-    for (const option of [...catalog.groups, ...catalog.fabrics, ...catalog.colours]) {
-      add(options, option.id, option.name);
+    for (const option of [...catalog.groups, ...catalog.fabrics]) {
+      add(options, option.id, option.name.text);
+    }
+  }
+  const colours = new Map<ColourCode, string[]>();
+  for (const names of colourNames) {
+    for (const [colour, list] of Object.entries(names) as [ColourCode, string][]) {
+      list.split('،').forEach((name) => add(colours, colour, name));
     }
   }
   const ofEvery = new Set(everyBag.flatMap((list) => list.split('،')).map((word) => wordsOf(word).join('')));
   const of = (option: StoreOption | null) => (option && options.get(option.id)) ?? [];
 
   return cards.filter((card) => {
-    const starts = [...(models.get(card.number) ?? []), ...of(card.group), ...of(card.fabric), ...of(card.colour)];
+    const starts = [
+      ...(models.get(card.number) ?? []),
+      ...of(card.group),
+      ...of(card.fabric),
+      ...card.colours.flatMap((colour) => colours.get(colour) ?? []),
+    ];
     const number = String(card.number);
     const has = (typed: string) => {
       const bare = withoutArticle(typed);
@@ -124,6 +153,6 @@ function everyWordIn(words: readonly string[], has: (typed: string) => boolean):
   return upTo[words.length] ?? true;
 }
 
-function add<K>(names: Map<K, string[]>, key: K, name: StoreText) {
-  names.set(key, [...(names.get(key) ?? []), ...startsOf(name.text)]);
+function add<K>(names: Map<K, string[]>, key: K, name: string) {
+  names.set(key, [...(names.get(key) ?? []), ...startsOf(name)]);
 }

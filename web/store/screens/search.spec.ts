@@ -68,7 +68,7 @@ test('the filters narrow what a search found, and a new search looks among every
     await expect(page).toHaveURL(links.bags('fa', { search: 'کوله' }));
     await chip(page, fa.list.colour, 'سرمه‌ای').click();
     await expect(count(page)).toHaveText('۳ کیف');
-    const navy = { colours: [ids.colour('navy')] };
+    const navy = { colours: ['navy'] };
     await expect(page).toHaveURL(links.bags('fa', { search: 'کوله', ...navy }));
 
     // Taken off, the search leaves the colour and empties the field.
@@ -107,7 +107,7 @@ test('a search that finds nothing says so and leads to every bag', async ({ page
     await expect(main(page).getByRole('group')).toHaveCount(0);
     await main(page).getByRole('link', { name: fa.home.seeAllBags }).click();
     await expect(page).toHaveURL('/fa/bags');
-    await expect(count(page)).toHaveText('۴۴ کیف');
+    await expect(count(page)).toHaveText('۴۵ کیف');
   });
 });
 

@@ -40,8 +40,8 @@ async function bagAt({ params, searchParams }: Props) {
 }
 
 /**
- * One address per model for a search engine: its patterns are the same words again, so each points to
- * it (ADR 0066). A link sent to someone still says the pattern it opens.
+ * One address per model for a search engine: its bags are the same words again, so each points to it
+ * (ADR 0066). A link sent to someone still says the bag it opens, by its fabric and colours.
  */
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { locale, words, query, bag, chosen } = await bagAt(props);
@@ -50,7 +50,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title:
       query[patternKey] === undefined
         ? fill(words.bag.title, { name })
-        : `${name} ${patternText(chosen.pattern, locale)}`,
+        : `${name} ${patternText(chosen.pattern, locale, words)}`.trim(),
     // The workshop's own words when they are in the page's language; a Persian line under an English
     // title would say nothing to the one it is for.
     description: bag.description?.lang === locale ? bag.description.text : fill(words.bag.description, { name }),
@@ -96,7 +96,7 @@ export default async function BagPage(props: Props) {
             <BagPhoto
               photo={main}
               sizes={pageSizes}
-              alt={`${bag.name.text} ${patternText(pattern, locale)}`}
+              alt={`${bag.name.text} ${patternText(pattern, locale, words)}`.trim()}
               eager
               className="block size-full object-cover"
             />
@@ -109,7 +109,7 @@ export default async function BagPage(props: Props) {
             <h1 className="display text-bag-title leading-[1.3] text-balance wrap-break-word">
               <LocalText value={bag.name} locale={locale} />{' '}
               <span className="text-muted">
-                <PatternName fabric={pattern.fabric} colour={pattern.colour} locale={locale} />
+                <PatternName pattern={pattern} locale={locale} words={words} />
               </span>
             </h1>
             {bag.group && (
@@ -128,12 +128,13 @@ export default async function BagPage(props: Props) {
               {bag.description.text}
             </p>
           )}
-          <BagChoice bag={bag} chosen={chosen} locale={locale} words={words.bag} />
+          <BagChoice bag={bag} chosen={chosen} locale={locale} words={words} />
           <HowToOrder
             locale={locale}
             words={words.bag}
             contact={words.shell.contact}
-            code={`${bag.number}-${chosen.key}`}
+            code={`${bag.number}-${pattern.key}`}
+            size={chosen.size?.option.name ?? null}
           />
         </div>
       </div>
@@ -145,7 +146,7 @@ export default async function BagPage(props: Props) {
           >
             {words.bag.more}
           </h2>
-          <BagCards cards={beside} locale={locale} heading="h3" few />
+          <BagCards cards={beside} locale={locale} words={words} heading="h3" few />
         </section>
       )}
     </div>

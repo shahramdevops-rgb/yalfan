@@ -1,22 +1,28 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using NetVips;
+using Npgsql;
 using Yalfan.Application.Catalog;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Identity;
 using Yalfan.Infrastructure.Catalog;
 using Yalfan.Infrastructure.Persistence;
+using Yalfan.Infrastructure.Persistence.Encryption;
 using static Yalfan.Api.IntegrationTests.Auth.AuthTestHelpers;
 using static Yalfan.Api.IntegrationTests.Catalog.PhotoApi;
 
 namespace Yalfan.Api.IntegrationTests.Catalog;
 
 /// <summary>
-/// The bags' photos (ADR 0067): put in by the office, made in every size, given to anyone by their
-/// address and gone from it once taken off.
+/// The bags' photos (ADR 0067) and the store's bags they make (task 11.4i): put in by the office, made in
+/// every size, given to anyone by their address and gone from it once taken off.
 /// </summary>
 public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -30,15 +36,16 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task A_phones_photo_comes_out_upright_in_every_size_and_format_without_where_it_was_taken()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
-        var (model, fabric, colour) = await NewModelAsync(office);
+        var model = await NewModelAsync(office);
 
         // Held upright: stored 1280 wide and 960 high, seen 960 wide.
         var file = Jpeg(1280, 960, fromAPhone: true);
         Assert.Contains("Exif", Encoding.Latin1.GetString(file), StringComparison.Ordinal);
-        var response = await office.SendPhotoAsync(model, fabric, colour, file);
+        var response = await office.SendPhotoAsync(model, bag: null, file);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var photo = Assert.Single((await response.Body()).EnumerateArray());
+        var bag = Assert.Single((await response.Body()).EnumerateArray());
+        var photo = Assert.Single(bag.GetProperty("photos").EnumerateArray());
         Assert.Equal((960, 1280), (photo.GetProperty("width").GetInt32(), photo.GetProperty("height").GetInt32()));
         var widths = photo.GetProperty("widths").EnumerateArray().Select(width => width.GetInt32()).ToList();
         Assert.Equal([360, 540, 720, 960], widths);
@@ -73,37 +80,51 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task A_picture_cut_out_with_no_ground_gets_a_white_one()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
-        var (model, fabric, colour) = await NewModelAsync(office);
+        var model = await NewModelAsync(office);
 
-        var response = await office.SendPhotoAsync(model, fabric, colour, TransparentPng(400, 500));
+        var response = await office.SendPhotoAsync(model, bag: null, TransparentPng(400, 500));
 
-        var id = Assert.Single(PhotoIds(await response.Body(), fabric, colour));
+        var bags = await response.Body();
+        var id = Assert.Single(PhotoIds(bags, Assert.Single(BagIds(bags))));
         using var picture = Image.NewFromBuffer(await _visitor.GetByteArrayAsync($"/photos/{id}/400.jpg", Cancel));
         Assert.All(picture.Getpoint(200, 250), value => Assert.Equal(255, value));
     }
 
     [Fact]
-    public async Task Each_fabric_and_colour_has_photos_and_an_order_of_its_own()
+    public async Task Each_photo_without_a_bag_makes_a_new_one_numbered_after_the_others()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
-        var (model, fabric, black) = await NewModelAsync(office);
-        var brown = await office.CreateColourAsync();
-        await office.PostAsJsonAsync($"/panel/catalog/products/{model}/variants", new { variants = new[] { new { fabricId = fabric, colourId = brown } } }, Cancel);
-        var first = await office.AddPhotoAsync(model, fabric, black);
-        var second = await office.AddPhotoAsync(model, fabric, black);
-        var other = await office.AddPhotoAsync(model, fabric, brown);
+        var model = await NewModelAsync(office);
 
-        var dragged = await ReorderAsync(office, model, fabric, black, second, first);
+        var (first, _) = await office.NewBagAsync(model);
+        var (second, _) = await office.NewBagAsync(model);
+
+        var bags = await (await office.GetAsync($"/panel/catalog/products/{model}/patterns", Cancel)).Body();
+        Assert.Equal([first, second], BagIds(bags));
+        Assert.Equal([1, 2], bags.EnumerateArray().Select(bag => bag.GetProperty("number").GetInt32()));
+        Assert.All(bags.EnumerateArray(), bag => Assert.Equal(JsonValueKind.Null, bag.GetProperty("fabricId").ValueKind));
+    }
+
+    [Fact]
+    public async Task Each_bag_has_photos_and_an_order_of_its_own()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var model = await NewModelAsync(office);
+        var (bag, first) = await office.NewBagAsync(model);
+        var second = await office.AddPhotoAsync(model, bag);
+        var (otherBag, other) = await office.NewBagAsync(model);
+
+        var dragged = await ReorderAsync(office, model, bag, second, first);
 
         Assert.Equal(HttpStatusCode.OK, dragged.StatusCode);
-        var photos = await (await office.GetAsync($"/panel/catalog/products/{model}/photos", Cancel)).Body();
-        Assert.Equal([second, first], PhotoIds(photos, fabric, black));
-        Assert.Equal([other], PhotoIds(photos, fabric, brown));
+        var photos = await (await office.GetAsync($"/panel/catalog/products/{model}/patterns", Cancel)).Body();
+        Assert.Equal([second, first], PhotoIds(photos, bag));
+        Assert.Equal([other], PhotoIds(photos, otherBag));
 
-        // One that leaves a photo out, or names another colour's, was made from an old copy.
+        // One that leaves a photo out, or names another bag's, was made from an old copy.
         foreach (var outdated in new[] { new[] { first }, [first, second, other] })
         {
-            var refused = await ReorderAsync(office, model, fabric, black, outdated);
+            var refused = await ReorderAsync(office, model, bag, outdated);
             Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
             Assert.Equal("catalog.photo_order_outdated", await refused.ErrorCode());
         }
@@ -113,10 +134,10 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task A_photo_taken_off_is_gone_from_its_address_and_from_the_disk()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
-        var (model, fabric, colour) = await NewModelAsync(office);
-        var (another, _, _) = await NewModelAsync(office);
-        var kept = await office.AddPhotoAsync(model, fabric, colour);
-        var removed = await office.AddPhotoAsync(model, fabric, colour);
+        var model = await NewModelAsync(office);
+        var another = await NewModelAsync(office);
+        var (bag, kept) = await office.NewBagAsync(model);
+        var removed = await office.AddPhotoAsync(model, bag);
 
         // Only through its own model.
         Assert.Equal(HttpStatusCode.NotFound, (await office.DeleteAsync($"/panel/catalog/products/{another}/photos/{removed}", Cancel)).StatusCode);
@@ -125,7 +146,7 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await office.DeleteAsync($"/panel/catalog/products/{model}/photos/{removed}", Cancel);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal([kept], PhotoIds(await response.Body(), fabric, colour));
+        Assert.Equal([kept], PhotoIds(await response.Body(), bag));
         var gone = await _visitor.GetAsync($"/photos/{removed}/360.jpg", Cancel);
         Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
         Assert.Equal("no-store", gone.Headers.CacheControl?.ToString());
@@ -139,7 +160,8 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task A_file_that_is_not_a_whole_picture_is_refused_and_leaves_nothing()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
-        var (model, fabric, colour) = await NewModelAsync(office);
+        var model = await NewModelAsync(office);
+        var (bag, kept) = await office.NewBagAsync(model);
         var before = Folders();
         var whole = Jpeg(800, 1000);
         byte[][] files =
@@ -152,75 +174,125 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
             [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3],
         ];
 
-        foreach (var file in files)
+        // Neither a new bag nor one more photo of the bag there is.
+        foreach (var (file, to) in files.SelectMany(file => new[] { (file, (Guid?)null), (file, bag) }))
         {
-            var refused = await office.SendPhotoAsync(model, fabric, colour, file);
+            var refused = await office.SendPhotoAsync(model, to, file);
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
             Assert.Equal("catalog.photo_unreadable", await refused.ErrorCode());
         }
 
-        var heavy = await office.SendPhotoAsync(model, fabric, colour, new byte[(25 * 1024 * 1024) + 1]);
+        var heavy = await office.SendPhotoAsync(model, bag: null, new byte[(25 * 1024 * 1024) + 1]);
         Assert.Equal("catalog.photo_too_large", await heavy.ErrorCode());
 
         Assert.Equal(before, Folders());
-        Assert.Empty((await (await office.GetAsync($"/panel/catalog/products/{model}/photos", Cancel)).Body()).EnumerateArray());
+        var bags = await (await office.GetAsync($"/panel/catalog/products/{model}/patterns", Cancel)).Body();
+        Assert.Equal([bag], BagIds(bags));
+        Assert.Equal([kept], PhotoIds(bags, bag));
 
         int Folders() => Directory.Exists(factory.PhotosDirectory) ? Directory.GetDirectories(factory.PhotosDirectory, "*.making").Length : 0;
     }
 
     [Fact]
-    public async Task Only_a_fabric_and_colour_the_model_is_made_in_takes_photos_and_only_twelve()
+    public async Task Only_a_bag_of_the_model_takes_photos_and_only_twelve()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
-        var (model, fabric, colour) = await NewModelAsync(office);
+        var model = await NewModelAsync(office);
+        var another = await NewModelAsync(office);
+        var (bag, _) = await office.NewBagAsync(model);
+        var (othersBag, _) = await office.NewBagAsync(another);
 
-        var notMade = await office.SendPhotoAsync(model, fabric, await office.CreateColourAsync(), Jpeg(400, 500));
-        Assert.Equal("catalog.pattern_not_found", await notMade.ErrorCode());
-        var noModel = await office.SendPhotoAsync(Guid.NewGuid(), fabric, colour, Jpeg(400, 500));
+        foreach (var notOfIt in new[] { othersBag, Guid.NewGuid() })
+        {
+            var refused = await office.SendPhotoAsync(model, notOfIt, Jpeg(400, 500));
+            Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+            Assert.Equal("catalog.pattern_not_found", await refused.ErrorCode());
+        }
+
+        var noModel = await office.SendPhotoAsync(Guid.NewGuid(), bag: null, Jpeg(400, 500));
         Assert.Equal("catalog.product_not_found", await noModel.ErrorCode());
-        Assert.Equal(HttpStatusCode.NotFound, (await office.GetAsync($"/panel/catalog/products/{Guid.NewGuid()}/photos", Cancel)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await office.GetAsync($"/panel/catalog/products/{Guid.NewGuid()}/patterns", Cancel)).StatusCode);
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var photos = new List<ProductPhoto>();
-            while (photos.Count < ProductPhoto.MaxPerPattern)
+            var pattern = await db.ProductPatterns.SingleAsync(each => each.Id == bag, Cancel);
+            var photos = await db.ProductPhotos.Where(photo => photo.PatternId == bag).ToListAsync(Cancel);
+            var added = new List<ProductPhoto>();
+            while (photos.Count + added.Count < ProductPhoto.MaxPerPattern)
             {
-                photos.Add(ProductPhoto.Add(Guid.CreateVersion7(), photos, model, fabric, colour, 400, 500, factory.Time.GetUtcNow()).Value);
+                added.Add(ProductPhoto.Add(Guid.CreateVersion7(), pattern, [.. photos, .. added], 400, 500, [], factory.Time.GetUtcNow()).Value);
             }
 
-            db.ProductPhotos.AddRange(photos);
+            db.ProductPhotos.AddRange(added);
             await db.SaveChangesAsync(Cancel);
         }
 
-        var full = await office.SendPhotoAsync(model, fabric, colour, Jpeg(400, 500));
+        var full = await office.SendPhotoAsync(model, bag, Jpeg(400, 500));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, full.StatusCode);
         Assert.Equal("catalog.too_many_photos", await full.ErrorCode());
     }
 
     [Fact]
-    public async Task One_no_longer_made_takes_no_new_photo_but_keeps_those_it_has()
+    public async Task A_bag_whose_last_photo_is_taken_off_is_gone_and_its_number_is_never_given_again()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
-        var (model, fabric, colour) = await NewModelAsync(office);
-        var kept = await office.AddPhotoAsync(model, fabric, colour);
-        var bag = (await (await office.GetAsync($"/panel/catalog/products/{model}", Cancel)).Body())
-            .GetProperty("variants")[0].GetProperty("id").GetGuid();
+        var model = await NewModelAsync(office);
+        var (gone, photo) = await office.NewBagAsync(model);
 
-        // The bag switched off, then the colour itself.
-        foreach (var switched in new[] { $"products/{model}/variants/{bag}", $"colours/{colour}" })
-        {
-            Assert.True((await office.PostAsync($"/panel/catalog/{switched}/deactivate", null, Cancel)).IsSuccessStatusCode, switched);
+        var response = await office.DeleteAsync($"/panel/catalog/products/{model}/photos/{photo}", Cancel);
 
-            var refused = await office.SendPhotoAsync(model, fabric, colour, Jpeg(400, 500));
+        Assert.Empty((await response.Body()).EnumerateArray());
+        var refused = await office.SendPhotoAsync(model, gone, Jpeg(400, 500));
+        Assert.Equal("catalog.pattern_not_found", await refused.ErrorCode());
+        Assert.Equal("catalog.pattern_not_found", await (await SetFabricAsync(office, model, gone, null)).ErrorCode());
 
-            Assert.Equal("catalog.pattern_not_found", await refused.ErrorCode());
-            Assert.True((await office.PostAsync($"/panel/catalog/{switched}/activate", null, Cancel)).IsSuccessStatusCode, switched);
-        }
+        var (next, _) = await office.NewBagAsync(model);
+        var bag = Assert.Single((await (await office.GetAsync($"/panel/catalog/products/{model}/patterns", Cancel)).Body()).EnumerateArray());
+        Assert.Equal((next, 2), (bag.GetProperty("id").GetGuid(), bag.GetProperty("number").GetInt32()));
+    }
 
-        var photos = await (await office.GetAsync($"/panel/catalog/products/{model}/photos", Cancel)).Body();
-        Assert.Equal([kept], PhotoIds(photos, fabric, colour));
-        await office.AddPhotoAsync(model, fabric, colour);
+    [Fact]
+    public async Task A_bag_is_said_to_be_of_a_fabric_on_the_list_or_of_none()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var model = await NewModelAsync(office);
+        var (bag, _) = await office.NewBagAsync(model);
+        var suede = await office.CreateFabricAsync();
+        var canvas = await office.CreateFabricAsync();
+
+        var set = await SetFabricAsync(office, model, bag, suede);
+
+        Assert.Equal(HttpStatusCode.OK, set.StatusCode);
+        Assert.Equal(suede, Assert.Single((await set.Body()).EnumerateArray()).GetProperty("fabricId").GetGuid());
+
+        // One switched off since stays, but is not chosen anew; one not on the list never is.
+        Assert.True((await office.PostAsync($"/panel/catalog/fabrics/{suede}/deactivate", null, Cancel)).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SetFabricAsync(office, model, bag, suede)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SetFabricAsync(office, model, bag, canvas)).StatusCode);
+        var inactive = await SetFabricAsync(office, model, bag, suede);
+        Assert.Equal("catalog.fabric_inactive", await inactive.ErrorCode());
+        Assert.Equal("catalog.fabric_not_found", await (await SetFabricAsync(office, model, bag, Guid.NewGuid())).ErrorCode());
+
+        var none = await SetFabricAsync(office, model, bag, null);
+        Assert.Equal(JsonValueKind.Null, Assert.Single((await none.Body()).EnumerateArray()).GetProperty("fabricId").ValueKind);
+    }
+
+    [Fact]
+    public async Task The_colours_guessed_are_kept_with_each_photo()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var model = await NewModelAsync(office);
+        var picture = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Catalog", "Photos", "kilim.jpg"), Cancel);
+
+        var response = await office.SendPhotoAsync(model, bag: null, picture);
+
+        var bags = await response.Body();
+        var id = Assert.Single(PhotoIds(bags, Assert.Single(BagIds(bags))));
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var photo = await db.ProductPhotos.AsNoTracking().SingleAsync(each => each.Id == id, Cancel);
+        Assert.Contains(ColourFamily.Red, photo.Colours);
     }
 
     [Fact]
@@ -284,18 +356,110 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         }
     }
 
-    private static async Task<(Guid Model, Guid Fabric, Guid Colour)> NewModelAsync(HttpClient office)
+    [Fact]
+    public async Task The_bags_migration_makes_one_bag_per_fabric_and_colour_of_the_photos_stored_before_it()
     {
-        var fabric = await office.CreateFabricAsync();
-        var colour = await office.CreateColourAsync();
-        var (id, _) = await office.CreateProductAsync(new
+        var connectionString = await ApiFactory.CreateDatabaseConnectionStringAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(connectionString)
+            .UseSnakeCaseNamingConvention()
+            .Options;
+        await using var db = new AppDbContext(options, new IbanCipher(new EncryptionOptions { IbanKey = ApiFactory.IbanKey }));
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261221160530_AddProductPhotos", Cancel);
+
+        // Model 101: suede and navy first (photo 1), then linen and navy (photos 2 and 3, 3 dragged first),
+        // then linen and grey with one photo, taken off. Model 102: one photo.
+        await using (var connection = new NpgsqlConnection(connectionString))
         {
-            name = CatalogApi.UniqueName("کیف"),
-            variants = new[] { new { fabricId = fabric, colourId = colour } },
-        });
-        return (id, fabric, colour);
+            await connection.OpenAsync(Cancel);
+            await using var command = new NpgsqlCommand(
+                """
+                INSERT INTO fabrics (id, is_active) VALUES ('0193a9c0-0000-7000-8000-0000000000f1', TRUE), ('0193a9c0-0000-7000-8000-0000000000f2', TRUE);
+                INSERT INTO colours (id, is_active) VALUES ('0193a9c0-0000-7000-8000-0000000000c1', TRUE), ('0193a9c0-0000-7000-8000-0000000000c2', TRUE);
+                INSERT INTO products (id, number, category_id, is_active, created_at)
+                VALUES ('0193a9c0-0000-7000-8000-000000000101', 101, NULL, TRUE, now()), ('0193a9c0-0000-7000-8000-000000000102', 102, NULL, TRUE, now());
+                INSERT INTO product_photos (id, product_id, fabric_id, colour_id, position, width, height, added_at, removed_at) VALUES
+                ('0193a9c0-0000-7000-8000-000000000a01', '0193a9c0-0000-7000-8000-000000000101', '0193a9c0-0000-7000-8000-0000000000f2', '0193a9c0-0000-7000-8000-0000000000c1', 1, 400, 500, '2026-12-01T10:00:00Z', NULL),
+                ('0193a9c0-0000-7000-8000-000000000a02', '0193a9c0-0000-7000-8000-000000000101', '0193a9c0-0000-7000-8000-0000000000f1', '0193a9c0-0000-7000-8000-0000000000c1', 2, 400, 500, '2026-12-02T10:00:00Z', NULL),
+                ('0193a9c0-0000-7000-8000-000000000a03', '0193a9c0-0000-7000-8000-000000000101', '0193a9c0-0000-7000-8000-0000000000f1', '0193a9c0-0000-7000-8000-0000000000c1', 1, 400, 500, '2026-12-03T10:00:00Z', NULL),
+                ('0193a9c0-0000-7000-8000-000000000a04', '0193a9c0-0000-7000-8000-000000000101', '0193a9c0-0000-7000-8000-0000000000f1', '0193a9c0-0000-7000-8000-0000000000c2', 1, 400, 500, '2026-12-04T10:00:00Z', '2026-12-05T10:00:00Z'),
+                ('0193a9c0-0000-7000-8000-000000000a05', '0193a9c0-0000-7000-8000-000000000102', '0193a9c0-0000-7000-8000-0000000000f1', '0193a9c0-0000-7000-8000-0000000000c1', 1, 400, 500, '2026-12-06T10:00:00Z', NULL);
+                """,
+                connection);
+            await command.ExecuteNonQueryAsync(Cancel);
+        }
+
+        await migrator.MigrateAsync(cancellationToken: Cancel);
+
+        var model = Guid.Parse("0193a9c0-0000-7000-8000-000000000101");
+        var bags = await db.ProductPatterns.AsNoTracking().Where(bag => bag.ProductId == model).OrderBy(bag => bag.Number).ToListAsync(Cancel);
+        var photos = await db.ProductPhotos.AsNoTracking().Where(photo => photo.ProductId == model).ToListAsync(Cancel);
+        string Photos(int number) => string.Join(
+            ',',
+            photos.Where(photo => photo.PatternId == bags[number - 1].Id).OrderBy(photo => photo.Position).Select(photo => photo.Id.ToString()[^2..]));
+
+        // Numbered by when their first photo came, each with its fabric, its photos in their order, the
+        // one taken off still naming a bag for the history; no colour guessed again.
+        Assert.Equal([1, 2, 3], bags.Select(bag => bag.Number));
+        Assert.Equal(
+            [Guid.Parse("0193a9c0-0000-7000-8000-0000000000f2"), Guid.Parse("0193a9c0-0000-7000-8000-0000000000f1"), Guid.Parse("0193a9c0-0000-7000-8000-0000000000f1")],
+            bags.Select(bag => bag.FabricId!.Value));
+        Assert.Equal(["01", "03,02", "04"], [Photos(1), Photos(2), Photos(3)]);
+        Assert.All(photos, photo => Assert.Empty(photo.Colours));
+        var other = Assert.Single(await db.ProductPatterns.AsNoTracking().Where(bag => bag.ProductId != model).ToListAsync(Cancel));
+        Assert.Equal(1, other.Number);
     }
 
-    private static Task<HttpResponseMessage> ReorderAsync(HttpClient office, Guid model, Guid fabric, Guid colour, params Guid[] photoIds) =>
-        office.PutAsJsonAsync($"/panel/catalog/products/{model}/photos/order", new { fabricId = fabric, colourId = colour, photoIds }, Cancel);
+    [Fact]
+    public async Task Rolling_the_bags_migration_back_refuses_while_a_photo_is_stored()
+    {
+        var connectionString = await ApiFactory.CreateDatabaseConnectionStringAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(connectionString)
+            .UseSnakeCaseNamingConvention()
+            .Options;
+        await using var db = new AppDbContext(options, new IbanCipher(new EncryptionOptions { IbanKey = ApiFactory.IbanKey }));
+        var migrator = db.GetService<IMigrator>();
+        const string Before = "20261221160530_AddProductPhotos";
+
+        // With no photo, as in the tests that roll back over it, it goes back and comes again.
+        await migrator.MigrateAsync(cancellationToken: Cancel);
+        await migrator.MigrateAsync(Before, Cancel);
+        await migrator.MigrateAsync(cancellationToken: Cancel);
+
+        await using (var connection = new NpgsqlConnection(connectionString))
+        {
+            await connection.OpenAsync(Cancel);
+            await using var command = new NpgsqlCommand(
+                """
+                INSERT INTO products (id, number, category_id, is_active, created_at) VALUES ('0193a9c0-0000-7000-8000-000000000071', 101, NULL, TRUE, now());
+                INSERT INTO product_patterns (id, product_id, number, fabric_id, created_at) VALUES ('0193a9c0-0000-7000-8000-000000000072', '0193a9c0-0000-7000-8000-000000000071', 1, NULL, now());
+                INSERT INTO product_photos (id, product_id, pattern_id, position, width, height, colours, added_at)
+                VALUES ('0193a9c0-0000-7000-8000-000000000073', '0193a9c0-0000-7000-8000-000000000071', '0193a9c0-0000-7000-8000-000000000072', 1, 400, 500, '{Navy}', now());
+                """,
+                connection);
+            await command.ExecuteNonQueryAsync(Cancel);
+        }
+
+        // A bag made from its photos has no colour of production's to go back to.
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(Before, Cancel));
+
+        Assert.StartsWith("StoreBagsFromPhotos cannot be rolled back", refused.MessageText, StringComparison.Ordinal);
+        Assert.Equal(1, await db.ProductPhotos.CountAsync(Cancel));
+        Assert.Contains("20261222185632_StoreBagsFromPhotos", await db.Database.GetAppliedMigrationsAsync(Cancel));
+    }
+
+    /// <summary>A model with no bag of production: the store's bags come from the photos alone.</summary>
+    private static async Task<Guid> NewModelAsync(HttpClient office)
+    {
+        var (id, _) = await office.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
+        return id;
+    }
+
+    private static Task<HttpResponseMessage> ReorderAsync(HttpClient office, Guid model, Guid bag, params Guid[] photoIds) =>
+        office.PutAsJsonAsync($"/panel/catalog/products/{model}/patterns/{bag}/photos/order", new { photoIds }, Cancel);
+
+    private static Task<HttpResponseMessage> SetFabricAsync(HttpClient office, Guid model, Guid bag, Guid? fabricId) =>
+        office.PutAsJsonAsync($"/panel/catalog/products/{model}/patterns/{bag}/fabric", new { fabricId }, Cancel);
 }

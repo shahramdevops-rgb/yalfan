@@ -63,8 +63,14 @@ public static class CatalogErrors
     /// </summary>
     public static readonly Error SizeOrderOutdated = Error.Conflict("catalog.size_order_outdated");
 
-    /// <summary>The model is not made in this fabric and colour, or no longer, so it takes no photo of it (ADR 0067).</summary>
+    /// <summary>The model has no such bag in the store, or every photo of it has been taken off (task 11.4i).</summary>
     public static readonly Error PatternNotFound = Error.NotFound("catalog.pattern_not_found");
+
+    /// <summary>
+    /// Another bag of the model was made in the same moment and took the number this one was given (task
+    /// 11.4i). The photo was not kept; sent again, it makes the next bag.
+    /// </summary>
+    public static readonly Error PatternMadeMeanwhile = Error.Conflict("catalog.pattern_made_meanwhile");
 
     /// <summary>The photo is not one of this model's, or was taken off.</summary>
     public static readonly Error PhotoNotFound = Error.NotFound("catalog.photo_not_found");
@@ -75,7 +81,7 @@ public static class CatalogErrors
     /// <summary>The file is heavier than the API takes.</summary>
     public static readonly Error PhotoTooLarge = Error.Validation("catalog.photo_too_large");
 
-    /// <summary>The fabric and colour already has <see cref="ProductPhoto.MaxPerPattern"/> photos.</summary>
+    /// <summary>The bag already has <see cref="ProductPhoto.MaxPerPattern"/> photos.</summary>
     public static readonly Error TooManyPhotos = Error.Rule("catalog.too_many_photos");
 
     /// <summary>The new order of the photos does not name each of them exactly once: it was made from an old copy.</summary>

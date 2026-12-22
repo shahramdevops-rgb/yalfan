@@ -49,6 +49,11 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
   from each bag's own photo until there is a photo of each cloth (11.4g); no «جدید» on a card until the
   workshop says how long a bag is new. A bag's page shows its pattern's photo in the first look's layout until
   11.4f; the first page is 11.4h.
+- **11.4i (1405/10/01, ADR 0070):** the bags come from their photos. A card shows the model and its fabric
+  when the workshop has said it, never its colours, which the photo shows (its link's name has them, for a
+  screen reader). The colour filter offers the thirteen guessed from the photos (ADR 0069), in their own
+  order. A bag's page offers the model's bags as pills, each with a circle cut from its photo and its fabric
+  and colours, «طرح» above them; every size of the model below; the code «۱۰۹-۲» with the size under it.
 
 ### What was changed in the page he gave, and why
 

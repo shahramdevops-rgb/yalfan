@@ -1,5 +1,6 @@
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Common;
 
 namespace Yalfan.Application.Catalog.GetStoreCatalog;
@@ -12,28 +13,32 @@ namespace Yalfan.Application.Catalog.GetStoreCatalog;
 public sealed record GetStoreCatalogQuery(string? Locale);
 
 /// <summary>
-/// The shown bags, newest first, and the groups, fabrics and colours they use, for the filters,
-/// each list in the order its items were added (their ids are time-ordered); the store sorts them
-/// in its own language.
+/// The shown bags, newest first, and the groups, fabrics and colours they use, for the filters: the
+/// groups and fabrics in the order they were added (their ids are time-ordered), the store sorting them
+/// in its own language; the colours by their code (ADR 0069), in the fixed order of the thirteen, each
+/// frontend having its own words for them.
 /// </summary>
 public sealed record StoreCatalog(
     IReadOnlyList<StoreOption> Groups,
     IReadOnlyList<StoreOption> Fabrics,
-    IReadOnlyList<StoreOption> Colours,
+    IReadOnlyList<ColourFamily> Colours,
     IReadOnlyList<StoreBagSummary> Bags);
 
 /// <summary>
 /// A model as a list shows it: one card per pattern (11.0b). <paramref name="GroupId"/> and each
-/// pattern's fabric and colour name an item of the catalog's lists.
+/// pattern's fabric name an item of the catalog's lists.
 /// </summary>
 public sealed record StoreBagSummary(int Number, StoreText Name, Guid? GroupId, IReadOnlyList<StorePatternSummary> Patterns);
 
 /// <summary>
-/// One fabric and colour of a model. <paramref name="Key"/> names it in the store's address
-/// (ADR 0060): short, and never changed. <paramref name="Photos"/> are its first two, or fewer: the
-/// card's, and the one shown under the pointer (ADR 0068); its page answers them all.
+/// One of a model's bags in the store (task 11.4i). <paramref name="Key"/> is its number in the model,
+/// which names it in the store's address and in the code said on the telephone: short, and never given to
+/// another. <paramref name="FabricId"/> is null when the workshop has not said what it is made of;
+/// <paramref name="Colours"/> are guessed from its main photo (ADR 0069), up to three, most first.
+/// <paramref name="Photos"/> are its first two, or one: the card's, and the one shown under the pointer
+/// (ADR 0068); its page answers them all.
 /// </summary>
-public sealed record StorePatternSummary(int Key, Guid FabricId, Guid ColourId, IReadOnlyList<StorePhoto> Photos);
+public sealed record StorePatternSummary(int Key, Guid? FabricId, IReadOnlyList<ColourFamily> Colours, IReadOnlyList<StorePhoto> Photos);
 
 internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<GetStoreCatalogQuery, StoreCatalog>
 {
@@ -62,18 +67,14 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
         var patterns = models.SelectMany(m => m.Patterns).ToList();
 
         var fabrics = patterns
-            .Select(p => p.Fabric)
+            .Where(p => p.Fabric is not null)
+            .Select(p => p.Fabric!)
             .DistinctBy(fabric => fabric.Id)
             .OrderBy(fabric => fabric.Id)
             .Select(fabric => StoreShelf.Option(fabric.Id, fabric.Names, locale.Value))
             .ToList();
 
-        var colours = patterns
-            .Select(p => p.Colour)
-            .DistinctBy(colour => colour.Id)
-            .OrderBy(colour => colour.Id)
-            .Select(colour => StoreShelf.Option(colour.Id, colour.Names, locale.Value))
-            .ToList();
+        var colours = patterns.SelectMany(p => p.Colours).Distinct().Order().ToList();
 
         var bags = models
             .Select(m => new StoreBagSummary(
@@ -82,7 +83,7 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
                 m.Group?.Id,
                 m.Patterns
                     .Select(p => new StorePatternSummary(
-                        p.Key, p.Fabric.Id, p.Colour.Id, p.Photos.Take(CardPhotos).Select(StoreShelf.Photo).ToList()))
+                        p.Key, p.Fabric?.Id, p.Colours, p.Photos.Take(CardPhotos).Select(StoreShelf.Photo).ToList()))
                     .ToList()))
             .ToList();
 

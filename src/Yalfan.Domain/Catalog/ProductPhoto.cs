@@ -3,12 +3,12 @@ using Yalfan.Domain.Common;
 namespace Yalfan.Domain.Catalog;
 
 /// <summary>
-/// One photo of a model in one fabric and colour (ADR 0067), so that choosing a colour in the store
-/// brings that colour's photos. The row says which bag it shows and in which place; its files are
-/// kept outside the database under its <see cref="Entity.Id"/>.
+/// One photo of one of a model's bags in the store (<see cref="ProductPattern"/>, task 11.4i; ADR 0067),
+/// so that choosing a bag in the store brings its photos. The row says which bag it shows and in which
+/// place; its files are kept outside the database under its <see cref="Entity.Id"/>.
 /// <para>
-/// The rules that need the other photos of the same fabric and colour take them as an argument, as
-/// a model's parts do: a model's photos are read on their own, never joined to its sizes and bags.
+/// The rules that need the other photos of the same bag take them as an argument, as a model's parts
+/// do: a model's photos are read on their own, never joined to its sizes and bags.
 /// </para>
 /// </summary>
 public sealed class ProductPhoto : Entity
@@ -27,23 +27,30 @@ public sealed class ProductPhoto : Entity
     {
     }
 
-    private ProductPhoto(Guid id, Guid productId, Guid fabricId, Guid colourId, int width, int height, int position, DateTimeOffset addedAt)
+    private ProductPhoto(
+        Guid id,
+        Guid productId,
+        Guid patternId,
+        int width,
+        int height,
+        IReadOnlyList<ColourFamily> colours,
+        int position,
+        DateTimeOffset addedAt)
         : base(id)
     {
         ProductId = productId;
-        FabricId = fabricId;
-        ColourId = colourId;
+        PatternId = patternId;
         Width = width;
         Height = height;
+        Colours = colours;
         Position = position;
         AddedAt = addedAt;
     }
 
+    /// <summary>The bag's model, kept on the photo too, so a model's photos are read without its bags.</summary>
     public Guid ProductId { get; private init; }
 
-    public Guid FabricId { get; private init; }
-
-    public Guid ColourId { get; private init; }
+    public Guid PatternId { get; private init; }
 
     /// <summary>The photo's own width in pixels, the way up it is seen.</summary>
     public int Width { get; private init; }
@@ -51,7 +58,14 @@ public sealed class ProductPhoto : Entity
     public int Height { get; private init; }
 
     /// <summary>
-    /// The photo's place among those of its fabric and colour, from 1, dragged by the operator; the
+    /// The colours guessed from it as it was stored (ADR 0069), most first, up to three; none when it could
+    /// not be read for the guess, or was stored before the guess was kept (11.4i). Its bag's colours are its
+    /// first photo's: the one usually showing the bag alone on a plain ground, where the guess reads right.
+    /// </summary>
+    public IReadOnlyList<ColourFamily> Colours { get; private init; } = [];
+
+    /// <summary>
+    /// The photo's place among those of its bag, from 1, dragged by the operator; the
     /// first is the one on the bag's card. Not unique, for the stages' reason (ADR 0022).
     /// </summary>
     public int Position { get; private set; }
@@ -81,7 +95,7 @@ public sealed class ProductPhoto : Entity
 
     /// <summary>
     /// Whether one more photo fits, asked before the file is worked on, which takes seconds.
-    /// <paramref name="patternPhotos"/> are the photos the fabric and colour has now.
+    /// <paramref name="patternPhotos"/> are the photos the bag has now.
     /// </summary>
     public static Result CheckRoom(IReadOnlyCollection<ProductPhoto> patternPhotos)
     {
@@ -90,20 +104,20 @@ public sealed class ProductPhoto : Entity
     }
 
     /// <summary>
-    /// A new photo, after the others of its fabric and colour. The caller checks that the model is
-    /// made in them, because its bags are other rows, and gives the <paramref name="id"/> the files
-    /// were stored under.
+    /// A new photo of <paramref name="pattern"/>, after the others, with the colours guessed from it. The
+    /// caller gives the <paramref name="id"/> the files were stored under.
     /// </summary>
     public static Result<ProductPhoto> Add(
         Guid id,
+        ProductPattern pattern,
         IReadOnlyCollection<ProductPhoto> patternPhotos,
-        Guid productId,
-        Guid fabricId,
-        Guid colourId,
         int width,
         int height,
+        IReadOnlyList<ColourFamily> colours,
         DateTimeOffset addedAt)
     {
+        ArgumentNullException.ThrowIfNull(pattern);
+        ArgumentNullException.ThrowIfNull(colours);
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
 
@@ -113,13 +127,13 @@ public sealed class ProductPhoto : Entity
             return room.Error;
         }
 
-        if (patternPhotos.Any(photo => photo.ProductId != productId || photo.FabricId != fabricId || photo.ColourId != colourId))
+        if (patternPhotos.Any(photo => photo.PatternId != pattern.Id))
         {
-            throw new ArgumentException("The photos given are not all of this fabric and colour.", nameof(patternPhotos));
+            throw new ArgumentException("The photos given are not all of this bag.", nameof(patternPhotos));
         }
 
         var position = patternPhotos.Select(photo => photo.Position).DefaultIfEmpty(0).Max() + 1;
-        return new ProductPhoto(id, productId, fabricId, colourId, width, height, position, addedAt);
+        return new ProductPhoto(id, pattern.ProductId, pattern.Id, width, height, [.. colours], position, addedAt);
     }
 
     /// <summary>The photos in the operator's order; the id breaks a tie of two added at the same moment.</summary>
@@ -127,7 +141,7 @@ public sealed class ProductPhoto : Entity
         photos.OrderBy(photo => photo.Position).ThenBy(photo => photo.Id);
 
     /// <summary>
-    /// Puts the photos of one fabric and colour in the order they were dragged into, sent as the
+    /// Puts the photos of one bag in the order they were dragged into, sent as the
     /// whole list as for the stages (ADR 0022). One that does not name each of them exactly once was
     /// made from an old copy, and changes nothing.
     /// </summary>

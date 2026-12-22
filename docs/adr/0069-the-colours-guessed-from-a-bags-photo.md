@@ -64,6 +64,7 @@ streets and prints of many colours, can be read at all.
 9. **For 11.4i:** the store's main photo of a bag is the one the guess reads best when it shows the bag
    alone; which of a bag's photos the guess reads, and how the operator's correction outlives a new guess,
    is settled there.
+   *Settled by ADR 0070:* a bag's colours are its first photo's; the operator's correction is 11.4j.
 
 ### Its tests
 

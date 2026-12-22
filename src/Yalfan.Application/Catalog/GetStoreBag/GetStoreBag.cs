@@ -12,8 +12,8 @@ namespace Yalfan.Application.Catalog.GetStoreBag;
 public sealed record GetStoreBagQuery(string? Locale, int Number);
 
 /// <summary>
-/// A model as its page shows it: its group when that is active, its sizes in their order (only
-/// those some shown bag is made in), and its patterns in the order they were added.
+/// A model as its page shows it: its group when that is active, its sizes in their order, every bag
+/// being sold in each of them (task 11.4i), and its bags in the store in the order they were made.
 /// </summary>
 public sealed record StoreBag(
     int Number,
@@ -24,23 +24,16 @@ public sealed record StoreBag(
     IReadOnlyList<StorePattern> Patterns);
 
 /// <summary>
-/// One fabric and colour of the model (a circle on its page, 11.0b), and the sizes it is shown
-/// in, in the model's order; none for a model without sizes. <paramref name="Key"/> is the
-/// pattern's, as in the catalog. <paramref name="Photos"/> are all of its photos, in the operator's
-/// order, the first being the main one (ADR 0068).
+/// One of the model's bags in the store (a circle on its page, 11.0b). <paramref name="Key"/> is its
+/// number in the model, as in the catalog; <paramref name="Fabric"/> null when the workshop has not said
+/// it; <paramref name="Colours"/> guessed from its main photo (ADR 0069). <paramref name="Photos"/> are all
+/// of its photos, in the operator's order, the first being the main one (ADR 0068).
 /// </summary>
 public sealed record StorePattern(
     int Key,
-    StoreOption Fabric,
-    StoreOption Colour,
-    IReadOnlyList<StorePatternSize> Sizes,
+    StoreOption? Fabric,
+    IReadOnlyList<ColourFamily> Colours,
     IReadOnlyList<StorePhoto> Photos);
-
-/// <summary>
-/// One size of a pattern: one bag. <paramref name="Key"/> is that bag's own number within the
-/// model, so an address can name the pattern and the size in one short number that never changes.
-/// </summary>
-public sealed record StorePatternSize(Guid SizeId, int Key);
 
 internal sealed class GetStoreBagHandler(IAppDbContext db) : IQueryHandler<GetStoreBagQuery, StoreBag>
 {
@@ -59,20 +52,11 @@ internal sealed class GetStoreBagHandler(IAppDbContext db) : IQueryHandler<GetSt
         }
 
         var model = shown.Model;
-        var shownSizeIds = shown.Patterns.SelectMany(p => p.Bags).Select(b => b.SizeId).OfType<Guid>().ToHashSet();
-        var sizes = shown.Sizes.Where(size => shownSizeIds.Contains(size.Id)).ToList();
-        var sizeOrder = sizes.Select((size, index) => (size.Id, index)).ToDictionary(pair => pair.Id, pair => pair.index);
-
         var patterns = shown.Patterns
             .Select(pattern => new StorePattern(
                 pattern.Key,
-                StoreShelf.Option(pattern.Fabric.Id, pattern.Fabric.Names, locale.Value),
-                StoreShelf.Option(pattern.Colour.Id, pattern.Colour.Names, locale.Value),
-                pattern.Bags
-                    .Where(bag => bag.SizeId is not null)
-                    .OrderBy(bag => sizeOrder[bag.SizeId!.Value])
-                    .Select(bag => new StorePatternSize(bag.SizeId!.Value, bag.Number))
-                    .ToList(),
+                pattern.Fabric is { } fabric ? StoreShelf.Option(fabric.Id, fabric.Names, locale.Value) : null,
+                pattern.Colours,
                 pattern.Photos.Select(StoreShelf.Photo).ToList()))
             .ToList();
 
@@ -81,7 +65,7 @@ internal sealed class GetStoreBagHandler(IAppDbContext db) : IQueryHandler<GetSt
             StoreShelf.ModelName(model, locale.Value),
             StoreShelf.ModelDescription(model, locale.Value),
             shown.Group is { } group ? StoreShelf.Option(group.Id, group.Names, locale.Value) : null,
-            sizes.Select(size => StoreShelf.Option(size.Id, size.Names, locale.Value)).ToList(),
+            shown.Sizes.Select(size => StoreShelf.Option(size.Id, size.Names, locale.Value)).ToList(),
             patterns);
     }
 }

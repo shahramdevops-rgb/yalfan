@@ -1,112 +1,62 @@
 import { describe, expect, it } from 'vitest';
+import { messagesFor } from '../i18n/messages';
 import { bagPath, links } from '../shell/links';
-import { cardsBeside, chosenBag, withPattern } from './bag';
+import { cardsBeside, chosenBag } from './bag';
 import { patternText, type BagCard } from './cards';
 import type { StoreBag, StoreOption } from './catalog';
 
 const option = (id: string, text = id): StoreOption => ({ id, name: { text, lang: 'fa' } });
 const linen = option('linen');
-const navy = option('navy');
 const small = option('small');
 const large = option('large');
 
-/** A model whose patterns are each made in the sizes given, by size and the bag's number. */
-const bag = (sizes: StoreOption[], patterns: { key: number; sizes: [StoreOption, number][] }[]): StoreBag => ({
+/** A model with the sizes given and bags by their numbers in it. */
+const bag = (sizes: StoreOption[], keys: number[]): StoreBag => ({
   number: 101,
   name: { text: 'الوند', lang: 'fa' },
   description: null,
   group: null,
   sizes,
-  patterns: patterns.map((pattern) => ({
-    key: pattern.key,
-    fabric: linen,
-    colour: navy,
-    sizes: pattern.sizes.map(([size, key]) => ({ sizeId: size.id, key })),
-    photos: [],
-  })),
+  patterns: keys.map((key) => ({ key, fabric: linen, colours: ['navy'], photos: [] })),
 });
 
-const sized = bag(
-  [small, large],
-  [
-    {
-      key: 1,
-      sizes: [
-        [small, 1],
-        [large, 4],
-      ],
-    },
-    {
-      key: 2,
-      sizes: [
-        [small, 2],
-        [large, 5],
-      ],
-    },
-    // Its small bag, number 3, is switched off: the pattern keeps that number as its key.
-    { key: 3, sizes: [[large, 6]] },
-  ],
-);
-const plain = bag(
-  [],
-  [
-    { key: 1, sizes: [] },
-    { key: 7, sizes: [] },
-  ],
-);
+// Bag 2 had every photo taken off: its number is not given again (task 11.4i).
+const sized = bag([small, large], [1, 3, 4]);
+const plain = bag([], [1, 7]);
 
-/** What an address opens, as «pattern, size, the bag's number». */
-const opened = (model: StoreBag, p?: string | string[]) => {
-  const chosen = chosenBag(model, { p });
-  return chosen && [chosen.pattern.key, chosen.size?.option.id ?? null, chosen.key];
+/** What an address opens, as «bag, size, its place». */
+const opened = (model: StoreBag, p?: string | string[], s?: string | string[]) => {
+  const chosen = chosenBag(model, { p, s });
+  return chosen && [chosen.pattern.key, chosen.size?.option.id ?? null, chosen.size?.place ?? null];
 };
 
 describe('the bag an address names', () => {
-  it('is a pattern in its first size, from a card of the list', () => {
-    expect(opened(sized, '2')).toEqual([2, 'small', 2]);
-    expect(opened(plain, '7')).toEqual([7, null, 7]);
+  it('is a bag of the model in its first size, from a card of the list', () => {
+    expect(opened(sized, '3')).toEqual([3, 'small', 1]);
+    expect(opened(plain, '7')).toEqual([7, null, null]);
   });
 
-  it('is one bag, in its size, by that bag’s own number', () => {
-    expect(opened(sized, '5')).toEqual([2, 'large', 5]);
+  it('is in the size at the place the address names among the model’s, every bag being made in each', () => {
+    expect(opened(sized, '4', '2')).toEqual([4, 'large', 2]);
+    expect(opened(sized, '4', ['2', '1'])).toEqual([4, 'large', 2]);
   });
 
-  it('is the first size still shown when the pattern’s own number is of a bag switched off', () => {
-    expect(opened(sized, '3')).toEqual([3, 'large', 6]);
-    expect(chosenBag(sized, { p: '3' })?.sizes).toEqual([{ option: large, key: 6 }]);
-  });
-
-  it('is the model’s first when the address names none, or one the model has not', () => {
-    for (const p of [undefined, '', '99', '-1', '01', '2.0', '<script>']) {
+  it('is the model’s first bag when the address names none, or one the model has not', () => {
+    for (const p of [undefined, '', '2', '99', '-1', '01', '3.0', '<script>']) {
       expect(opened(sized, p), String(p)).toEqual([1, 'small', 1]);
     }
-    expect(opened(sized, ['5', '2'])).toEqual([2, 'large', 5]);
+    expect(opened(sized, ['4', '3'])).toEqual([4, 'small', 1]);
   });
 
-  it('is nothing for a model with no pattern, which the API does not send', () => {
+  it('is in the first size when the address names one the model has not', () => {
+    for (const s of ['', '0', '3', '-1', '1.5', 'large', '<script>']) {
+      expect(opened(sized, '3', s), s).toEqual([3, 'small', 1]);
+    }
+    expect(opened(plain, '7', '2')).toEqual([7, null, null]);
+  });
+
+  it('is nothing for a model with no bag, which the API does not send', () => {
     expect(chosenBag(bag([], []), {})).toBeNull();
-  });
-});
-
-describe('another pattern', () => {
-  const to = (p: string, key: number) =>
-    withPattern(
-      sized,
-      chosenBag(sized, { p })!,
-      sized.patterns.find((pattern) => pattern.key === key)!,
-    ).key;
-
-  it('keeps the size chosen when it is made in it', () => {
-    expect(to('4', 2)).toBe(5);
-    expect(to('1', 2)).toBe(2);
-  });
-
-  it('opens in its first size when it is not', () => {
-    expect(to('1', 3)).toBe(6);
-  });
-
-  it('of a model without sizes is its own one bag', () => {
-    expect(withPattern(plain, chosenBag(plain, {})!, plain.patterns[1]!).key).toBe(7);
   });
 });
 
@@ -119,7 +69,7 @@ describe('the bags beside a bag', () => {
     group,
     name: { text: String(number), lang: 'fa' },
     fabric: linen,
-    colour: navy,
+    colours: ['navy'],
     photos: [],
     cloths: [],
   });
@@ -151,21 +101,29 @@ describe('the bags beside a bag', () => {
 });
 
 describe('a bag’s address and name', () => {
-  it('is the model’s number, and the bag’s own when one is chosen', () => {
-    expect([bagPath(101), bagPath(101, 3), links.bag('en', 101, 3)]).toEqual([
-      '/bags/101',
-      '/bags/101?p=3',
-      '/en/bags/101?p=3',
-    ]);
+  it('is the model’s number, the bag’s in it when one is chosen, and the size’s place past the first', () => {
+    expect([bagPath(101), bagPath(101, 3), bagPath(101, 3, 1), bagPath(101, 3, 2), links.bag('en', 101, 3, 2)]).toEqual(
+      ['/bags/101', '/bags/101?p=3', '/bags/101?p=3', '/bags/101?p=3&s=2', '/en/bags/101?p=3&s=2'],
+    );
   });
 
-  it('says the colour after the cloth in Persian and Arabic, before it in English', () => {
-    const names = { fabric: option('f', 'جیر'), colour: option('c', 'قهوه‌ای') };
-    expect(['fa', 'ar'].map((locale) => patternText(names, locale as 'fa' | 'ar'))).toEqual([
-      'جیر قهوه‌ای',
-      'جیر قهوه‌ای',
-    ]);
-    const english = { fabric: option('f', 'suede'), colour: option('c', 'Brown') };
-    expect(patternText(english, 'en')).toBe('Brown suede');
+  it('says the colours after the cloth in Persian and Arabic, before it in English, in the page’s words', () => {
+    const suede = option('f', 'جیر');
+    expect(patternText({ fabric: suede, colours: ['brown'] }, 'fa', messagesFor('fa'))).toBe('جیر قهوه‌ای');
+    expect(patternText({ fabric: suede, colours: ['navy', 'pink'] }, 'fa', messagesFor('fa'))).toBe(
+      'جیر سرمه‌ای و صورتی',
+    );
+    expect(patternText({ fabric: suede, colours: ['brown'] }, 'ar', messagesFor('ar'))).toBe('جیر بني');
+    const english = { fabric: option('f', 'suede'), colours: ['brown', 'cream'] as const };
+    expect(patternText(english, 'en', messagesFor('en'))).toBe('Brown and cream suede');
+  });
+
+  it('is its fabric alone, its colours alone, or nothing, as the workshop and the photo have said', () => {
+    expect(patternText({ fabric: option('f', 'جیر'), colours: [] }, 'fa', messagesFor('fa'))).toBe('جیر');
+    expect(patternText({ fabric: null, colours: ['black', 'white', 'red'] }, 'fa', messagesFor('fa'))).toBe(
+      'مشکی، سفید و قرمز',
+    );
+    expect(patternText({ fabric: null, colours: ['navy'] }, 'en', messagesFor('en'))).toBe('Navy');
+    expect(patternText({ fabric: null, colours: [] }, 'fa', messagesFor('fa'))).toBe('');
   });
 });

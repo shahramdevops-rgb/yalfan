@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
+import { fill, numberIn } from '../i18n/numbers';
 import { links } from '../shell/links';
-import { withPattern, type ChosenBag } from './bag';
-import type { StoreBag } from './catalog';
+import type { ChosenBag } from './bag';
+import { ClothPhoto } from './BagPhoto';
+import { patternText } from './cards';
+import type { StoreBag, StorePattern } from './catalog';
 import { ChoiceLink } from './Chip';
 import { LocalText } from './LocalText';
 import { PatternName } from './PatternName';
@@ -12,51 +15,80 @@ interface BagChoiceProps {
   bag: StoreBag;
   chosen: ChosenBag;
   locale: Locale;
-  words: Messages['bag'];
+  words: Messages;
 }
 
 /**
- * The model's patterns, then the sizes the chosen one is made in, all in view. A pattern by its name
- * until the photos come: the drawing's circles are cut from each bag's own photo (11.4c). What leaves
- * no choice, the only pattern or the only size, is not offered as one: the heading has named the
- * pattern, and the size is said in words. Another pattern keeps the size when it is made in it, and no
- * size it is not made in is offered, so no choice leads to a bag the workshop does not sew.
+ * The model's bags, then its sizes, all in view (task 11.4i). A bag by a small circle of its own photo
+ * and its fabric and colours, as the drawing's circles; by its number in the model when neither is known,
+ * or when two have the same words, so no two choices read alike. Every bag is made in every size of the
+ * model, so another bag keeps the size chosen. What leaves no choice, the only bag or the only size, is
+ * not offered as one: the heading has named the bag, and the size is said in words.
  */
 export function BagChoice({ bag, chosen, locale, words }: BagChoiceProps) {
-  const { pattern, sizes, size } = chosen;
-  const to = (key: number) => links.bag(locale, bag.number, key);
+  const { pattern, size } = chosen;
+  const texts = bag.patterns.map((each) => patternText(each, locale, words));
+  const repeated = (text: string) => texts.filter((each) => each === text).length > 1;
   return (
     <>
       {bag.patterns.length > 1 && (
-        <Choices label={words.pattern}>
-          {bag.patterns.map((each) => (
+        <Choices label={words.bag.pattern}>
+          {bag.patterns.map((each, index) => {
+            const text = texts[index] ?? '';
+            const number = numberIn(locale, each.key);
+            return (
+              <ChoiceLink
+                key={each.key}
+                href={links.bag(locale, bag.number, each.key, size?.place)}
+                chosen={each.key === pattern.key}
+                picture={<Circle pattern={each} />}
+                stay
+                replace
+              >
+                {text === '' ? (
+                  fill(words.bag.patternNumber, { n: number })
+                ) : (
+                  <>
+                    <PatternName pattern={each} locale={locale} words={words} />
+                    {repeated(text) && ` ${number}`}
+                  </>
+                )}
+              </ChoiceLink>
+            );
+          })}
+        </Choices>
+      )}
+      {bag.sizes.length > 1 && (
+        <Choices label={words.bag.size}>
+          {bag.sizes.map((each, index) => (
             <ChoiceLink
-              key={each.key}
-              href={to(withPattern(bag, chosen, each).key)}
-              chosen={each.key === pattern.key}
+              key={each.id}
+              href={links.bag(locale, bag.number, pattern.key, index + 1)}
+              chosen={index + 1 === size?.place}
               stay
               replace
             >
-              <PatternName fabric={each.fabric} colour={each.colour} locale={locale} />
+              <LocalText value={each.name} locale={locale} />
             </ChoiceLink>
           ))}
         </Choices>
       )}
-      {sizes.length > 1 && (
-        <Choices label={words.size}>
-          {sizes.map((each) => (
-            <ChoiceLink key={each.key} href={to(each.key)} chosen={each.key === size?.key} stay replace>
-              <LocalText value={each.option.name} locale={locale} />
-            </ChoiceLink>
-          ))}
-        </Choices>
-      )}
-      {sizes.length === 1 && size && (
+      {bag.sizes.length === 1 && size && (
         <p className="text-sm text-ink-soft">
-          {words.size}: <LocalText value={size.option.name} locale={locale} />
+          {words.bag.size}: <LocalText value={size.option.name} locale={locale} />
         </p>
       )}
     </>
+  );
+}
+
+/** A bag's circle: a square from the middle of its main photo, near enough to its cloth (as a card's). */
+function Circle({ pattern }: { pattern: StorePattern }) {
+  const [photo] = pattern.photos;
+  return (
+    <span aria-hidden="true" className="relative size-7 flex-none overflow-hidden rounded-full bg-tint">
+      {photo && <ClothPhoto photo={photo} className="block size-full origin-[50%_60%] scale-[2.4] object-cover" />}
+    </span>
   );
 }
 

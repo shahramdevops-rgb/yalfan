@@ -24,7 +24,7 @@ test('a group and colours are chosen in place, kept in the address, and Back und
   desktopOnly();
   await onPage(page, '/fa/bags', { status: 200, heading: fa.shell.all }, async () => {
     const count = main(page).getByRole('status');
-    await expect(count).toHaveText('۴۴ کیف');
+    await expect(count).toHaveText('۴۵ کیف');
 
     await chip(page, fa.list.groups, 'کیف دوشی').click();
     await expect(page).toHaveURL(links.bags('fa', { group: ids.group('shoulder') }));
@@ -45,7 +45,7 @@ test('a group and colours are chosen in place, kept in the address, and Back und
     await chip(page, fa.list.colour, 'سرمه‌ای').click();
     await expect(count).toHaveText('۸ کیف');
     // In the catalog's order, whichever was chosen first.
-    const both = { group: ids.group('shoulder'), colours: [ids.colour('navy'), ids.colour('green')] };
+    const both = { group: ids.group('shoulder'), colours: ['green', 'navy'] };
     await expect(page).toHaveURL(links.bags('fa', both));
     await expect(cards(page)).toHaveCount(8);
 
@@ -60,11 +60,11 @@ test('a group and colours are chosen in place, kept in the address, and Back und
 
 test('another group keeps only the colours it is made in, so no choice offered is empty', async ({ page }) => {
   desktopOnly();
-  const chosen = { group: ids.group('shoulder'), colours: [ids.colour('navy'), ids.colour('green')] };
+  const chosen = { group: ids.group('shoulder'), colours: ['green', 'navy'] };
   await onPage(page, links.bags('fa', chosen), { status: 200, heading: 'کیف دوشی' }, async () => {
     // No hand bag is green.
     await chip(page, fa.list.groups, 'کیف دستی').click();
-    await expect(page).toHaveURL(links.bags('fa', { group: ids.group('hand'), colours: [ids.colour('navy')] }));
+    await expect(page).toHaveURL(links.bags('fa', { group: ids.group('hand'), colours: ['navy'] }));
     await expect(chip(page, fa.list.colour, 'سبز')).toHaveCount(0);
     await expect(cards(page)).toHaveCount(2);
   });
@@ -72,12 +72,12 @@ test('another group keeps only the colours it is made in, so no choice offered i
 
 test('an address with a choice that has no bag says so and clears it', async ({ page }) => {
   phoneOnly();
-  const none = { group: ids.group('hand'), colours: [ids.colour('green')] };
+  const none = { group: ids.group('hand'), colours: ['green'] };
   await onPage(page, links.bags('fa', none), { status: 200, heading: 'کیف دستی' }, async () => {
     await expect(main(page).getByText(fa.list.none)).toBeVisible();
     await main(page).getByRole('link', { name: fa.list.clear }).click();
     await expect(page).toHaveURL('/fa/bags');
-    await expect(main(page).getByRole('status')).toHaveText('۴۴ کیف');
+    await expect(main(page).getByRole('status')).toHaveText('۴۵ کیف');
   });
 });
 
@@ -87,7 +87,7 @@ test('what the store does not have is left out of an address, and a page past th
   phoneOnly();
   const path = '/fa/bags?group=gone&colour=%3Cscript%3E,x&page=99&other=1';
   await onPage(page, path, { status: 200, heading: fa.shell.all }, async () => {
-    await expect(main(page).getByRole('status')).toHaveText('۴۴ کیف');
+    await expect(main(page).getByRole('status')).toHaveText('۴۵ کیف');
     await expect(main(page).getByText('صفحهٔ ۲ از ۲')).toBeVisible();
   });
 });
@@ -112,21 +112,20 @@ test('on a phone, a colour chosen far along its row is in sight when the page op
   phoneOnly();
   for (const locale of ['fa', 'en'] as const) {
     const words = messagesFor(locale);
-    // The last of the alphabet in both: «کرم» in Persian, «Rust» in English.
-    const last = locale === 'fa' ? { colour: 'cream', name: 'کرم' } : { colour: 'rust', name: 'Rust' };
-    const path = links.bags(locale, { colours: [ids.colour(last.colour as 'cream' | 'rust')] });
+    // The last of the thirteen's order the sample has, in every language: navy.
+    const path = links.bags(locale, { colours: ['navy'] });
     await onPage(page, path, { status: 200, heading: words.shell.all }, async () => {
-      await expect(chip(page, words.list.colour, last.name)).toBeInViewport({ ratio: 1 });
+      await expect(chip(page, words.list.colour, locale === 'fa' ? 'سرمه‌ای' : 'Navy')).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
     });
   }
 });
 
-test('a card is one stop of the keyboard, and opens its bag in its own pattern', async ({ page }) => {
+test('a card is one stop of the keyboard, and opens its own bag of the model', async ({ page }) => {
   desktopOnly();
   await onPage(page, '/fa', { status: 200, heading: fa.home.headline }, async () => {
     await expect(cards(page)).toHaveCount(20);
-    // Every model is on the first page, though some have seven patterns.
+    // Every model is on the first page, though some have seven bags.
     for (const bag of catalogs.fa.bags) {
       await expect(cards(page).filter({ hasText: bag.name.text }).first()).toBeVisible();
     }
@@ -152,7 +151,7 @@ test.describe('what the server sends, before any script', () => {
   test('is the whole list, its filters as links, its title and its addresses for search engines', async ({ page }) => {
     phoneOnly();
     const group = ids.group('shoulder');
-    await page.goto(links.bags('en', { group, colours: [ids.colour('navy')] }));
+    await page.goto(links.bags('en', { group, colours: ['navy'] }));
     await expect(cards(page)).toHaveCount(3);
     await expect(page).toHaveTitle('Shoulder bags | Yalfan');
     await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /^Shoulder bags from Yalfan/);
@@ -243,8 +242,7 @@ for (const locale of locales) {
 }
 
 // The bags' photos (ADR 0068): from the store's own address, in AVIF, in the width each page shows them.
-// The sample's first model, 109: its first pattern has one photo, its second three, its third none
-// (screens/sample.ts).
+// The sample's first model, 109: its first bag has one photo, its second three (screens/sample.ts).
 
 /** The photos in a card's frame: the main one, and the second, shown under the pointer. */
 const photosOf = (page: Page, card: number) => cards(page).nth(card).locator(':scope > div:first-child img');
@@ -271,10 +269,8 @@ test('a card shows its photo in the width its column needs, and its second under
     await page.keyboard.press('Tab');
     await expect(second).toHaveCSS('opacity', '1');
 
-    // One photo: nothing under the pointer. None: the woven ground, with no image at all.
+    // One photo: nothing under the pointer. A bag has one at least, made by its first (task 11.4i).
     await expect(photosOf(page, 0)).toHaveCount(1);
-    await expect(photosOf(page, 2)).toHaveCount(0);
-    await expect(cards(page).nth(2).getByText('Yalfan')).toBeVisible();
   });
 });
 
@@ -286,7 +282,7 @@ test('a phone asks for no photo it would only see under a pointer', async ({ pag
   });
 });
 
-test('a bag’s page shows its pattern’s photo, named, in the width it is shown', async ({ page }) => {
+test('a bag’s page shows its own photo, named, in the width it is shown', async ({ page }) => {
   await onPage(page, links.bag('fa', 109, 2), { status: 200, heading: 'الوند کتان کرم' }, async () => {
     const photo = main(page).getByRole('img', { name: 'الوند کتان کرم' });
     // Half of 1280 pixels on a computer; the whole of 390 on a phone.

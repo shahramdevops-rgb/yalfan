@@ -5,27 +5,32 @@ import { errorMessage, t } from '../src/shared/i18n/fa';
 import { onPage, onWholePixel, recordRequests } from './open';
 import * as sample from './sample';
 
-// Behaviour tests of a model's place in the store (ADR 0067): its switch; photos chosen, several at
-// once, a wrong one refused by its name without stopping the others; dropped from the computer;
-// dragged into order with the mouse, a finger and the keyboard, and put back when the API refuses;
-// and taken off after a question.
+// Behaviour tests of a model's place in the store (ADR 0067, task 11.4i): its switch; a new bag made by
+// its photos, several at once, a wrong one refused by its name without stopping the others; photos added
+// to a bag, chosen or dropped from the computer; dragged into order with the mouse, a finger and the
+// keyboard, and put back when the API refuses; the bag's fabric, one of the list, a new one or none; and
+// photos taken off after a question, the last taking its bag with it.
 
 const address = `/models/${sample.model.id}`;
 const route = `/panel/catalog/products/${sample.model.id}`;
-const canvasBlack = 'برزنت مشکی';
-const cottonGrey = 'کتان طوسی';
-const [first, second, third] = sample.photos.map((photo) => photo.id) as [string, string, string];
+const [firstBag, secondBag] = sample.patterns as [(typeof sample.patterns)[0], (typeof sample.patterns)[0]];
+const [first, second, third] = firstBag.photos.map((photo) => photo.id) as [string, string, string];
 
-const strip = (page: Page, pattern: string) => page.getByRole('region', { name: pattern, exact: true });
-const nameOf = (number: number, pattern: string) =>
-  t('photos.name', { number: toPersianDigits(String(number)), pattern });
-const photo = (page: Page, number: number, pattern = canvasBlack) =>
-  strip(page, pattern).getByRole('img', { name: nameOf(number, pattern), exact: true });
+const bagName = (number: number) => t('patterns.name', { number: toPersianDigits(String(number)) });
+const strip = (page: Page, bag: number) => page.getByRole('region', { name: bagName(bag), exact: true });
+const nameOf = (number: number, bag: number) =>
+  t('photos.name', { number: toPersianDigits(String(number)), pattern: bagName(bag) });
+const photo = (page: Page, number: number, bag = 1) =>
+  strip(page, bag).getByRole('img', { name: nameOf(number, bag), exact: true });
 const handle = (page: Page, number: number) =>
-  page.getByRole('button', { name: t('sortable.gridHandle', { name: nameOf(number, canvasBlack) }), exact: true });
+  page.getByRole('button', { name: t('sortable.gridHandle', { name: nameOf(number, 1) }), exact: true });
+const fabricChip = (page: Page, bag: number, name: string) =>
+  page
+    .getByRole('group', { name: t('patterns.fabricLabel', { name: bagName(bag) }), exact: true })
+    .getByRole('button', { name, exact: true });
 const picture = (name: string, size = 20) => ({ name, mimeType: 'image/jpeg', buffer: Buffer.alloc(size, 1) });
 
-/** The orders sent for the photos, as the ids in each. */
+/** The orders sent for a bag's photos, as the ids in each. */
 function recordOrders(page: Page): string[][] {
   const orders: string[][] = [];
   page.on('request', (request) => {
@@ -34,6 +39,17 @@ function recordOrders(page: Page): string[][] {
     }
   });
   return orders;
+}
+
+/** The fabrics sent for a bag, in turn. */
+function recordFabrics(page: Page): (string | null)[] {
+  const sent: (string | null)[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PUT' && request.url().endsWith('/fabric')) {
+      sent.push((request.postDataJSON() as { fabricId: string | null }).fabricId);
+    }
+  });
+  return sent;
 }
 
 const middleOf = async (page: Page, number: number) => {
@@ -49,7 +65,7 @@ test.describe('with the mouse and the keyboard', () => {
   test('store-switch', async ({ page }) => {
     const sent = recordRequests(page);
 
-    await onPage(page, address, canvasBlack, async () => {
+    await onPage(page, address, bagName(1), async () => {
       const shown = page.getByRole('switch', { name: t('store.shownLabel', { name: sample.model.name }) });
       await expect(shown).toBeChecked();
       await shown.click();
@@ -63,16 +79,16 @@ test.describe('with the mouse and the keyboard', () => {
     });
   });
 
-  test('photos-choose', async ({ page }) => {
+  test('patterns-new', async ({ page }) => {
     const sentTo: string[] = [];
     const answers = [422, 200, 200];
 
     await onPage(
       page,
       address,
-      canvasBlack,
+      bagName(1),
       async () => {
-        const add = page.getByLabel(t('photos.addLabel', { pattern: cottonGrey }));
+        const add = page.getByLabel(t('patterns.newLabel'), { exact: true });
         await expect(add).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
         await add.setInputFiles([
           picture('خراب.jpg'),
@@ -81,28 +97,35 @@ test.describe('with the mouse and the keyboard', () => {
           picture('پشت.jpg'),
         ]);
 
-        // The two good ones are there, the first of them the bag's main photo; the other two are named.
-        await expect(photo(page, 2, cottonGrey)).toBeVisible();
-        await expect(strip(page, cottonGrey).getByText(t('photos.first'), { exact: true })).toHaveCount(1);
-        await expect(strip(page, cottonGrey).getByText(t('photos.sending'))).toHaveCount(0);
+        // The first good one made the third bag and the next joined it, the first its main photo; the
+        // other two are named.
+        await expect(photo(page, 2, 3)).toBeVisible();
+        await expect(strip(page, 3).getByText(t('photos.first'), { exact: true })).toHaveCount(1);
+        await expect(page.getByText(t('photos.sending'))).toHaveCount(0);
         const refused = (file: string, code: string) =>
-          strip(page, cottonGrey).getByText(t('photos.refused', { file, message: errorMessage(code) }), {
-            exact: true,
-          });
+          page.getByText(t('photos.refused', { file, message: errorMessage(code) }), { exact: true });
         await expect(refused('خراب.jpg', 'catalog.photo_unreadable')).toBeVisible();
         await expect(refused('فیلم.jpg', 'catalog.photo_too_large')).toBeVisible();
+        await expect(strip(page, 3).getByText(toPersianDigits(`${sample.model.number}-3`))).toBeVisible();
 
-        // The one too heavy was never sent, and each went to its own fabric and colour as a file.
-        const { fabric, colour } = sample.model.variants[4]!;
-        const expected = `application/octet-stream ?fabricId=${fabric.id}&colourId=${colour.id}`;
-        expect(sentTo).toEqual([expected, expected, expected]);
-        await expect(photo(page, 3)).toBeVisible();
-        await expect(photo(page, 4)).toHaveCount(0);
+        // The one too heavy was never sent; each went as a file, the refused one making no bag.
+        const made = sentTo.at(-1)!;
+        expect(sentTo).toEqual([
+          `application/octet-stream ${route}/patterns`,
+          `application/octet-stream ${route}/patterns`,
+          made,
+        ]);
+        expect(made).toMatch(new RegExp(`^application/octet-stream ${route}/patterns/[0-9a-f-]{36}/photos$`));
+        await expect(photo(page, 3, 1)).toBeVisible();
+        await expect(photo(page, 2, 2)).toHaveCount(0);
       },
       async () => {
-        await page.route(`**${route}/photos?*`, async (each) => {
+        await page.route(new RegExp(`${route}/patterns(/[^/]+/photos)?$`), async (each) => {
           const request = each.request();
-          sentTo.push(`${request.headers()['content-type']} ${new URL(request.url()).search}`);
+          if (request.method() !== 'POST') {
+            return each.fallback();
+          }
+          sentTo.push(`${request.headers()['content-type']} ${new URL(request.url()).pathname}`);
           await (answers.shift() === 422
             ? each.fulfill({ status: 422, json: { code: 'catalog.photo_unreadable' } })
             : each.fallback());
@@ -111,17 +134,30 @@ test.describe('with the mouse and the keyboard', () => {
     );
   });
 
+  test('photos-choose', async ({ page }) => {
+    const sent = recordRequests(page);
+
+    await onPage(page, address, bagName(1), async () => {
+      await page
+        .getByLabel(t('photos.addLabel', { pattern: bagName(2) }), { exact: true })
+        .setInputFiles([picture('بغل.jpg')]);
+
+      await expect(photo(page, 2, 2)).toBeVisible();
+      expect(sent).toContain(`POST ${route}/patterns/${secondBag.id}/photos`);
+    });
+  });
+
   test('photos-drop', async ({ page }) => {
-    await onPage(page, address, canvasBlack, async () => {
+    await onPage(page, address, bagName(1), async () => {
       const files = await page.evaluateHandle(() => {
         const data = new DataTransfer();
         data.items.add(new File(['x'], 'bag.jpg', { type: 'image/jpeg' }));
         return data;
       });
-      const grey = strip(page, cottonGrey);
-      await grey.dispatchEvent('dragover', { dataTransfer: files });
-      await grey.dispatchEvent('drop', { dataTransfer: files });
-      await expect(photo(page, 1, cottonGrey)).toBeVisible();
+      const bag = strip(page, 2);
+      await bag.dispatchEvent('dragover', { dataTransfer: files });
+      await bag.dispatchEvent('drop', { dataTransfer: files });
+      await expect(photo(page, 2, 2)).toBeVisible();
 
       // Dropped beside its place, a file does nothing: the browser would open it over the panel.
       const heading = page.getByRole('heading', { name: t('store.title'), exact: true });
@@ -131,14 +167,14 @@ test.describe('with the mouse and the keyboard', () => {
         files,
       );
       expect(kept).toBe(true);
-      await expect(photo(page, 2, cottonGrey)).toHaveCount(0);
+      await expect(photo(page, 3, 2)).toHaveCount(0);
     });
   });
 
   test('photos-drag', async ({ page }) => {
     const orders = recordOrders(page);
 
-    await onPage(page, address, canvasBlack, async () => {
+    await onPage(page, address, bagName(1), async () => {
       const from = await middleOf(page, 3);
       const to = await middleOf(page, 1);
       await page.mouse.move(from.x, from.y);
@@ -164,7 +200,7 @@ test.describe('with the mouse and the keyboard', () => {
     await onPage(
       page,
       address,
-      canvasBlack,
+      bagName(1),
       async () => {
         await handle(page, 1).focus();
         await page.keyboard.press('ArrowLeft');
@@ -172,22 +208,45 @@ test.describe('with the mouse and the keyboard', () => {
         await expect(photo(page, 1)).toHaveAttribute('src', `/photos/${first}/360.jpg`);
       },
       async () => {
-        await page.route(`**${route}/photos/order`, (each) =>
+        await page.route(`**${route}/patterns/${firstBag.id}/photos/order`, (each) =>
           each.fulfill({ status: 409, json: { code: 'catalog.photo_order_outdated' } }),
         );
       },
     );
+  });
+
+  test('pattern-fabric', async ({ page }) => {
+    const fabrics = recordFabrics(page);
+    const canvas = sample.fabrics[0]!;
+
+    await onPage(page, address, bagName(1), async () => {
+      // Said by pressing one, taken off by pressing it again; a switched-off one is not offered.
+      await expect(fabricChip(page, 1, canvas.name)).toHaveAttribute('aria-pressed', 'true');
+      await expect(fabricChip(page, 2, 'مخمل')).toHaveCount(0);
+      await fabricChip(page, 2, canvas.name).click();
+      await expect(fabricChip(page, 2, canvas.name)).toHaveAttribute('aria-pressed', 'true');
+      await fabricChip(page, 2, canvas.name).click();
+      await expect(fabricChip(page, 2, canvas.name)).toHaveAttribute('aria-pressed', 'false');
+
+      // One not on the list yet is added there, for every bag, and said for this one.
+      const bag = strip(page, 2);
+      await bag.getByRole('button', { name: t('patterns.addFabric'), exact: true }).click();
+      const field = bag.getByLabel(t('patterns.newFabricLabel'), { exact: true });
+      await expect(field).toBeFocused();
+      await field.fill('جیر');
+      await field.press('Enter');
+      await expect(fabricChip(page, 2, 'جیر')).toHaveAttribute('aria-pressed', 'true');
+      await expect(fabricChip(page, 1, 'جیر')).toHaveAttribute('aria-pressed', 'false');
+      expect(fabrics).toEqual([canvas.id, null, sample.newFabric('جیر').id]);
+    });
   });
 });
 
 test('photos-remove', async ({ page }) => {
   const sent = recordRequests(page);
 
-  await onPage(page, address, canvasBlack, async () => {
-    const remove = page.getByRole('button', {
-      name: t('photos.removeLabel', { name: nameOf(2, canvasBlack) }),
-      exact: true,
-    });
+  await onPage(page, address, bagName(1), async () => {
+    const remove = page.getByRole('button', { name: t('photos.removeLabel', { name: nameOf(2, 1) }), exact: true });
     await remove.click();
     const question = page.getByRole('alertdialog', { name: t('photos.removeTitle') });
     await expect(question.getByRole('img')).toBeVisible();
@@ -203,7 +262,14 @@ test('photos-remove', async ({ page }) => {
     await expect(photo(page, 3)).toHaveCount(0);
     await expect(photo(page, 2)).toHaveAttribute('src', `/photos/${third}/360.jpg`);
     expect(sent).toContain(`DELETE ${route}/photos/${second}`);
-    await expect(page.getByRole('heading', { name: canvasBlack, exact: true })).toBeFocused();
+    await expect(page.getByRole('heading', { name: bagName(1), exact: true })).toBeFocused();
+
+    // The last photo of a bag takes the bag with it, which the question says.
+    await page.getByRole('button', { name: t('photos.removeLabel', { name: nameOf(1, 2) }), exact: true }).click();
+    await expect(question.getByText(t('photos.removeLastBody', { pattern: bagName(2) }))).toBeVisible();
+    await question.getByRole('button', { name: t('photos.remove') }).click();
+    await expect(strip(page, 2)).toHaveCount(0);
+    await expect(page.getByLabel(t('patterns.newLabel'), { exact: true })).toBeFocused();
   });
 });
 
@@ -211,7 +277,7 @@ test('photos-finger', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'a finger, on the phone alone');
   const orders = recordOrders(page);
 
-  await onPage(page, address, canvasBlack, async () => {
+  await onPage(page, address, bagName(1), async () => {
     const touch = await page.context().newCDPSession(page);
     const drag = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
       await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });

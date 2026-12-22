@@ -38,25 +38,45 @@ internal static class PhotoApi
         return clear.PngsaveBuffer();
     }
 
-    public static async Task<HttpResponseMessage> SendPhotoAsync(this HttpClient client, Guid model, Guid fabric, Guid colour, byte[] file)
+    /// <summary>Sends a photo: of a new bag of the model, made by it, when no <paramref name="bag"/> is given.</summary>
+    public static async Task<HttpResponseMessage> SendPhotoAsync(this HttpClient client, Guid model, Guid? bag, byte[] file)
     {
         using var content = new ByteArrayContent(file);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-        return await client.PostAsync($"/panel/catalog/products/{model}/photos?fabricId={fabric}&colourId={colour}", content, Cancel);
+        var address = bag is { } id
+            ? $"/panel/catalog/products/{model}/patterns/{id}/photos"
+            : $"/panel/catalog/products/{model}/patterns";
+        return await client.PostAsync(address, content, Cancel);
     }
 
-    /// <summary>Adds a photo and returns its id, the last of its fabric and colour; fails the test if it is refused.</summary>
-    public static async Task<Guid> AddPhotoAsync(this HttpClient client, Guid model, Guid fabric, Guid colour)
+    /// <summary>Makes a new bag of the model by its first photo; fails the test if it is refused.</summary>
+    public static async Task<(Guid Bag, Guid Photo)> NewBagAsync(this HttpClient client, Guid model)
     {
-        var response = await client.SendPhotoAsync(model, fabric, colour, Jpeg(400, 500));
+        var response = await client.SendPhotoAsync(model, bag: null, Jpeg(400, 500));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return PhotoIds(await response.Body(), fabric, colour)[^1];
+        var bag = (await response.Body()).EnumerateArray().Last();
+        return (bag.GetProperty("id").GetGuid(), Assert.Single(PhotoIds(bag)));
     }
 
-    /// <summary>The photos of one fabric and colour, in the order answered.</summary>
-    public static List<Guid> PhotoIds(JsonElement photos, Guid fabric, Guid colour) =>
-        photos.EnumerateArray()
-            .Where(photo => photo.GetProperty("fabricId").GetGuid() == fabric && photo.GetProperty("colourId").GetGuid() == colour)
-            .Select(photo => photo.GetProperty("id").GetGuid())
+    /// <summary>Adds a photo to a bag and returns its id, the bag's last; fails the test if it is refused.</summary>
+    public static async Task<Guid> AddPhotoAsync(this HttpClient client, Guid model, Guid bag)
+    {
+        var response = await client.SendPhotoAsync(model, bag, Jpeg(400, 500));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return PhotoIds(await response.Body(), bag)[^1];
+    }
+
+    /// <summary>The model's bags as answered, in their order.</summary>
+    public static List<Guid> BagIds(JsonElement bags) =>
+        bags.EnumerateArray().Select(bag => bag.GetProperty("id").GetGuid()).ToList();
+
+    /// <summary>The photos of one bag, in the order answered; none when the bag is gone.</summary>
+    public static List<Guid> PhotoIds(JsonElement bags, Guid bag) =>
+        bags.EnumerateArray()
+            .Where(each => each.GetProperty("id").GetGuid() == bag)
+            .SelectMany(PhotoIds)
             .ToList();
+
+    private static List<Guid> PhotoIds(JsonElement bag) =>
+        bag.GetProperty("photos").EnumerateArray().Select(photo => photo.GetProperty("id").GetGuid()).ToList();
 }

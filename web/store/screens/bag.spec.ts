@@ -6,8 +6,9 @@ import { desktopOnly, onPage, phoneOnly, waitUntilDrawn } from './open';
 import { storeApiDown } from './ports';
 import { ids } from './sample';
 
-// A bag's page (11.3b, ADR 0066): the pattern and the size are chosen by links and live in the
-// address, in one number; a choice takes the place of the one before it; the code is the label's.
+// A bag's page (11.3b, ADR 0066): the bag of the model and the size are chosen by links and live in
+// the address, `?p=2&s=2` (task 11.4i); a choice takes the place of the one before it; the code is the
+// model's number and the bag's, the size said beside it.
 
 const fa = messagesFor('fa');
 const en = messagesFor('en');
@@ -18,29 +19,31 @@ const choice = (page: Page, group: string, name: string) =>
 const choices = (page: Page, group: string) => main(page).getByRole('group', { name: group }).getByRole('link');
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name, exact: true });
 
-test('a pattern and a size are chosen in place, and Back returns to the list, not to each one tried', async ({
-  page,
-}) => {
+test('a bag and a size are chosen in place, and Back returns to the list, not to each one tried', async ({ page }) => {
   desktopOnly();
   await onPage(page, '/fa/bags', { status: 200, heading: fa.shell.all }, async () => {
+    // The card shows the model and fabric; its link's name has the colours too.
     await main(page).getByRole('link', { name: 'الوند کتان کرم' }).click();
     await waitUntilDrawn(page, 'الوند کتان کرم');
+    await expect(page).toHaveURL('/fa/bags/109?p=2');
     const code = main(page).getByRole('status');
-    await expect(code).toHaveText('کد کیف: ۱۰۹-۲');
-    await expect(choices(page, fa.bag.pattern)).toHaveCount(6);
+    await expect(code).toHaveText('کد کیف: ۱۰۹-۲ اندازه: کوچک');
+    await expect(choices(page, fa.bag.pattern)).toHaveCount(7);
     await expect(choice(page, fa.bag.pattern, 'کتان کرم')).toHaveAttribute('aria-current', 'true');
     await expect(choice(page, fa.bag.size, 'کوچک')).toHaveAttribute('aria-current', 'true');
 
     // The page stays where it is, and the focus on the choice, so the keyboard goes on from it.
     await page.evaluate(() => window.scrollTo(0, 120));
     await choice(page, fa.bag.size, 'بزرگ').click();
-    await expect(page).toHaveURL(links.bag('fa', 109, 8));
-    await expect(code).toHaveText('کد کیف: ۱۰۹-۸');
+    await expect(page).toHaveURL(links.bag('fa', 109, 2, 2));
+    // The same bag, so the same code; the size beside it says which.
+    await expect(code).toHaveText('کد کیف: ۱۰۹-۲ اندازه: بزرگ');
     await expect(choice(page, fa.bag.size, 'بزرگ')).toBeFocused();
 
-    // Another pattern keeps the size.
+    // Another bag keeps the size.
     await choice(page, fa.bag.pattern, 'کتان سرمه‌ای').click();
-    await expect(page).toHaveURL(links.bag('fa', 109, 10));
+    await expect(page).toHaveURL(links.bag('fa', 109, 4, 2));
+    await expect(code).toHaveText('کد کیف: ۱۰۹-۴ اندازه: بزرگ');
     await expect(heading(page, 'الوند کتان سرمه‌ای')).toBeVisible();
     await expect(page).toHaveTitle('الوند کتان سرمه‌ای | یلفان');
     await expect(choice(page, fa.bag.pattern, 'کتان سرمه‌ای')).toBeFocused();
@@ -53,29 +56,35 @@ test('a pattern and a size are chosen in place, and Back returns to the list, no
   });
 });
 
-test('a size the pattern is not made in is not offered, and one left is said in words', async ({ page }) => {
+test('a bag is named by its fabric and every colour guessed, and two alike by their numbers too', async ({ page }) => {
   phoneOnly();
-  await onPage(page, links.bag('fa', 109, 8), { status: 200, heading: 'الوند کتان کرم' }, async () => {
-    // Made small only: the large one chosen gives way.
-    await choice(page, fa.bag.pattern, 'گلیم آجری').click();
-    await expect(heading(page, 'الوند گلیم آجری')).toBeVisible();
-    await expect(page).toHaveURL(links.bag('fa', 109, 5));
-    await expect(choices(page, fa.bag.size)).toHaveCount(0);
-    await expect(main(page).getByText('اندازه: کوچک')).toBeVisible();
-
-    // Made large only, its own number that of a small bag no longer shown.
-    await page.goto(links.bag('fa', 109, 6));
-    await waitUntilDrawn(page, 'الوند گلیم خردلی');
-    await expect(main(page).getByText('اندازه: بزرگ')).toBeVisible();
-    await expect(main(page).getByRole('status')).toHaveText('کد کیف: ۱۰۹-۱۲');
+  await onPage(page, links.bag('fa', 109, 5), { status: 200, heading: 'الوند گلیم قرمز و کرم' }, async () => {
+    await expect(choices(page, fa.bag.pattern)).toHaveText([
+      'کتان طوسی',
+      'کتان کرم',
+      'کتان قرمز',
+      'کتان سرمه‌ای',
+      'گلیم قرمز و کرم ۵',
+      'گلیم زرد و کرم',
+      'گلیم قرمز و کرم ۷',
+    ]);
+    await expect(choice(page, fa.bag.pattern, 'گلیم قرمز و کرم ۵')).toHaveAttribute('aria-current', 'true');
+    await choice(page, fa.bag.pattern, 'گلیم قرمز و کرم ۷').click();
+    await expect(main(page).getByRole('status')).toHaveText('کد کیف: ۱۰۹-۷ اندازه: کوچک');
+  });
+  // A model of one size says it in words, and one whose fabric is not said is named by its colours.
+  await onPage(page, '/en/bags/103?p=2', { status: 200, heading: 'Alisadr Red and cream' }, async () => {
+    await expect(choices(page, en.bag.pattern)).toHaveText(['Yellow and cream', 'Red and cream']);
+    await expect(choices(page, en.bag.size)).toHaveCount(0);
+    await expect(main(page).getByRole('status')).toHaveText('Bag code: 103-2');
   });
 });
 
 test('the code reads as on the label in every language', async ({ page }) => {
   phoneOnly();
-  const codes = { fa: '۱۰۹-۸', ar: '١٠٩-٨', en: '109-8' };
+  const codes = { fa: '۱۰۹-۲', ar: '١٠٩-٢', en: '109-2' };
   for (const locale of locales) {
-    await page.goto(links.bag(locale, 109, 8));
+    await page.goto(links.bag(locale, 109, 2, 2));
     const code = main(page).getByRole('status').locator('bdo');
     await expect(code).toHaveText(codes[locale]);
     // Each character after the one before it, left to right, Arabic's digits too.
@@ -117,11 +126,11 @@ test('a number the store has no model for is not found, and asks nothing of the 
   }
 });
 
-test('a pattern the model has not opens its first', async ({ page }) => {
+test('a bag or a size the model has not opens its first', async ({ page }) => {
   phoneOnly();
-  const path = '/fa/bags/109?p=%3Cscript%3E';
+  const path = '/fa/bags/109?p=%3Cscript%3E&s=9';
   await onPage(page, path, { status: 200, heading: 'الوند کتان طوسی' }, async () => {
-    await expect(main(page).getByRole('status')).toHaveText('کد کیف: ۱۰۹-۱');
+    await expect(main(page).getByRole('status')).toHaveText('کد کیف: ۱۰۹-۱ اندازه: کوچک');
   });
 });
 
@@ -136,7 +145,7 @@ test.describe('what the server sends, before any script', () => {
 
   test('is the whole page, its choices as links, and one address per model for search engines', async ({ page }) => {
     phoneOnly();
-    await page.goto(links.bag('en', 109, 8));
+    await page.goto(links.bag('en', 109, 2, 2));
     await expect(page).toHaveTitle('Alvand Cream linen | Yalfan');
     await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /^A roomy everyday tote\./);
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://yalfan.ir/en/bags/109');
@@ -148,7 +157,7 @@ test.describe('what the server sends, before any script', () => {
     }
     await choice(page, en.bag.size, 'Small').click();
     await expect(page).toHaveURL(links.bag('en', 109, 2));
-    await expect(main(page).getByRole('status')).toHaveText('Bag code: 109-2');
+    await expect(main(page).getByRole('status')).toHaveText('Bag code: 109-2 Size: Small');
 
     // The model's own address is named for the model.
     await page.goto('/en/bags/109');

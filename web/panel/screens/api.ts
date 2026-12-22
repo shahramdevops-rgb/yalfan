@@ -92,9 +92,18 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
   // His account, as this page's own entries left it.
   let account = sample.account;
 
-  // The model's switch and photos (ADR 0067), as this page's own changes left them.
+  // The model's switch and its bags in the store (ADR 0067, 11.4i), as this page's own changes left them.
   let model = sample.model;
-  let photos = sample.photos;
+  let fabrics = sample.fabrics;
+  let patterns = sample.patterns;
+  let photosMade = 0;
+  const ofPattern = (
+    patternId: string | undefined,
+    change: (pattern: Schemas['PatternDetails']) => Schemas['PatternDetails'],
+  ) =>
+    (patterns = patterns
+      .map((each) => (each.id === patternId ? change(each) : each))
+      .filter((each) => each.photos.length > 0));
   const ofModel = (id: string | undefined, answer: () => unknown): Answer =>
     id === model.id ? { body: answer() } : notFound('catalog.product_not_found');
 
@@ -109,7 +118,16 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
     ],
     ['GET', /^\/panel\/auth\/me$/, () => ({ body: sample.owner })],
     ['GET', /^\/panel\/catalog\/categories$/, () => ({ body: sample.categories })],
-    ['GET', /^\/panel\/catalog\/fabrics$/, () => ({ body: sample.fabrics })],
+    ['GET', /^\/panel\/catalog\/fabrics$/, () => ({ body: fabrics })],
+    [
+      'POST',
+      /^\/panel\/catalog\/fabrics$/,
+      (_, __, body) => {
+        const added = sample.newFabric((body as Schemas['CreateFabricCommand']).name ?? '');
+        fabrics = [...fabrics, added];
+        return { body: added };
+      },
+    ],
     ['GET', /^\/panel\/catalog\/colours$/, () => ({ body: sample.colours })],
     [
       'GET',
@@ -122,30 +140,60 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       new RegExp(`^/panel/catalog/products/${uuid}/(show-in-store|hide-from-store)$`),
       ([, id, step]) => ofModel(id, () => (model = { ...model, isInStore: step === 'show-in-store' })),
     ],
-    ['GET', new RegExp(`^/panel/catalog/products/${uuid}/photos$`), ([, id]) => ofModel(id, () => photos)],
+    ['GET', new RegExp(`^/panel/catalog/products/${uuid}/patterns$`), ([, id]) => ofModel(id, () => patterns)],
     [
       'POST',
-      new RegExp(`^/panel/catalog/products/${uuid}/photos$`),
-      ([, id], query) =>
+      new RegExp(`^/panel/catalog/products/${uuid}/patterns$`),
+      ([, id]) =>
         ofModel(id, () => {
-          const added = sample.newPhoto(photos.length, query.get('fabricId')!, query.get('colourId')!);
-          return (photos = [...photos, added]);
+          const number = Math.max(0, ...patterns.map((each) => each.number)) + 1;
+          return (patterns = [...patterns, sample.newPattern(number, sample.newPhoto(photosMade++))]);
         }),
     ],
     [
+      'POST',
+      new RegExp(`^/panel/catalog/products/${uuid}/patterns/${uuid}/photos$`),
+      ([, id, patternId]) =>
+        ofModel(id, () =>
+          ofPattern(patternId, (pattern) => ({
+            ...pattern,
+            photos: [...pattern.photos, sample.newPhoto(photosMade++)],
+          })),
+        ),
+    ],
+    [
       'PUT',
-      new RegExp(`^/panel/catalog/products/${uuid}/photos/order$`),
-      ([, id], _, body) =>
-        ofModel(id, () => {
-          const order = (body as Schemas['ReorderPhotosRequest']).photoIds ?? [];
-          const moved = order.map((photoId) => photos.find((each) => each.id === photoId)!);
-          return (photos = [...moved, ...photos.filter((each) => !order.includes(each.id))]);
-        }),
+      new RegExp(`^/panel/catalog/products/${uuid}/patterns/${uuid}/photos/order$`),
+      ([, id, patternId], _, body) =>
+        ofModel(id, () =>
+          ofPattern(patternId, (pattern) => {
+            const order = (body as Schemas['ReorderPhotosRequest']).photoIds ?? [];
+            return { ...pattern, photos: order.map((photoId) => pattern.photos.find((each) => each.id === photoId)!) };
+          }),
+        ),
+    ],
+    [
+      'PUT',
+      new RegExp(`^/panel/catalog/products/${uuid}/patterns/${uuid}/fabric$`),
+      ([, id, patternId], _, body) =>
+        ofModel(id, () =>
+          ofPattern(patternId, (pattern) => ({
+            ...pattern,
+            fabricId: (body as Schemas['SetPatternFabricRequest']).fabricId ?? null,
+          })),
+        ),
     ],
     [
       'DELETE',
       new RegExp(`^/panel/catalog/products/${uuid}/photos/${uuid}$`),
-      ([, id, photoId]) => ofModel(id, () => (photos = photos.filter((each) => each.id !== photoId))),
+      ([, id, photoId]) =>
+        ofModel(
+          id,
+          () =>
+            (patterns = patterns
+              .map((pattern) => ({ ...pattern, photos: pattern.photos.filter((each) => each.id !== photoId) }))
+              .filter((pattern) => pattern.photos.length > 0)),
+        ),
     ],
     ['GET', /^\/panel\/production\/stages$/, () => ({ body: sample.stages })],
     [

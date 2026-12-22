@@ -51,9 +51,26 @@ export const en: Messages = {
     description: 'Every Yalfan fabric bag with Persian patterns, sewn in the Yalfan workshop in Hamedan.',
     groupDescription: '{group} from Yalfan: fabric, with Persian patterns, sewn in the Yalfan workshop in Hamedan.',
   },
+  colours: {
+    black: 'black',
+    white: 'white',
+    grey: 'grey',
+    cream: 'cream',
+    brown: 'brown',
+    red: 'red',
+    orange: 'orange',
+    yellow: 'yellow',
+    green: 'green',
+    blue: 'blue',
+    navy: 'navy',
+    pink: 'pink',
+    purple: 'purple',
+  },
+  join: { between: ', ', last: ' and ' },
   bag: {
     path: 'Breadcrumb',
-    pattern: 'Fabric and colour',
+    pattern: 'Design',
+    patternNumber: 'Design {n}',
     size: 'Size',
     soon: 'Online ordering, coming soon',
     soonText: 'Until then, contact the workshop and give them this bag’s code.',
@@ -73,6 +90,10 @@ export const en: Messages = {
   },
   search: {
     everyBag: 'bag، bags، fabric، colour، color، model، Yalfan، a، the، in، of، with، and',
+  },
+  alsoColours: {
+    grey: 'gray',
+    cream: 'beige، ivory',
   },
   counts: {
     bags: { one: '{n} bag', other: '{n} bags' },

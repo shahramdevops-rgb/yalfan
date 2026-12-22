@@ -1,6 +1,7 @@
 import { ar } from './ar';
 import { en } from './en';
 import { fa } from './fa';
+import type { ColourCode } from '../catalog/catalog';
 import type { Locale } from './locales';
 import type { CountForms } from './numbers';
 
@@ -75,12 +76,25 @@ export interface Messages {
     description: string;
     groupDescription: string;
   };
+  /**
+   * The thirteen colours a bag is found by (ADR 0069), as the filter, a page's title and a photo's words
+   * say them; never under a circle, which shows the colour itself. In the case they take inside a sentence.
+   */
+  colours: Record<ColourCode, string>;
+  /**
+   * How a list of colours is joined, «مشکی، سفید و قرمز», the same in every browser and on the server,
+   * where `Intl.ListFormat` differs by the data each has (Persian's, a comma before «و», is not the
+   * workshop's).
+   */
+  join: { between: string; last: string };
   /** A bag's page. `{name}` is the model's, filled in. */
   bag: {
     /** The way back, for a screen reader: every bag, then the bag's group. */
     path: string;
-    /** Over the choice of a fabric and colour, and of a size. */
+    /** Over the choice of one of the model's bags (task 11.4i), and of a size. */
     pattern: string;
+    /** A bag of the model with no fabric said and no colour guessed: by its number in the model. */
+    patternNumber: string;
     size: string;
     /** Where the bag will be bought (Phase 12), and how to order it until then. */
     soon: string;
@@ -109,6 +123,11 @@ export interface Messages {
    * in, since only the whole word counts, with «،» between them in every language.
    */
   search: { everyBag: string };
+  /**
+   * Other words for a colour than `colours` has, found by the search («خاکستری» for «طوسی»), with «،»
+   * between several. Each language has its own, so they are not the same keys in every file.
+   */
+  alsoColours: Partial<Record<ColourCode, string>>;
   counts: { bags: CountForms };
   notFound: { title: string; text: string; back: string };
   error: { title: string; text: string; retry: string };

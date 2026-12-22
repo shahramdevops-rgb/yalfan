@@ -33,7 +33,10 @@ public enum HistoryPart
     Size,
     Bag,
 
-    /// <summary>A photo (ADR 0067), named after the fabric and colour it is of.</summary>
+    /// <summary>One of the model's bags in the store (task 11.4i), named by its number in the model.</summary>
+    Pattern,
+
+    /// <summary>A photo (ADR 0067), named by the number of the bag in the store it is of.</summary>
     Photo,
     Rate,
 

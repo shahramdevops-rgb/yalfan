@@ -114,7 +114,9 @@ cloth; the store's bags are to come from what their photos show, the fabric aske
 from it: the store's bags from their photos, the fabric asked, a wrong colour put right). **11.4i split
 1405/10/01 in its plan** into 11.4i (the bags from their photos, with a fabric or none, the store moved to them)
 and 11.4j (a wrong colour put right, colours in search), the developer: «شروع کن» (reason under 11.4i).
-**Next: 11.4i**, then 11.4j, then 11.4f.
+**11.4i done 1405/10/01** (the store's bags from their photos, with a fabric or none, ADR 0070;
+the colours' words in search and titles done in it, so 11.4j is the panel's correction alone). **Next: 11.4j**,
+then 11.4f.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1431,60 +1433,29 @@ is applied for with (O.13), which is slow. Decided with it:
   beside it the name, a few words, **the cloths as squares, choosing one bringing that bag's photos**, the
   size, «خرید آنلاین، به زودی» with the bag's code, four other bags. From 11.4c: the zoom on the whole
   screen, in the native `<dialog>`; the photo growing from the card (View Transitions). *Done when:* a bag
-  with one photo, with several and with none all match the drawing in fa, ar and en at both widths, the zoom
+  with one photo and with several (none is no longer a bag, ADR 0070) match the drawing in fa, ar and en at both widths, the zoom
   works by mouse, finger and keyboard, and a bag's page loads fast on a mobile connection.
 - **11.4g The colours guessed from a bag's photo.** Done 1405/10/01 (ADR 0069): thirteen fixed names, up to
   three a bag, read by the API from a small copy as each photo is stored, its ground set aside; right for a bag
   alone on a plain ground, weak where people or streets fill the photo. Nothing keeps them yet (11.4i). Its
   plan turned from a photo of each cloth to this (whole entry and report in docs/roadmap-done.md).
-- **11.4i A model's bags in the store, from its photos.** Split from 11.4g in its plan (1405/10/01, the
-  developer: «شروع کن»), the guess built first as the one unknown. From the developer's answers that day
-  (his words in docs/roadmap-done.md under 11.4g):
-  - **The store's bags come from the photos**, not from the model's fabric × colour bags (ADR 0016, ADR
-    0060), because colour does not matter in production and a buyer buys the one in the photo: the operator
-    makes a bag of a model by putting its photos in. Each in every size of the model, as today. Two prints
-    that differ under one name are fine.
-  - **The fabric is asked when the photos are put in, and may be left empty**, the store then saying
-    nothing; picked from the fabric list, one added there when missing (the plan's proposal, approved with
-    it), so its Arabic and English names are typed once and «جیر» is never spelled two ways.
-  - **The colours are guessed** (ADR 0069) and shown on the model's page as the thirteen circles, the guessed
-    ones ticked; the operator taps one only where the guess is wrong, and a new guess never undoes him.
-  - **The store**: a card names the model and its fabric, its circles carry no word; the colour's word goes
-    into a page's title, a photo's words for one who cannot see it and what search engines read; the filter
-    and the search (in the three languages) use the colours; a colour's list becomes a page for search
-    engines (ADR 0064 said not), here or in 11.6.
-  **Split 1405/10/01 in its plan** (the developer: «شروع کن»), by what it does, not into the panel's half and
-  the store's: one change of the data moves both APIs and both frontends, each frontend's types coming from its
-  contract, so a panel's half alone would leave the store's API unable to answer. The colours' correction cuts
-  off cleanly. So 11.4i is the bags from their photos, the store's contract changed once to its final shape,
-  the colours in it the guess's; 11.4j the operator putting a wrong colour right and the colours in search.
-  Settled in the plan, approved with it:
-  - **A bag of the store is a row of its own, `ProductPattern`**: its number in the model (1, 2, …, never
-    reused), an optional fabric, and its photos; a photo belongs to one bag, no longer to a fabric and colour.
-    Production's bags (fabric × colour × size, ADR 0016) are untouched, since work orders point at them; 2.12
-    takes the colour out of them.
-  - **The first photo makes the bag** («کیف تازه», choosing its photos): a bag never exists with none put in.
-    **A bag whose photos are all taken off is gone** from the panel and the store; its row stays for the
-    history, and its number is never given again, since a buyer may have been told it.
-  - **Each photo keeps its own guess; a bag's colours are its first photo's**, the one usually showing the
-    bag alone on a plain ground, where the guess reads right (ADR 0069 point 8).
-  - **Every bag in every size of the model**, so the size is chosen apart: `/fa/bags/109?p=2&s=1`.
-  - **The code said on the telephone is the model's number and the bag's, «۱۰۹-۲»**, written on that bag's
-    strip on the model's page too, so the operator finds it at a glance (the plan's proposal; the developer
-    started it without choosing «۱۰۹/۲», the alternative given for the production codes on the same page).
-  - **A model with no bag of photos is not in the store**: it showed the woven ground until now, but its bags
-    now come from the photos.
-  - **The photos already stored**, test data only, become one bag per fabric and colour with that fabric, and
-    are not guessed again: a guess made again is code for data that is thrown away.
-  - **A colour's list as a page for search engines goes to 11.6**, which makes the titles and the sitemap.
-  *Done when:* the operator makes a bag of a model from its photos, with a fabric or none, and the store shows
-  it, filtered by its guessed colours, in fa, ar and en.
-- **11.4j A wrong colour put right, and the colours in search.** Split from 11.4i in its plan (1405/10/01).
-  On each bag's strip the thirteen circles, the guessed ones ticked; the operator taps one only where the guess
-  is wrong, and a new guess (another first photo) never undoes him. The store's search counts the colours'
-  words in the three languages («کیف رودوشی زرد»); the colour's word in a page's title and a photo's words for
-  one who cannot see it (ADR 0069's consequences).
-  *Done when:* the operator puts a wrong colour right and the store shows it, found by its colour's word, in
+- **11.4i A model's bags in the store, from its photos.** Done 1405/10/01 (ADR 0070): a store bag is a row of
+  its own, made by its first photo, numbered in the model and never renumbered, with a fabric or none; its
+  colours its first photo's guess. The panel's strip per bag with its telephone code «۱۰۱-۲»; the store at
+  `/fa/bags/109?p=2&s=2`, its filter and search by the colours' words in fa, ar and en (moved here from 11.4j).
+  Whole entry and report in docs/roadmap-done.md.
+- **11.4j A wrong colour put right.** Split from 11.4i in its plan (1405/10/01); narrowed when 11.4i was
+  built: the colours' words in the store's search, titles and photos' words went into 11.4i, since its change
+  of the contract opened each of those places (ADR 0070, consequences). Left here: on each bag's strip in the
+  panel the thirteen circles, the guessed ones ticked; the operator taps one only where the guess is wrong,
+  kept apart from the guess, so a new guess (another first photo) never undoes him; the store shows his.
+  **Asked by the developer after looking at 11.4i (1405/10/01): a «ذخیره» button for the photos** («باید یه
+  دکمه ذخیره تغییرات بذاریم که کاربر عکسی رو اگه اپلود کرد نره و بعدش ریلود رو بزنه، همونجا ذخیره رو بزنه و
+  عکس اضافه بشه»): the photos chosen held on the strip and added when «ذخیره» is pressed there, so the operator
+  never reloads the page to see them. To settle in the plan, with him: whether a photo put in did not show
+  until the page was reloaded (then a bug, fixed first), and how it sits beside the panel's rule of fewer
+  buttons (photos now go in as they are chosen, ADR 0067 point 8).
+  *Done when:* the operator puts a wrong colour right and the store shows it, filtered and found by it, in
   fa, ar and en.
 - **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
   may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group

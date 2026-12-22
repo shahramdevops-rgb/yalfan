@@ -51,9 +51,26 @@ export const ar: Messages = {
     description: 'كل حقائب يلفان القماشية بنقوش إيرانية، من ورشة يلفان في همدان.',
     groupDescription: '{group} من يلفان: من القماش، بنقوش إيرانية، من ورشة يلفان في همدان.',
   },
+  colours: {
+    black: 'أسود',
+    white: 'أبيض',
+    grey: 'رمادي',
+    cream: 'كريمي',
+    brown: 'بني',
+    red: 'أحمر',
+    orange: 'برتقالي',
+    yellow: 'أصفر',
+    green: 'أخضر',
+    blue: 'أزرق',
+    navy: 'كحلي',
+    pink: 'وردي',
+    purple: 'بنفسجي',
+  },
+  join: { between: ' و', last: ' و' },
   bag: {
     path: 'مسار التصفح',
-    pattern: 'القماش واللون',
+    pattern: 'التصميم',
+    patternNumber: 'التصميم {n}',
     size: 'المقاس',
     soon: 'الشراء عبر الإنترنت قريبًا',
     soonText: 'حتى ذلك الحين، تواصل مع الورشة واذكر رمز هذه الحقيبة.',
@@ -73,6 +90,12 @@ export const ar: Messages = {
   },
   search: {
     everyBag: 'حقيبة، حقائب، قماش، قماشية، موديل، لون، يلفان، من، مع، في، و',
+  },
+  alsoColours: {
+    black: 'اسود',
+    grey: 'رصاصي',
+    cream: 'بيج',
+    pink: 'زهري',
   },
   counts: {
     bags: {

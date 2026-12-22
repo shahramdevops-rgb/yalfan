@@ -75,6 +75,23 @@
   },
   "components": {
     "schemas": {
+      "ColourFamily": {
+        "enum": [
+          "black",
+          "white",
+          "grey",
+          "cream",
+          "brown",
+          "red",
+          "orange",
+          "yellow",
+          "green",
+          "blue",
+          "navy",
+          "pink",
+          "purple"
+        ]
+      },
       "Locale": {
         "enum": [
           "fa",
@@ -189,7 +206,7 @@
           "colours": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StoreOption"
+              "$ref": "#/components/schemas/ColourFamily"
             }
           },
           "bags": {
@@ -220,8 +237,7 @@
         "required": [
           "key",
           "fabric",
-          "colour",
-          "sizes",
+          "colours",
           "photos"
         ],
         "type": "object",
@@ -231,15 +247,19 @@
             "format": "int32"
           },
           "fabric": {
-            "$ref": "#/components/schemas/StoreOption"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StoreOption"
+              }
+            ]
           },
-          "colour": {
-            "$ref": "#/components/schemas/StoreOption"
-          },
-          "sizes": {
+          "colours": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StorePatternSize"
+              "$ref": "#/components/schemas/ColourFamily"
             }
           },
           "photos": {
@@ -250,28 +270,11 @@
           }
         }
       },
-      "StorePatternSize": {
-        "required": [
-          "sizeId",
-          "key"
-        ],
-        "type": "object",
-        "properties": {
-          "sizeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "key": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "StorePatternSummary": {
         "required": [
           "key",
           "fabricId",
-          "colourId",
+          "colours",
           "photos"
         ],
         "type": "object",
@@ -281,12 +284,17 @@
             "format": "int32"
           },
           "fabricId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
-          "colourId": {
-            "type": "string",
-            "format": "uuid"
+          "colours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColourFamily"
+            }
           },
           "photos": {
             "type": "array",

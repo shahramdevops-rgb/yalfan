@@ -147,9 +147,10 @@ internal static class HistoryAssembler
         HistoryPart.Model or HistoryPart.Contractor or HistoryPart.Worker => 0,
         HistoryPart.Size => 1,
         HistoryPart.Bag => 2,
-        HistoryPart.Photo => 3,
-        HistoryPart.Part => 4,
-        HistoryPart.Rate => 5,
-        _ => 6,
+        HistoryPart.Pattern => 3,
+        HistoryPart.Photo => 4,
+        HistoryPart.Part => 5,
+        HistoryPart.Rate => 6,
+        _ => 7,
     };
 }

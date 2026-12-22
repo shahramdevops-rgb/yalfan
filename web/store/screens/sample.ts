@@ -11,6 +11,7 @@ type StoreBag = components['schemas']['StoreBag'];
 type Locale = components['schemas']['Locale'];
 type StoreText = components['schemas']['StoreText'];
 type StorePhoto = components['schemas']['StorePhoto'];
+type ColourFamily = components['schemas']['ColourFamily'];
 
 /** A name in Persian, and in Arabic and English where the workshop has typed them. */
 type Names = { fa: string; ar?: string; en?: string };
@@ -34,15 +35,36 @@ const fabrics = {
   kilim: ['5a4c2b6d-9f7e-4b8d-8a6f-7e1c3d5b2f66', { fa: 'گلیم', ar: 'كليم', en: 'kilim' }],
 } as const satisfies Record<string, readonly [id: string, names: Names]>;
 
+/**
+ * The cloths' own colours, as the drawings paint them, and the families the API would guess from such a
+ * photo (ADR 0069): a kilim's cream diamonds are guessed too, after its ground.
+ */
 const colours = {
-  grey: ['6b3d1c7e-0a8f-4c9e-9b7a-8f2d4e6c3a77', { fa: 'طوسی', ar: 'رمادي', en: 'Grey' }],
-  cream: ['7c2e0d8f-1b9a-4d0f-8c8b-9a3e5f7d4b88', { fa: 'کرم', ar: 'كريمي', en: 'Cream' }],
-  rust: ['8d1f9e9a-2c0b-4e1a-9d9c-0b4f6a8e5c99', { fa: 'آجری', ar: 'آجري', en: 'Rust' }],
-  navy: ['9e0a8f0b-3d1c-4f2b-8e0d-1c5a7b9f6d00', { fa: 'سرمه‌ای', ar: 'كحلي', en: 'Navy' }],
-  brown: ['af9b7a1c-4e2d-4a3c-9f1e-2d6b8c0a7e11', { fa: 'قهوه‌ای', ar: 'بني', en: 'Brown' }],
-  green: ['ba8c6b2d-5f3e-4b4d-8a2f-3e7c9d1b8f22', { fa: 'سبز', ar: 'أخضر', en: 'Green' }],
-  mustard: ['cb7d5c3e-6a4f-4c5e-9b3a-4f8d0e2c9a33', { fa: 'خردلی', ar: 'خردلي', en: 'Mustard' }],
-} as const satisfies Record<string, readonly [id: string, names: Names]>;
+  grey: 'grey',
+  cream: 'cream',
+  rust: 'red',
+  navy: 'navy',
+  brown: 'brown',
+  green: 'green',
+  mustard: 'yellow',
+} as const satisfies Record<string, ColourFamily>;
+
+/** The thirteen in their own order, the API's (ADR 0069). */
+const families: readonly ColourFamily[] = [
+  'black',
+  'white',
+  'grey',
+  'cream',
+  'brown',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'blue',
+  'navy',
+  'pink',
+  'purple',
+];
 
 const sizes = {
   small: ['dc6e4f2d-7b5a-4d6f-8c4b-5a9e1f3d0b44', { fa: 'کوچک', ar: 'صغير', en: 'Small' }],
@@ -52,15 +74,17 @@ const sizes = {
 type Fabric = keyof typeof fabrics;
 type Colour = keyof typeof colours;
 
-/** A made-up model, and the colours it is sewn in, by fabric. */
+/** A made-up model, and its bags in the store, by fabric and the cloth's colour (task 11.4i). */
 interface Model {
   names: Names;
   group: keyof typeof groups | null;
   made: Partial<Record<Fabric, readonly Colour[]>>;
   /** What the workshop wrote about it, on the model's own page. */
   about?: Names;
-  /** Made in a small and a large size; the patterns by these numbers in one of them only. */
-  sized?: { onlySmall: readonly number[]; onlyLarge: readonly number[] };
+  /** Made in a small and a large size, every bag in each. */
+  sized?: true;
+  /** Its bags' fabric not said by the workshop yet: the store names none. */
+  unsaid?: true;
 }
 
 // Newest first, as the API answers.
@@ -68,14 +92,15 @@ const models: readonly Model[] = [
   {
     names: { fa: 'الوند', ar: 'ألوند', en: 'Alvand' },
     group: 'hand',
-    made: { linen: ['grey', 'cream', 'rust', 'navy'], kilim: ['rust', 'mustard'] },
+    // Two of its kilims alike in words: the bag's page tells them by their numbers.
+    made: { linen: ['grey', 'cream', 'rust', 'navy'], kilim: ['rust', 'mustard', 'rust'] },
     // In two lines, as the workshop may type it.
     about: {
       fa: 'ساکی جادار برای هر روز.\nبالای کیف و دسته‌ها از پارچهٔ ساده، با برچسب یلفان.',
       ar: 'حقيبة واسعة لكل يوم.\nأعلى الحقيبة والمقابض من قماش سادة، مع ملصق يلفان.',
       en: 'A roomy everyday tote.\nA plain top and handles, with the Yalfan label.',
     },
-    sized: { onlySmall: [5], onlyLarge: [6] },
+    sized: true,
   },
   {
     names: { fa: 'گنجنامه', ar: 'كنجنامه', en: 'Ganjnameh' },
@@ -100,8 +125,13 @@ const models: readonly Model[] = [
     group: 'shoulder',
     made: { suede: ['brown', 'navy', 'green', 'grey', 'rust'], linen: ['cream', 'grey'] },
   },
-  // In no group: only among every bag.
-  { names: { fa: 'علیصدر', ar: 'علي صدر', en: 'Alisadr' }, group: null, made: { kilim: ['mustard', 'rust'] } },
+  // In no group: only among every bag. Its fabric not said: its cards name none.
+  {
+    names: { fa: 'علیصدر', ar: 'علي صدر', en: 'Alisadr' },
+    group: null,
+    made: { kilim: ['mustard', 'rust'] },
+    unsaid: true,
+  },
   {
     names: { fa: 'لالجین', ar: 'لالجين', en: 'Lalejin' },
     group: 'shoulder',
@@ -116,21 +146,34 @@ const models: readonly Model[] = [
 
 const newest = 100 + models.length;
 
-/** A model's patterns in their order, each with its key (ADR 0060 point 11). */
-function patternsOf(model: Model): { key: number; fabric: Fabric; colour: Colour }[] {
+interface Pattern {
+  key: number;
+  fabric: Fabric;
+  colour: Colour;
+  /** Guessed from its main photo, most first. */
+  guessed: ColourFamily[];
+}
+
+/** A model's bags in their order, each by its number in the model (task 11.4i). */
+function patternsOf(model: Model): Pattern[] {
   return (Object.entries(model.made) as [Fabric, readonly Colour[]][])
     .flatMap(([fabric, made]) => made.map((colour) => ({ fabric, colour })))
-    .map((pattern, index) => ({ key: index + 1, ...pattern }));
+    .map(({ fabric, colour }, index) => ({
+      key: index + 1,
+      fabric,
+      colour,
+      guessed: fabric === 'kilim' && colour !== 'cream' ? [colours[colour], 'cream'] : [colours[colour]],
+    }));
 }
 
 /** A drawing's shape by the model's group; one in no group is a shoulder bag. */
 const shapes = { hand: 'tote', shoulder: 'shoulder', backpack: 'backpack' } as const;
 
 /**
- * How many photos each pattern has, going round by the model and the pattern: most have some, a few
- * several, and some none yet, so the pages show a bag of one photo, of several and of none.
+ * How many photos each bag has, going round by the model and the bag: one at least, since a bag is made
+ * by its first photo (task 11.4i), and a few several, so the pages show a bag of one photo and of several.
  */
-const photoCounts = [2, 1, 3, 0, 2, 1];
+const photoCounts = [2, 1, 3, 1, 2, 1];
 
 /** Every sample photo by its id, with what it shows (screens/drawings.ts). */
 const drawings = new Map<string, Drawing>();
@@ -146,9 +189,14 @@ function photosOf(index: number, model: Model, key: number, fabric: Fabric, colo
   });
 }
 
-/** Each model's patterns with their photos, by the model's place in the list. */
+/** Each model's bags with their photos, by the model's place in the list. */
 const photoLists = models.map((model, index) =>
   patternsOf(model).map(({ key, fabric, colour }) => photosOf(index, model, key, fabric, colour)),
+);
+
+/** The colours a buyer can choose among: those of every bag, in the thirteen's order, as the API lists them. */
+const coloursUsed = families.filter((family) =>
+  models.some((model) => patternsOf(model).some((pattern) => pattern.guessed.includes(family))),
 );
 
 /** The photos of a model's pattern, by their places. */
@@ -167,15 +215,15 @@ function catalogIn(locale: Locale): StoreCatalog {
   return {
     groups: options(groups),
     fabrics: options(fabrics),
-    colours: options(colours),
+    colours: [...coloursUsed],
     bags: models.map((model, index) => ({
       number: newest - index,
       name: text(locale, model.names),
       groupId: model.group === null ? null : groups[model.group][0],
-      patterns: patternsOf(model).map(({ key, fabric, colour }, place) => ({
+      patterns: patternsOf(model).map(({ key, fabric, guessed }, place) => ({
         key,
-        fabricId: fabrics[fabric][0],
-        colourId: colours[colour][0],
+        fabricId: model.unsaid ? null : fabrics[fabric][0],
+        colours: guessed,
         // The card's two, as the API sends them.
         photos: photos(index, place).slice(0, 2),
       })),
@@ -191,28 +239,17 @@ export function bagOf(locale: Locale, number: number): StoreBag | null {
     return null;
   }
   const option = ([id, names]: readonly [id: string, names: Names]) => ({ id, name: text(locale, names) });
-  const patterns = patternsOf(model);
   return {
     number,
     name: text(locale, model.names),
     description: model.about ? text(locale, model.about) : null,
     group: model.group === null ? null : option(groups[model.group]),
     sizes: model.sized ? [option(sizes.small), option(sizes.large)] : [],
-    patterns: patterns.map(({ key, fabric, colour }, place) => ({
+    patterns: patternsOf(model).map(({ key, fabric, guessed }, place) => ({
       key,
-      fabric: option(fabrics[fabric]),
-      colour: option(colours[colour]),
+      fabric: model.unsaid ? null : option(fabrics[fabric]),
+      colours: guessed,
       photos: photos(index, place),
-      // The large size was added later, so its bags come after every small one, in the same order.
-      sizes: model.sized
-        ? [
-            { sizeId: sizes.small[0], key },
-            { sizeId: sizes.large[0], key: patterns.length + key },
-          ].filter(
-            ({ sizeId }) =>
-              !(sizeId === sizes.small[0] ? model.sized!.onlyLarge : model.sized!.onlySmall).includes(key),
-          )
-        : [],
     })),
   };
 }
@@ -227,8 +264,7 @@ export const catalogs: Record<Locale, StoreCatalog> = {
 /** The ids a test writes into an address, by the names above. */
 export const ids = {
   group: (name: keyof typeof groups) => groups[name][0],
-  colour: (name: Colour) => colours[name][0],
 };
 
-/** How many cards the store has of these bags, one per pattern. */
+/** How many cards the store has of these bags, one per bag of a model. */
 export const cardCount = catalogs.fa.bags.reduce((sum, bag) => sum + bag.patterns.length, 0);

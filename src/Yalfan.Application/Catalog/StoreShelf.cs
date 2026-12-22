@@ -24,18 +24,16 @@ public sealed record StoreOption(Guid Id, StoreText Name);
 public sealed record StorePhoto(Guid Id, int Width, int Height, IReadOnlyList<int> Widths);
 
 /// <summary>
-/// What the store shows of the catalog, and the one place that decides it (ADR 0060):
+/// What the store shows of the catalog, and the one place that decides it (ADR 0060, task 11.4i):
 /// <list type="bullet">
 /// <item>a model that is active and turned on for the store;</item>
-/// <item>of it, the bags (variants) that are active and whose fabric and colour are active, because
-/// an inactive one is no longer made (ADR 0022);</item>
-/// <item>a model none of whose bags is shown is left out, because a bag's page without a pattern
-/// to choose would look broken;</item>
-/// <item>of a shown pattern, the photos not taken off, in the operator's order (ADR 0068); a pattern
-/// not shown sends none, so a photo of a cloth no longer made stays unknown to the public.</item>
+/// <item>of it, the bags the workshop made by putting their photos in (<see cref="ProductPattern"/>), each
+/// with the photos not taken off, in the operator's order (ADR 0068); a bag with none left is gone;</item>
+/// <item>a model with no bag left is left out, because a bag's page with nothing to show would look
+/// broken: a model's bags come from its photos, so one with none is not yet in the store.</item>
 /// </list>
-/// A pattern is a fabric and colour of a model, as a buyer sees it (11.0b): one card in the list,
-/// one circle on the bag's page, in every size the model has.
+/// A pattern is one such bag, as a buyer sees it (11.0b): one card in the list, one circle on the bag's
+/// page, in every size the model has. Production's bags (fabric × colour × size) are not read here.
 /// </summary>
 internal static class StoreShelf
 {
@@ -61,31 +59,16 @@ internal static class StoreShelf
             products = products.Where(p => p.Number == wanted);
         }
 
-        // The models with their names, then their bags, then their sizes with theirs: three
-        // queries, because one query joining them all returns every combination of the three
-        // lists, and the Application cannot ask EF to split it (ADR 0060). The models' own
-        // Sizes and Variants are therefore not loaded and never read here.
+        // The models with their names, then their sizes with theirs, then their bags and photos:
+        // queries of their own, because one query joining them all returns every combination of the
+        // lists, and the Application cannot ask EF to split it (ADR 0060). The models' own Sizes and
+        // Variants are therefore not loaded and never read here.
         var models = await products.OrderByDescending(p => p.Number).ToListAsync(cancellationToken);
-
-        var bags = (await products
-                .SelectMany(p => p.Variants, (p, v) => new { ProductId = p.Id, Bag = v })
-                .ToListAsync(cancellationToken))
-            .ToLookup(row => row.ProductId, row => row.Bag);
 
         var sizes = (await products
                 .SelectMany(p => p.Sizes, (p, s) => new { ProductId = p.Id, Size = s })
                 .ToListAsync(cancellationToken))
             .ToLookup(row => row.ProductId, row => row.Size);
-
-        var fabricIds = bags.SelectMany(model => model).Select(v => v.FabricId).Distinct().ToList();
-        var fabrics = await db.Fabrics.AsNoTracking()
-            .Where(f => f.IsActive && fabricIds.Contains(f.Id))
-            .ToDictionaryAsync(f => f.Id, cancellationToken);
-
-        var colourIds = bags.SelectMany(model => model).Select(v => v.ColourId).Distinct().ToList();
-        var colours = await db.Colours.AsNoTracking()
-            .Where(c => c.IsActive && colourIds.Contains(c.Id))
-            .ToDictionaryAsync(c => c.Id, cancellationToken);
 
         // An inactive group is not offered, so a bag in one shows with no group rather than point
         // at a group the store does not list.
@@ -98,14 +81,26 @@ internal static class StoreShelf
         var photos = (await db.ProductPhotos.AsNoTracking()
                 .Where(photo => modelIds.Contains(photo.ProductId) && photo.RemovedAt == null)
                 .ToListAsync(cancellationToken))
-            .ToLookup(photo => (photo.ProductId, photo.FabricId, photo.ColourId));
+            .ToLookup(photo => photo.PatternId);
+
+        var patterns = (await db.ProductPatterns.AsNoTracking()
+                .Where(pattern => modelIds.Contains(pattern.ProductId))
+                .ToListAsync(cancellationToken))
+            .Where(pattern => photos[pattern.Id].Any())
+            .ToLookup(pattern => pattern.ProductId);
+
+        // A fabric switched off since is still named: the bag in the photo is still made of it.
+        var fabricIds = patterns.SelectMany(model => model).Select(p => p.FabricId).OfType<Guid>().Distinct().ToList();
+        var fabrics = await db.Fabrics.AsNoTracking()
+            .Where(f => fabricIds.Contains(f.Id))
+            .ToDictionaryAsync(f => f.Id, cancellationToken);
 
         var shown = models
             .Select(model => new ShelfModel(
                 model,
                 model.CategoryId is { } categoryId ? categories.GetValueOrDefault(categoryId) : null,
                 sizes[model.Id].OrderBy(size => size.Position).ThenBy(size => size.Id).ToList(),
-                Patterns(model.Id, bags[model.Id], fabrics, colours, photos)))
+                Patterns(patterns[model.Id], fabrics, photos)))
             .Where(model => model.Patterns.Count > 0)
             .ToList();
 
@@ -154,33 +149,25 @@ internal static class StoreShelf
     private static ProductTranslation Persian(Product model) => model.Translations.Single(t => t.Locale == Locale.Fa);
 
     /// <summary>
-    /// The model's patterns that have a bag to show, in the order they were added. A pattern's key
-    /// is the lowest number among all its bags, shown or not, so it never changes: bags are never
-    /// deleted, and a bag switched off or a size added later does not move it.
+    /// The model's bags that still have a photo, in the order they were made. A pattern's key is the
+    /// bag's number in its model, never given again, so an address or a code a buyer was told never
+    /// comes to name another bag. Its colours are its first photo's guess (ADR 0069).
     /// </summary>
     private static List<ShelfPattern> Patterns(
-        Guid modelId,
-        IEnumerable<Variant> bags,
+        IEnumerable<ProductPattern> patterns,
         Dictionary<Guid, Fabric> fabrics,
-        Dictionary<Guid, Colour> colours,
-        ILookup<(Guid ProductId, Guid FabricId, Guid ColourId), ProductPhoto> photos) =>
-        bags
-            .GroupBy(v => (v.FabricId, v.ColourId))
-            .Select(pattern => new
+        ILookup<Guid, ProductPhoto> photos) =>
+        patterns
+            .OrderBy(pattern => pattern.Number)
+            .Select(pattern =>
             {
-                Key = pattern.Min(v => v.Number),
-                Fabric = fabrics.GetValueOrDefault(pattern.Key.FabricId),
-                Colour = colours.GetValueOrDefault(pattern.Key.ColourId),
-                Bags = pattern.Where(v => v.IsActive).OrderBy(v => v.Number).ToList(),
+                var inOrder = ProductPhoto.InOrder(photos[pattern.Id]).ToList();
+                return new ShelfPattern(
+                    pattern.Number,
+                    pattern.FabricId is { } fabricId ? fabrics.GetValueOrDefault(fabricId) : null,
+                    inOrder[0].Colours,
+                    inOrder);
             })
-            .Where(pattern => pattern.Fabric is not null && pattern.Colour is not null && pattern.Bags.Count > 0)
-            .OrderBy(pattern => pattern.Key)
-            .Select(pattern => new ShelfPattern(
-                pattern.Key,
-                pattern.Fabric!,
-                pattern.Colour!,
-                pattern.Bags,
-                ProductPhoto.InOrder(photos[(modelId, pattern.Fabric!.Id, pattern.Colour!.Id)]).ToList()))
             .ToList();
 }
 
@@ -188,14 +175,14 @@ internal static class StoreShelf
 internal sealed record Shelf(IReadOnlyList<ShelfModel> Models);
 
 /// <summary>
-/// A shown model, its group when that is active, all its sizes in their order, and its shown
-/// patterns. <see cref="Product.Sizes"/> and <see cref="Product.Variants"/> of
-/// <paramref name="Model"/> are not loaded: its sizes and bags are these.
+/// A shown model, its group when that is active, all its sizes in their order, and its bags in the
+/// store. <see cref="Product.Sizes"/> and <see cref="Product.Variants"/> of <paramref name="Model"/> are
+/// not loaded: its sizes are these, and production's bags are not the store's.
 /// </summary>
 internal sealed record ShelfModel(Product Model, Category? Group, IReadOnlyList<ProductSize> Sizes, IReadOnlyList<ShelfPattern> Patterns);
 
 /// <summary>
-/// One fabric and colour of a model, with its shown bags (one per size, or one) and its photos in the
-/// operator's order, the first being the main one.
+/// One of a model's bags in the store, sold in every size of its model: what it is made of or nothing,
+/// its colours, and its photos in the operator's order, the first being the main one, never none.
 /// </summary>
-internal sealed record ShelfPattern(int Key, Fabric Fabric, Colour Colour, IReadOnlyList<Variant> Bags, IReadOnlyList<ProductPhoto> Photos);
+internal sealed record ShelfPattern(int Key, Fabric? Fabric, IReadOnlyList<ColourFamily> Colours, IReadOnlyList<ProductPhoto> Photos);

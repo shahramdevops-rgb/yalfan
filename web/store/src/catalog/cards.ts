@@ -1,19 +1,22 @@
 import type { Locale } from '../i18n/locales';
-import type { StoreCatalog, StoreOption, StoreText } from './catalog';
+import type { Messages } from '../i18n/messages';
+import type { ColourCode, StoreCatalog, StoreOption, StoreText } from './catalog';
 import type { StorePhoto } from './photos';
 
 /**
- * A card of the store's home and lists: one pattern (a fabric and a colour) of one model, so a buyer
- * sees every bag without opening one (11.0b, docs/design/store.md).
+ * A card of the store's home and lists: one bag of one model, as its photos show it (task 11.4i), so a
+ * buyer sees every bag without opening one (11.0b, docs/design/store.md).
  */
 export interface BagCard {
-  /** The model's number, and the pattern's key in it: together the bag's address (ADR 0060 point 11). */
+  /** The model's number, and the bag's in it: together its address and its code (ADR 0060 point 11). */
   number: number;
   key: number;
   name: StoreText;
   group: StoreOption | null;
-  fabric: StoreOption;
-  colour: StoreOption;
+  /** What it is made of, or nothing when the workshop has not said. */
+  fabric: StoreOption | null;
+  /** Guessed from its main photo (ADR 0069), most first: found and filtered by, never written on the card. */
+  colours: readonly ColourCode[];
   /** Its main photo and the one under the pointer, or fewer (ADR 0068). */
   photos: readonly StorePhoto[];
   /** Every cloth the model is made in, its own among them, in the model's order, for the small circles. */
@@ -30,30 +33,20 @@ export interface Cloth {
 export function cardsOf(catalog: StoreCatalog): BagCard[] {
   const groups = byId(catalog.groups);
   const fabrics = byId(catalog.fabrics);
-  const colours = byId(catalog.colours);
   return catalog.bags.flatMap((bag) => {
     const cloths = bag.patterns.map((pattern) => ({ key: pattern.key, photo: pattern.photos[0] ?? null }));
-    return bag.patterns.flatMap((pattern) => {
-      const fabric = fabrics.get(pattern.fabricId);
-      const colour = colours.get(pattern.colourId);
-      // The API lists every fabric and colour its patterns name (ADR 0060 point 9).
-      if (!fabric || !colour) {
-        return [];
-      }
-      const group = bag.groupId === null ? null : (groups.get(bag.groupId) ?? null);
-      return [
-        {
-          number: bag.number,
-          key: pattern.key,
-          name: bag.name,
-          group,
-          fabric,
-          colour,
-          photos: pattern.photos,
-          cloths,
-        },
-      ];
-    });
+    const group = bag.groupId === null ? null : (groups.get(bag.groupId) ?? null);
+    return bag.patterns.map((pattern) => ({
+      number: bag.number,
+      key: pattern.key,
+      name: bag.name,
+      group,
+      // The API lists every fabric its bags name (ADR 0060 point 9).
+      fabric: pattern.fabricId === null ? null : (fabrics.get(pattern.fabricId) ?? null),
+      colours: pattern.colours,
+      photos: pattern.photos,
+      cloths,
+    }));
   });
 }
 
@@ -76,22 +69,55 @@ export function cardsForHome(cards: readonly BagCard[], limit: number): BagCard[
     .map(({ card }) => card);
 }
 
-/** A pattern: a fabric in a colour. */
-export type Pattern = Pick<BagCard, 'fabric' | 'colour'>;
-
-/**
- * A pattern's two names in the order the language says them: «جیر قهوه‌ای» in Persian and Arabic, the
- * colour after the cloth; «Brown suede» in English, the colour before it.
- */
-export function namesOf({ fabric, colour }: Pattern, locale: Locale): [StoreText, StoreText] {
-  return locale === 'en' ? [colour.name, fabric.name] : [fabric.name, colour.name];
+/** A bag as its words name it: what it is made of, and its colours. */
+export interface Pattern {
+  fabric: StoreOption | null;
+  colours: readonly ColourCode[];
 }
 
-/** A pattern's name as plain text, for a page's title. */
-export function patternText(pattern: Pattern, locale: Locale): string {
-  return namesOf(pattern, locale)
-    .map((name) => name.text)
-    .join(' ');
+/** A bag's colours in the page's words, «مشکی، سفید و قرمز», or nothing when none was guessed. */
+export function coloursText(colours: readonly ColourCode[], words: Messages): string {
+  const names = colours.map((colour) => words.colours[colour]);
+  const last = names.pop();
+  return last === undefined
+    ? ''
+    : names.length > 0
+      ? `${names.join(words.join.between)}${words.join.last}${last}`
+      : last;
+}
+
+/**
+ * A bag's fabric and colours in the order the language says them: «برزنت سرمه‌ای و صورتی» in Persian and
+ * Arabic, the colours after the cloth; «Navy and pink canvas» in English, before it. Either may be
+ * missing; both missing is `null`. The fabric keeps the language it is written in, the colours are the
+ * page's own words.
+ */
+export function namesOf(
+  { fabric, colours }: Pattern,
+  locale: Locale,
+  words: Messages,
+): { fabric: StoreText | null; colours: string; coloursFirst: boolean } | null {
+  const said = coloursText(colours, words);
+  if (!fabric && said === '') {
+    return null;
+  }
+  return { fabric: fabric?.name ?? null, colours: said, coloursFirst: locale === 'en' };
+}
+
+/** A bag's name as plain text, for a page's title and a photo's words: its fabric and colours, or ''. */
+export function patternText(pattern: Pattern, locale: Locale, words: Messages): string {
+  const names = namesOf(pattern, locale, words);
+  if (!names) {
+    return '';
+  }
+  const parts = [names.fabric?.text ?? '', names.colours].filter((part) => part !== '');
+  const text = (names.coloursFirst ? parts.reverse() : parts).join(' ');
+  return names.coloursFirst ? upperFirst(text) : text;
+}
+
+/** A word that starts a line or a chip in English, «Navy»; Persian and Arabic have no capitals. */
+export function upperFirst(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function byId(options: readonly StoreOption[]): Map<string, StoreOption> {

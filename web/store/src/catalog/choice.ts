@@ -1,7 +1,6 @@
-import type { Locale } from '../i18n/locales';
 import { searchKey, type ListQuery } from '../shell/links';
 import type { BagCard } from './cards';
-import type { StoreCatalog, StoreOption } from './catalog';
+import type { ColourCode, StoreCatalog, StoreOption } from './catalog';
 import { searchText } from './search';
 
 // What a visitor has searched for and chosen in the list of bags. It lives in the address alone (the brief), so a
@@ -19,29 +18,35 @@ export interface Choice {
   /** One group, or every bag. */
   group: StoreOption | null;
   /** Any of these colours, or every one when none is chosen. */
-  colours: StoreOption[];
+  colours: ColourCode[];
 }
 
 /**
- * The choice an address names. What the catalog does not have (a mistyped id, a group switched off
- * since the link was sent) is left out, so an old link still opens the bags there are. The colours
- * come in the catalog's order, however the address has them, so a choice has one address.
+ * The choice an address names. What the catalog does not have (a mistyped id or colour, a group switched
+ * off since the link was sent) is left out, so an old link still opens the bags there are. The colours
+ * come in the catalog's order, the thirteen's own (ADR 0069), however the address has them, so a choice
+ * has one address.
  */
 export function choiceIn(query: AddressQuery, catalog: StoreCatalog): Choice {
   const groupId = first(query.group).toLowerCase();
-  const colourIds = new Set(first(query.colour).toLowerCase().split(','));
+  const asked = new Set(first(query.colour).toLowerCase().split(','));
   return {
     search: searchText(first(query[searchKey])),
     group: catalog.groups.find((group) => group.id === groupId) ?? null,
-    colours: catalog.colours.filter((colour) => colourIds.has(colour.id)),
+    colours: catalog.colours.filter((colour) => asked.has(colour)),
   };
 }
 
-/** The cards of the chosen group and colours, among those a search has found (or every one). */
+/**
+ * The cards of the chosen group and colours, among those a search has found (or every one): a bag of
+ * any colour chosen, among the up to three guessed from its photo.
+ */
 export function cardsIn(cards: readonly BagCard[], { group, colours }: Pick<Choice, 'group' | 'colours'>): BagCard[] {
-  const colourIds = new Set(colours.map((colour) => colour.id));
+  const chosen = new Set(colours);
   return cards.filter(
-    (card) => (!group || card.group?.id === group.id) && (colourIds.size === 0 || colourIds.has(card.colour.id)),
+    (card) =>
+      (!group || card.group?.id === group.id) &&
+      (chosen.size === 0 || card.colours.some((colour) => chosen.has(colour))),
   );
 }
 
@@ -55,29 +60,31 @@ export function groupsToChoose(cards: readonly BagCard[], choice: Choice, catalo
 }
 
 /**
- * The colours to choose from: those the chosen group is made in, so no colour offered leads to an
- * empty list, and those already chosen, so each can be taken off again. In the alphabet of the page's
- * language, where a visitor looks for one among many.
+ * The colours to choose from: those of the chosen group's bags, so no colour offered leads to an empty
+ * list, and those already chosen, so each can be taken off again. In the thirteen's own order, black to
+ * purple (ADR 0069), the same in every language.
  */
-export function coloursToChoose(cards: readonly BagCard[], choice: Choice, locale: Locale): StoreOption[] {
-  const inGroup = cardsIn(cards, { group: choice.group, colours: [] }).map((card) => card.colour);
-  const offered = new Map([...inGroup, ...choice.colours].map((colour) => [colour.id, colour]));
-  return [...offered.values()].sort((a, b) => a.name.text.localeCompare(b.name.text, locale));
+export function coloursToChoose(cards: readonly BagCard[], choice: Choice, catalog: StoreCatalog): ColourCode[] {
+  const offered = new Set([
+    ...cardsIn(cards, { group: choice.group, colours: [] }).flatMap((card) => card.colours),
+    ...choice.colours,
+  ]);
+  return catalog.colours.filter((colour) => offered.has(colour));
 }
 
-/** The list's address with another group, keeping of the chosen colours those that group is made in. */
+/** The list's address with another group, keeping of the chosen colours those of that group's bags. */
 export function withGroup(cards: readonly BagCard[], choice: Choice, group: StoreOption | null): ListQuery {
-  const made = new Set(cardsIn(cards, { group, colours: [] }).map((card) => card.colour.id));
-  return queryOf({ ...choice, group, colours: choice.colours.filter((colour) => made.has(colour.id)) });
+  const made = new Set(cardsIn(cards, { group, colours: [] }).flatMap((card) => card.colours));
+  return queryOf({ ...choice, group, colours: choice.colours.filter((colour) => made.has(colour)) });
 }
 
 /** The list's address with a colour added to the choice, or taken off it. */
-export function withColour(catalog: StoreCatalog, choice: Choice, colour: StoreOption): ListQuery {
-  const chosen = new Set(choice.colours.map((each) => each.id));
-  if (!chosen.delete(colour.id)) {
-    chosen.add(colour.id);
+export function withColour(catalog: StoreCatalog, choice: Choice, colour: ColourCode): ListQuery {
+  const chosen = new Set(choice.colours);
+  if (!chosen.delete(colour)) {
+    chosen.add(colour);
   }
-  return queryOf({ ...choice, colours: catalog.colours.filter((each) => chosen.has(each.id)) });
+  return queryOf({ ...choice, colours: catalog.colours.filter((each) => chosen.has(each)) });
 }
 
 /** The list's address with the search taken off and the rest of the choice kept. */
@@ -91,7 +98,7 @@ export function withoutFilters({ search }: Choice): ListQuery {
 }
 
 export function queryOf({ search, group, colours }: Choice, page = 1): ListQuery {
-  return { search: search || undefined, group: group?.id, colours: colours.map((colour) => colour.id), page };
+  return { search: search || undefined, group: group?.id, colours, page };
 }
 
 /**

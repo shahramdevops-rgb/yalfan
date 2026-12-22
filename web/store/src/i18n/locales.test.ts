@@ -65,9 +65,12 @@ describe('a page’s addresses for search engines', () => {
 });
 
 describe('the message files', () => {
-  /** The words of a message file by `section.key`, without the counted ones, whose forms differ by language. */
+  /**
+   * The words of a message file by `section.key`, without the counted ones, whose forms differ by
+   * language, and the other names of colours, which each language has of its own.
+   */
   const wordsOf = (messages: Messages): Record<string, string> => {
-    const sections = Object.entries(messages).filter(([section]) => section !== 'counts');
+    const sections = Object.entries(messages).filter(([section]) => section !== 'counts' && section !== 'alsoColours');
     return Object.fromEntries(
       sections.flatMap(([section, words]) =>
         Object.entries(words as Record<string, string>).map(([key, text]) => [`${section}.${key}`, text]),

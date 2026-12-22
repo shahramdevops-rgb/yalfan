@@ -12,7 +12,7 @@ public enum PhotoFormat
 
 /// <summary>
 /// A photo just stored: its own size in pixels, the way up it is seen, and the colours guessed from it
-/// (ADR 0069), most first, which nothing keeps yet (11.4i); none when libvips could not read it for the guess.
+/// (ADR 0069), most first, kept with its row (11.4i); none when libvips could not read it for the guess.
 /// </summary>
 public sealed record SavedPhoto(int Width, int Height, IReadOnlyList<ColourFamily> Colours);
 

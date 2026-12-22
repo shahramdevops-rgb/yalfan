@@ -58,14 +58,23 @@ internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IRead
             ["isActive"] = HistoryFieldName.Active,
             ["productId"] = null,
         }),
+        [AuditedTables.ProductPatterns] = new(HistoryPart.Pattern, OwnerKey.Whole, new Dictionary<string, HistoryFieldName?>
+        {
+            // The number is the bag's label, for good.
+            ["productId"] = null,
+            ["number"] = null,
+            ["fabricId"] = HistoryFieldName.Fabric,
+            ["createdAt"] = null,
+        }),
         [AuditedTables.ProductPhotos] = new(HistoryPart.Photo, OwnerKey.Whole, new Dictionary<string, HistoryFieldName?>
         {
-            // The fabric and colour are the photo's label; its size says nothing to the owner.
+            // Its bag is the photo's label; its size, and the colours guessed from it, say nothing to the
+            // owner: the bag's colours are its first photo's, put right on the bag (11.4j).
             ["productId"] = null,
-            ["fabricId"] = null,
-            ["colourId"] = null,
+            ["patternId"] = null,
             ["width"] = null,
             ["height"] = null,
+            ["colours"] = null,
             ["position"] = HistoryFieldName.Position,
             ["addedAt"] = null,
             ["removedAt"] = HistoryFieldName.Removed,

@@ -239,30 +239,33 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
-    public async Task A_photo_is_told_by_what_it_is_of_when_added_and_still_when_taken_off()
+    public async Task A_bag_of_the_store_and_its_photos_are_told_by_its_number_and_its_fabric_by_name()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
-        var (canvas, black) = (CatalogApi.UniqueName("برزنت"), CatalogApi.UniqueName("مشکی"));
-        var (fabric, colour) = (await client.CreateFabricAsync(canvas), await client.CreateColourAsync(black));
-        var (id, _) = await client.CreateProductAsync(new
-        {
-            name = CatalogApi.UniqueName("کیف"),
-            variants = new[] { new { fabricId = fabric, colourId = colour } },
-        });
+        var suede = CatalogApi.UniqueName("جیر");
+        var fabric = await client.CreateFabricAsync(suede);
+        var (id, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
         factory.Time.Advance(TimeSpan.FromSeconds(1));
-        var photo = await client.AddPhotoAsync(id, fabric, colour);
+        var (bag, photo) = await client.NewBagAsync(id);
         factory.Time.Advance(TimeSpan.FromSeconds(1));
+        await Step(client.PutAsJsonAsync($"/panel/catalog/products/{id}/patterns/{bag}/fabric", new { fabricId = fabric }, Cancel));
         await Step(client.DeleteAsync($"/panel/catalog/products/{id}/photos/{photo}", Cancel));
 
         using var owner = await OwnerAsync();
         var saves = (await (await owner.GetAsync($"{History}/models/{id}", Cancel)).Body()).GetProperty("saves").EnumerateArray().ToList();
 
         var removed = Assert.Single(Changes(saves[0]));
-        Assert.Equal(new Head("photo", "updated", $"{canvas} {black}"), HeadOf(removed));
+        Assert.Equal(new Head("photo", "updated", "1"), HeadOf(removed));
         Assert.Equal("removed", Assert.Single(Fields(removed)).Name);
-        var added = Assert.Single(Changes(saves[1]));
-        Assert.Equal(new Head("photo", "created", $"{canvas} {black}"), HeadOf(added));
-        Assert.Empty(Fields(added));
+
+        var fabricSet = Assert.Single(Changes(saves[1]));
+        Assert.Equal(new Head("pattern", "updated", "1"), HeadOf(fabricSet));
+        Assert.Equal(new Field("fabric", null, suede), Assert.Single(Fields(fabricSet)));
+
+        // The bag and its first photo, made together, the bag first.
+        var made = Changes(saves[2]);
+        Assert.Equal([new Head("pattern", "created", "1"), new Head("photo", "created", "1")], made.Select(HeadOf));
+        Assert.Empty(Fields(made[1]));
     }
 
     [Theory]
@@ -310,7 +313,8 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
             sizes = Small,
             variants = new[] { new { fabricId = fabric, colourId = colour, size = "کوچک" } },
         });
-        await client.AddPhotoAsync(product, fabric, colour);
+        var (bag, _) = await client.NewBagAsync(product);
+        await client.PutAsJsonAsync($"/panel/catalog/products/{product}/patterns/{bag}/fabric", new { fabricId = fabric }, Cancel);
         await client.AddRateAsync(product, await client.AddOutsidePartAsync(product, "تنه"), 10_000, "2026-01-01");
         await client.CreateContractorAsync(iban: Iban);
         await client.CreateWorkerAsync(iban: Iban);

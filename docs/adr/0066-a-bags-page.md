@@ -23,15 +23,18 @@ today, and four points beside it; the developer approved all of it on 1405/09/29
    own in its model (ADR 0060 point 11). A card names a pattern, which opens in its first size; a size
    chosen on the page names one bag. No number, or one the model has not (a bag switched off since the
    link was sent), opens the model's first pattern, not an error.
+   *Changed by ADR 0070 (11.4i):* the bag and the size apart, `?p=2&s=2`, every bag being in every size.
 2. **Chosen by links, not the drawing's radio buttons**, as the list's filters are (ADR 0064 point 2):
    they work with no script, open in a new tab, and the page changes in place with the focus kept. **A
    choice takes the place of the address before it**, as drawn, so Back returns to the list, not to each
    pattern tried.
 3. **Patterns by name until the photos come**, since the drawing's circles are cut from each bag's own
    photo, and the workshop's colours have names alone.
+   *Changed by ADR 0070:* a pill per bag with a circle cut from its photo, and its fabric and colours.
 4. **Only what is sewn is offered.** Another pattern keeps the size chosen when it is made in it, else
    opens in its first; a size the pattern is not made in is not shown. The only pattern or the only size
    is said in words, not offered as a choice.
+   *Changed by ADR 0070:* every bag is offered in every size of the model.
 
 ### Ordering until Phase 12
 
@@ -40,6 +43,7 @@ today, and four points beside it; the developer approved all of it on 1405/09/29
    workshop knows the model, the pattern and the size. ADR 0060 point 7 already accepted that it can be
    read from the answer; nothing new is sent. It is made of the model's number and the bag's, as ADR 0016
    makes it, and read out when a choice changes it.
+   *Changed by ADR 0070:* the code is the model's number and the bag's, «۱۰۹-۲», the size said under it.
 6. **Always written left to right** (`<bdo>`), in the language's digits: Arabic digits around a hyphen
    would otherwise change places, and the code read would not be the one on the label.
 7. **No care or delivery text yet** (approved by the developer). Why: the drawing's are made up, and a

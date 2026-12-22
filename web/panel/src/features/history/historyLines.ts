@@ -98,6 +98,8 @@ function describeChange(change: HistoryChange): Drafted[] {
       return describeSize(change);
     case 'bag':
       return describeBag(change).map((text) => ({ text, about: 'bag' }));
+    case 'pattern':
+      return describePattern(change);
     case 'photo':
       return describePhoto(change);
     case 'part':
@@ -191,9 +193,20 @@ function describeBag(change: HistoryChange): string[] {
   });
 }
 
-/** A photo (ADR 0067), named by the fabric and colour it is of: put in, taken off, or dragged with the others. */
+/** A bag of the store (task 11.4i), named by its number in the model: made by its first photo, or said to be of a fabric. */
+function describePattern(change: HistoryChange): Drafted[] {
+  const name = toPersianDigits(change.label ?? '');
+
+  if (change.action === 'created') {
+    return [{ text: t('history.patternAdded', { name }) }];
+  }
+
+  return change.fields.map((field) => ({ text: t('history.ofPattern', { name, change: changed(field) }) }));
+}
+
+/** A photo (ADR 0067), named by the number of its bag in the store: put in, taken off, or dragged with the others. */
 function describePhoto(change: HistoryChange): Drafted[] {
-  const name = change.label ?? '';
+  const name = toPersianDigits(change.label ?? '');
 
   if (change.action === 'created') {
     return [{ text: t('history.photoAdded', { name }) }];

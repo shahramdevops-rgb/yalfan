@@ -4063,3 +4063,86 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   12% the code uses. Answered: the two real photos hold only the colours a buyer would surely say, so a newer
   libvips that reads them otherwise fails the test on purpose, and the sheets are looked at again; the timing
   was measured on photos kept out of the repository, as ADR 0069 says.
+- **11.4i A model's bags in the store, from its photos.** Split from 11.4g in its plan (1405/10/01, the
+  developer: «شروع کن»), the guess built first as the one unknown. From the developer's answers that day
+  (his words in docs/roadmap-done.md under 11.4g):
+  - **The store's bags come from the photos**, not from the model's fabric × colour bags (ADR 0016, ADR
+    0060), because colour does not matter in production and a buyer buys the one in the photo: the operator
+    makes a bag of a model by putting its photos in. Each in every size of the model, as today. Two prints
+    that differ under one name are fine.
+  - **The fabric is asked when the photos are put in, and may be left empty**, the store then saying
+    nothing; picked from the fabric list, one added there when missing (the plan's proposal, approved with
+    it), so its Arabic and English names are typed once and «جیر» is never spelled two ways.
+  - **The colours are guessed** (ADR 0069) and shown on the model's page as the thirteen circles, the guessed
+    ones ticked; the operator taps one only where the guess is wrong, and a new guess never undoes him.
+  - **The store**: a card names the model and its fabric, its circles carry no word; the colour's word goes
+    into a page's title, a photo's words for one who cannot see it and what search engines read; the filter
+    and the search (in the three languages) use the colours; a colour's list becomes a page for search
+    engines (ADR 0064 said not), here or in 11.6.
+  **Split 1405/10/01 in its plan** (the developer: «شروع کن»), by what it does, not into the panel's half and
+  the store's: one change of the data moves both APIs and both frontends, each frontend's types coming from its
+  contract, so a panel's half alone would leave the store's API unable to answer. The colours' correction cuts
+  off cleanly. So 11.4i is the bags from their photos, the store's contract changed once to its final shape,
+  the colours in it the guess's; 11.4j the operator putting a wrong colour right and the colours in search.
+  Settled in the plan, approved with it:
+  - **A bag of the store is a row of its own, `ProductPattern`**: its number in the model (1, 2, …, never
+    reused), an optional fabric, and its photos; a photo belongs to one bag, no longer to a fabric and colour.
+    Production's bags (fabric × colour × size, ADR 0016) are untouched, since work orders point at them; 2.12
+    takes the colour out of them.
+  - **The first photo makes the bag** («کیف تازه», choosing its photos): a bag never exists with none put in.
+    **A bag whose photos are all taken off is gone** from the panel and the store; its row stays for the
+    history, and its number is never given again, since a buyer may have been told it.
+  - **Each photo keeps its own guess; a bag's colours are its first photo's**, the one usually showing the
+    bag alone on a plain ground, where the guess reads right (ADR 0069 point 8).
+  - **Every bag in every size of the model**, so the size is chosen apart: `/fa/bags/109?p=2&s=1`.
+  - **The code said on the telephone is the model's number and the bag's, «۱۰۹-۲»**, written on that bag's
+    strip on the model's page too, so the operator finds it at a glance (the plan's proposal; the developer
+    started it without choosing «۱۰۹/۲», the alternative given for the production codes on the same page).
+  - **A model with no bag of photos is not in the store**: it showed the woven ground until now, but its bags
+    now come from the photos.
+  - **The photos already stored**, test data only, become one bag per fabric and colour with that fabric, and
+    are not guessed again: a guess made again is code for data that is thrown away.
+  - **A colour's list as a page for search engines goes to 11.6**, which makes the titles and the sitemap.
+  *Done when:* the operator makes a bag of a model from its photos, with a fabric or none, and the store shows
+  it, filtered by its guessed colours, in fa, ar and en.
+  **Built with one change of the plan** (decided while building, recorded in ADR 0070): the colours' words in
+  the store's search, the pages' titles, the photos' words and the accessible names went into 11.4i, not
+  11.4j, since the contract's change opened every one of those places and doing them later would change them
+  twice. 11.4j keeps the operator's correction alone.
+  **Done 1405/10/01** (ADR 0070).
+  - The data: `ProductPattern` (model, number never reused, optional fabric); a photo points at its bag and
+    keeps its own guess, a bag's colours its first photo's. A bag is gone when its last photo is taken off, its
+    row kept for the history. The migration made one bag per model, fabric and colour of the photos stored,
+    numbered by when their first photo came, not guessed again; rolling it back refuses in the database
+    while a photo is stored.
+  - The panel: under the model's «فروشگاه» card a strip per bag, «کیف ۲» with «کد تلفنی ۱۰۱-۲» (written left
+    to right), its fabric as chips (the chosen one tapped again for none, «پارچهٔ تازه» adding one to the fabric
+    list in place), its photos dragged into order; «کیف تازه» takes several files, the first making the bag.
+    Taking off a bag's last photo says the bag goes too. The history: «کیف ۲ فروشگاه ساخته شد», its fabric
+    by name, its photos.
+  - The store's API: a bag by its number, its fabric's id or none, its colours as codes; the catalog's
+    colours in the thirteen's order; every bag in every size; a model with no bag not shown.
+  - The store: the address `/fa/bags/109?p=2&s=2` (the first size with no number); a card with the model and
+    its fabric, its link's name with the colours too; a bag's page with a pill per bag, a circle cut from its
+    photo and its fabric and colours («طرح»), two alike told by their numbers; the code «۱۰۹-۲» with the size
+    under it; the colour filter in the thirteen's words; the search by the colours' words and their other
+    names in the three languages (`alsoColours`); lists joined by the store's own words, not
+    `Intl.ListFormat`, whose Persian puts a comma before «و».
+  Found on the way: the tool's migration renamed `fabric_id` to `pattern_id`, which would have made a fabric's
+  id a bag's, so the column is added and filled; a bag's code beside Persian digits read backwards in the
+  panel, so it is written left to right as in the store; with the colours off the card, a model's cards had
+  the same name for a screen reader, so the link's name keeps them; the four ledger tests that roll back over
+  every migration failed on a `Down` that threw, so it refuses in the database only while a photo is stored.
+  Checked: .NET 1278, web 468, the panel's screens 214, the contractors' 51, the store's
+  101, the stack 80, `WARN` for `vite`'s known flaw (development tools only). The migration on a
+  throwaway PostgreSQL 18 with old-shape rows, and by a test; the store's pages looked at in fa, ar and en at
+  both widths; the store's audit (`web-design-guidelines`) found nothing to fix.
+  Review (`reviewer` on sonnet, the developer's choice over opus): no broken rule. Fixed: the migration's data
+  move now has a test over old-shape rows (two models, a photo dragged first, a bag whose only photo was taken
+  off); two new bags of one model made in the same moment answer `catalog.pattern_made_meanwhile`, not an
+  error 500. Answered: the database does not tie a photo's model to its bag's, since the one writer,
+  `ProductPhoto.Add`, takes the model from the bag, and a second key for it would guard that one path only;
+  a bag made of several files sends the rest to the model's newest bag, which another user's bag made in
+  those seconds could take, a risk with one office operator too small for a change of the contract.
+  The developer looked at a local copy with six bags from the workshop's photos (1405/10/01) and approved it
+  («کامیت کن خوبه فعلا»); he asked for a «ذخیره» button for the photos, recorded under 11.4j.

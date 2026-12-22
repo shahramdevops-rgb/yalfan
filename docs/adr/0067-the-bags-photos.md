@@ -23,17 +23,21 @@ The store itself shows the photos in 11.4d.
 1. **A photo belongs to a model in one fabric and one colour**, not to a bag and not to the model alone.
    Why: choosing a colour in the store must bring that colour's photos (the developer, 1405/09/24), and
    the sizes of one colour look the same. Only a fabric and colour the model is made in takes one.
+   *Changed by ADR 0070 (11.4i):* a photo belongs to one bag of the store, `ProductPattern`, made by its
+   first photo.
 2. **The order is dragged and the first is the main photo**, the one on the bag's card. Why no «main»
    switch: the order says it already, and two controls could disagree.
 3. **Twelve at most for one fabric and colour.** More than a page shows well, and it stops a phone's
    whole folder dropped by mistake. Two people adding the twelfth at the same moment may leave thirteen:
    accepted, since it harms nothing (they show and are dragged like any others), and a lock for it would
    hold the model while a photo is made.
+   *Changed by ADR 0070:* twelve at most for one bag.
 4. **A switched-off model takes photos too.** A photo is not production: a new model may be photographed
    before it is turned on.
 5. **The text for those who cannot see the photo is made from the names** (model, fabric, colour), in each
    language, never typed. Why: the operator gets no field for something nobody in the workshop would
    know what to write in.
+   *Changed by ADR 0070:* the store names a bag by its fabric and the colours guessed from its photo.
 
 ### On the model's page
 
@@ -44,6 +48,7 @@ The store itself shows the photos in 11.4d.
 7. **A strip per fabric and colour still made**, plus those no longer made that have photos, marked
    «غیرفعال», which take no new one (the API refuses it too): otherwise a photo nobody wants public could
    not be reached.
+   *Changed by ADR 0070:* a strip per bag, «کیف ۲» with its telephone code, and «کیف تازه» to make one.
 8. **Several files at once, chosen or dropped from the computer; each is a request of its own**, one after
    another. Why: one refused does not take the others with it and is named by its file, and each photo
    shows as soon as it is ready. A file dropped beside its place does nothing, where the browser would

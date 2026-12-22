@@ -74,6 +74,8 @@ cloth from close up 11.4g (if the workshop can take them), the first page 11.4h,
 13. **A bag with no photo yet shows the drawing's woven ground**: the cloth's weave in the tint, a stitched
     line inside its edge and «Yalfan», drawn by the stylesheet (no `style` attribute, which the store's
     policy refuses, ADR 0062).
+    *Changed by ADR 0070 (11.4i):* a bag is made by its first photo and a model with none is not in the
+    store, so the ground stays only as a fallback.
 
 ### The list, as drawn
 

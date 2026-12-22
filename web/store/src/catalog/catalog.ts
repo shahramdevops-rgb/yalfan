@@ -14,6 +14,8 @@ export type StoreBag = components['schemas']['StoreBag'];
 export type StorePattern = components['schemas']['StorePattern'];
 export type StoreOption = components['schemas']['StoreOption'];
 export type StoreText = components['schemas']['StoreText'];
+/** One of the thirteen colours a bag is found by, guessed from its photo (ADR 0069); each language has its words. */
+export type ColourCode = components['schemas']['ColourFamily'];
 
 /** A request that hangs is given up after this long, so it cannot hold a page or the next renewal. */
 const timeoutMs = 5_000;

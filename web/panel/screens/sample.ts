@@ -85,29 +85,37 @@ export const model: Schemas['ProductDetails'] = {
   ],
 };
 
-const photo = (n: number, variant: Schemas['VariantDetails']): Schemas['PhotoDetails'] => ({
+const photo = (n: number): Schemas['PhotoDetails'] => ({
   id: id(7100 + n),
-  fabricId: variant.fabric.id,
-  colourId: variant.colour.id,
   width: 960,
   height: 1280,
   widths: [360, 540, 720, 960],
 });
 
-/** Its photos (ADR 0067): three of the black canvas, one of the navy, none yet of the grey cotton. */
-export const photos: Schemas['PhotoDetails'][] = [
-  photo(1, model.variants[0]!),
-  photo(2, model.variants[0]!),
-  photo(3, model.variants[0]!),
-  photo(4, model.variants[2]!),
+/**
+ * Its bags in the store (task 11.4i), each made by its photos: the first of canvas with three, the second
+ * with one and no fabric said.
+ */
+export const patterns: Schemas['PatternDetails'][] = [
+  { id: id(7301), number: 1, fabricId: canvas.id, photos: [photo(1), photo(2), photo(3)] },
+  { id: id(7302), number: 2, fabricId: null, photos: [photo(4)] },
 ];
 
+/** Every photo of the model, bag after bag. */
+const photos = patterns.flatMap((pattern) => pattern.photos);
+
 /** A photo as the API makes one, for a file the page sends. */
-export const newPhoto = (n: number, fabricId: string, colourId: string): Schemas['PhotoDetails'] => ({
-  ...photos[0]!,
-  id: id(7200 + n),
-  fabricId,
-  colourId,
+export const newPhoto = (n: number): Schemas['PhotoDetails'] => ({ ...photo(1), id: id(7200 + n) });
+
+/** A fabric as the API adds one to the list, from the store's card of a model. */
+export const newFabric = (name: string): Schemas['CatalogListItem'] => ({ id: id(390), name, isActive: true });
+
+/** A bag of the store as the API makes one, by its first photo. */
+export const newPattern = (n: number, first: Schemas['PhotoDetails']): Schemas['PatternDetails'] => ({
+  id: id(7310 + n),
+  number: n,
+  fabricId: null,
+  photos: [first],
 });
 
 /**

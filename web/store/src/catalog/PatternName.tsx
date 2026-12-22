@@ -1,13 +1,30 @@
 import type { Locale } from '../i18n/locales';
-import { namesOf, type Pattern } from './cards';
+import type { Messages } from '../i18n/messages';
+import { namesOf, upperFirst, type Pattern } from './cards';
 import { LocalText } from './LocalText';
 
-/** A pattern's name, its fabric and its colour, each in the language it is in, in the order it is said. */
-export function PatternName({ fabric, colour, locale }: Pattern & { locale: Locale }) {
-  const [before, after] = namesOf({ fabric, colour }, locale);
-  return (
+/**
+ * A bag's fabric and colours (task 11.4i), in the order the language says them: the fabric in the
+ * language it is written in, the colours in the page's words. Nothing when neither is known.
+ */
+export function PatternName({ pattern, locale, words }: { pattern: Pattern; locale: Locale; words: Messages }) {
+  const names = namesOf(pattern, locale, words);
+  if (!names) {
+    return null;
+  }
+  const fabric = names.fabric && <LocalText value={names.fabric} locale={locale} />;
+  if (names.colours === '') {
+    return fabric;
+  }
+  return names.coloursFirst ? (
     <>
-      <LocalText value={before} locale={locale} /> <LocalText value={after} locale={locale} />
+      {upperFirst(names.colours)}
+      {fabric && <> {fabric}</>}
+    </>
+  ) : (
+    <>
+      {fabric && <>{fabric} </>}
+      {names.colours}
     </>
   );
 }

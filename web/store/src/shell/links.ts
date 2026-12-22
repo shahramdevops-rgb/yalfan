@@ -30,23 +30,29 @@ export function bagsPath({ search, group, colours = [], page = 1 }: ListQuery = 
   return query.length > 0 ? `/bags?${query.join('&')}` : '/bags';
 }
 
-/** In a bag's address, the name of the pattern and size chosen. */
+/** In a bag's address, the name of the bag of the model chosen, by its number in the model. */
 export const patternKey = 'p';
+/** In a bag's address, the name of the size chosen, by its place among the model's sizes, from 1. */
+export const sizeKey = 's';
 
 /**
- * A bag's address after the language: the model's number, and one bag of it, in its pattern and size,
- * by that bag's own number in the model (ADR 0060 point 11). With no `key` it is the model itself, the
- * one address a search engine keeps of it.
+ * A bag's address after the language: the model's number, and one of its bags by that bag's number in
+ * the model (task 11.4i), in one of the model's sizes, `/bags/109?p=2&s=2`. With no `key` it is the model
+ * itself, the one address a search engine keeps of it. The first size has no number, so a bag in it has
+ * one address, as the list's first page has.
  */
-export function bagPath(number: number, key?: number): string {
-  return key === undefined ? `/bags/${number}` : `/bags/${number}?${patternKey}=${key}`;
+export function bagPath(number: number, key?: number, size = 1): string {
+  if (key === undefined) {
+    return `/bags/${number}`;
+  }
+  return `/bags/${number}?${patternKey}=${key}${size > 1 ? `&${sizeKey}=${size}` : ''}`;
 }
 
 export const links = {
   home: (locale: Locale) => `/${locale}`,
   bags: (locale: Locale, query?: ListQuery) => `/${locale}${bagsPath(query)}`,
-  /** A bag in one of its patterns. */
-  bag: (locale: Locale, number: number, key: number) => `/${locale}${bagPath(number, key)}`,
+  /** One of a model's bags, in its first size or in the one at that place among the model's. */
+  bag: (locale: Locale, number: number, key: number, size?: number) => `/${locale}${bagPath(number, key, size)}`,
   story: (locale: Locale) => `/${locale}/story`,
   contact: (locale: Locale) => `/${locale}/contact`,
 };

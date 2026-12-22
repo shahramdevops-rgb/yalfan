@@ -102,6 +102,8 @@ phase's open list asked in it (points 15 to 18).
     and a bag switched off or a size added later does not move it; a Guid would be 36 characters. A
     pattern's size is one bag, keyed by that bag's own number, so an address can name the pattern
     and the size in one number.
+    *Changed by ADR 0070 (11.4i):* a store bag is now made by its photos, keyed by its own number in the
+    model, never reused; every bag is in every size, the size chosen apart (`?p=2&s=2`).
 12. **The model's bags and sizes are read in queries of their own**, not joined to the model's,
     because one query over the names, sizes, size names and bags returns every combination of them,
     and the Application cannot ask EF to split a query (that is the relational package, which only

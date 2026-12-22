@@ -18,6 +18,8 @@ interface ChoiceLinkProps {
   /** Takes the place of the address before it, so Back leaves the page rather than undoing the choice. */
   replace?: boolean;
   rel?: string;
+  /** A small round picture at its start, the bag it chooses (task 11.4i): the pill's start then hugs it. */
+  picture?: ReactNode;
   children: ReactNode;
 }
 
@@ -34,6 +36,7 @@ export function ChoiceLink({
   stay = false,
   replace = false,
   rel,
+  picture,
   children,
 }: ChoiceLinkProps) {
   // On the cream of the page, as on the tint of the list's filters, an unchosen one is a pill of the cream
@@ -51,8 +54,9 @@ export function ChoiceLink({
       replace={replace}
       rel={rel}
       aria-current={chosen ? 'true' : undefined}
-      className={`inline-flex min-h-9 items-center rounded-full border px-4 py-1 text-caption transition-colors duration-300 ease-store ${look}`}
+      className={`inline-flex min-h-9 items-center gap-2 rounded-full border py-1 pe-4 text-caption transition-colors duration-300 ease-store ${picture ? 'ps-1' : 'ps-4'} ${look}`}
     >
+      {picture}
       <Pending>{children}</Pending>
     </Link>
   );

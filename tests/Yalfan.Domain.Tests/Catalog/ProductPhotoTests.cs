@@ -3,16 +3,15 @@ using Yalfan.Domain.Common;
 
 namespace Yalfan.Domain.Tests.Catalog;
 
-/// <summary>A model's photos per fabric and colour (ADR 0067).</summary>
+/// <summary>The photos of a model's bags in the store (ADR 0067, task 11.4i).</summary>
 public class ProductPhotoTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 21, 10, 0, 0, TimeSpan.Zero);
     private static readonly Guid Model = Guid.CreateVersion7();
-    private static readonly Guid Canvas = Guid.CreateVersion7();
-    private static readonly Guid Black = Guid.CreateVersion7();
+    private static readonly ProductPattern Bag = ProductPattern.Create(Guid.CreateVersion7(), [], Model, Now);
 
     private static Result<ProductPhoto> Add(IReadOnlyCollection<ProductPhoto> others) =>
-        ProductPhoto.Add(Guid.CreateVersion7(), others, Model, Canvas, Black, 3024, 4032, Now);
+        ProductPhoto.Add(Guid.CreateVersion7(), Bag, others, 3024, 4032, [ColourFamily.Navy, ColourFamily.Pink], Now);
 
     private static List<ProductPhoto> Photos(int count)
     {
@@ -49,7 +48,16 @@ public class ProductPhotoTests
     }
 
     [Fact]
-    public void A_fabric_and_colour_takes_twelve_photos_and_no_more()
+    public void A_photo_is_of_its_bags_model_and_keeps_the_colours_guessed_from_it()
+    {
+        var photo = Add([]).Value;
+
+        Assert.Equal((Model, Bag.Id), (photo.ProductId, photo.PatternId));
+        Assert.Equal([ColourFamily.Navy, ColourFamily.Pink], photo.Colours);
+    }
+
+    [Fact]
+    public void A_bag_takes_twelve_photos_and_no_more()
     {
         var photos = Photos(ProductPhoto.MaxPerPattern);
 
@@ -59,12 +67,13 @@ public class ProductPhotoTests
     }
 
     [Fact]
-    public void Photos_of_another_colour_are_never_taken_for_this_ones()
+    public void Photos_of_another_bag_are_never_taken_for_this_ones()
     {
         var photos = Photos(1);
+        var another = ProductPattern.Create(Guid.CreateVersion7(), [Bag], Model, Now);
 
         Assert.Throws<ArgumentException>(() =>
-            ProductPhoto.Add(Guid.CreateVersion7(), photos, Model, Canvas, Guid.CreateVersion7(), 100, 100, Now));
+            ProductPhoto.Add(Guid.CreateVersion7(), another, photos, 100, 100, [], Now));
     }
 
     [Fact]

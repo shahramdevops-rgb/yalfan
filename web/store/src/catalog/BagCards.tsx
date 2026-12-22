@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Locale } from '../i18n/locales';
+import type { Messages } from '../i18n/messages';
 import { numberIn } from '../i18n/numbers';
 import { links } from '../shell/links';
 import { BagPhoto, ClothPhoto, HoverPhoto } from './BagPhoto';
@@ -12,6 +13,7 @@ import { cardSizes, rowSizes } from './photos';
 interface BagCardsProps {
   cards: readonly BagCard[];
   locale: Locale;
+  words: Messages;
   /** The level of each card's name, one under the heading the cards stand beneath. */
   heading: 'h2' | 'h3';
   /** One row of four, or two of two on a phone, rather than a whole list. */
@@ -24,11 +26,12 @@ interface BagCardsProps {
 const clothsShown = 3;
 
 /**
- * The bags in an even grid, one card per pattern, as drawn in the second look (11.0c, ADR 0068): the
- * photo in its 4:5 frame, its second under the pointer, then the model, its fabric and colour, and the
- * model's cloths as small circles. The first page's, the list's and those beside a bag.
+ * The bags in an even grid, one card per bag of a model, as drawn in the second look (11.0c, ADR 0068): the
+ * photo in its 4:5 frame, its second under the pointer, then the model, its fabric when the workshop has
+ * said it (task 11.4i), and the model's other bags as small circles. The first page's, the list's and
+ * those beside a bag.
  */
-export function BagCards({ cards, locale, heading: Heading, few = false, eager = 0 }: BagCardsProps) {
+export function BagCards({ cards, locale, words, heading: Heading, few = false, eager = 0 }: BagCardsProps) {
   const sizes = few ? rowSizes : cardSizes;
   return (
     <ul className={few ? 'bag-row' : 'bag-grid'}>
@@ -73,8 +76,16 @@ export function BagCards({ cards, locale, heading: Heading, few = false, eager =
                   <span className="leading-[1.4] font-semibold transition-colors duration-200 group-hover:text-olive">
                     <LocalText value={card.name} locale={locale} />
                   </span>
-                  <span className="text-caption font-normal text-muted">
-                    <PatternName fabric={card.fabric} colour={card.colour} locale={locale} />
+                  {/* Its fabric alone, as the eye reads it: its colours are in its photo. The link's name
+                      has them too, so a screen reader tells a model's bags apart as the eye does. */}
+                  {card.fabric && (
+                    <span aria-hidden="true" className="text-caption font-normal text-muted">
+                      <LocalText value={card.fabric.name} locale={locale} />
+                    </span>
+                  )}
+                  <span className="sr-only">
+                    {' '}
+                    <PatternName pattern={card} locale={locale} words={words} />
                   </span>
                 </Link>
               </Heading>

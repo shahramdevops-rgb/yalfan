@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HistoryChange } from './historyApi';
+import { t } from '../../shared/i18n/fa';
 import { describeSave, foldBagsAfter, leftToRight as ltr } from './historyLines';
 
 const change = (
@@ -65,18 +66,33 @@ describe('describeSave', () => {
     ).toEqual(['مدل در فروشگاه گذاشته شد', 'مدل از فروشگاه برداشته شد']);
   });
 
+  it('says a bag of the store was made and its fabric said, by its number (11.4i)', () => {
+    expect(
+      texts([
+        change('pattern', 'created', '2', []),
+        change('pattern', 'updated', '2', [{ name: 'fabric', old: null, new: 'جیر' }]),
+      ]),
+    ).toEqual([
+      'کیف ۲ فروشگاه ساخته شد',
+      `کیف ۲ فروشگاه، ${t('history.changed', { field: 'پارچه', old: t('history.none'), new: 'جیر' })}`,
+    ]);
+  });
+
   it('says a photo was put in or taken off, and makes one line of photos dragged into order (ADR 0067)', () => {
-    const moved = (old: string, now: string) =>
-      change('photo', 'updated', 'برزنت مشکی', [{ name: 'position', old, new: now }]);
+    const moved = (old: string, now: string) => change('photo', 'updated', '2', [{ name: 'position', old, new: now }]);
 
     expect(
       texts([
-        change('photo', 'created', 'برزنت مشکی', [{ name: 'position', old: null, new: '3' }]),
-        change('photo', 'updated', 'برزنت مشکی', [{ name: 'removed', old: 'false', new: 'true' }]),
+        change('photo', 'created', '2', [{ name: 'position', old: null, new: '3' }]),
+        change('photo', 'updated', '2', [{ name: 'removed', old: 'false', new: 'true' }]),
         moved('1', '2'),
         moved('2', '1'),
       ]),
-    ).toEqual(['عکسی برای «برزنت مشکی» گذاشته شد', 'عکسی از «برزنت مشکی» حذف شد', 'ترتیب عکس‌های «برزنت مشکی» عوض شد']);
+    ).toEqual([
+      'عکسی برای کیف ۲ فروشگاه گذاشته شد',
+      'عکسی از کیف ۲ فروشگاه حذف شد',
+      'ترتیب عکس‌های کیف ۲ فروشگاه عوض شد',
+    ]);
   });
 
   it('tells an IBAN set, replaced and removed apart, and never shows a number', () => {

@@ -15,7 +15,7 @@ import {
 import { Filters } from '../../../catalog/Filters';
 import { LocalText } from '../../../catalog/LocalText';
 import { Pager } from '../../../catalog/Pager';
-import { cardsFound } from '../../../catalog/search';
+import { cardsFound, searchWords } from '../../../catalog/search';
 import { alternatesFor } from '../../../i18n/alternates';
 import { currentLocale } from '../../../i18n/current';
 import { locales } from '../../../i18n/locales';
@@ -37,7 +37,7 @@ async function listAt({ searchParams }: Props) {
   const cards = choice.search
     ? cardsFound(every, choice.search, {
         catalogs: await catalogsToSearch(catalog, locale),
-        everyBag: locales.map((each) => messagesFor(each).search.everyBag),
+        ...searchWords(locales.map((each) => messagesFor(each))),
       })
     : every;
   const chosen = cardsIn(cards, choice);
@@ -140,7 +140,7 @@ export default async function BagsPage(props: Props) {
         <>
           <Filters locale={locale} words={words} catalog={catalog} cards={cards} choice={choice} count={count} />
           {count > 0 ? (
-            <BagCards cards={shown} locale={locale} heading="h2" eager={firstRow} />
+            <BagCards cards={shown} locale={locale} words={words} heading="h2" eager={firstRow} />
           ) : (
             <div className="grid justify-items-center gap-4 py-16 text-center text-muted">
               <p>{words.list.none}</p>
