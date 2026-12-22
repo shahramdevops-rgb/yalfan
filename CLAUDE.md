@@ -244,7 +244,8 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/reports.spec.ts`, the reports' tabs and the late work orders on the home page, ADR 0043;
   `screens/sms.spec.ts`, the owner's SMS switches and the messages sent, ADR 0055;
   `screens/photos.spec.ts`, a model's store switch and its photos, ADR 0067; the sample's photos are
-  drawings, never the workshop's own, which show people)
+  drawings, which show a page's layout as well; the workshop's own photos may be committed since 1405/10/01,
+  ADR 0069 point 11)
 - API types: each app's from its committed contract, `web/panel/openapi/panel.json` and
   `web/contractor/openapi/app.json` (ADR 0049), before every dev, build and test run, and the store's from
   `web/store/openapi/store.json` (ADR 0060) the same way; `npm run lint` also writes the store's

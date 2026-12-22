@@ -104,6 +104,8 @@ cloth from close up 11.4g (if the workshop can take them), the first page 11.4h,
     the workshop's photos show people and the repository is public; the files the API really makes are held
     by its own tests and the stack's check. The sample's first model has a pattern of one photo, one of three
     and one of none.
+    **Changed by ADR 0069 point 11 (1405/10/01):** the workshop's photos may be in the repository, at the
+    developer's word; the drawings stay for the first reason.
 
 ## Consequences
 

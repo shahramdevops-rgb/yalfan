@@ -16,6 +16,11 @@
     <ProjectReference Include="..\..\src\Yalfan.Api\Yalfan.Api.csproj" />
   </ItemGroup>
 
+  <!-- Two of the workshop's photos, made small, for the colour guess (ADR 0069). -->
+  <ItemGroup>
+    <None Include="Catalog\Photos\*.jpg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />

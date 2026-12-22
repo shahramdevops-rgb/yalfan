@@ -110,7 +110,9 @@ whether the workshop can photograph each cloth (11.4g), **answered the same day:
 workshop to take them), so 11.4g is to be built. **11.4g turned in its plan the same day**: no photo of the
 cloth; the store's bags are to come from what their photos show, the fabric asked when they are put in
 (the developer's reasons and the questions still open under 11.4g). **Kavenegar allows links, 1405/10/01**
-(under 3.0b).
+(under 3.0b). **11.4g done 1405/10/01** (the colours guessed from a bag's photo, ADR 0069; 11.4i split
+from it: the store's bags from their photos, the fabric asked, a wrong colour put right). **Next: 11.4i**,
+then 11.4f.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1429,31 +1431,32 @@ is applied for with (O.13), which is slow. Decided with it:
   screen, in the native `<dialog>`; the photo growing from the card (View Transitions). *Done when:* a bag
   with one photo, with several and with none all match the drawing in fa, ar and en at both widths, the zoom
   works by mouse, finger and keyboard, and a bag's page loads fast on a mobile connection.
-- **11.4g The store's bags from their photos.** Was "the cloth from close up" (split from 11.4d,
-  1405/10/01: one photo per fabric and colour, put in where the fabrics are). **Turned in its plan the same
-  day by the developer**: no photo of the cloth is taken («عکس پارچه نیازی نیست … میتونیم از هر عکس یه دایره
-  کوچیک جدا کنیم»), so a circle stays a cut from each bag's own photo (ADR 0068 point 12), and choosing it
-  brings that bag's photos. Decided with it, from the workshop's practice:
-  - **Colour does not matter in production at all** («توی تولید رنگ خیلی مهم نیست یا شاید بهتر بگم که اصلا
-    مهم نیست»): the workers are given only the model, and a buyer buys the colour he wants, the one in the
-    photo («چیزی که توی عکس هستش فروخته میشه»). So the store's bags are to come from the photos, not from the
-    model's fabric × colour bags (ADR 0016, ADR 0060): a bag's colour is what its photo shows.
-  - **The fabric does not matter in production, but does in the store**: the operator is asked it when he
-    puts the photos in, and when he leaves it empty the store says nothing («اگه چیزی توش ننوشت ماهم چیزی
-    نمینویسیم»).
-  - **Two prints that differ under one name are fine** («ممکنه دو تا نقش گلیم باهم متفاوت باشن ولی اهمیت
-    خاصی نداره»): what is sold is the one in the photo.
-  - **The colour and the fabric stay for the buyer**, answered the same day: a buyer searches «کیف زرد» on
-    Google or «کیف رودوشی زرد» in the store and must find every yellow bag, so the colour filter stays and
-    search counts the colour («فیلتر رو ما خراب نمیکنیم و از بین نمیبریم … باید رنگ و جنس پارچه برای مشتری
-    وجود داشته باشه»). **The backend guesses the colour from the photo** («رنگ رو میتونیم بسپاریم به سیستم بک
-    اندمون که رنگ رو حدس بزنه»), and the circle cut from the bag shows it; **no colour word is written under a
-    circle**, which shows it itself, but search counts it («فقط توی سرچ کردن رنگ رو باید در نظر بگیریم»). So a
-    colour's list becomes a page for search engines (ADR 0064 said not), in 11.6 or with the store's half.
-  Still to settle in the plan: whether the fabric is typed or picked from the fabric list, which has its
-  Arabic and English names; the colours guessed among, and how a wrong guess is put right; and the split,
-  since it changes what a bag is in the store (ADR 0060, ADR 0064 to ADR 0068), while production's bags go
-  with 2.12.
+- **11.4g The colours guessed from a bag's photo.** Done 1405/10/01 (ADR 0069): thirteen fixed names, up to
+  three a bag, read by the API from a small copy as each photo is stored, its ground set aside; right for a bag
+  alone on a plain ground, weak where people or streets fill the photo. Nothing keeps them yet (11.4i). Its
+  plan turned from a photo of each cloth to this (whole entry and report in docs/roadmap-done.md).
+- **11.4i A model's bags in the store, from its photos.** Split from 11.4g in its plan (1405/10/01, the
+  developer: «شروع کن»), the guess built first as the one unknown. From the developer's answers that day
+  (his words in docs/roadmap-done.md under 11.4g):
+  - **The store's bags come from the photos**, not from the model's fabric × colour bags (ADR 0016, ADR
+    0060), because colour does not matter in production and a buyer buys the one in the photo: the operator
+    makes a bag of a model by putting its photos in. Each in every size of the model, as today. Two prints
+    that differ under one name are fine.
+  - **The fabric is asked when the photos are put in, and may be left empty**, the store then saying
+    nothing; picked from the fabric list, one added there when missing (the plan's proposal, approved with
+    it), so its Arabic and English names are typed once and «جیر» is never spelled two ways.
+  - **The colours are guessed** (ADR 0069) and shown on the model's page as the thirteen circles, the guessed
+    ones ticked; the operator taps one only where the guess is wrong, and a new guess never undoes him.
+  - **The store**: a card names the model and its fabric, its circles carry no word; the colour's word goes
+    into a page's title, a photo's words for one who cannot see it and what search engines read; the filter
+    and the search (in the three languages) use the colours; a colour's list becomes a page for search
+    engines (ADR 0064 said not), here or in 11.6.
+  Probably split in its plan into the panel's half and the store's, the store's API and its pages changing
+  together, since the store's types come from its contract. To settle there: a bag's code for the telephone
+  and its address (ADR 0060 point 11, ADR 0066); the photos already stored, test data only; which of a bag's
+  photos the guess reads (ADR 0069 point 9); 2.12, which takes the colours out of production.
+  *Done when:* the operator makes a bag of a model from its photos, with a fabric or none, puts a wrong colour
+  right, and the store shows it, filtered and found by its colours, in fa, ar and en.
 - **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
   may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group
   and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall

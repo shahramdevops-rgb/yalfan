@@ -47,7 +47,7 @@ internal sealed class PhotoFiles : IPhotoFiles, IDisposable
         Cache.Max = 0;
     }
 
-    public async Task<Result<PhotoDimensions>> SaveAsync(Guid id, ReadOnlyMemory<byte> picture, CancellationToken cancellationToken)
+    public async Task<Result<SavedPhoto>> SaveAsync(Guid id, ReadOnlyMemory<byte> picture, CancellationToken cancellationToken)
     {
         if (ExtensionOf(picture.Span) is not { } extension)
         {
@@ -88,7 +88,7 @@ internal sealed class PhotoFiles : IPhotoFiles, IDisposable
             ? segment.Array
             : picture.ToArray();
 
-    private Result<PhotoDimensions> Make(Guid id, byte[] picture, string extension)
+    private Result<SavedPhoto> Make(Guid id, byte[] picture, string extension)
     {
         var read = Read(picture);
         if (read.IsFailure)
@@ -98,6 +98,7 @@ internal sealed class PhotoFiles : IPhotoFiles, IDisposable
 
         var (dimensions, copied) = read.Value;
         using var largest = copied;
+        var colours = GuessColours(largest);
 
         // Made beside its place and moved there whole, so a photo is never found half made.
         var folder = FolderOf(id);
@@ -124,7 +125,7 @@ internal sealed class PhotoFiles : IPhotoFiles, IDisposable
             }
 
             Directory.Move(making, folder);
-            return dimensions;
+            return new SavedPhoto(dimensions.Width, dimensions.Height, colours);
         }
         finally
         {
@@ -136,7 +137,7 @@ internal sealed class PhotoFiles : IPhotoFiles, IDisposable
     }
 
     /// <summary>The picture's size and its largest copy, in memory, from which the others are made.</summary>
-    private static Result<(PhotoDimensions Dimensions, Image Largest)> Read(byte[] picture)
+    private static Result<((int Width, int Height) Dimensions, Image Largest)> Read(byte[] picture)
     {
         try
         {
@@ -152,7 +153,7 @@ internal sealed class PhotoFiles : IPhotoFiles, IDisposable
             // A phone held upright often stores the photo on its side and says so; the copies are
             // turned by libvips.
             var onItsSide = opened.Contains("orientation") && opened.Get("orientation") is int and >= 5 and <= 8;
-            var dimensions = onItsSide ? new PhotoDimensions(opened.Height, opened.Width) : new PhotoDimensions(opened.Width, opened.Height);
+            (int Width, int Height) dimensions = onItsSide ? (opened.Height, opened.Width) : (opened.Width, opened.Height);
 
             using var copy = opened.ThumbnailImage(
                 ProductPhoto.WidthsOf(dimensions.Width)[^1], height: AnyHeight, size: Enums.Size.Down, outputProfile: "srgb");
@@ -164,6 +165,32 @@ internal sealed class PhotoFiles : IPhotoFiles, IDisposable
         catch (VipsException)
         {
             return CatalogErrors.PhotoUnreadable;
+        }
+    }
+
+    /// <summary>
+    /// The colours of the bag in the photo (ADR 0069), read from a small copy of it: a print's flowers are
+    /// still a few pixels wide there, and the guess takes milliseconds.
+    /// <para>
+    /// No guess rather than no photo: a picture <see cref="Read"/> has opened is a good photo, and a guess
+    /// only a hint the operator puts right (11.4i), so one libvips cannot turn is kept with no colour.
+    /// </para>
+    /// </summary>
+    private static IReadOnlyList<ColourFamily> GuessColours(Image largest)
+    {
+        try
+        {
+            using var small = largest.ThumbnailImage(PhotoColours.SampleSize, height: PhotoColours.SampleSize);
+
+            // Three bands of bytes whatever was sent: a grey JPEG has one, a PNG may have sixteen bits.
+            using var srgb = small.Colourspace(Enums.Interpretation.Srgb);
+            using var three = srgb.ExtractBand(0, n: 3);
+            using var bytes = three.Cast(Enums.BandFormat.Uchar);
+            return PhotoColours.Guess(bytes.Width, bytes.Height, bytes.WriteToMemory<byte>());
+        }
+        catch (VipsException)
+        {
+            return [];
         }
     }
 

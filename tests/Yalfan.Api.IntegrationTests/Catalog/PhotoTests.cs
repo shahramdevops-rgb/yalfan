@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using NetVips;
+using Yalfan.Application.Catalog;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Identity;
 using Yalfan.Infrastructure.Catalog;
@@ -226,6 +227,61 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task The_check_the_stack_runs_makes_a_photo_here_and_leaves_nothing()
     {
         Assert.Equal(10, await PhotoCheck.RunAsync(factory.Services, Cancel));
+    }
+
+    /// <summary>
+    /// Two of the workshop's own photos, made small (ADR 0069): a bag alone on a plain ground, the kind the
+    /// guess reads right. Only the colours a buyer would surely say are held, since the guess names up to
+    /// three and the third may change with its edges.
+    /// </summary>
+    [Theory]
+    [InlineData("backpack.jpg", new[] { ColourFamily.Pink })]
+    [InlineData("kilim.jpg", new[] { ColourFamily.Red, ColourFamily.Brown })]
+    public async Task The_colours_of_a_bag_are_guessed_as_its_photo_is_stored(string photo, ColourFamily[] surely)
+    {
+        var files = factory.Services.GetRequiredService<IPhotoFiles>();
+        var id = Guid.CreateVersion7();
+
+        try
+        {
+            var picture = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Catalog", "Photos", photo), Cancel);
+            var saved = await files.SaveAsync(id, picture, Cancel);
+
+            Assert.True(saved.IsSuccess);
+            Assert.InRange(saved.Value.Colours.Count, surely.Length, PhotoColours.MostColours);
+            Assert.All(surely, colour => Assert.Contains(colour, saved.Value.Colours));
+        }
+        finally
+        {
+            files.Remove(id);
+        }
+    }
+
+    [Fact]
+    public async Task A_grey_photo_and_a_sixteen_bit_one_with_transparency_are_kept_and_their_colours_guessed()
+    {
+        // One band of grey; and four bands of sixteen bits, a brown with an alpha channel.
+        using var noise = Image.Gaussnoise(400, 500, sigma: 40, mean: 128);
+        using var grey = noise.Cast(Enums.BandFormat.Uchar);
+        using var brown = Image.Black(400, 500).NewFromImage(30000, 15000, 5000, 65535);
+        using var deep = brown.Cast(Enums.BandFormat.Ushort).Copy(interpretation: Enums.Interpretation.Rgb16);
+        var files = factory.Services.GetRequiredService<IPhotoFiles>();
+
+        foreach (var picture in new[] { grey.JpegsaveBuffer(), deep.PngsaveBuffer(bitdepth: 16) })
+        {
+            var id = Guid.CreateVersion7();
+            try
+            {
+                var saved = await files.SaveAsync(id, picture, Cancel);
+
+                Assert.True(saved.IsSuccess);
+                Assert.NotEmpty(saved.Value.Colours);
+            }
+            finally
+            {
+                files.Remove(id);
+            }
+        }
     }
 
     private static async Task<(Guid Model, Guid Fabric, Guid Colour)> NewModelAsync(HttpClient office)
