@@ -1443,9 +1443,15 @@ is applied for with (O.13), which is slow. Decided with it:
     نمینویسیم»).
   - **Two prints that differ under one name are fine** («ممکنه دو تا نقش گلیم باهم متفاوت باشن ولی اهمیت
     خاصی نداره»): what is sold is the one in the photo.
-  Still to settle in the plan (asked 1405/10/01): what «رنگ رو خودمون به دست بیاریم» means, no colour name at
-  all (the list's colour filter going), a colour guessed from the photo, or one the operator picks; whether
-  the fabric is typed or picked from the fabric list, which has its Arabic and English names; and the split,
+  - **The colour and the fabric stay for the buyer**, answered the same day: a buyer searches «کیف زرد» on
+    Google or «کیف رودوشی زرد» in the store and must find every yellow bag, so the colour filter stays and
+    search counts the colour («فیلتر رو ما خراب نمیکنیم و از بین نمیبریم … باید رنگ و جنس پارچه برای مشتری
+    وجود داشته باشه»). **The backend guesses the colour from the photo** («رنگ رو میتونیم بسپاریم به سیستم بک
+    اندمون که رنگ رو حدس بزنه»), and the circle cut from the bag shows it; **no colour word is written under a
+    circle**, which shows it itself, but search counts it («فقط توی سرچ کردن رنگ رو باید در نظر بگیریم»). So a
+    colour's list becomes a page for search engines (ADR 0064 said not), in 11.6 or with the store's half.
+  Still to settle in the plan: whether the fabric is typed or picked from the fabric list, which has its
+  Arabic and English names; the colours guessed among, and how a wrong guess is put right; and the split,
   since it changes what a bag is in the store (ADR 0060, ADR 0064 to ADR 0068), while production's bags go
   with 2.12.
 - **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
