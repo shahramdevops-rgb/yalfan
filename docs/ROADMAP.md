@@ -107,7 +107,10 @@ the model's page, under the store's switch (ADR 0067); 11.4e (their backup) spli
 reason in docs/roadmap-done.md under 11.4d. **11.4d done 1405/10/01** (the bags' photos in the store at its own
 address, in the width each page shows them; the second look's card, list and theme; ADR 0068); still open:
 whether the workshop can photograph each cloth (11.4g), **answered the same day: yes** (the developer asks the
-workshop to take them), so 11.4g is to be built. **Next, proposed: 11.4g, then 11.4f** (reason under 11.4g).
+workshop to take them), so 11.4g is to be built. **11.4g turned in its plan the same day**: no photo of the
+cloth; the store's bags are to come from what their photos show, the fabric asked when they are put in
+(the developer's reasons and the questions still open under 11.4g). **Kavenegar allows links, 1405/10/01**
+(under 3.0b).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -766,6 +769,8 @@ reasons in `docs/design/flows.md`):
     reports (ADR 0043, ADR 0057).
   - **Colours stay, for the store only** («رنگ هم برای فروشگاه بمونه»): a bag per colour with its
     photo stays in the catalog (ADR 0016, Phase 11); production no longer asks for one.
+    **Changed 1405/10/01** (11.4g's plan): the store's colour comes from its photos too, so neither
+    production nor the store may need the colour list; settled in 11.4g's plan, and here in 2.12's.
   The plan's outline, to be checked against the code in its session: an order is a model and its
   pieces, a number per size when the model has sizes, else one number; work is given out of it by
   its outside parts as today (ADR 0033, ADR 0003); a new model needs no fabric or colour to be
@@ -812,9 +817,10 @@ on, on the day the developer names.
     there yet): the release, then the key typed into the server's `.env` by the developer,
     `SMS_PROVIDER=Kavenegar`, `KAVENEGAR_SENDER`, `SMS_LOG_UNTIL` emptied (docs/server.md, part 2),
     a real code on `panel.yalfan.ir` and one on `app.yalfan.ir`; the log stopgap ends 2027-01-07
-    (1405/10/17), so that release comes before it. Still open: Kavenegar's answer to the
-    developer's ticket asking for `yalfan.ir`'s links, then `SMS_LINKS=true` and what the phone
-    offers with «لغو11» after the site's line; the key limited to the server's IP once the server
+    (1405/10/17), so that release comes before it. **Kavenegar allows the links, 1405/10/01** (the
+    developer: «قرار دادن لینک توی پیام هامون هم اوکی شده»): `SMS_LINKS=true` in the server's `.env`
+    with that release, no code (ADR 0044 point 17). Still open: what the phone offers with «لغو11»
+    after the site's line, seen on the first real code with it; the key limited to the server's IP once the server
     sends (it passed through a chat); whether replying `11` stops the codes (not tried).
 - **3.1 Production images.** Split on 1405/09/17, before building, into three tasks (ADR 0008
   point 1), so each diff and each review stays small and the inactive domain (`yalfan.ir` had no
@@ -1423,14 +1429,25 @@ is applied for with (O.13), which is slow. Decided with it:
   screen, in the native `<dialog>`; the photo growing from the card (View Transitions). *Done when:* a bag
   with one photo, with several and with none all match the drawing in fa, ar and en at both widths, the zoom
   works by mouse, finger and keyboard, and a bag's page loads fast on a mobile connection.
-- **11.4g The cloth from close up, in the panel.** Split from 11.4d (1405/10/01). **The workshop will take
-  them** (the developer, 1405/10/01: «آره بعدا میگیم که این کار رو انجام بدن … من به اونور میگم که عکس بگیره
-  برامون»), so it is built now, without waiting for the photos. **Proposed before 11.4f**, because the workshop
-  can put each cloth's photo in as soon as it is taken, and a bag's page then shows its cloths as squares of
-  their own photo from the start rather than of a cut from the bag's (built once, not twice). One photo per fabric and colour, taken once,
-  since every model sewn from that cloth shows the same one, put in by the operator where the fabrics are;
-  the store's small circles and squares then show it in place of the square cut from a bag's photo, which
-  sometimes falls on a strap or the ground. Backend and screen in one task.
+- **11.4g The store's bags from their photos.** Was "the cloth from close up" (split from 11.4d,
+  1405/10/01: one photo per fabric and colour, put in where the fabrics are). **Turned in its plan the same
+  day by the developer**: no photo of the cloth is taken («عکس پارچه نیازی نیست … میتونیم از هر عکس یه دایره
+  کوچیک جدا کنیم»), so a circle stays a cut from each bag's own photo (ADR 0068 point 12), and choosing it
+  brings that bag's photos. Decided with it, from the workshop's practice:
+  - **Colour does not matter in production at all** («توی تولید رنگ خیلی مهم نیست یا شاید بهتر بگم که اصلا
+    مهم نیست»): the workers are given only the model, and a buyer buys the colour he wants, the one in the
+    photo («چیزی که توی عکس هستش فروخته میشه»). So the store's bags are to come from the photos, not from the
+    model's fabric × colour bags (ADR 0016, ADR 0060): a bag's colour is what its photo shows.
+  - **The fabric does not matter in production, but does in the store**: the operator is asked it when he
+    puts the photos in, and when he leaves it empty the store says nothing («اگه چیزی توش ننوشت ماهم چیزی
+    نمینویسیم»).
+  - **Two prints that differ under one name are fine** («ممکنه دو تا نقش گلیم باهم متفاوت باشن ولی اهمیت
+    خاصی نداره»): what is sold is the one in the photo.
+  Still to settle in the plan (asked 1405/10/01): what «رنگ رو خودمون به دست بیاریم» means, no colour name at
+  all (the list's colour filter going), a colour guessed from the photo, or one the operator picks; whether
+  the fabric is typed or picked from the fabric list, which has its Arabic and English names; and the split,
+  since it changes what a bag is in the store (ADR 0060, ADR 0064 to ADR 0068), while production's bags go
+  with 2.12.
 - **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
   may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group
   and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall
