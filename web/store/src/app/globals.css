@@ -1,10 +1,11 @@
 @import 'tailwindcss';
 
-/* The store's look (ADR 0061): variant B «کاتالوگ آرام» in the brand's olive, as drawn and chosen in
-   11.0 and 11.0b (docs/design/store.md). Every value here is the drawing's own
-   (docs/design/prototypes/store.html, `.store`); none is new. The store has its own theme, not the
-   panel's (web/shared/src/theme.css): its cream and its ink are the hang tag's, a shade apart from
-   the panel's, and its roles are a shop's, not a form's. */
+/* The store's look (ADR 0061): its colours are those of variant B «کاتالوگ آرام» in the brand's olive,
+   chosen in 11.0 (docs/design/prototypes/store.html, `.store`); its sizes, rounded corners, shadows and
+   headings are the second look's, chosen in 11.0c (docs/design/prototypes/store-look.html, `:root`),
+   built from 11.4d (ADR 0068). None is new. The store has its own theme, not the panel's
+   (web/shared/src/theme.css): its cream and its ink are the hang tag's, a shade apart from the
+   panel's, and its roles are a shop's, not a form's. */
 
 @theme {
   /* Colours by role, as in the panel (ADR 0029): Tailwind's palette is off, so a raw colour makes no
@@ -41,7 +42,23 @@
   --text-headline: clamp(1.9rem, 1rem + 2.9vw, 3.5rem);
 
   --text-section: clamp(1.35rem, 1rem + 1.5vw, 2.1rem);
-  --text-page-title: clamp(1.6rem, 1rem + 2vw, 2.6rem);
+  /* A list's title and a bag's name, in bold, the second look's (`.sec-title`, `.pdp-title`). */
+  --text-page-title: clamp(1.45rem, 1rem + 1.5vw, 2.1rem);
+  --text-bag-title: clamp(1.6rem, 1rem + 1.6vw, 2.25rem);
+
+  /* The second look's corners, by what they round (docs/design/store.md, "Its rules"): a small picture
+     (a cloth's circle has its own, `rounded-full`), a card's photo and the filters' box, a large photo.
+     Never one radius on everything: the size of the thing says which. Buttons and filters are pills,
+     `rounded-full`. */
+  --radius-thumb: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-panel: 1rem;
+
+  /* Soft shadows, only under the main button, the first photo and the sewn label, as drawn. In the
+     ink's olive-black, never a grey. */
+  --shadow-*: initial;
+  --shadow-lift: 0 10px 30px rgb(35 40 27 / 0.08);
+  --shadow-float: 0 20px 50px rgb(35 40 27 / 0.14);
 
   /* The room above a band, and between a page's end and the footer: `mt-page-end`, `pb-page-end`. */
   --spacing-page-end: clamp(3.5rem, 8vw, 7rem);
@@ -71,16 +88,17 @@
   }
 }
 
-/* Headings in the display face: Vazirmatn at its lightest in Persian and Arabic, Cormorant in English. */
+/* Headings in the second look: Vazirmatn in bold in all three languages, the first look's light ones
+   gone (docs/design/store.md, "Its rules"). Cormorant stays for the Latin wordmark and the first page's
+   English headline, which ask for it themselves. */
 :root {
   --font-display: var(--font-text);
-  --display-weight: 300;
+  --display-weight: 700;
   --pad: clamp(1rem, 4.5vw, 3.5rem);
+  /* How far a row of chips reaches past its column to the edge of what holds it (catalog/ChipRow.tsx):
+     the screen's margin, or the room inside the list's box of filters, which sets its own. */
+  --bleed: var(--pad);
   --header-height: 4rem;
-}
-:root:lang(en) {
-  --font-display: var(--font-mark);
-  --display-weight: 500;
 }
 
 /* `en:` for what English sets apart: Latin letters are spaced and sized differently from Arabic
@@ -93,28 +111,23 @@
   font-weight: var(--display-weight);
 }
 
-/* The page's column: as wide as a large screen allows, with the drawing's margin. */
+/* The page's column: one column at most 1320 px wide, its margin inside it, as drawn. */
 @utility wrap {
   width: 100%;
-  max-width: 88rem;
+  max-width: 82.5rem;
   margin-inline: auto;
   padding-inline: var(--pad);
 }
 
-/* The bags' cards: two across on a phone, up to five on a wide screen. Its own widths, the drawing's,
-   since a card needs its own room, not the layout's. */
+/* The bags' cards: two across on a phone and a tablet, four from a computer, as drawn: one even grid
+   with clear space around each bag, since the prints are busy and the page must be quiet (11.0c). The
+   widths each photo is asked for in follow these steps (src/catalog/photos.ts, `cardSizes`). */
 @utility bag-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1.5rem, 2.4vw, 2.25rem) clamp(0.5rem, 1.1vw, 1rem);
-  @media (min-width: 43.75rem) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  @media (min-width: 62.5rem) {
+  gap: clamp(1.25rem, 2.5vw, 2rem);
+  @media (min-width: 64rem) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  @media (min-width: 77.5rem) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
@@ -123,10 +136,21 @@
 @utility bag-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1.5rem, 2.4vw, 2.25rem) clamp(0.5rem, 1.1vw, 1rem);
+  gap: clamp(1.25rem, 2.5vw, 2rem);
   @media (min-width: 43.75rem) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+/* Where a bag has no photo yet, as drawn: the cloth's weave in the tint, a stitched line inside its
+   edge and the name «Yalfan» (src/catalog/NoPhoto.tsx). Lines of the brand's olive, faint. */
+@utility woven {
+  background-color: var(--color-tint);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-olive-deep) 12%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-olive-deep) 12%, transparent) 1px, transparent 1px);
+  background-size: 1rem 1rem;
+  background-position: center;
 }
 
 /* A block in the store's colour: its words and lines turn light, so every part inside it still

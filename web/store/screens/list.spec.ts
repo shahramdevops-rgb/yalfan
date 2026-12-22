@@ -241,3 +241,56 @@ for (const locale of locales) {
     }
   });
 }
+
+// The bags' photos (ADR 0068): from the store's own address, in AVIF, in the width each page shows them.
+// The sample's first model, 109: its first pattern has one photo, its second three, its third none
+// (screens/sample.ts).
+
+/** The photos in a card's frame: the main one, and the second, shown under the pointer. */
+const photosOf = (page: Page, card: number) => cards(page).nth(card).locator(':scope > div:first-child img');
+const fileOf = (image: ReturnType<Page['locator']>) =>
+  image.evaluate((element: HTMLImageElement) => element.currentSrc.replace(/^https?:\/\/[^/]+/, ''));
+
+test('a card shows its photo in the width its column needs, and its second under the pointer', async ({ page }) => {
+  desktopOnly();
+  await onPage(page, '/fa/bags', { status: 200, heading: fa.shell.all }, async () => {
+    const [main, second] = [photosOf(page, 1).nth(0), photosOf(page, 1).nth(1)];
+    // A quarter of 1280 pixels, so the narrowest file; the card's link names the bag, its photo nothing.
+    expect(await fileOf(main)).toMatch(/^\/photos\/[0-9a-f-]{36}\/360\.avif$/);
+    await expect(main).toHaveAttribute('alt', '');
+    await expect(second).toHaveCSS('opacity', '0');
+    expect(await fileOf(second)).toMatch(/\/360\.avif$/);
+
+    await cards(page).nth(1).hover();
+    await expect(second).toHaveCSS('opacity', '1');
+    // The keyboard's focus sees what the pointer sees.
+    await page.mouse.move(0, 0);
+    await expect(second).toHaveCSS('opacity', '0');
+    await cards(page).nth(1).getByRole('link').focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(second).toHaveCSS('opacity', '1');
+
+    // One photo: nothing under the pointer. None: the woven ground, with no image at all.
+    await expect(photosOf(page, 0)).toHaveCount(1);
+    await expect(photosOf(page, 2)).toHaveCount(0);
+    await expect(cards(page).nth(2).getByText('Yalfan')).toBeVisible();
+  });
+});
+
+test('a phone asks for no photo it would only see under a pointer', async ({ page }) => {
+  phoneOnly();
+  await onPage(page, '/fa/bags', { status: 200, heading: fa.shell.all }, async () => {
+    expect(await fileOf(photosOf(page, 1).nth(0))).toMatch(/\/360\.avif$/);
+    expect(await fileOf(photosOf(page, 1).nth(1))).toMatch(/^data:/);
+  });
+});
+
+test('a bag’s page shows its pattern’s photo, named, in the width it is shown', async ({ page }) => {
+  await onPage(page, links.bag('fa', 109, 2), { status: 200, heading: 'الوند کتان کرم' }, async () => {
+    const photo = main(page).getByRole('img', { name: 'الوند کتان کرم' });
+    // Half of 1280 pixels on a computer; the whole of 390 on a phone.
+    const width = test.info().project.name === 'desktop' ? 720 : 540;
+    expect(await fileOf(photo)).toMatch(new RegExp(`/${width}\\.avif$`));
+  });
+});

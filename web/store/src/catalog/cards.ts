@@ -1,5 +1,6 @@
 import type { Locale } from '../i18n/locales';
 import type { StoreCatalog, StoreOption, StoreText } from './catalog';
+import type { StorePhoto } from './photos';
 
 /**
  * A card of the store's home and lists: one pattern (a fabric and a colour) of one model, so a buyer
@@ -13,6 +14,16 @@ export interface BagCard {
   group: StoreOption | null;
   fabric: StoreOption;
   colour: StoreOption;
+  /** Its main photo and the one under the pointer, or fewer (ADR 0068). */
+  photos: readonly StorePhoto[];
+  /** Every cloth the model is made in, its own among them, in the model's order, for the small circles. */
+  cloths: readonly Cloth[];
+}
+
+/** One of a model's patterns as a card's small circle shows it: by its main photo, when it has one. */
+export interface Cloth {
+  key: number;
+  photo: StorePhoto | null;
 }
 
 /** Every card of the store, in the catalog's order: the newest model first, its patterns together. */
@@ -20,8 +31,9 @@ export function cardsOf(catalog: StoreCatalog): BagCard[] {
   const groups = byId(catalog.groups);
   const fabrics = byId(catalog.fabrics);
   const colours = byId(catalog.colours);
-  return catalog.bags.flatMap((bag) =>
-    bag.patterns.flatMap((pattern) => {
+  return catalog.bags.flatMap((bag) => {
+    const cloths = bag.patterns.map((pattern) => ({ key: pattern.key, photo: pattern.photos[0] ?? null }));
+    return bag.patterns.flatMap((pattern) => {
       const fabric = fabrics.get(pattern.fabricId);
       const colour = colours.get(pattern.colourId);
       // The API lists every fabric and colour its patterns name (ADR 0060 point 9).
@@ -29,9 +41,20 @@ export function cardsOf(catalog: StoreCatalog): BagCard[] {
         return [];
       }
       const group = bag.groupId === null ? null : (groups.get(bag.groupId) ?? null);
-      return [{ number: bag.number, key: pattern.key, name: bag.name, group, fabric, colour }];
-    }),
-  );
+      return [
+        {
+          number: bag.number,
+          key: pattern.key,
+          name: bag.name,
+          group,
+          fabric,
+          colour,
+          photos: pattern.photos,
+          cloths,
+        },
+      ];
+    });
+  });
 }
 
 /**

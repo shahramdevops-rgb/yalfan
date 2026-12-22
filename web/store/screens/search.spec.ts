@@ -72,7 +72,7 @@ test('the filters narrow what a search found, and a new search looks among every
     await expect(page).toHaveURL(links.bags('fa', { search: 'کوله', ...navy }));
 
     // Taken off, the search leaves the colour and empties the field.
-    await main(page).getByRole('link', { name: fa.list.clearSearch }).click();
+    await main(page).getByRole('link', { name: fa.list.clearSearch, exact: true }).click();
     await expect(page).toHaveURL(links.bags('fa', navy));
     await expect(field(page)).toHaveValue('');
     await expect(main(page).locator('bdi')).toHaveCount(0);
@@ -204,8 +204,8 @@ test.describe('with no script', () => {
     const language = (name: string) => page.getByRole('banner').getByRole('link', { name });
     await expect(language('English')).toHaveAttribute('rel', 'nofollow');
     // Without the search it is the list again, for a search engine to follow.
-    await expect(main(page).getByRole('link', { name: fa.list.clearSearch })).not.toHaveAttribute('rel');
-    await main(page).getByRole('link', { name: fa.list.clearSearch }).click();
+    await expect(main(page).getByRole('link', { name: fa.list.clearSearch, exact: true })).not.toHaveAttribute('rel');
+    await main(page).getByRole('link', { name: fa.list.clearSearch, exact: true }).click();
     await expect(page).toHaveURL('/fa/bags');
     await expect(language('English')).not.toHaveAttribute('rel');
   });

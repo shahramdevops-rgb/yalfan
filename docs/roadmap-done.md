@@ -3977,3 +3977,40 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   the panel did; a photo is held once in memory, not three times. Answered in ADR 0067: two people adding the
   twelfth at once, a photo taken off that a browser has already seen, files left by a server that stops dead
   (11.4e).
+- **11.4d The second look, built: the photos in the store, the card and the list.** Split from 11.0c
+  (1405/09/30). **Split again 1405/10/01 in its plan** into 11.4d, 11.4f, 11.4g and 11.4h (the developer:
+  «شروع کن»), because as written it held three pages, a change to the API, two places in the panel and
+  some fifty of the store's pictures made again: more than one session, and costly, since each message
+  sends the whole conversation again. The card comes first, since all three pages show it.
+  Its colours are today's, its sizes and rounded corners go into `web/store/src/app/globals.css` first. How
+  the pages work stays (ADR 0064 to 0066). From 11.4 (ADR 0067): the store's API answers a bag's photos,
+  `/photos/*` is forwarded at the store's host too, and each page asks for the size it shows.
+  From 11.3 (ADR 0064 point 11): the photos take the place of the label in each card's frame, the second
+  one under the pointer; a bag with none shows the drawing's woven ground. The card as drawn: the model, its
+  fabric and colour, and the model's other cloths as small circles, three and then a number, each a square
+  cut from that bag's own photo until there is a photo of the cloth (11.4g). The list: its title and count,
+  the filters in one tinted box, the grid. A bag's page shows its pattern's first photo in place of the
+  label (the rest is 11.4f). No `style` attribute written by the server: the store's policy refuses it (ADR
+  0062). Left out, with the reason: the price (11.5), the drawing's «جدید» on a card (the workshop has not
+  said how long a bag is new), the print's row of the filters (11.5).
+  *Done when:* the list and the cards (the first page's row, the four beside a bag) match the drawing in fa,
+  ar and en at both widths, with a bag of one photo, of several and of none; the stack's check reads a photo
+  at the store's host.
+  **Done 1405/10/01** (ADR 0068). The store's API gives each shown pattern's photos (the catalog a card's two,
+  a bag's page all), never one of a cloth no longer made or of a model out of the store; the store shows them at
+  its own address, Caddy handing `/photos/*` to the API there too, its server forwarding only that pattern where
+  nothing stands in front; AVIF and JPEG in the width each page shows; the second photo only where a pointer
+  hovers. The card, the list and the theme as drawn, with three differences recorded with their reasons in
+  `docs/design/store.md`, "Built so far". A bag's page shows its pattern's photo in place of the label. The
+  sample's photos are drawings (`screens/drawings.ts`).
+  Found on the way: the API refused every photo at the store's host, which was not among its `AllowedHosts`; the
+  stack's new check found it, and the store's host joined them (ADR 0008 point 13). The list's filters were wider
+  than a phone, the box's grid sized by its widest row; fixed before the pictures.
+  Checked: .NET 1236, web 469, the panel's screens 212, the contractors' 51, the store's 101 (three new: a card's
+  photo and its second under the pointer and the keyboard, none asked by a phone, a bag's photo named and in its
+  width), the stack 80 (one new), `WARN` for `vite`'s known flaw (development tools only, 3.8d). Audited with
+  `web-design-guidelines`: two images without their size, fixed. Looked at in fa and en at both widths against a
+  stand-in API; not with the workshop's own photos, nor on a real phone.
+  Review (`reviewer` on sonnet, approved by the developer): no broken rule. Its one note, a photo just taken off
+  named for a minute by the kept catalog, is answered in ADR 0068's consequences.
+  Left open: whether the workshop can photograph each cloth from close up (11.4g), asked again 1405/10/01.

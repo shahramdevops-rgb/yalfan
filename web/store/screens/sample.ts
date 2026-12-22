@@ -1,4 +1,5 @@
 import type { components } from '../src/shared/api/schema';
+import type { Drawing } from './drawings.ts';
 
 // The catalog the stand-in API answers with (ADR 0063), typed by the store's contract, so a change of
 // the API it no longer fits fails the store's build. Made up, as the drawing's is
@@ -9,6 +10,7 @@ type StoreCatalog = components['schemas']['StoreCatalog'];
 type StoreBag = components['schemas']['StoreBag'];
 type Locale = components['schemas']['Locale'];
 type StoreText = components['schemas']['StoreText'];
+type StorePhoto = components['schemas']['StorePhoto'];
 
 /** A name in Persian, and in Arabic and English where the workshop has typed them. */
 type Names = { fa: string; ar?: string; en?: string };
@@ -121,6 +123,44 @@ function patternsOf(model: Model): { key: number; fabric: Fabric; colour: Colour
     .map((pattern, index) => ({ key: index + 1, ...pattern }));
 }
 
+/** A drawing's shape by the model's group; one in no group is a shoulder bag. */
+const shapes = { hand: 'tote', shoulder: 'shoulder', backpack: 'backpack' } as const;
+
+/**
+ * How many photos each pattern has, going round by the model and the pattern: most have some, a few
+ * several, and some none yet, so the pages show a bag of one photo, of several and of none.
+ */
+const photoCounts = [2, 1, 3, 0, 2, 1];
+
+/** Every sample photo by its id, with what it shows (screens/drawings.ts). */
+const drawings = new Map<string, Drawing>();
+
+/** A pattern's photos in their order, as the API answers them: drawn 1600 by 2000, so in every width. */
+function photosOf(index: number, model: Model, key: number, fabric: Fabric, colour: Colour): StorePhoto[] {
+  const count = photoCounts[(index * 2 + key) % photoCounts.length] ?? 0;
+  return Array.from({ length: count }, (_, place) => {
+    const serial = (newest - index) * 10_000 + key * 100 + place;
+    const id = `00000000-0000-4000-8000-${serial.toString(16).padStart(12, '0')}`;
+    drawings.set(id, { shape: model.group ? shapes[model.group] : 'shoulder', cloth: fabric, colour, place });
+    return { id, width: 1600, height: 2000, widths: [360, 540, 720, 1080, 1440, 1600] };
+  });
+}
+
+/** Each model's patterns with their photos, by the model's place in the list. */
+const photoLists = models.map((model, index) =>
+  patternsOf(model).map(({ key, fabric, colour }) => photosOf(index, model, key, fabric, colour)),
+);
+
+/** The photos of a model's pattern, by their places. */
+function photos(index: number, place: number): StorePhoto[] {
+  return photoLists[index]?.[place] ?? [];
+}
+
+/** What a sample photo shows, or nothing when no pattern has it. */
+export function drawingFor(id: string): Drawing | undefined {
+  return drawings.get(id);
+}
+
 function catalogIn(locale: Locale): StoreCatalog {
   const options = (list: Record<string, readonly [id: string, names: Names]>) =>
     Object.values(list).map(([id, names]) => ({ id, name: text(locale, names) }));
@@ -132,10 +172,12 @@ function catalogIn(locale: Locale): StoreCatalog {
       number: newest - index,
       name: text(locale, model.names),
       groupId: model.group === null ? null : groups[model.group][0],
-      patterns: patternsOf(model).map(({ key, fabric, colour }) => ({
+      patterns: patternsOf(model).map(({ key, fabric, colour }, place) => ({
         key,
         fabricId: fabrics[fabric][0],
         colourId: colours[colour][0],
+        // The card's two, as the API sends them.
+        photos: photos(index, place).slice(0, 2),
       })),
     })),
   };
@@ -143,7 +185,8 @@ function catalogIn(locale: Locale): StoreCatalog {
 
 /** A model's own page, by its number, or nothing when the store has no such model. */
 export function bagOf(locale: Locale, number: number): StoreBag | null {
-  const model = models[newest - number];
+  const index = newest - number;
+  const model = models[index];
   if (!model) {
     return null;
   }
@@ -155,10 +198,11 @@ export function bagOf(locale: Locale, number: number): StoreBag | null {
     description: model.about ? text(locale, model.about) : null,
     group: model.group === null ? null : option(groups[model.group]),
     sizes: model.sized ? [option(sizes.small), option(sizes.large)] : [],
-    patterns: patterns.map(({ key, fabric, colour }) => ({
+    patterns: patterns.map(({ key, fabric, colour }, place) => ({
       key,
       fabric: option(fabrics[fabric]),
       colour: option(colours[colour]),
+      photos: photos(index, place),
       // The large size was added later, so its bags come after every small one, in the same order.
       sizes: model.sized
         ? [

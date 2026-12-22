@@ -101,8 +101,13 @@ bag's page (ADR 0066), its gallery and zoom split off in its plan into 11.4c, af
 **11.0c added 1405/09/29**, the store's look drawn again, since the developer found it too plain
 (reason under 11.0c); **11.0c done 1405/09/30**, the developer's own page chosen. **11.4
 and 11.4b done 1405/09/30**, as one task at the developer's word: the workshop puts in its own photos on
-the model's page, under the store's switch (ADR 0067); 11.4e (their backup) split from it. **Next,
-proposed: 11.4d, the second look built**, now that there are photos to build it with.
+the model's page, under the store's switch (ADR 0067); 11.4e (their backup) split from it. **11.4d split
+1405/10/01** into 11.4d (the photos in the store, the card and the list), 11.4f (a bag's page, with
+11.4c), 11.4g (the cloth from close up, if the workshop can take them) and 11.4h (the first page, last);
+reason in docs/roadmap-done.md under 11.4d. **11.4d done 1405/10/01** (the bags' photos in the store at its own
+address, in the width each page shows them; the second look's card, list and theme; ADR 0068); still open:
+whether the workshop can photograph each cloth (11.4g). **Next, proposed: 11.4f, a bag's page in the second
+look, with its gallery and zoom.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1405,28 +1410,31 @@ is applied for with (O.13), which is slow. Decided with it:
   the disk's room counted; files with no row, left by a server that stopped while making them, removed.
   *Done when:* a restore onto an empty stack shows the photos.
   **Before the workshop's own photos are put on the server**; until then it holds test data only.
-- **11.4c A bag's gallery and zoom.** Split from 11.3b in its plan (the developer, 1405/09/29: «اره»),
-  because with no photo they can be neither seen nor tried, and the photos' sizes and addresses are
-  decided in 11.4. As drawn (`docs/design/store.md`, "The gallery: B, chosen"): one photo with its small
-  photos beside it, swiped on a phone; the zoom on the whole screen, in the native `<dialog>`; the
-  patterns as circles of their own print in place of the chips' names, choosing one bringing its photos;
-  the photo growing from the card (View Transitions). *Done when:* a bag with one photo, with several
-  and with none all match the drawing at both widths, and the zoom works by mouse, finger and keyboard.
-- **11.4d The second look, built.** Split from 11.0c (1405/09/30): the first page (a photo with the headline,
-  the three groups, the newest bags, the workshop's steps, the cloths), the list and a bag's page, as drawn;
-  its colours are today's, its sizes and rounded corners go into `web/store/src/app/globals.css` first. How
-  the pages work stays (ADR 0064 to 0066). From 11.4 (ADR 0067): the store's API answers a bag's photos,
-  `/photos/*` is forwarded at the store's host too, and each page asks for the size it shows.
-  From 11.3 (ADR 0064 points 11 and 12): the photos take the place of the label in each card's frame,
-  the second one under the pointer; the prints as circles in the first page's band, and a photo beside
-  the workshop's steps. No `style` attribute written by the server: the store's policy refuses it (ADR
-  0062). From 11.0c, asked in the plan: **the cloth from close up**, one photo per fabric and colour, for
-  the small circles, taken once, since every model sewn from that cloth shows the same one, and until
-  there is one a square cut from the bag's own photo (proposal); one photo for each group and one for the
-  first page, chosen in the panel. **The first page is built last, and its drawing is asked about
-  again in the plan**, because the developer may change it (1405/09/30). If its plan finds it too large, a
-  bag's page is split off, with 11.4c. *Done when:* the pages match the drawing in fa, ar and en at both widths, with a bag of one photo, of
-  several and of none, and a bag's page loads fast on a mobile connection.
+- **11.4c A bag's gallery and zoom.** Split from 11.3b in its plan (the developer, 1405/09/29: «اره»).
+  **Built with 11.4f**, a bag's page in the second look (merged 1405/10/01, 11.4d's plan), since the
+  gallery is that page's largest part and would otherwise be built twice.
+- **11.4d The photos in the store, the card and the list.** Done 1405/10/01 (ADR 0068): each page asks for
+  the width it shows, at the store's own address; the card, the list and the theme in the second look. Left
+  open: the cloth from close up (11.4g, the workshop's answer awaited); a bag's page (11.4f); the first page
+  (11.4h).
+- **11.4f A bag's page in the second look, with 11.4c.** Split from 11.4d (1405/10/01). As drawn
+  (`docs/design/store.md`, "The second look"): the photo with its small photos under it, swiped on a phone;
+  beside it the name, a few words, **the cloths as squares, choosing one bringing that bag's photos**, the
+  size, «خرید آنلاین، به زودی» with the bag's code, four other bags. From 11.4c: the zoom on the whole
+  screen, in the native `<dialog>`; the photo growing from the card (View Transitions). *Done when:* a bag
+  with one photo, with several and with none all match the drawing in fa, ar and en at both widths, the zoom
+  works by mouse, finger and keyboard, and a bag's page loads fast on a mobile connection.
+- **11.4g The cloth from close up, in the panel.** Split from 11.4d (1405/10/01), **only if the workshop
+  can take them**: asked in 11.4d's plan, not yet answered. One photo per fabric and colour, taken once,
+  since every model sewn from that cloth shows the same one, put in by the operator where the fabrics are;
+  the store's small circles and squares then show it in place of the square cut from a bag's photo, which
+  sometimes falls on a strap or the ground. Backend and screen in one task.
+- **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
+  may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group
+  and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall
+  photo; the three groups, each a wide photo; the eight newest bags; the workshop's steps on the tint with a
+  photo beside them; the prints as squares (ADR 0064 point 12). *Done when:* it matches the drawing chosen
+  then, in fa, ar and en at both widths.
 - **11.5 Store admin in the panel.** Which products show, order, translations, prices, and a new
   model's place in the store (the workshop does all of it, decided 1405/09/24 under Phase 11).
   *Done when:* the operator publishes a product without the developer.

@@ -22,6 +22,7 @@ const bag = (sizes: StoreOption[], patterns: { key: number; sizes: [StoreOption,
     fabric: linen,
     colour: navy,
     sizes: pattern.sizes.map(([size, key]) => ({ sizeId: size.id, key })),
+    photos: [],
   })),
 });
 
@@ -119,6 +120,8 @@ describe('the bags beside a bag', () => {
     name: { text: String(number), lang: 'fa' },
     fabric: linen,
     colour: navy,
+    photos: [],
+    cloths: [],
   });
   const cards = [
     card(106, 1, hand),

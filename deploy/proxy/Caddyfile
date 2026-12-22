@@ -4,8 +4,8 @@
 #   PANEL_HOST  the panel, /panel/* to the API     panel.yalfan.ir on the server
 #   APP_HOST    the workers' and contractors' app,  app.yalfan.ir on the server
 #               /app/* to the API
-#   STORE_HOST  the store, all of it to the store's server, none of it to the API; yalfan.ir from
-#               11.7, store.localhost until then (deploy/compose.yml)
+#   STORE_HOST  the store, all of it to the store's server but the bags' photos, /photos/* to the
+#               API; yalfan.ir from 11.7, store.localhost until then (deploy/compose.yml)
 # On the server each site has a Let's Encrypt certificate; in the local and CI checks they are
 # panel.localhost, app.localhost and store.localhost, with Caddy's own. Plain HTTP is redirected to
 # HTTPS by Caddy itself. A host named by none of them gets no certificate and no page.
@@ -94,7 +94,7 @@
 	import app_site /srv/panel /panel/*
 
 	# The bags' photos, which the operator puts in here (ADR 0067). Not at the app's host, which shows
-	# none; the store's comes with its pages (docs/ROADMAP.md, 11.4d).
+	# none; the store's shows them at its own (ADR 0068).
 	handle /photos/* {
 		reverse_proxy api:8080
 	}
@@ -105,10 +105,10 @@
 }
 
 # The store (ADR 0062): every address to the store's server, which draws each page and sends its own
-# Content-Security-Policy with the page's nonce; an answer that comes without one, a built file or
-# Caddy's own error, gets the panel's. Nothing here reaches the API: only the store's server reads
-# its door, /store/*, from inside the stack, so at this host /store/... is one more of the store's
-# addresses, a page that does not exist.
+# Content-Security-Policy with the page's nonce; an answer that comes without one, a built file, a
+# photo or Caddy's own error, gets the panel's. Of the API only the bags' photos are reached here
+# (ADR 0068): only the store's server reads its door, /store/*, from inside the stack, so at this
+# host /store/... is one more of the store's addresses, a page that does not exist.
 {$STORE_HOST} {
 	import common_headers
 	import policy ?
@@ -124,6 +124,14 @@
 	# /health is not.
 	handle /health {
 		respond 404
+	}
+
+	# The bags' photos, at the store's own address (ADR 0068): one origin for its pages and their photos,
+	# so its policy needs no other and a phone opens no second connection. Straight to the API, as at the
+	# panel's host: a photo is a file kept for a year, which the store's server has nothing to add to, and
+	# AVIF and JPEG are compressed already.
+	handle /photos/* {
+		reverse_proxy api:8080
 	}
 
 	# Compressed here, with zstd as well as gzip; the store's server compresses nothing (its

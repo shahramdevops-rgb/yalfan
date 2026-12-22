@@ -1,6 +1,7 @@
 import { connection } from 'next/server';
 import createClient from 'openapi-fetch';
 import { locales, type Locale } from '../i18n/locales';
+import { apiUrl } from './api';
 import type { components, paths } from '../shared/api/schema';
 import { createShelf } from './shelf';
 
@@ -13,22 +14,6 @@ export type StoreBag = components['schemas']['StoreBag'];
 export type StorePattern = components['schemas']['StorePattern'];
 export type StoreOption = components['schemas']['StoreOption'];
 export type StoreText = components['schemas']['StoreText'];
-
-/**
- * The API's address as the store's server reaches it: in the stack, the API's own name on the
- * stack's network (11.2b); on the developer's machine, the API run from the host.
- */
-function apiUrl(): string {
-  const url = process.env.YALFAN_API_URL;
-  if (url) {
-    return url;
-  }
-  if (process.env.NODE_ENV === 'production') {
-    // A production store that silently asked localhost would only show its error page.
-    throw new Error('YALFAN_API_URL is not set: the store does not know where the API is.');
-  }
-  return 'http://localhost:5080';
-}
 
 /** A request that hangs is given up after this long, so it cannot hold a page or the next renewal. */
 const timeoutMs = 5_000;

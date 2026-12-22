@@ -37,7 +37,9 @@ export default async function HomePage() {
     <>
       <section className="on-accent">
         <div className="wrap grid justify-items-start gap-[0.8rem] py-[clamp(2rem,5vw,4.25rem)]">
-          <h1 className="display text-headline leading-[1.3] text-balance en:leading-[1.05]">{words.home.headline}</h1>
+          <h1 className="display text-headline leading-[1.3] text-balance en:font-mark en:leading-[1.05] en:font-medium">
+            {words.home.headline}
+          </h1>
           <p className="max-w-[34rem] text-ink-soft">{words.home.lead}</p>
           {catalog.groups.length > 0 && (
             <ul aria-label={words.shell.nav} className="mt-2 flex max-w-full flex-wrap gap-[0.45rem]">

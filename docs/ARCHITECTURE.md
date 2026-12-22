@@ -724,7 +724,9 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   folder per photo, never in the database, since the nightly dump is made in memory. The API makes
   every size when the photo comes, in AVIF and JPEG, with libvips; the file as it was sent is kept for
   a later size and never served, because a phone writes where it was taken in it. `/photos/*` is open
-  to anyone, at an address nobody can guess, and kept by a browser for a year.
+  to anyone, at an address nobody can guess, and kept by a browser for a year. The store shows them at its own
+  address, Caddy handing `/photos/*` there to the API too, each page asking for the width it shows
+  (task 11.4d, ADR 0068).
 - **Encrypted columns (decided in task 1.3, ADR 0019):** IBANs are stored with AES-256-GCM and
   a key from configuration, applied to every `Iban` property of the model by type, together with
   the audit's redaction. The API never returns a whole IBAN except to the owner on request.
@@ -947,3 +949,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0065 | The store's search: in the address beside the filters, run on Enter; every word in the model, group, fabric, colour or number, in the three languages at once, however it is spelled, from the start of a word; a new search among every bag, then the filters narrow it; run by the store's server over its own copies; kept by no search engine | 11.3d (written) |
 | 0066 | A bag's page: the pattern and size in the address in one number, chosen by links, only what is sewn offered; its code in the «به زودی» block, to order by telephone; four bags beside it; asked of the API only for a number the catalog has, a copy older than ten minutes renewed first, "not found" never kept; one address per model for search engines; the gallery and zoom with the photos | 11.3b (written) |
 | 0067 | The bags' photos: put in by the workshop on the model's page, under the store's switch, of each fabric and colour, dragged into order, the first the main one; files beside the database, a folder per photo; every size made by the API when the photo comes, AVIF and JPEG, with libvips; the file as sent kept and never served; open to anyone at an address nobody can guess; one taken off loses its files and keeps its row | 11.4, 11.4b (written) |
+| 0068 | The bags' photos in the store: each shown pattern's photos from the store's API, the catalog only a card's two; at the store's own address, Caddy straight to the API, the store's server forwarding them only where nothing stands in front; AVIF and JPEG in the width each page shows; the second photo only for a pointer that hovers; the second look's card, list and theme; the sample's photos drawn | 11.4d (written) |

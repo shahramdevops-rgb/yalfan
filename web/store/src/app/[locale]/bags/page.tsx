@@ -20,9 +20,9 @@ import { alternatesFor } from '../../../i18n/alternates';
 import { currentLocale } from '../../../i18n/current';
 import { locales } from '../../../i18n/locales';
 import { messagesFor } from '../../../i18n/messages';
-import { fill, numberIn } from '../../../i18n/numbers';
+import { countIn, fill, numberIn } from '../../../i18n/numbers';
 import { bagsPath, links } from '../../../shell/links';
-import { boxLink, textLink } from '../../../shell/linkStyles';
+import { boxLink, crumbLink, textLink } from '../../../shell/linkStyles';
 
 type Props = PageProps<'/[locale]/bags'>;
 
@@ -71,67 +71,94 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 /**
- * Every bag, or those a visitor searched for (11.3d) and chose by group and colour (11.3), as drawn: the
- * title on the tint, the filters in view, then the cards. The words searched for stand under the
- * title, since a phone's search is behind its sign and the visitor would wonder at so few bags. Drawn
- * whole by the server for each address.
+ * Every bag, or those a visitor searched for (11.3d) and chose by group and colour (11.3), as drawn in
+ * the second look (11.0c): the way back, the title with how many bags the choice leaves, the filters in
+ * their tinted box, then the cards. The words searched for stand under the title, since a phone's search
+ * is behind its sign and the visitor would wonder at so few bags. Drawn whole by the server for each
+ * address.
  */
 export default async function BagsPage(props: Props) {
   const { locale, words, catalog, empty, cards, choice, count, shown, page, pages } = await listAt(props);
+  const narrowed = choice.group !== null || choice.search !== '';
   return (
-    <div className="pb-page-end">
-      <div className="bg-tint">
-        <div className="wrap grid gap-[0.3rem] py-[clamp(1.75rem,4vw,3rem)]">
-          <h1 className="display text-page-title leading-[1.35] text-balance">
+    <div className="wrap pb-page-end">
+      <nav aria-label={words.bag.path} className="pt-[clamp(1.5rem,3.5vw,2.75rem)] text-caption text-muted">
+        <ol className="flex flex-wrap items-center gap-x-2">
+          <li>
+            <Link href={links.home(locale)} className={crumbLink}>
+              {words.shell.homePage}
+            </Link>
+          </li>
+          {narrowed && (
+            <li className="flex items-center gap-x-2">
+              <span aria-hidden="true">/</span>
+              <Link href={links.bags(locale)} className={crumbLink}>
+                {words.shell.all}
+              </Link>
+            </li>
+          )}
+        </ol>
+      </nav>
+      <div className="grid gap-[0.3rem] pt-4 pb-[clamp(1.5rem,3vw,2.25rem)]">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h1 className="display text-page-title leading-[1.3] text-balance">
             {choice.group ? <LocalText value={choice.group.name} locale={locale} /> : words.shell.all}
           </h1>
-          {choice.search && (
-            <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
-              {words.list.searched}
-              {/* In whatever language it was typed: its own direction, and never past the screen's edge. */}
-              <bdi className="min-w-0 wrap-anywhere text-ink">{choice.search}</bdi>
-              <Link
-                href={links.bags(locale, withoutSearch(choice))}
-                rel={relOf(withoutSearch(choice))}
-                className={`${textLink} ms-2 py-1 text-ink`}
-              >
-                {words.list.clearSearch}
-              </Link>
+          {/* Read out when a choice changes it. Only beside the filters: with no bag to choose from, the
+              page says so itself. */}
+          {!empty && cards.length > 0 && (
+            <p role="status" className="text-caption whitespace-nowrap text-muted">
+              {countIn(locale, words.counts.bags, count)}
             </p>
           )}
         </div>
-      </div>
-      <div className="wrap">
-        {empty ? (
-          <p className="py-16 text-ink-soft">{words.list.nothingYet}</p>
-        ) : cards.length === 0 ? (
-          <div className="grid justify-items-center gap-4 py-16 text-center text-muted">
-            <p className="max-w-[28rem] text-balance">{words.list.noneFound}</p>
-            <Link href={links.bags(locale)} className={boxLink}>
-              {words.home.seeAllBags}
+        {choice.search && (
+          <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
+            {words.list.searched}
+            {/* In whatever language it was typed: its own direction, and never past the screen's edge. */}
+            <bdi className="min-w-0 wrap-anywhere text-ink">{choice.search}</bdi>
+            <Link
+              href={links.bags(locale, withoutSearch(choice))}
+              rel={relOf(withoutSearch(choice))}
+              className={`${textLink} ms-2 py-1 text-ink`}
+            >
+              {words.list.clearSearch}
             </Link>
-          </div>
-        ) : (
-          <>
-            <Filters locale={locale} words={words} catalog={catalog} cards={cards} choice={choice} count={count} />
-            {count > 0 ? (
-              <BagCards cards={shown} locale={locale} heading="h2" />
-            ) : (
-              <div className="grid justify-items-center gap-4 py-16 text-center text-muted">
-                <p>{words.list.none}</p>
-                <Link
-                  href={links.bags(locale, withoutFilters(choice))}
-                  rel={relOf(withoutFilters(choice))}
-                  className={boxLink}
-                >
-                  {words.list.clear}
-                </Link>
-              </div>
-            )}
-            {pages > 1 && <Pager page={page} pages={pages} locale={locale} words={words.list} choice={choice} />}
-          </>
+          </p>
         )}
       </div>
+      {empty ? (
+        <p className="py-16 text-ink-soft">{words.list.nothingYet}</p>
+      ) : cards.length === 0 ? (
+        <div className="grid justify-items-center gap-4 py-16 text-center text-muted">
+          <p className="max-w-[28rem] text-balance">{words.list.noneFound}</p>
+          <Link href={links.bags(locale)} className={boxLink}>
+            {words.home.seeAllBags}
+          </Link>
+        </div>
+      ) : (
+        <>
+          <Filters locale={locale} words={words} catalog={catalog} cards={cards} choice={choice} count={count} />
+          {count > 0 ? (
+            <BagCards cards={shown} locale={locale} heading="h2" eager={firstRow} />
+          ) : (
+            <div className="grid justify-items-center gap-4 py-16 text-center text-muted">
+              <p>{words.list.none}</p>
+              <Link
+                href={links.bags(locale, withoutFilters(choice))}
+                rel={relOf(withoutFilters(choice))}
+                className={boxLink}
+              >
+                {words.list.clear}
+              </Link>
+            </div>
+          )}
+          {pages > 1 && <Pager page={page} pages={pages} locale={locale} words={words.list} choice={choice} />}
+        </>
+      )}
     </div>
   );
 }
+
+/** The cards of the grid's first row on a computer, two rows on a phone: in view as the list opens. */
+const firstRow = 4;

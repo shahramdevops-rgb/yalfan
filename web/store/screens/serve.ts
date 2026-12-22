@@ -4,15 +4,19 @@
 //   build: one reading the stand-in API, one reading an API that is down, for the error page;
 // - the stand-in API. The store reads the catalog from its own server, never from the browser, so
 //   the way the panel's and the app's screenshots answer the API, in the browser (page.route), cannot
-//   reach it; this answers the store's server as the real API's store door would (ADR 0060).
+//   reach it; this answers the store's server as the real API's store door would (ADR 0060), and the
+//   bags' photos, which the store's server forwards to it (ADR 0068), as drawings.
 // The stand-in's door opens last, once both stores answer, and Playwright waits for it.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer, type Server } from 'node:http';
+import { drawingOf } from './drawings.ts';
 import { ports } from './ports.ts';
-import { bagOf, catalogs } from './sample.ts';
+import { bagOf, catalogs, drawingFor } from './sample.ts';
 
 const catalogPath = /^\/store\/(fa|ar|en)\/catalog$/;
 const bagPath = /^\/store\/(fa|ar|en)\/bags\/(\d+)$/;
+/** A bag's photo, which the store's server forwards here (src/proxy.ts, ADR 0068). */
+const photoPath = /^\/photos\/([0-9a-f-]{36})\/(\d+)\.(?:avif|jpg)$/;
 
 /** What the stand-in had no answer for; a test fails naming it (screens/open.ts). */
 const unanswered: string[] = [];
@@ -30,6 +34,18 @@ const api = createServer((request, response) => {
       response.end(JSON.stringify(answer));
       return;
     }
+  }
+  // A sample photo, drawn, at whatever width and format is asked (screens/drawings.ts); kept as the
+  // API's are. One no pattern has is asked by mistake.
+  const [, photoId] = (request.method === 'GET' && photoPath.exec(path)) || [];
+  const drawing = photoId === undefined ? undefined : drawingFor(photoId);
+  if (drawing) {
+    response.writeHead(200, {
+      'Content-Type': 'image/svg+xml',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    });
+    response.end(drawingOf(drawing));
+    return;
   }
   if (request.method === 'GET' && path === '/ready') {
     response.end('ready');

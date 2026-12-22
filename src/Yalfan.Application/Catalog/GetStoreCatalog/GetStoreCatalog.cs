@@ -30,12 +30,16 @@ public sealed record StoreBagSummary(int Number, StoreText Name, Guid? GroupId, 
 
 /// <summary>
 /// One fabric and colour of a model. <paramref name="Key"/> names it in the store's address
-/// (ADR 0060): short, and never changed.
+/// (ADR 0060): short, and never changed. <paramref name="Photos"/> are its first two, or fewer: the
+/// card's, and the one shown under the pointer (ADR 0068); its page answers them all.
 /// </summary>
-public sealed record StorePatternSummary(int Key, Guid FabricId, Guid ColourId);
+public sealed record StorePatternSummary(int Key, Guid FabricId, Guid ColourId, IReadOnlyList<StorePhoto> Photos);
 
 internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<GetStoreCatalogQuery, StoreCatalog>
 {
+    /// <summary>A card's photos: the main one, and the next, shown under the pointer.</summary>
+    private const int CardPhotos = 2;
+
     public async Task<Result<StoreCatalog>> Handle(GetStoreCatalogQuery query, CancellationToken cancellationToken)
     {
         var locale = StoreShelf.LocaleFrom(query.Locale);
@@ -76,7 +80,10 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
                 m.Model.Number,
                 StoreShelf.ModelName(m.Model, locale.Value),
                 m.Group?.Id,
-                m.Patterns.Select(p => new StorePatternSummary(p.Key, p.Fabric.Id, p.Colour.Id)).ToList()))
+                m.Patterns
+                    .Select(p => new StorePatternSummary(
+                        p.Key, p.Fabric.Id, p.Colour.Id, p.Photos.Take(CardPhotos).Select(StoreShelf.Photo).ToList()))
+                    .ToList()))
             .ToList();
 
         return new StoreCatalog(groups, fabrics, colours, bags);

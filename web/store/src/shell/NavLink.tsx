@@ -32,13 +32,13 @@ export function NavLink({ href, children }: NavLinkProps) {
   );
 }
 
-/** A row of the phone's menu, in the display face, with a hairline under it. */
+/** A row of the phone's menu, with a hairline under it; a link, so not in the headings' bold. */
 export function MenuLink({ href, children }: NavLinkProps) {
   return (
     <Link
       href={href}
       aria-current={useCurrent(href)}
-      className="flex items-center border-b border-hair py-[0.95rem] display text-lg transition-colors duration-300 ease-store hover:text-olive"
+      className="flex items-center border-b border-hair py-[0.95rem] text-lg font-medium transition-colors duration-300 ease-store hover:text-olive"
     >
       {children}
     </Link>

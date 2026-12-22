@@ -227,7 +227,7 @@ Run from the repository root. Keep this section up to date when commands change.
   it in `screens/install.spec.ts`, each phone's browser by its user agent; ADR 0049, ADR 0053). The
   store has its own from `web/store` (ADR 0063): built and run by its standalone server inside the
   image, its `.next` a volume of its own, with a stand-in API for its server in `screens/serve.ts`
-  (a new API route the store reads needs its answer there) and a second store whose API is down,
+  (a new API route the store reads needs its answer there; the bags' photos are drawings, `screens/drawings.ts`, ADR 0068) and a second store whose API is down,
   for the error page; each page in fa, ar and en, its menu, language switch, "not found" and error
   page. All three run `web/scripts/screens.mjs`, where the image's digest is written once. When a page changes on
   purpose, `npm run screens:update`, look at the new pictures and commit them with the change.

@@ -26,9 +26,15 @@ public sealed record StoreBag(
 /// <summary>
 /// One fabric and colour of the model (a circle on its page, 11.0b), and the sizes it is shown
 /// in, in the model's order; none for a model without sizes. <paramref name="Key"/> is the
-/// pattern's, as in the catalog.
+/// pattern's, as in the catalog. <paramref name="Photos"/> are all of its photos, in the operator's
+/// order, the first being the main one (ADR 0068).
 /// </summary>
-public sealed record StorePattern(int Key, StoreOption Fabric, StoreOption Colour, IReadOnlyList<StorePatternSize> Sizes);
+public sealed record StorePattern(
+    int Key,
+    StoreOption Fabric,
+    StoreOption Colour,
+    IReadOnlyList<StorePatternSize> Sizes,
+    IReadOnlyList<StorePhoto> Photos);
 
 /// <summary>
 /// One size of a pattern: one bag. <paramref name="Key"/> is that bag's own number within the
@@ -66,7 +72,8 @@ internal sealed class GetStoreBagHandler(IAppDbContext db) : IQueryHandler<GetSt
                     .Where(bag => bag.SizeId is not null)
                     .OrderBy(bag => sizeOrder[bag.SizeId!.Value])
                     .Select(bag => new StorePatternSize(bag.SizeId!.Value, bag.Number))
-                    .ToList()))
+                    .ToList(),
+                pattern.Photos.Select(StoreShelf.Photo).ToList()))
             .ToList();
 
         return new StoreBag(

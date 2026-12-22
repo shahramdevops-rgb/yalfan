@@ -33,7 +33,7 @@ const bag = (number: number, groupId: string | null, patterns: [fabric: string, 
   number,
   name: { text: `مدل ${number}`, lang: 'fa' as const },
   groupId,
-  patterns: patterns.map(([fabricId, colourId], index) => ({ key: index + 1, fabricId, colourId })),
+  patterns: patterns.map(([fabricId, colourId], index) => ({ key: index + 1, fabricId, colourId, photos: [] })),
 });
 
 const catalog: StoreCatalog = {
@@ -61,6 +61,31 @@ describe('the cards', () => {
     expect(keys(cards)).toEqual(['103-1', '103-2', '102-1', '101-1', '101-2', '101-3']);
     expect(cards[0]).toMatchObject({ group: backpack, fabric: linen, colour: cream });
     expect(cards[2]).toMatchObject({ group: null, fabric: suede, colour: navy });
+  });
+
+  it('carry their own photos and every cloth of their model, by its main photo or none', () => {
+    const photo = (id: string) => ({ id, width: 400, height: 500, widths: [360, 400] });
+    const [main, second, other] = [photo('a'), photo('b'), photo('c')];
+    const withPhotos = cardsOf({
+      ...catalog,
+      bags: [
+        {
+          ...bag(104, null, []),
+          patterns: [
+            { key: 1, fabricId: 'linen', colourId: 'navy', photos: [main, second] },
+            { key: 2, fabricId: 'linen', colourId: 'rust', photos: [] },
+            { key: 3, fabricId: 'suede', colourId: 'navy', photos: [other] },
+          ],
+        },
+      ],
+    });
+    expect(withPhotos.map((card) => card.photos)).toEqual([[main, second], [], [other]]);
+    const cloths = [
+      { key: 1, photo: main },
+      { key: 2, photo: null },
+      { key: 3, photo: other },
+    ];
+    expect(withPhotos.map((card) => card.cloths)).toEqual([cloths, cloths, cloths]);
   });
 
   it('show every model on the first page before any model’s second pattern', () => {

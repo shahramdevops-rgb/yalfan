@@ -4,25 +4,26 @@ import { notFound } from 'next/navigation';
 import { cardsBeside, chosenBag } from '../../../../catalog/bag';
 import { BagCards } from '../../../../catalog/BagCards';
 import { BagChoice } from '../../../../catalog/BagChoice';
+import { BagPhoto } from '../../../../catalog/BagPhoto';
 import { cardsOf, patternText } from '../../../../catalog/cards';
 import { bagIn, catalogIn } from '../../../../catalog/catalog';
 import { HowToOrder } from '../../../../catalog/HowToOrder';
 import { LocalText } from '../../../../catalog/LocalText';
+import { NoPhoto } from '../../../../catalog/NoPhoto';
 import { PatternName } from '../../../../catalog/PatternName';
-import { PhotoToCome } from '../../../../catalog/PhotoToCome';
+import { pageSizes } from '../../../../catalog/photos';
 import { alternatesFor } from '../../../../i18n/alternates';
 import { currentLocale } from '../../../../i18n/current';
 import { directionOf } from '../../../../i18n/locales';
 import { messagesFor } from '../../../../i18n/messages';
 import { fill } from '../../../../i18n/numbers';
 import { bagPath, links, patternKey } from '../../../../shell/links';
+import { crumbLink } from '../../../../shell/linkStyles';
 
 type Props = PageProps<'/[locale]/bags/[number]'>;
 
 /** How many other bags stand under a bag: one full row, or two of two on a phone. */
 const bagsBeside = 4;
-
-const crumb = 'inline-block py-1 transition-colors duration-300 ease-store hover:text-olive';
 
 /** What an address of a bag shows; one whose model the store does not show is the store's "not found". */
 async function bagAt({ params, searchParams }: Props) {
@@ -58,28 +59,30 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 /**
- * A bag's page (11.3b, ADR 0066), as drawn in 11.0b, in what the catalog has today: its photo's place
- * beside a column that stays in view, with its name, the workshop's words about it, its patterns and
- * sizes, and how to order it until it can be bought here. Its photos, their zoom and the patterns as
- * circles come with the photos (11.4c); its price and measurements with the place to type them (11.5).
+ * A bag's page (11.3b, ADR 0066), as drawn in 11.0b, in what the catalog has today: the chosen pattern's
+ * main photo (ADR 0068) beside a column that stays in view, with its name, the workshop's words about it,
+ * its patterns and sizes, and how to order it until it can be bought here. Its other photos, their zoom,
+ * the patterns as squares and the second look's layout come with 11.4f; its price and measurements with
+ * the place to type them (11.5).
  */
 export default async function BagPage(props: Props) {
   const { locale, words, catalog, bag, chosen } = await bagAt(props);
   const { pattern } = chosen;
+  const [main] = pattern.photos;
   const beside = cardsBeside(cardsOf(catalog), bag.number, bagsBeside);
   return (
     <div className="wrap pb-page-end">
       <nav aria-label={words.bag.path} className="py-3 text-caption text-muted">
         <ol className="flex flex-wrap items-center gap-x-2">
           <li>
-            <Link href={links.bags(locale)} className={crumb}>
+            <Link href={links.bags(locale)} className={crumbLink}>
               {words.shell.all}
             </Link>
           </li>
           {bag.group && (
             <li className="flex items-center gap-x-2">
               <span aria-hidden="true">/</span>
-              <Link href={links.bags(locale, { group: bag.group.id })} className={crumb}>
+              <Link href={links.bags(locale, { group: bag.group.id })} className={crumbLink}>
                 <LocalText value={bag.group.name} locale={locale} />
               </Link>
             </li>
@@ -87,13 +90,23 @@ export default async function BagPage(props: Props) {
         </ol>
       </nav>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-[clamp(2rem,4.5vw,5rem)] gap-y-7 wide:grid-cols-[minmax(0,1.3fr)_minmax(20rem,1fr)]">
-        {/* To the screen's own edges on a phone, as drawn. */}
-        <div className="-mx-(--pad) wide:mx-0">
-          <PhotoToCome large />
+        {/* To the screen's own edges on a phone, as drawn; a large photo's corners from a computer. */}
+        <div className="relative -mx-(--pad) aspect-[4/5] overflow-hidden bg-tint wide:mx-0 wide:rounded-panel">
+          {main ? (
+            <BagPhoto
+              photo={main}
+              sizes={pageSizes}
+              alt={`${bag.name.text} ${patternText(pattern, locale)}`}
+              eager
+              className="block size-full object-cover"
+            />
+          ) : (
+            <NoPhoto />
+          )}
         </div>
         <div className="grid max-w-[32rem] grid-cols-[minmax(0,1fr)] gap-6 wide:sticky wide:top-[calc(var(--header-height)+1.5rem)]">
           <div className="grid gap-[0.2rem]">
-            <h1 className="display text-page-title leading-[1.35] text-balance wrap-break-word en:leading-[1.15]">
+            <h1 className="display text-bag-title leading-[1.3] text-balance wrap-break-word">
               <LocalText value={bag.name} locale={locale} />{' '}
               <span className="text-muted">
                 <PatternName fabric={pattern.fabric} colour={pattern.colour} locale={locale} />

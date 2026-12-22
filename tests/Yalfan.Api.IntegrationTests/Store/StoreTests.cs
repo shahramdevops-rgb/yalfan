@@ -198,6 +198,80 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task A_patterns_photos_come_in_their_order_and_a_card_has_its_first_two()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var fabric = await office.CreateFabricAsync();
+        var black = await office.CreateColourAsync();
+        var bare = await office.CreateColourAsync();
+        var (id, number) = await office.CreateProductAsync(new
+        {
+            name = CatalogApi.UniqueName("کیف"),
+            variants = new[] { new { fabricId = fabric, colourId = black }, new { fabricId = fabric, colourId = bare } },
+        });
+        await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
+        List<Guid> added = [];
+        for (var i = 0; i < 4; i++)
+        {
+            added.Add(await office.AddPhotoAsync(id, fabric, black));
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await office.DeleteAsync($"{Products}/{id}/photos/{added[1]}", Cancel)).StatusCode);
+        Guid[] order = [added[3], added[0], added[2]];
+        var reordered = await office.PutAsJsonAsync($"{Products}/{id}/photos/order", new { fabricId = fabric, colourId = black, photoIds = order }, Cancel);
+        Assert.Equal(HttpStatusCode.OK, reordered.StatusCode);
+
+        var bag = await ReadAsync($"/store/fa/bags/{number}");
+        var patterns = bag.GetProperty("patterns").EnumerateArray().ToList();
+        var blackPhotos = PatternOf(patterns, black).GetProperty("photos");
+        Assert.Equal(order, PhotoIdsOf(blackPhotos));
+        Assert.Empty(PhotoIdsOf(PatternOf(patterns, bare).GetProperty("photos")));
+
+        // Its own size, and the widths it is made in (ADR 0067 point 12): a picture 400 wide is not enlarged.
+        var main = blackPhotos[0];
+        Assert.Equal(400, main.GetProperty("width").GetInt32());
+        Assert.Equal(500, main.GetProperty("height").GetInt32());
+        Assert.Equal([360, 400], main.GetProperty("widths").EnumerateArray().Select(w => w.GetInt32()));
+
+        // A card shows the main photo, and the next under the pointer: only those two.
+        var card = Summary(await ReadAsync("/store/fa/catalog"), number).GetProperty("patterns").EnumerateArray().ToList();
+        Assert.Equal(order[..2], PhotoIdsOf(card.Single(p => p.GetProperty("colourId").GetGuid() == black).GetProperty("photos")));
+        Assert.Empty(PhotoIdsOf(card.Single(p => p.GetProperty("colourId").GetGuid() == bare).GetProperty("photos")));
+    }
+
+    [Fact]
+    public async Task A_photo_of_a_bag_no_longer_made_is_never_named_to_the_public()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var fabric = await office.CreateFabricAsync();
+        var black = await office.CreateColourAsync();
+        var brown = await office.CreateColourAsync();
+        var (id, number) = await office.CreateProductAsync(new
+        {
+            name = CatalogApi.UniqueName("کیف"),
+            variants = new[] { new { fabricId = fabric, colourId = black }, new { fabricId = fabric, colourId = brown } },
+        });
+        await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
+        var shown = await office.AddPhotoAsync(id, fabric, black);
+        var unmade = await office.AddPhotoAsync(id, fabric, brown);
+        var brownBag = (await (await office.GetAsync($"{Products}/{id}", Cancel)).Body())
+            .GetProperty("variants").EnumerateArray()
+            .Single(v => v.GetProperty("colour").GetProperty("id").GetGuid() == brown)
+            .GetProperty("id").GetGuid();
+
+        await office.PostAsync($"{Products}/{id}/variants/{brownBag}/deactivate", null, Cancel);
+
+        var answers = await _visitor.GetStringAsync($"/store/fa/bags/{number}", Cancel)
+            + await _visitor.GetStringAsync("/store/fa/catalog", Cancel);
+        Assert.Contains(shown.ToString(), answers, StringComparison.Ordinal);
+        Assert.DoesNotContain(unmade.ToString(), answers, StringComparison.Ordinal);
+
+        // Nor of a model taken out of the store.
+        await office.PostAsync($"{Products}/{id}/hide-from-store", null, Cancel);
+        Assert.DoesNotContain(shown.ToString(), await _visitor.GetStringAsync("/store/fa/catalog", Cancel), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_model_without_sizes_has_patterns_without_sizes()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
@@ -411,7 +485,8 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         string[] allowed =
         [
             "number", "name", "description", "group", "groupId", "sizes", "sizeId", "patterns", "key", "fabric", "fabricId",
-            "colour", "colourId", "id", "text", "lang", "groups", "fabrics", "colours", "bags",
+            "colour", "colourId", "id", "text", "lang", "groups", "fabrics", "colours", "bags", "photos", "width", "height",
+            "widths",
         ];
         Assert.Empty(names.Except(allowed));
         Assert.DoesNotContain(id.ToString(), (await _visitor.GetStringAsync($"/store/fa/bags/{number}", Cancel)), StringComparison.Ordinal);
@@ -480,6 +555,12 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private static List<Guid> Ids(JsonElement catalog, string list) =>
         catalog.GetProperty(list).EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).ToList();
+
+    private static JsonElement PatternOf(List<JsonElement> patterns, Guid colour) =>
+        patterns.Single(p => p.GetProperty("colour").GetProperty("id").GetGuid() == colour);
+
+    private static List<Guid> PhotoIdsOf(JsonElement photos) =>
+        photos.EnumerateArray().Select(photo => photo.GetProperty("id").GetGuid()).ToList();
 
     private static List<(Guid SizeId, int Key)> SizesOf(JsonElement pattern) =>
         pattern.GetProperty("sizes").EnumerateArray()

@@ -10,6 +10,7 @@ export const en: Messages = {
     made: 'Sewn in the Yalfan workshop, Hamedan',
     sub: 'FABRIC BAGS',
     home: 'Yalfan, home',
+    homePage: 'Home',
     skip: 'Skip to the page',
     nav: 'Bag categories',
     all: 'All bags',

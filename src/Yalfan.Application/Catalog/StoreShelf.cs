@@ -17,13 +17,22 @@ public sealed record StoreText(string Text, Locale Lang);
 public sealed record StoreOption(Guid Id, StoreText Name);
 
 /// <summary>
+/// A bag's photo as the store shows it (ADR 0067, ADR 0068): its own size, and the widths it can be
+/// asked for in, at <c>/photos/{id}/{width}.avif</c> and <c>.jpg</c>, so each page asks for the one it
+/// shows. Its words for those who cannot see it are made by the store from the bag's names.
+/// </summary>
+public sealed record StorePhoto(Guid Id, int Width, int Height, IReadOnlyList<int> Widths);
+
+/// <summary>
 /// What the store shows of the catalog, and the one place that decides it (ADR 0060):
 /// <list type="bullet">
 /// <item>a model that is active and turned on for the store;</item>
 /// <item>of it, the bags (variants) that are active and whose fabric and colour are active, because
 /// an inactive one is no longer made (ADR 0022);</item>
 /// <item>a model none of whose bags is shown is left out, because a bag's page without a pattern
-/// to choose would look broken.</item>
+/// to choose would look broken;</item>
+/// <item>of a shown pattern, the photos not taken off, in the operator's order (ADR 0068); a pattern
+/// not shown sends none, so a photo of a cloth no longer made stays unknown to the public.</item>
 /// </list>
 /// A pattern is a fabric and colour of a model, as a buyer sees it (11.0b): one card in the list,
 /// one circle on the bag's page, in every size the model has.
@@ -85,12 +94,18 @@ internal static class StoreShelf
             .Where(c => c.IsActive && categoryIds.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, cancellationToken);
 
+        var modelIds = models.Select(model => model.Id).ToList();
+        var photos = (await db.ProductPhotos.AsNoTracking()
+                .Where(photo => modelIds.Contains(photo.ProductId) && photo.RemovedAt == null)
+                .ToListAsync(cancellationToken))
+            .ToLookup(photo => (photo.ProductId, photo.FabricId, photo.ColourId));
+
         var shown = models
             .Select(model => new ShelfModel(
                 model,
                 model.CategoryId is { } categoryId ? categories.GetValueOrDefault(categoryId) : null,
                 sizes[model.Id].OrderBy(size => size.Position).ThenBy(size => size.Id).ToList(),
-                Patterns(bags[model.Id], fabrics, colours)))
+                Patterns(model.Id, bags[model.Id], fabrics, colours, photos)))
             .Where(model => model.Patterns.Count > 0)
             .ToList();
 
@@ -108,6 +123,9 @@ internal static class StoreShelf
     }
 
     public static StoreOption Option(Guid id, IEnumerable<NameTranslation> names, Locale locale) => new(id, Name(names, locale));
+
+    public static StorePhoto Photo(ProductPhoto photo) =>
+        new(photo.Id, photo.Width, photo.Height, ProductPhoto.WidthsOf(photo.Width));
 
     /// <summary>The model's name in <paramref name="locale"/>, or in Persian.</summary>
     public static StoreText ModelName(Product model, Locale locale)
@@ -140,7 +158,12 @@ internal static class StoreShelf
     /// is the lowest number among all its bags, shown or not, so it never changes: bags are never
     /// deleted, and a bag switched off or a size added later does not move it.
     /// </summary>
-    private static List<ShelfPattern> Patterns(IEnumerable<Variant> bags, Dictionary<Guid, Fabric> fabrics, Dictionary<Guid, Colour> colours) =>
+    private static List<ShelfPattern> Patterns(
+        Guid modelId,
+        IEnumerable<Variant> bags,
+        Dictionary<Guid, Fabric> fabrics,
+        Dictionary<Guid, Colour> colours,
+        ILookup<(Guid ProductId, Guid FabricId, Guid ColourId), ProductPhoto> photos) =>
         bags
             .GroupBy(v => (v.FabricId, v.ColourId))
             .Select(pattern => new
@@ -152,7 +175,12 @@ internal static class StoreShelf
             })
             .Where(pattern => pattern.Fabric is not null && pattern.Colour is not null && pattern.Bags.Count > 0)
             .OrderBy(pattern => pattern.Key)
-            .Select(pattern => new ShelfPattern(pattern.Key, pattern.Fabric!, pattern.Colour!, pattern.Bags))
+            .Select(pattern => new ShelfPattern(
+                pattern.Key,
+                pattern.Fabric!,
+                pattern.Colour!,
+                pattern.Bags,
+                ProductPhoto.InOrder(photos[(modelId, pattern.Fabric!.Id, pattern.Colour!.Id)]).ToList()))
             .ToList();
 }
 
@@ -166,5 +194,8 @@ internal sealed record Shelf(IReadOnlyList<ShelfModel> Models);
 /// </summary>
 internal sealed record ShelfModel(Product Model, Category? Group, IReadOnlyList<ProductSize> Sizes, IReadOnlyList<ShelfPattern> Patterns);
 
-/// <summary>One fabric and colour of a model, with its shown bags (one per size, or one).</summary>
-internal sealed record ShelfPattern(int Key, Fabric Fabric, Colour Colour, IReadOnlyList<Variant> Bags);
+/// <summary>
+/// One fabric and colour of a model, with its shown bags (one per size, or one) and its photos in the
+/// operator's order, the first being the main one.
+/// </summary>
+internal sealed record ShelfPattern(int Key, Fabric Fabric, Colour Colour, IReadOnlyList<Variant> Bags, IReadOnlyList<ProductPhoto> Photos);

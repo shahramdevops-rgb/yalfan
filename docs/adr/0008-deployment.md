@@ -117,7 +117,9 @@ on 1405/09/17 («تأیید است، شروع کن»), changed the login limits 
     start. A request with another `Host` gets a bare 400 from ASP.NET Core's host filtering, which
     runs before the error pipeline; nobody using the panel ever gets it. The compose sets the value,
     and its health check sends that `Host` (3.1b). **Changed by ADR 0052 (task 10.4d):** the
-    panel's and the app's domains, `PANEL_HOST;APP_HOST`; the health check sends the first.
+    panel's and the app's domains, `PANEL_HOST;APP_HOST`; the health check sends the first. **Changed by ADR
+    0068 (task 11.4d):** the store's, `STORE_HOST`, joins them, since Caddy hands the API the bags'
+    photos at the store's host too.
 
 ### Left to 3.1b and 3.1c
 

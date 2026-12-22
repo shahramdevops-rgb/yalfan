@@ -7,7 +7,7 @@ import { searchText } from './search';
 // What a visitor has searched for and chosen in the list of bags. It lives in the address alone (the brief), so a
 // filtered list can be sent to someone, Back returns to it, and the server draws it whole.
 
-/** How many cards a page of the list holds: full rows at two, four and five across. */
+/** How many cards a page of the list holds: full rows at two and four across. */
 export const cardsPerPage = 40;
 
 /** The address's query, as Next.js hands it to a page. */

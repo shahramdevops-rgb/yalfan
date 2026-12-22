@@ -41,6 +41,15 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
   and the way to call, and the measurements; four other bags.
 - **A bag with no photo yet** shows a woven ground with a stitched border and the name «Yalfan».
 
+### Built so far
+
+- **11.4d (1405/10/01, ADR 0068):** the theme's sizes, corners and bold headings; the card; the list. Three
+  differences from the drawing, each for a reason: a phone's rows of filters are swiped sideways inside their
+  box, not wrapped (wrapped, they took most of a phone's first screen; ADR 0064 point 10); the circles are cut
+  from each bag's own photo until there is a photo of each cloth (11.4g); no «جدید» on a card until the
+  workshop says how long a bag is new. A bag's page shows its pattern's photo in the first look's layout until
+  11.4f; the first page is 11.4h.
+
 ### What was changed in the page he gave, and why
 
 | In his page | Now | Why |

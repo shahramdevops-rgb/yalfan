@@ -1,5 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { apiUrl } from './catalog/api';
 import { contentSecurityPolicy, newNonce } from './security/policy';
+
+/**
+ * A bag's photo, as the API serves it (ADR 0067 point 18): its id, a width, AVIF or JPEG. Nothing else
+ * is forwarded, so no other address of the API can be reached through the store's server.
+ */
+const photoPath = /^\/photos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d{1,4}\.(?:avif|jpg)$/;
 
 /**
  * Runs before every page (Next.js's proxy, once its middleware): the page's Content-Security-Policy
@@ -7,8 +14,17 @@ import { contentSecurityPolicy, newNonce } from './security/policy';
  * the nonce and writes it on each of its scripts, and on the answer, where the browser reads it.
  * The proxy in front (deploy/proxy/Caddyfile) adds the other security headers and leaves this one
  * alone.
+ *
+ * And the bags' photos, at the store's own address (ADR 0068). In the stack Caddy hands them to the API
+ * before the store's server sees them; where nothing stands in front, on the developer's machine and in
+ * the screenshots (ADR 0063), they are forwarded here, so the pages ask for them at the same address
+ * everywhere.
  */
 export function proxy(request: NextRequest): NextResponse {
+  const { pathname } = request.nextUrl;
+  if (photoPath.test(pathname)) {
+    return NextResponse.rewrite(new URL(pathname, apiUrl()));
+  }
   const policy = contentSecurityPolicy(newNonce(), process.env.NODE_ENV === 'development');
   const headers = new Headers(request.headers);
   headers.set('Content-Security-Policy', policy);

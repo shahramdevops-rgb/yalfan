@@ -21,6 +21,8 @@ export interface Messages {
     sub: string;
     /** The wordmark's name for a screen reader: it opens the store's first page. */
     home: string;
+    /** The first page as the first step of a page's way back (the list's). */
+    homePage: string;
     skip: string;
     nav: string;
     all: string;

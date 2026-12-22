@@ -55,7 +55,7 @@ const catalogs = locales.map((locale): StoreCatalog => {
       number,
       name: text(names),
       groupId: group,
-      patterns: made.map(([fabricId, colourId], index) => ({ key: index + 1, fabricId, colourId })),
+      patterns: made.map(([fabricId, colourId], index) => ({ key: index + 1, fabricId, colourId, photos: [] })),
     })),
   };
 });

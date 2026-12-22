@@ -91,10 +91,11 @@ services:
       # No Kerberos: by default Npgsql tries GSS encryption first, which the runtime image cannot
       # load (it logs an error at every start), and the database takes passwords only.
       ConnectionStrings__Database: Host=db;Port=5432;Database=yalfan;Username=yalfan_app;Password=${YALFAN_APP_PASSWORD};GSS Encryption Mode=Disable
-      # The two sites' hosts, and api, the name the store's server reaches it by on their own network
-      # (ADR 0062); any other Host gets a bare 400 (ADR 0008 point 13, ADR 0052). The panel's stays
-      # first, for the health check below.
-      AllowedHosts: ${PANEL_HOST:?Set PANEL_HOST in .env};${APP_HOST:?Set APP_HOST in .env (app.yalfan.ir on the server)};api
+      # The two apps' hosts; the store's, at which Caddy hands it the bags' photos alone (ADR 0068);
+      # and api, the name the store's server reaches it by on their own network (ADR 0062). Any other
+      # Host gets a bare 400 (ADR 0008 point 13, ADR 0052). The panel's stays first, for the health
+      # check below.
+      AllowedHosts: ${PANEL_HOST:?Set PANEL_HOST in .env};${APP_HOST:?Set APP_HOST in .env (app.yalfan.ir on the server)};${STORE_HOST:-store.localhost};api
       Proxy__KnownNetworks__0: *proxy-subnet
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
       # Losing it loses every stored IBAN: keep a copy off the server, apart from the backups.

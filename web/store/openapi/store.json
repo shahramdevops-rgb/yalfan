@@ -221,7 +221,8 @@
           "key",
           "fabric",
           "colour",
-          "sizes"
+          "sizes",
+          "photos"
         ],
         "type": "object",
         "properties": {
@@ -239,6 +240,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StorePatternSize"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorePhoto"
             }
           }
         }
@@ -264,7 +271,8 @@
         "required": [
           "key",
           "fabricId",
-          "colourId"
+          "colourId",
+          "photos"
         ],
         "type": "object",
         "properties": {
@@ -279,6 +287,42 @@
           "colourId": {
             "type": "string",
             "format": "uuid"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorePhoto"
+            }
+          }
+        }
+      },
+      "StorePhoto": {
+        "required": [
+          "id",
+          "width",
+          "height",
+          "widths"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "widths": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },

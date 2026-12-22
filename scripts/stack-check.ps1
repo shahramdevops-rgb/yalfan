@@ -414,6 +414,14 @@ function Invoke-StoreChecks {
         $health.Status -eq 404 -and $health.Body -notmatch 'Healthy' -and $door.Status -eq 404 -and $type -match '^text/html') (
         "/health $($health.Status); /store/fa/catalog $($door.Status) '$type'")
 
+    # The bags' photos are the API's at this host too (ADR 0068): one there is none of is the API's
+    # refusal, kept by no browser, never the store's page that does not exist.
+    $photo = Test-SecurityHeaders $site '/photos/00000000-0000-4000-8000-000000000000/360.avif' 404
+    $type = [string]$photo.Headers['content-type']
+    Add-Result "${storeHost}: /photos/* is forwarded to the API" (
+        $photo.Headers['cache-control'] -eq 'no-store' -and $type -notmatch '^text/html') (
+        "$($photo.Status) '$type' '$([string]$photo.Headers['cache-control'])'")
+
     # Compressed by the proxy, which the store's server leaves to it (next.config.ts).
     $packed = Invoke-Http "$base/fa" -Headers @{ 'Accept-Encoding' = 'zstd' }
     Add-Result "${storeHost}: the proxy compresses its pages" ([string]$packed.Headers['content-encoding'] -eq 'zstd') (
