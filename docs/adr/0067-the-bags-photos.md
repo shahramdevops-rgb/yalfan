@@ -113,10 +113,14 @@ The store itself shows the photos in 11.4d.
 
 - **The photos are not in the nightly backup.** Before the workshop's own photos go on the server they
   must be: 11.4e. Until then the server holds test data only.
+  *Changed by ADR 0074 (task 11.4e):* the nightly run backs up each photo once, encrypted, and the pull
+  copies them off the server; the restore gives them back from 11.4l.
 - A server that stops dead while a photo is being made may leave files with no row, which no page names.
-  11.4e, which reads the rows and the files side by side, removes them.
+  11.4e, which reads the rows and the files side by side, removes them. *Moved to 11.4m by ADR 0074.*
 - The restore of a backup onto an empty server brings the rows without the files, until 11.4e.
-- `check-photos` in the API's image makes a picture into a photo and removes it: the stack's check and the
+  *Until 11.4l, by ADR 0074.*
+- `check-photos` in the API's image makes a picture into a photo and removes it (with `--keep` it stays, for
+  the stack's check of the backup, ADR 0074): the stack's check and the
   server's run it, so an image without libvips, or a folder the API may not write, is found there and not
   by the operator.
 - NetVips' native part is under the LGPL, used unchanged as its own library, which asks nothing more of

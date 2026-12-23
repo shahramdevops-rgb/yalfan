@@ -126,7 +126,11 @@ machine it runs on for ten minutes (3.9c, added). **11.2d set aside the same day
 («فعلا نیازی نیستش که سایت اصلی رو بفرستیم روی سرور»), so 11.4f comes next; **11.4f split in its plan the same
 day**: the zoom (11.4c) after it, in a session of its own (reason under 11.4c). **11.4f done 1405/10/02** (a bag's page in
 the second look, ADR 0072); found in its checks: a new photo's folder now and then refused on Windows (11.4k,
-added). **11.4c done 1405/10/03** (a bag's zoom, ADR 0073). **Next: not chosen yet**; the developer chooses.
+added). **11.4c done 1405/10/03** (a bag's zoom, ADR 0073). **11.4e chosen next the same day** by the developer, and
+split in its plan into 11.4e, 11.4l and 11.4m (reason under 11.4e in docs/roadmap-done.md); **11.4e done 1405/10/03**
+(the photos in the nightly backup, each once, encrypted, and in the pull; ADR 0074), on the server with the next
+release. **Next: 11.4l** (the restore gives the photos back), which the workshop's own photos wait for with 11.4e;
+the developer chooses.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1441,15 +1445,35 @@ is applied for with (O.13), which is slow. Decided with it:
   JPEG. Left open: the photos in the store (11.4d); their backup (11.4e); a cloth from close up, a group's
   photo and the first page's (11.4d's plan); the time a photo takes on the server, measured only on two cores here (3 to 5 seconds); short
   silent videos, which come for certain (the developer, 1405/09/24), after 11.7.
-- **11.4e The photos' backup.** Split from 11.4 (1405/09/30). They are files beside the database, so the
-  nightly backup does not hold them (ADR 0067): copied off the server with it, encrypted for the same
-  key, only what is new since the last copy, since a photo never changes; the restore brings them back;
-  the disk's room counted; files with no row, left by a server that stopped while making them, removed.
-  *Done when:* a restore onto an empty stack shows the photos.
-  **Before the workshop's own photos are put on the server**; until then it holds test data only. The
-  developer has many photos (1405/10/02): he puts them in himself in the panel, on the server once this is
-  done, never sent to the assistant, since a photo put in a local copy does not reach the server and one
-  sent in a chat only costs tokens.
+- **11.4e The photos' backup.** Done 1405/10/03 (ADR 0074): the nightly run, after the dump, backs up each
+  photo once, its folder in a tar encrypted for the backups' key beside a manifest of its own; the server keeps
+  that second copy while a database backup there may name the photo; `backup-pull.ps1` copies them with the
+  backups, a photo taken off kept in the encrypted copies here. On the server with the next release: then a
+  backup by hand, the server check (its two photos' lines are new) and `backup-pull.ps1 -Verify` (the passphrase is
+  the developer's). Left open: the restore (11.4l); the files with no row (11.4m). Whole entry and report in
+  docs/roadmap-done.md.
+- **11.4l The photos given back.** Split from 11.4e in its plan (1405/10/03, ADR 0074 point 1), with its *Done
+  when*. `restore.ps1` gives back the photos the restored database names, from the copies here: each decrypted
+  here, gpg asking for the passphrase, and streamed to the stack, never written as plaintext to a file; put in
+  place whole, as the API's own user, never over a photo already there. On the server it counts against the
+  2 GB daily upload cap (a messenger's photo is about 1 MB with its copies, a camera's 5 to 8 MB), so the
+  photos can be sent again alone, each time only those still missing, until all are there; the database is
+  restored first, whatever the photos' size. To settle in its plan: the service that writes them (the database's
+  image as the API's user, or the API's image itself); the photos a restore lacks (a gap the store shows), said
+  by id; and the photos lost while the database is whole (a folder gone, its row in use), which the night's
+  backup names in `photos/status` (ADR 0074 point 13): given back alone, with no database restore. *Done when:* a restore onto an empty stack shows the photos. **Before the workshop's own photos are put
+  on the server**, with 11.4e; until then it holds test data only. The developer has many photos (1405/10/02):
+  he puts them in himself in the panel, on the server once this is done, never sent to the assistant, since a
+  photo put in a local copy does not reach the server and one sent in a chat only costs tokens.
+- **11.4m The files with no row.** Split from 11.4e in its plan (1405/10/03, ADR 0074 point 1). A server that
+  stops dead while a photo is being made may leave a finished folder whose row was never saved, or a
+  `<id>.making` one (ADR 0067): no page names them, and the backup keeps them like any photo. Removed when they
+  are old enough that no request can still be making them, and a row whose files are missing said in the log
+  (the night's backup says it already, ADR 0074 point 13).
+  To settle in its plan: where it runs (the proposal, a daily job in the API, which owns the files and reads
+  the rows) and how old is old enough. *Done when:* a folder with no row older than that is removed, a newer
+  one is not, and its backup follows by ADR 0074 point 12. Whenever; it waits for nothing and nothing waits for
+  it.
 - **11.4c A bag's zoom.** Done 1405/10/03 (ADR 0073): the large photo opens it, the browser's own dialog; closer
   by a click, a tap, two fingers or a trackpad, moved by the mouse, a finger or the keys, from photo to photo by a
   swipe, the arrows or the bar; a photo's largest file only once it is taken closer. Left open: Android's Back and

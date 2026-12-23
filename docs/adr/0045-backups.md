@@ -299,4 +299,6 @@ except typing the private key's passphrase and keeping the IBAN key's copy, whic
   restore by itself, by design (point 25).
 - The server cannot be restored over its own data: a person empties it first (point 24).
 - Product images (Phase 11) are not in the database; their backup is decided with them.
+  *Decided by ADR 0074 (task 11.4e):* the same nightly run backs up each photo once, encrypted for the
+  same key, into `photos` beside the dumps, and `backup-pull.ps1` copies them with the backups.
 - A full local check takes about half a minute longer.

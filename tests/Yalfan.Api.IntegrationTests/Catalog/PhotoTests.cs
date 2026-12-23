@@ -359,7 +359,26 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task The_check_the_stack_runs_makes_a_photo_here_and_leaves_nothing()
     {
-        Assert.Equal(10, await PhotoCheck.RunAsync(factory.Services, Cancel));
+        var check = await PhotoCheck.RunAsync(factory.Services, keep: false, Cancel);
+
+        Assert.Equal(10, check.Copies);
+        Assert.Null(factory.Services.GetRequiredService<IPhotoFiles>().Find(check.Id, 360, PhotoFormat.Jpeg));
+    }
+
+    [Fact]
+    public async Task The_check_keeps_its_photo_when_asked_for_the_backups_check()
+    {
+        var files = factory.Services.GetRequiredService<IPhotoFiles>();
+
+        var check = await PhotoCheck.RunAsync(factory.Services, keep: true, Cancel);
+        try
+        {
+            Assert.NotNull(files.Find(check.Id, 1200, PhotoFormat.Avif));
+        }
+        finally
+        {
+            files.Remove(check.Id);
+        }
     }
 
     /// <summary>

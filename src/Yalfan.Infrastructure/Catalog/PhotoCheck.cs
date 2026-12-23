@@ -12,14 +12,19 @@ namespace Yalfan.Infrastructure.Catalog;
 /// </summary>
 public static class PhotoCheck
 {
-    /// <summary>How many copies were made; throws when one is missing or the picture is refused.</summary>
-    public static async Task<int> RunAsync(IServiceProvider services, CancellationToken cancellationToken)
+    /// <summary>
+    /// The photo made and how many copies it has; throws when one is missing or the picture is refused.
+    /// With <paramref name="keep"/> it stays, with no row: the stack's check backs it up (ADR 0074), a
+    /// photo the API made itself, its files with the modes they really get.
+    /// </summary>
+    public static async Task<PhotoCheckResult> RunAsync(IServiceProvider services, bool keep, CancellationToken cancellationToken)
     {
         const int width = 1200;
 
         var files = services.GetRequiredService<IPhotoFiles>();
         using var plain = Image.Black(width, 1500, bands: 3).Cast(Enums.BandFormat.Uchar);
         var id = Guid.CreateVersion7();
+        var kept = false;
 
         try
         {
@@ -38,11 +43,18 @@ public static class PhotoCheck
                 }
             }
 
-            return copies.Count;
+            kept = keep;
+            return new PhotoCheckResult(id, copies.Count);
         }
         finally
         {
-            files.Remove(id);
+            if (!kept)
+            {
+                files.Remove(id);
+            }
         }
     }
 }
+
+/// <summary>The photo <see cref="PhotoCheck"/> made, and how many copies of it.</summary>
+public sealed record PhotoCheckResult(Guid Id, int Copies);

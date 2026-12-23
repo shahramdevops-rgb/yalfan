@@ -96,11 +96,21 @@ try
 
     // `check-photos`: makes one plain picture into a photo and removes it again (ADR 0067), so an
     // image without libvips, or a photos' folder the API may not write, is found by the stack's
-    // check and not by the operator at the first photo.
-    if (args is ["check-photos"])
+    // check and not by the operator at the first photo. With --keep the photo stays, with no row,
+    // for the stack's check of the backup (ADR 0074).
+    if (args is ["check-photos"] or ["check-photos", "--keep"])
     {
-        var copies = await PhotoCheck.RunAsync(app.Services, CancellationToken.None);
-        Log.Information("Photos can be made and kept here: {Copies} copies of one were made and removed", copies);
+        var keep = args is [_, "--keep"];
+        var check = await PhotoCheck.RunAsync(app.Services, keep, CancellationToken.None);
+        if (keep)
+        {
+            Log.Information("A photo was made and kept here: {Copies} copies of {Photo}", check.Copies, check.Id);
+        }
+        else
+        {
+            Log.Information("Photos can be made and kept here: {Copies} copies of one were made and removed", check.Copies);
+        }
+
         return 0;
     }
 

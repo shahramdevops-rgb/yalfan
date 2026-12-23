@@ -4294,3 +4294,89 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   126 (`screens/zoom.spec.ts` new, with six pictures `zoom-*`, the zoom open in fa, ar and en at both widths; the
   bag page's phone pictures redrawn with the magnifier), the stack 80; `WARN` for `vite`'s known flaw (development
   tools only, 3.8d).
+
+- **11.4e The photos' backup.** Split from 11.4 (1405/09/30). They are files beside the database, so the
+  nightly backup does not hold them (ADR 0067): copied off the server with it, encrypted for the same
+  key, only what is new since the last copy, since a photo never changes; the restore brings them back;
+  the disk's room counted; files with no row, left by a server that stopped while making them, removed.
+  *Done when:* a restore onto an empty stack shows the photos.
+  **Before the workshop's own photos are put on the server**; until then it holds test data only. The
+  developer has many photos (1405/10/02): he puts them in himself in the panel, on the server once this is
+  done, never sent to the assistant, since a photo put in a local copy does not reach the server and one
+  sent in a chat only costs tokens.
+  **Chosen next 1405/10/03** by the developer, of four offered (the assistant's recommendation, since his own
+  photos go on the server only once it is done), and **split in its plan the same day** (ADR 0074 point 1;
+  the developer: «بساز»): 11.4e the backup and its copy off the server; 11.4l the photos given back by the
+  restore, with the *Done when* above; 11.4m the files with no row. Why: as for 3.3 and 3.3b, each needs its
+  own proof, and the three together would be a session as large as 1.6.5's.
+  *Done when (11.4e):* the nightly backup holds each photo, encrypted, and the pull copies them off the server,
+  each checked against its manifest; proven by the stack check on every push.
+  **Done 1405/10/03** (ADR 0074).
+  - Settled in its plan (the developer: «بساز»): the same nightly run, after the dump, so the systemd units do
+    not change (no sudo); each photo once, the whole folder (a copy to give back, where the original alone would
+    mean each copy made again by libvips, 3 to 5 seconds a photo on the server); the same key, since an
+    original says where a phone took it; a second copy on the server, the photos then twice on its disk (about
+    40 GB to the check's warning: twenty thousand messenger photos, three thousand at a camera's size), because
+    a mistake such as `docker compose down --volumes` takes the volume and not the backups' folder; a photo
+    taken off kept there while a database backup kept may name it, and in the developer's encrypted copies
+    for good, deleted there by hand by its id if a person asks (docs/server.md, part 2).
+  - The nightly run (`deploy/db/backup.sh`): the photos' volume mounted read only in the backup's service; each
+    folder named by an id alone (one being made, `<id>.making`, left out) in a tar straight into gpg, beside a
+    manifest of its own written last (the photo, the key, its files, the encrypted file's size and SHA-256, the
+    tar's own SHA-256, taken on its way to gpg through a FIFO, for 11.4l), each value checked and both forced to
+    the disk before they are named; made again when its manifest names another key or its file another size; a
+    photo taken off while it is read skipped, any other failure failing the run by its name; taken off means the
+    folder gone and the row, read from the night's own dump (`pg_restore` of `product_photos`), taken off or not
+    there: marked with the run's time (`<id>.gone`) and removed, manifest first, once the oldest database backup
+    kept is newer; a folder gone whose row is in use is lost, never let go of; what it found in `photos/status`
+    and the night's line `photos: …`.
+  - The pull (`scripts/backup-pull.ps1`): the photos this machine lacks a hundred at a time, each `-get`, each
+    hundred checked and named before the next; each file checked against its manifest before both are named; a
+    photo not copied whole asked about over ssh, left if the server no longer has its manifest, failing the pull
+    if it has; counted, not listed, the ones for another key too, in one line; a list that cannot read the
+    photos' folder fails; `-Verify` opens the newest photo too.
+  - The API: `check-photos --keep` leaves the photo it made, for the stack check to back up one the API itself
+    made (its owner and modes); a test for each form.
+  - The checks: the stack check backs up the API's photo, three more and one being made written from its
+    container, with rows for three; checks: each backed up beside its manifest, the one being made left out, 700
+    and 600 on Linux; each opening with the run's key to the files the volume holds; after three folders are
+    deleted and one row taken off, keeping two: none made again, the two taken off kept and marked, the one in
+    use said lost; the next run keeps them while the oldest backup kept is from before they went; keeping one,
+    a run removes them, never the lost one, and makes again a photo for another key; a photo the backup cannot
+    read fails the run by its name, after the dump. The server check, two results: the newest backup took the
+    photos, every photo made before it has its own, for the expected key, 700 and 600; and no photo in use has
+    lost its folder, named; the volume read by the backup's own service.
+  - Reviewed by `reviewer` on opus (the developer: «اجرا کن»; opus, since it is the backups, where a missed rule
+    loses the workshop's data): one blocker, seven to fix, two questions; each fixed:
+    - Blocker: a folder gone was taken for a photo taken off, so an empty volume, mounted by mistake or lost,
+      would have let go of every photo's backup fourteen nights later. Fixed: the night's dump decides (ADR
+      0074 point 12), and a photo in use without its folder fails the server check by name.
+    - A new key pair left every photo for the old key for good, and the server check failing for good: made
+      again on the next night; here, the pull counts them and the runbook says to move the folder aside.
+    - The keep test ran with one backup kept, which could not tell the oldest from the newest: now with two.
+    - The pull took a failed copy for a photo taken off: asked over ssh now. A broken connection lost every
+      photo copied in its batch: a hundred at a time now. Deleting by hand here first let the next pull copy
+      it again: the server first now (docs/server.md, part 2).
+    - Values written to a manifest unchecked, and no `sync` before naming: both now; a file cut short is
+      made again. No test that a photo the backup cannot read fails the run: added. The API's own modes
+      untested (the stack check wrote its photos with `bash`): `check-photos --keep`. An empty volume passed
+      the server check: the lost photos' check answers it.
+  - Checked beyond the scripts' own checks: the pull against stand-ins for `ssh` and `sftp` with a throwaway
+    key, after the review: 207 photos and a backup in batches of 2, 200, 200 and 14 lines, 205 checked and
+    named, one taken off since the list counted as gone after the stand-in server said its manifest was gone,
+    one whose file was missing failing the pull by name though its manifest was there, the key's mismatch one
+    line; the second run copied nothing new and failed again on that one. Before it: a damaged photo refused
+    with nothing left. The server check's probe against a stack kept here, from a folder laid out as
+    `/opt/yalfan` (a photo without its backup found; a photo newer than the backup not counted). Not run on
+    the server: the ssh agent held no key, and starting it is the developer's step.
+  - Found on the way: ADR 0073's row was missing from docs/ARCHITECTURE.md's list of ADRs (11.4c), added with
+    0074's; a photo made in the same second as the backup began is not counted by the server check, since a
+    backup's time is to the second (harmless: such a photo is backed up all the same); a photo taken off in
+    the seconds between the night's dump and its photos is said lost that night, its row in use in the dump,
+    and taken off the next (harmless at 03:00; the server check fails for that day, naming it).
+  - Caught by the stack check after the review's fixes: the loop that read the manifests (`read -r id key
+    bytes`) emptied the public key's path, `$key`, at its end, so gpg had no recipient; read into names of
+    their own.
+  - Checked: `scripts/check.ps1`, all 12 passed: .NET 1287 tests, web 479, panel screens 216, contractor 51,
+    store 126, the stack 86 checks (the photos' among them); web audit WARN, vite 8.3.5, development tools
+    only, as before (3.8d).

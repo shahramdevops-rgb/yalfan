@@ -22,7 +22,12 @@
       - checks that the image encrypts for the expected key, then takes two backups the way the
         server's timer does (task 3.3, ADR 0045), with a key pair made for the run, and opens the
         newest: its hashes, its tables and the rows it counted, rows that read like the dump's own
-        format included, must match the manifest and the database;
+        format included, must match the manifest and the database; and the photos with it (task
+        11.4e, ADR 0074), one of them made and kept by the API itself: each backed up once,
+        encrypted, the one being made left out, opening to the files the API wrote; one taken off
+        kept while the oldest backup kept names it, then removed; one in use whose folder is lost
+        never let go, and said; one made for another key made again; one the backup cannot read
+        failing the run by its name;
       - restores that backup with scripts/restore.ps1 into a second stack, empty (task 3.3b, ADR
         0045 point 36): a wrong plaintext hash refused, the rows, the migrations and a contractor's
         IBAN read with its key; a full database refused; another key reads no IBAN;
@@ -64,7 +69,9 @@
     directory and .env modes; only yalfan logs in and sits in docker and sudo. And five read the
     nightly backup (task 3.3, ADR 0045 point 21): the timer and the last run since boot, the
     installed units against the repository's, the newest backup's age and hash, the key it was made
-    for, and the modes. And one reads the release (task 3.9, ADR 0008 point 47): the tag the
+    for, and the modes; and two the photos' (task 11.4e, ADR 0074): the newest backup took them
+    too, every photo made before it has its own, made for the expected key, the folder 700 and each
+    file 600; and no photo the database uses has lost its folder. And one reads the release (task 3.9, ADR 0008 point 47): the tag the
     services run, one for all, its ASP.NET Core runtime, and how long ago its images were built,
     "WARN" past -MaxImageAge days, the monthly rebuild being due; a warning, not a failure,
     because the base images age while nothing here changes (ADR 0001). And two read the disk
@@ -672,6 +679,38 @@ function Invoke-BackupChecks {
         @('--volume', "${keyDir}:/out", "yalfan/db:$tag", '-c', (ConvertTo-ShellCommand $makeKey)))
     if ($made.ExitCode -ne 0) { Add-Result 'a throwaway key pair for the backup is made' $false $made.Output; return }
 
+    # The photos (ADR 0074). R, a real one the API makes and keeps (check-photos --keep), so its files
+    # have the owner and the modes the API really gives them, which the backup, another user, must read
+    # (found by the review); A, D and E, and one being made, written by the API's own container. What a
+    # missing folder means is read from the night's dump: R, A and D have rows in use, on a model and a
+    # bag of their own, and E none.
+    $keptPhoto = Invoke-Compose @('exec', '-T', 'api', 'dotnet', 'Yalfan.Api.dll', 'check-photos', '--keep')
+    $photoR = [regex]::Match($keptPhoto.Output, 'copies of ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})').Groups[1].Value
+    if ($keptPhoto.ExitCode -ne 0 -or -not $photoR) { Add-Result 'the API makes a photo and keeps it' $false $keptPhoto.Output; return }
+    $photoA = '019b4f00-0000-7000-8000-00000000000a'
+    $photoD = '019b4f00-0000-7000-8000-00000000000d'
+    $photoE = '019b4f00-0000-7000-8000-00000000000e'
+    $photoF = '019b4f00-0000-7000-8000-00000000000f'
+    $making = '019b4f00-0000-7000-8000-00000000000c.making'
+    $makePhotos = "set -e; for id in $photoA $photoD $photoE; do mkdir /photos/`$id.making; " +
+    "printf 'original %s' `$id > /photos/`$id.making/original.jpg; printf 'small' > /photos/`$id.making/360.jpg; " +
+    "printf 'smaller' > /photos/`$id.making/360.avif; mv /photos/`$id.making /photos/`$id; done; " +
+    "mkdir /photos/$making; printf 'half' > /photos/$making/original.jpg"
+    $photosMade = Invoke-Compose @('exec', '-T', 'api', 'bash', '-c', (ConvertTo-ShellCommand $makePhotos))
+    $model = '019b4f00-0000-7000-8000-0000000000f1'
+    $bag = '019b4f00-0000-7000-8000-0000000000f2'
+    $photoRows = "INSERT INTO products (id, created_at, is_active, is_in_store, number) VALUES ('$model', now(), true, false, 9001); " +
+    "INSERT INTO product_patterns (id, product_id, number, created_at) VALUES ('$bag', '$model', 1, now()); " +
+    "INSERT INTO product_photos (id, product_id, pattern_id, position, width, height, colours, added_at) " +
+    "SELECT photo.id::uuid, '$model', '$bag', photo.n, 1, 1, '{}', now() FROM (VALUES ('$photoR', 0), ('$photoA', 1), ('$photoD', 2)) AS photo (id, n)"
+    $rowsMade = Invoke-Compose @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--username', 'yalfan', '--dbname', 'yalfan', '-v', 'ON_ERROR_STOP=1', '--command', $photoRows)
+    if ($photosMade.ExitCode -ne 0 -or $rowsMade.ExitCode -ne 0) { Add-Result 'photos and their rows are put in' $false "$($photosMade.Output) $($rowsMade.Output)"; return }
+    $photoDir = Join-Path $backupDir 'photos'
+    $listPhotos = { (@(Get-ChildItem -LiteralPath $photoDir -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Sort-Object)) -join ',' }
+    $expectPhotos = { param([string[]]$Names) (@($Names + 'status' | Sort-Object)) -join ',' }
+    $backupOf = { param([string]$Id) @("$Id.manifest", "$Id.tar.gpg") }
+    $readText = { param([string]$Name) $path = Join-Path $photoDir $Name; if (Test-Path -LiteralPath $path) { [IO.File]::ReadAllText($path) } else { '' } }
+
     $run = @('--profile', 'backup', 'run', '--rm', '-T') + $owner +
     @('--volume', "$(Join-Path $keyDir 'public.asc'):/etc/yalfan/backup-key.asc:ro")
     $first = Invoke-Compose ($run + 'backup')
@@ -686,16 +725,80 @@ function Invoke-BackupChecks {
         ($onWindows -or $modes -eq '600')) ("exit $($first.ExitCode), $($manifests.Count) manifest(s), $($dumps.Count) dump(s), mode $modes; $($first.Output)")
     if ($manifests.Count -ne 1) { return }
 
-    # A second one, keeping one: the first is deleted, manifest and dump. Names are by the second,
-    # and two runs once fell in the same one, the second refused for a taken name (seen 1405/09/19,
-    # with the images cached), so the clock is let past it first.
+    # Each photo once, beside its manifest, the one being made left out.
+    $photoModes = if ($onWindows) { 'not checked on Windows' }
+    else { ((& stat -c '%a' $photoDir | Out-String).Trim()) + ' ' + ((@(Get-ChildItem -LiteralPath $photoDir | ForEach-Object { (& stat -c '%a' $_.FullName | Out-String).Trim() }) | Select-Object -Unique) -join ',') }
+    $photoModeName = if ($onWindows) { 'its modes not checked on Windows' } else { 'the folder 700 and each file 600' }
+    $files = & $listPhotos
+    Add-Result "a backup encrypts each photo beside its manifest, the one being made left out, $photoModeName" (
+        $first.Output -match 'photos: 4 new, 0 made again, 4 held, 0 taken off and kept while a backup here names them, 0 removed, 0 in use with no folder' -and
+        $files -eq (& $expectPhotos (@($photoR, $photoA, $photoD, $photoE) | ForEach-Object { & $backupOf $_ })) -and
+        ($onWindows -or $photoModes -eq '700 600')) ("files: $files; modes: $photoModes; $($first.Output)")
+
+    # Each opens with the private half to the tar its manifest names, holding the files the API wrote.
+    $openPhotos = 'export GNUPGHOME="$(mktemp -d)"; set -euo pipefail; gpg --batch --quiet --import /key/secret.asc; ' +
+    "for id in $photoR $photoA $photoD $photoE; do " +
+    'gpg --batch --quiet --decrypt "/backups/photos/$id.tar.gpg" > "/tmp/$id.tar"; ' +
+    'echo "$id.tar=$(sha256sum "/tmp/$id.tar" | cut -c1-64)"; mkdir "/tmp/$id"; tar -xf "/tmp/$id.tar" -C "/tmp/$id"; ' +
+    'if [ "$(cd "/tmp/$id/$id" && sha256sum * | sort)" = "$(cd "/photos/$id" && sha256sum * | sort)" ]; then echo "$id.same=yes"; else echo "$id.same=no"; fi; ' +
+    'echo "$id.files=$(find "/tmp/$id/$id" -type f | wc -l)"; done'
+    $openedPhotos = Invoke-Native docker (@('run', '--rm', '--network', 'none', '--entrypoint', 'bash') + $owner + @(
+            '--volume', "${keyDir}:/key:ro", '--volume', "${backupDir}:/backups:ro", '--volume', "${project}_photos:/photos:ro",
+            "yalfan/db:$tag", '-c', (ConvertTo-ShellCommand $openPhotos)))
+    $databaseKey = (Read-Manifest $manifests[0].FullName)['key']
+    $photoProblems = @(foreach ($id in $photoR, $photoA, $photoD, $photoE) {
+            $path = Join-Path $photoDir "$id.manifest"
+            if (-not (Test-Path -LiteralPath $path)) { "$id has no manifest"; continue }
+            $photo = Read-Manifest $path
+            $sum = (Get-FileHash -LiteralPath (Join-Path $photoDir "$id.tar.gpg") -Algorithm SHA256).Hash.ToLowerInvariant()
+            $tarSum = [regex]::Match($openedPhotos.Output, "(?m)^$id\.tar=([0-9a-f]{64})").Groups[1].Value
+            $count = [regex]::Match($openedPhotos.Output, "(?m)^$id\.files=(\d+)").Groups[1].Value
+            if ($photo['photo'] -ne $id -or -not $count -or $photo['files'] -ne $count -or $photo['key'] -ne $databaseKey) { "$id's manifest: photo '$($photo['photo'])', files '$($photo['files'])' of $count, key '$($photo['key'])'" }
+            if ($sum -ne $photo['file.sha256'] -or (Get-Item -LiteralPath (Join-Path $photoDir "$id.tar.gpg")).Length -ne [long]$photo['file.bytes']) { "$id's file $sum vs $($photo['file.sha256'])" }
+            if ($tarSum -ne $photo['tar.sha256']) { "$id's tar '$tarSum' vs $($photo['tar.sha256'])" }
+            if ($openedPhotos.Output -notmatch "(?m)^$id\.same=yes") { "$id does not hold the files the API wrote" }
+        })
+    Add-Result "each photo's backup opens with the private key to the photo's own files, the API's own photo among them, as its manifest says" (
+        $openedPhotos.ExitCode -eq 0 -and $photoProblems.Count -eq 0) ("$($photoProblems -join '; '); $($openedPhotos.Output)")
+    $before = & $readText "$photoR.manifest"
+
+    # A taken off as the API takes one off, its files first and then its row; D's folder lost while
+    # its row is in use; E's gone with no row.
+    $gone = Invoke-Compose @('exec', '-T', 'api', 'rm', '-rf', "/photos/$photoA", "/photos/$photoD", "/photos/$photoE")
+    $marked = Invoke-Compose @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--username', 'yalfan', '--dbname', 'yalfan', '-v', 'ON_ERROR_STOP=1',
+        '--command', "UPDATE product_photos SET removed_at = now() WHERE id = '$photoA'")
+    if ($gone.ExitCode -ne 0 -or $marked.ExitCode -ne 0) { Add-Result 'photos are taken off and lost' $false "$($gone.Output) $($marked.Output)"; return }
+
+    # A second one, keeping two. Names are by the second, and two runs once fell in the same one, the
+    # second refused for a taken name (seen 1405/09/19, with the images cached), so the clock is let
+    # past it first. No photo is made again; A and E keep their backups, marked, while the database's
+    # backups kept, the first made before their mark, may name them; D, in use, is never marked, and
+    # said in the status the server check reads.
     Start-Sleep -Milliseconds 1100
-    $second = Invoke-Compose ($run + @('-e', 'BACKUP_KEEP=1', 'backup'))
+    $second = Invoke-Compose ($run + @('-e', 'BACKUP_KEEP=2', 'backup'))
+    $files = & $listPhotos
+    $status = Read-Manifest (Join-Path $photoDir 'status')
+    Add-Result 'the next backup makes no photo again, keeps those taken off while a backup here may name them, and never lets go of one in use whose folder is lost' (
+        $second.ExitCode -eq 0 -and
+        $second.Output -match 'photos: 0 new, 0 made again, 1 held, 2 taken off and kept while a backup here names them, 0 removed, 1 in use with no folder \(0 of them with no backup here\)' -and
+        $before -and (& $readText "$photoR.manifest") -eq $before -and $status['missing'] -eq '1' -and $status['missing.ids'] -eq $photoD -and
+        $files -eq (& $expectPhotos ((@($photoR, $photoA, $photoD, $photoE) | ForEach-Object { & $backupOf $_ }) + "$photoA.gone" + "$photoE.gone"))) (
+        "files: $files; $($second.Output)")
+
+    # A third, keeping two: the first is deleted, manifest and dump. The oldest kept is the second,
+    # made before A and E were marked, so their backups stay: a run that read the newest instead would
+    # let them go while the second still names them (found by the review).
+    Start-Sleep -Milliseconds 1100
+    $third = Invoke-Compose ($run + @('-e', 'BACKUP_KEEP=2', 'backup'))
+    $secondName = [regex]::Match($second.Output, 'backup (yalfan-\d{8}T\d{6}Z): ').Groups[1].Value
+    $newest = [regex]::Match($third.Output, 'backup (yalfan-\d{8}T\d{6}Z): ').Groups[1].Value
     $left = @(Get-ChildItem -LiteralPath $backupDir -Filter 'yalfan-*' | ForEach-Object { $_.Name } | Sort-Object)
-    $newest = [regex]::Match($second.Output, 'backup (yalfan-\d{8}T\d{6}Z): ').Groups[1].Value
     Add-Result 'a backup keeps only the newest BACKUP_KEEP' (
-        $second.ExitCode -eq 0 -and $newest -and $newest -ne $manifests[0].BaseName -and
-        ($left -join ',') -eq "$newest.dump.gpg,$newest.manifest") ("left: $($left -join ', '); $($second.Output)")
+        $third.ExitCode -eq 0 -and $newest -and $secondName -and $newest -ne $secondName -and
+        ($left -join ',') -eq "$secondName.dump.gpg,$secondName.manifest,$newest.dump.gpg,$newest.manifest") ("left: $($left -join ', '); $($third.Output)")
+    Add-Result 'a photo taken off keeps its backup while the oldest backup kept here was made before it went' (
+        $third.Output -match 'photos: 0 new, 0 made again, 1 held, 2 taken off and kept while a backup here names them, 0 removed, 1 in use with no folder' -and
+        (& $listPhotos) -eq $files) ("files: $(& $listPhotos); $($third.Output)")
     if (-not $newest -or -not (Test-Path -LiteralPath (Join-Path $backupDir "$newest.manifest"))) { return }
 
     # It opens with the private half, and the manifest describes what is inside: the encrypted
@@ -727,6 +830,37 @@ function Invoke-BackupChecks {
         else { Compare-Object $held $counted | ForEach-Object { "$($_.InputObject) ($(if ($_.SideIndicator -eq '<=') { 'database' } else { 'manifest' }))" } })
     Add-Result "the manifest counts each table's rows as the database holds them ($($counted.Count) tables)" (
         $live.ExitCode -eq 0 -and $held.Count -gt 0 -and $differ.Count -eq 0) ("$($live.Output) differ: $($differ -join ', ')")
+
+
+    # A fourth, keeping one: no database backup kept was made before A and E went, so their backups go,
+    # manifest, file and mark (ADR 0074); D's stays. And R's, its manifest now saying another key (as
+    # after a new key pair), is made again for this one, and the old one never names the new file.
+    $other = (& $readText "$photoR.manifest") -replace '(?m)^key=.*$', 'key=0000000000000000000000000000000000000000'
+    [IO.File]::WriteAllText((Join-Path $photoDir "$photoR.manifest"), $other)
+    Start-Sleep -Milliseconds 1100
+    $fourth = Invoke-Compose ($run + @('-e', 'BACKUP_KEEP=1', 'backup'))
+    $remade = Read-Manifest (Join-Path $photoDir "$photoR.manifest")
+    $remadeSum = if (Test-Path -LiteralPath (Join-Path $photoDir "$photoR.tar.gpg")) { (Get-FileHash -LiteralPath (Join-Path $photoDir "$photoR.tar.gpg") -Algorithm SHA256).Hash.ToLowerInvariant() } else { '' }
+    Add-Result 'a photo taken off loses its backup once no backup kept here was made before it went, and one made for another key is made again' (
+        $fourth.ExitCode -eq 0 -and
+        $fourth.Output -match 'photos: 0 new, 1 made again, 1 held, 0 taken off and kept while a backup here names them, 2 removed, 1 in use with no folder' -and
+        $remade['key'] -eq $databaseKey -and $remadeSum -eq $remade['file.sha256'] -and
+        (& $listPhotos) -eq (& $expectPhotos (@($photoR, $photoD) | ForEach-Object { & $backupOf $_ }))) ("files: $(& $listPhotos); $($fourth.Output)")
+
+    # A fifth: a photo the backup cannot read fails the run by its name (ADR 0074 point 10), the
+    # night's dump in place all the same; a run that took it for one taken off would pass unseen
+    # (found by the review). Then it goes.
+    $unreadable = Invoke-Compose @('exec', '-T', 'api', 'bash', '-c', (ConvertTo-ShellCommand (
+                "set -e; mkdir /photos/$photoF; printf 'secret' > /photos/$photoF/original.jpg; chmod 600 /photos/$photoF/original.jpg")))
+    if ($unreadable.ExitCode -ne 0) { Add-Result 'a photo nobody else may read is put in' $false $unreadable.Output; return }
+    Start-Sleep -Milliseconds 1100
+    $fifth = Invoke-Compose ($run + @('-e', 'BACKUP_KEEP=1', 'backup'))
+    $fifthName = [regex]::Match($fifth.Output, 'backup (yalfan-\d{8}T\d{6}Z): ').Groups[1].Value
+    Add-Result 'a photo the backup cannot read fails the run by its name, the night''s dump in place' (
+        $fifth.ExitCode -ne 0 -and $fifth.Output -match "the photo $photoF could not be backed up" -and $fifthName -and
+        (Test-Path -LiteralPath (Join-Path $backupDir "$fifthName.manifest")) -and -not (Test-Path -LiteralPath (Join-Path $photoDir "$photoF.manifest"))) (
+        "exit $($fifth.ExitCode); files: $(& $listPhotos); $($fifth.Output)")
+    Invoke-Compose @('exec', '-T', 'api', 'rm', '-rf', "/photos/$photoF") | Out-Null
 }
 
 function Find-Gpg {
@@ -1118,6 +1252,33 @@ if [ -n "$newest" ]; then
     echo "backupkey=$(sed -n 's/^key=//p' "APPDIR/backups/$newest")"
     echo "backupmodes=$(stat -c '%a %U' "APPDIR/backups/$newest" "$dump" 2>/dev/null | sort -u | paste -sd,)"
 fi
+photos=APPDIR/backups/photos
+echo "photodir=$(stat -c '%a %U' "$photos" 2>/dev/null)"
+if [ -d "$photos" ]; then
+    echo "photocount=$(find "$photos" -maxdepth 1 -type f -name '*.manifest' | wc -l)"
+    echo "photomodes=$(find "$photos" -maxdepth 1 -type f \( -name '*.manifest' -o -name '*.tar.gpg' -o -name '*.gone' -o -name status \) -printf '%m %u\n' | sort -u | paste -sd,)"
+    echo "photogone=$(find "$photos" -maxdepth 1 -type f -name '*.gone' | wc -l)"
+    echo "photostatus=$(sed -n 's/^created=//p' "$photos/status" 2>/dev/null)"
+    echo "photomissing=$(sed -n 's/^missing=//p' "$photos/status" 2>/dev/null)"
+    echo "photomissingids=$(sed -n 's/^missing\.ids=//p' "$photos/status" 2>/dev/null)"
+    echo "photokeys=$(find "$photos" -maxdepth 1 -type f -name '*.manifest' -exec sed -n 's/^key=//p' {} + | sort -u | paste -sd,)"
+fi
+# The photos made before the newest backup began, read from their volume by the backup's own
+# service (yalfan sees no volume); each must have its own backup.
+if [ -n "$newest" ]; then
+    echo "backupcreated=$(sed -n 's/^created=//p' "APPDIR/backups/$newest")"
+    since="$(date -u -d "$(sed -n 's/^created=//p' "APPDIR/backups/$newest")" +%s)"
+    if made="$(cd APPDIR && docker compose --profile backup run --rm --no-deps -T --entrypoint find backup \
+        /photos -mindepth 1 -maxdepth 1 -type d ! -newermt "@$since" -printf '%f\n' 2>/dev/null)"; then
+        ids="$(printf '%s\n' "$made" | grep -E '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' || true)"
+        echo "photosmade=$(printf '%s' "$ids" | grep -c . || true)"
+        missing=0
+        for id in $ids; do [ -e "$photos/$id.manifest" ] || missing=$((missing + 1)); done
+        echo "photosmissing=$missing"
+    else
+        echo "photosmade=unread"
+    fi
+fi
 '@ -replace 'APPDIR', $Directory
     foreach ($line in (Invoke-Server $probe).Output -split "`n") {
         if ($line -match '^([a-z]+)=(.*)$') { $facts[$Matches[1]] = $Matches[2].Trim() }
@@ -1187,6 +1348,26 @@ fi
         "directory: '$(Get-Fact 'backupdir')'; newest backup's files: '$(Get-Fact 'backupmodes')'")
     if (Get-Fact 'backupnewest') {
         Write-Host "note  $(Get-Fact 'backupcount') backup(s) on the server, the newest $(Get-Fact 'backupnewest'); copy them here with ./scripts/backup-pull.ps1"
+    }
+
+    # The photos' (ADR 0074): taken by the same run, after the dump, whose status says it finished
+    # them for the newest backup; a photo made before that backup began and still without its own is
+    # one the night could not read. Their folder comes with the first backup of a release from 11.4e
+    # on. After a new key pair, the photos are made again for it the next night.
+    $photoKeys = Get-Fact 'photokeys'
+    $photoModes = Get-Fact 'photomodes'
+    Add-Result "the newest backup took the photos too, every photo made before it has its own, for the expected key; $Directory/backups/photos 700, its files 600, all yalfan's" (
+        (Get-Fact 'photodir') -eq '700 yalfan' -and (Get-Fact 'photostatus') -and (Get-Fact 'photostatus') -eq (Get-Fact 'backupcreated') -and
+        (Get-Fact 'photosmissing') -eq '0' -and (-not $photoKeys -or $photoKeys -eq $expected) -and (-not $photoModes -or $photoModes -eq '600 yalfan')) (
+        "folder: '$(Get-Fact 'photodir')' (none before the first backup of a release from 11.4e: take one by hand, docs/server.md, part 2); " +
+        "photos taken by the backup of '$(Get-Fact 'photostatus')', the newest made '$(Get-Fact 'backupcreated')'; " +
+        "made before the newest backup: $(Get-Fact 'photosmade'), without a backup: '$(Get-Fact 'photosmissing')'; keys: '$photoKeys', expected '$expected'; files: '$photoModes'")
+    # A photo the database still uses whose folder is gone shows a gap in the store: a volume lost, or
+    # a removal stopped half way. Its backup is kept for good until it is given back (found by the review).
+    Add-Result 'no photo the database uses has lost its folder' ((Get-Fact 'photomissing') -eq '0') (
+        "$(Get-Fact 'photomissing') in use with no folder: $(Get-Fact 'photomissingids'); give them back from their backups (11.4l), or take them off in the panel")
+    if (Get-Fact 'photodir') {
+        Write-Host "note  $(Get-Fact 'photocount') photo(s) backed up on the server, $(Get-Fact 'photogone') of them taken off and kept while a backup names them; copied here with the backups"
     }
 }
 

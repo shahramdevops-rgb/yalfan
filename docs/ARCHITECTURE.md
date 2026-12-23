@@ -719,7 +719,12 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   API's `check-ibans`, which reads every stored IBAN with the key. The IBAN key's copy is in the
   developer's password manager, and a restore here proves it. The unattended copy off the server
   is 3.3c.
-  **The photos are not in it yet** (11.4e): they are files beside the database (ADR 0067).
+  **The photos** (task 11.4e, ADR 0074), files beside the database (ADR 0067), are backed up by the same
+  nightly run after the dump: each photo's folder once, since a photo never changes, encrypted for the same
+  key beside a manifest of its own, in the backups' `photos` folder; a photo taken off (its row too, in
+  the night's dump) kept on the server while a database backup there may name it, one lost while its row
+  is in use never let go of and said; copied off it by `backup-pull.ps1` with the backups. Given back by
+  the restore from 11.4l.
 - **Photos (decided in task 11.4, ADR 0067):** the bags' photos are files in a volume of their own, a
   folder per photo, never in the database, since the nightly dump is made in memory. The API makes
   every size when the photo comes, in AVIF and JPEG, with libvips; the file as it was sent is kept for
@@ -960,3 +965,5 @@ server in the developer's (both domains are in the developer's name until they a
 | 0070 | The store's bags from their photos: a bag a row of its own, made by its first photo, numbered in the model and never renumbered, with a fabric of the list or none; its colours its first photo's guess; every bag in every size; a model with no bag not in the store; the address `/fa/bags/109?p=2&s=2` and the telephone code «۱۰۹-۲» | 11.4i (written) |
 | 0071 | A wrong colour put right: the operator's colours a column of the bag, null for the guess, empty for none, the guess's own again no correction, at most three; the thirteen as circles with no word on each bag's strip; no «ذخیره» button for the photos, the strip saying they are on their way, the browser asking before the page is left, then «ذخیره شد»; the store's hint says a change shows a minute later | 11.4j (written) |
 | 0072 | A bag's page in the second look: one strip of photos swiped by CSS's scroll snap, no package; small photos under it on a computer, dots on a phone, the same buttons; each photo drawn one ahead, not by lazy loading alone; the model's bags as squares of their first photo, the chosen edged in olive; the card's photo growing into the page by React's `<ViewTransition>`, one name for the first page's cards and one for the list's, none beside a bag | 11.4f (written) |
+| 0073 | A bag's zoom: the large photo opens the browser's own `<dialog>`, mounted only while open; closer by a click, a tap, two fingers or a trackpad, moved by the mouse, a finger or the keys, every gesture the script's own; from photo to photo by a swipe, the arrows or the bar; a photo's largest file only once it is taken closer | 11.4c (written) |
+| 0074 | The photos' backup: each photo's folder once, by the nightly run after the dump, tar straight into gpg for the backups' key, beside a manifest of its own; a second copy on the server, a photo taken off kept while a database backup there may name it; pulled with the backups, a photo taken off kept in the encrypted copies; split into 11.4e, 11.4l (the restore) and 11.4m (files with no row) | 11.4e (written) |

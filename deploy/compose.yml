@@ -100,8 +100,8 @@ services:
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
       # Losing it loses every stored IBAN: keep a copy off the server, apart from the backups.
       Encryption__IbanKey: ${IBAN_ENCRYPTION_KEY:?Set IBAN_ENCRYPTION_KEY in .env}
-      # The bags' photos, outside the database (ADR 0067). Not in the nightly backup, which is the
-      # database alone: docs/ROADMAP.md, 11.4e, before the workshop's own photos are put in.
+      # The bags' photos, outside the database (ADR 0067); the nightly backup reads them from the
+      # same volume (ADR 0074).
       Photos__Directory: /photos
       # Kavenegar, or Log with an end date at most 30 days ahead until its key comes (ADR 0044
       # point 16). The API itself refuses Kavenegar without a key and Log without the date.
@@ -158,7 +158,8 @@ services:
     logging: *logging
 
   # One backup and exit (ADR 0045): an encrypted dump and its manifest into BACKUP_DIR, the newest
-  # BACKUP_KEEP kept. Its profile keeps `up` from starting it; the systemd timer yalfan-backup
+  # BACKUP_KEEP kept; then each photo not backed up yet, encrypted, into its photos folder (ADR
+  # 0074). Its profile keeps `up` from starting it; the systemd timer yalfan-backup
   # (deploy/systemd) runs it each night, and by hand it is the same line, run in this directory as
   # the backups' owner:
   #   docker compose --profile backup run --rm -T --user "$(id -u):$(id -g)" backup
@@ -183,6 +184,9 @@ services:
         target: /backups
         bind:
           create_host_path: false
+      # The bags' photos (ADR 0074), read only: the API's own, as it made them. Its files can be
+      # read by any user, so the backups' owner reads them too.
+      - photos:/photos:ro
     networks: [data]
     restart: "no"
     read_only: true

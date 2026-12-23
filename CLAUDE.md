@@ -156,8 +156,10 @@ Run from the repository root. Keep this section up to date when commands change.
   `WARN` past 80% (ADR 0008 point 54);
   `./scripts/new-env.ps1` makes a new server's `.env` once, its keys made there (never replaces one).
   Backups (ADR 0045; docs/server.md, step 15 and part 2): made on the server each night at 03:00 by
-  the systemd timer `yalfan-backup`, encrypted for a key only the developer holds;
-  `./scripts/backup-pull.ps1` copies the new ones to `~/yalfan-backups` and checks them (`-Verify`
+  the systemd timer `yalfan-backup`, encrypted for a key only the developer holds, the bags' photos
+  with them, each photo once (ADR 0074);
+  `./scripts/backup-pull.ps1` copies the new ones to `~/yalfan-backups` (the photos' into its `photos`)
+  and checks them (`-Verify`
   decrypts the newest, so gpg asks the developer for the key's passphrase: his step, not yours).
   Restore (ADR 0045 points 24 to 37; docs/server.md, part 2): `./scripts/restore.ps1` into a
   throwaway local stack (it asks for the IBAN key unseen, so the developer runs it from a
@@ -181,7 +183,8 @@ Run from the repository root. Keep this section up to date when commands change.
   does not find it, `C:\Program Files\GitHub CLI\gh.exe`). Read only: never push, open a pull
   request or change the repository with `gh`
 - The bags' photos (ADR 0067): files in `artifacts/dev-photos` in Development (git-ignored), in the
-  volume `photos` in both stacks; `check-photos`, the API's own command, makes one and removes it
+  volume `photos` in both stacks; `check-photos`, the API's own command, makes one and removes it (`--keep` leaves it, for the
+  backup's check, ADR 0074)
   (`stack-check.ps1` runs it)
 - Logs: console; in Development also Seq at `http://localhost:5342` (compose service `seq`)
 - Run the API from the host: `docker compose up db seq --wait`, then

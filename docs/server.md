@@ -317,7 +317,8 @@ The last line waits until the backup is made, a few seconds.
 
 **Check:** on the server, `systemctl list-timers yalfan-backup.timer` shows the next run at 03:00,
 `journalctl -q -u yalfan-backup -n 3` ends with `backup yalfan-<time>: ... kept`, and
-`ls -l /opt/yalfan/backups` lists that backup's `.dump.gpg` and `.manifest`, both `-rw-------`.
+`ls -l /opt/yalfan/backups` lists that backup's `.dump.gpg` and `.manifest`, both `-rw-------`,
+and the folder `photos` (`drwx------`), where each photo has its `.tar.gpg` and `.manifest` (ADR 0074).
 Here, `./scripts/backup-pull.ps1 -Verify` copies it and ends with `opens with the private key
 and matches its manifest` (gpg asks for the key's passphrase).
 
@@ -336,7 +337,9 @@ and the daily updates are configured, swap is on, `/opt/yalfan` is 750 and `.env
 but `root` and `yalfan` has a login shell, and only `yalfan` sits in the `docker` and `sudo`
 groups; and the backups: the timer runs and its last run since boot succeeded, the installed units
 are the repository's, the newest backup is under 26 hours old, matches its manifest and was made for
-the expected key, and the modes are 700 and 600. A download of the panel's 667 kB script can time
+the expected key, and the modes are 700 and 600; and the photos: that backup took them too, every
+photo made before it has its own, for the same key, and no photo in use has lost its folder (ADR
+0074; its `photos/status` names the lost ones). A download of the panel's 667 kB script can time
 out (15 s) on a slow connection: run the check again after ten minutes rather than reading it as a
 fault. The burst of logins in it leaves
 this machine refused by the panel's login for ten minutes, so a second run within ten minutes
@@ -480,9 +483,24 @@ and installing the backup's units.
   where the newest fourteen stay. Whether last night's ran: the check says, or on the server
   `journalctl -q -u yalfan-backup -n 3`. As yalfan it shows the backup's own lines, its errors
   included (the service runs as yalfan); systemd's own lines about the unit need `sudo`.
+  - **The photos** (ADR 0074): the same run, after the dump, backs up each photo made since the last,
+    once, into `/opt/yalfan/backups/photos`; its line in the journal begins `photos:`, and
+    `photos/status` says the same. A photo taken off (its row too, in the night's dump) keeps its
+    backup there until no database backup kept was made before it went (a `.gone` file marks it),
+    within the fourteen. A photo whose folder is gone while its row is in use is lost, never let go
+    of: the check fails naming it, and 11.4l's restore gives it back. The photos take twice their room on the disk: the check's disk warning
+    (`du -sh /opt/yalfan/backups`) counts them. After the first release from 11.4e on, take a backup by
+    hand (below), or the check fails until 03:00: the folder comes with the first backup.
   - **Copy them here:** `./scripts/backup-pull.ps1` copies every backup this machine lacks into
-    `yalfan-backups` in the home folder and checks each against its manifest; `-Verify` also
-    decrypts the newest with the private key (gpg asks for its passphrase). By hand until 3.3c.
+    `yalfan-backups` in the home folder, and every photo's into its `photos` folder, and checks each
+    against its manifest; `-Verify` also decrypts the newest backup and the newest photo with the
+    private key (gpg asks for its passphrase). By hand until 3.3c.
+  - **A photo someone asked to be gone from the backups too** (ADR 0074 point 15): once it is taken
+    off in the panel, its id is the name of its folder (the photo's address, `/photos/<id>/...`).
+    First on the server, in `/opt/yalfan/backups/photos`: `rm -f <id>.manifest <id>.tar.gpg <id>.gone`,
+    the manifest first; then here, `<id>.tar.gpg` and `<id>.manifest` from `~/yalfan-backups/photos`,
+    and from any other copy. That order, because the next pull copies again a photo the server still
+    has.
   - **A backup by hand**, before anything risky (a release whose migration would need a restore
     to undo, a change to the database): on the server, in `/opt/yalfan`,
     `docker compose --profile backup run --rm -T --user "$(id -u):$(id -g)" backup`. No sudo.
@@ -495,8 +513,11 @@ and installing the backup's units.
     `deploy/db/backup-key.fingerprint`, which the checks and the pull compare with, commit and
     deploy; the private half (`gpg --armor --export-secret-keys "Yalfan backups"`) and the
     passphrase go into the password manager, never next to the backups. Keep the old private half
-    while any backup made for it is kept: each manifest names its key (`key=`). The pair in use
-    was made on 1405/09/18 (its fingerprint is in ADR 0045).
+    while any backup made for it is kept: each manifest names its key (`key=`). The next night
+    makes every photo again for the new key (ADR 0074 point 4), but a photo here is never replaced:
+    the pull then says how many are for another key; move `~/yalfan-backups/photos` aside (to
+    `photos-<old fingerprint's first 8>`) and pull again. The pair in use was made on 1405/09/18 (its
+    fingerprint is in ADR 0045).
 - **Restoring** (ADR 0045 points 24 to 37): `./scripts/restore.ps1` restores a backup this machine
   holds (copied by `backup-pull.ps1`) into an empty database, compares every table's rows with its
   manifest, runs the migrations and reads every stored IBAN back with the key; it prints how long
@@ -515,7 +536,8 @@ and installing the backup's units.
     is the newest now, and it is not the one to restore. Then on the server, in `/opt/yalfan`,
     `docker compose down` and `docker volume rm yalfan_db-data`, which **deletes the database
     for good**. (The bags' photos are files in a volume of their own, `yalfan_photos`, which stays:
-    they are not in the backup until 11.4e, so never remove it with the database.) Then here, in Git Bash, `./scripts/restore.ps1 -Server yalfan -Backup <name>` (the
+    they are in the backups since 11.4e, but `restore.ps1` gives them back only from 11.4l, so never
+    remove it with the database.) Then here, in Git Bash, `./scripts/restore.ps1 -Server yalfan -Backup <name>` (the
     name is required): it starts the database, restores into it, compares the rows, runs the
     migrations, reads the IBANs with the server's own key and only then starts the stack, so a
     wrong key never goes live. Then the check (above).
@@ -660,6 +682,10 @@ The whole reasoning is ADR 0045; in short:
   through memory; the server never holds a key that opens a backup, not even during a restore.
 - **Proven by reading the IBANs back**, because a restored database whose key is lost looks whole
   and pays nobody.
+- **The photos in the same run, each once** (ADR 0074), because a photo never changes; encrypted
+  like the dumps, since an original says where it was taken. **A second copy on the server**,
+  because a mistake such as `docker compose down --volumes` takes the volume and not the backups'
+  folder; a lost disk takes both, which the copies here answer.
 
 ### Lessons from the developer's other server at ParsPack
 
