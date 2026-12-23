@@ -443,6 +443,17 @@ and installing the backup's units.
   9982000226), then `docker compose up -d`. The key is typed only there, by the developer.
   `SMS_LINKS` stays `false` (or absent) until Kavenegar allows the account links (ADR 0044 point
   17); then `SMS_LINKS=true` and `docker compose up -d`, with no release.
+  **Done on the server 1405/10/02** (3.0b), links on. The key was not typed there: at the
+  developer's word it went from this machine's user-secrets, where he had typed it, straight into the
+  server's `.env`, on ssh's input, so it was never shown, written to a file here or put in a command
+  line (the shell's `read` and `printf` on the server; the other lines rewritten into a new `.env`
+  under `umask 077`, then moved over the old one). A new server, or a new key, the same way:
+  `dotnet user-secrets list --project src/Yalfan.Api | sed -n 's/^Sms:Kavenegar:ApiKey = //p' | tr -d '\r' | ssh yalfan '...'`,
+  the remote part reading one line and refusing an empty one; afterwards only the value's length is
+  looked at. The login codes are no longer in the API's log, so the section above is history.
+- **The server check locks its own machine out of the panel's login for ten minutes:** its burst of
+  ten wrong codes fills the limit for the IP it runs from (3.9c, until fixed). Log in to the panel
+  before the check, or ten minutes after it; the app's login is counted apart and stays open.
 - **The late summary's numbers** (`LATE_SUMMARY_TO`, ADR 0057; the owner's one number for now):
   optional, so a deploy does not stop without it, but until the server's `.env` has it the day's
   summary of late work orders goes to nobody, and the API logs a warning each day one is late. It

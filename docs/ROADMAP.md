@@ -119,7 +119,10 @@ the colours' words in search and titles done in it, so 11.4j is the panel's corr
 1405/10/02** (a wrong colour put right on the bag's strip, kept apart from the guess; no «ذخیره» button for the
 photos, the strip saying they are on their way and saved; ADR 0071). **Order changed 1405/10/02: 11.2d comes
 next, then 11.4f** (reason under 11.2d), after a release of the panel with 11.4 to 11.4j, in a session of its
-own. **Next: the panel's release, then 11.2d**.
+own. **The panel's release done 1405/10/02**: `679bf371741f` on the server (11.4 to 11.4j and 3.0b's code, four
+migrations, the photos' volume), the server check 63 of 63 before and after, and Kavenegar switched on there
+with the links (3.0b); found by it: the server check's burst of logins locks the panel's login from the
+machine it runs on for ten minutes (3.9c, added). **Next: 11.2d**, in a session of its own.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -822,15 +825,19 @@ on, on the day the developer names.
     a real login code reached the developer's phone from his machine, on the service line
     9982000226; Kavenegar refused the code while it named the panel's site (420, links not
     allowed), so no message names a site while `Sms:Links` is off (`SMS_LINKS` on the server), the
-    default. **On the server: with the next release** (the developer, 1405/09/27: nothing real is
-    there yet): the release, then the key typed into the server's `.env` by the developer,
+    default. **On the server since 1405/10/02**, with the panel's release (`679bf371741f`): the key
+    copied unseen from this machine's user-secrets into the server's `.env` at the developer's word
+    («کلید رو هم که بهت دادم»; docs/server.md, part 2), `SMS_PROVIDER=Kavenegar`, the line,
+    `SMS_LOG_UNTIL` emptied, `SMS_LINKS=true`; the first real code on `panel.yalfan.ir` accepted
+    and delivered (`sent_sms`). Planned before it, kept for the record: the release, then the key typed into the server's `.env` by the developer,
     `SMS_PROVIDER=Kavenegar`, `KAVENEGAR_SENDER`, `SMS_LOG_UNTIL` emptied (docs/server.md, part 2),
     a real code on `panel.yalfan.ir` and one on `app.yalfan.ir`; the log stopgap ends 2027-01-07
     (1405/10/17), so that release comes before it. **Kavenegar allows the links, 1405/10/01** (the
     developer: «قرار دادن لینک توی پیام هامون هم اوکی شده»): `SMS_LINKS=true` in the server's `.env`
     with that release, no code (ADR 0044 point 17). Still open: what the phone offers with «لغو11»
-    after the site's line, seen on the first real code with it; the key limited to the server's IP once the server
-    sends (it passed through a chat); whether replying `11` stops the codes (not tried).
+    after the site's line, seen on the first real code with it; a contractor's code on `app.yalfan.ir`
+    from the server; the key limited to the server's IP in Kavenegar's panel, now that the server
+    sends (it passed through a chat; the developer's step); whether replying `11` stops the codes (not tried).
 - **3.1 Production images.** Split on 1405/09/17, before building, into three tasks (ADR 0008
   point 1), so each diff and each review stays small and the inactive domain (`yalfan.ir` had no
   name servers yet) holds back only the last one.
@@ -986,6 +993,17 @@ on, on the day the developer names.
   ssh cut a command past about 8191 characters without a word, so every script run on the server
   now travels on ssh's input (point 56). The server runs `ddaecbfe84e8-20261214`, holds three
   releases' images, its disk 12% used. Nothing open.
+- **3.9c The server check locks out its own machine.** Added 1405/10/02, found at the panel's release:
+  `stack-check.ps1 -Server` sends ten wrong codes to `/panel/auth/login` and an eleventh refused, from the
+  machine it runs on, so for ten minutes (the sliding window, ADR 0008) a real login from the same IP is
+  refused with «برای ورود بیش از اندازه تلاش شد». The developer's own code, sent and delivered, was refused
+  two minutes after the check. Today it costs him ten minutes; after the go-live a check run from the
+  workshop's connection would shut the office operator out. The proposal, to settle in its plan: the burst
+  and the forged `X-Forwarded-For` sent from the server itself, through Caddy on its public name, so only
+  the server's own address is counted and no person logs in from it; the check that the API logs this
+  machine's address kept with a single wrong code from here, which stays within the limit. *Done when:*
+  a login from this machine passes right after `stack-check.ps1 -Server yalfan`, and the burst is still
+  refused at the eleventh try.
 
 ## Phase 4 — Attendance, live
 
