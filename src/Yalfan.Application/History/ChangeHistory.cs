@@ -83,4 +83,10 @@ public enum HistoryFieldName
 
     /// <summary>When a photo was taken off its model (ADR 0067); it never comes back.</summary>
     Removed,
+
+    /// <summary>
+    /// A bag's colours in the store as the operator put them right (ADR 0071): their codes joined by commas,
+    /// <c>Navy,Pink</c>, an empty text for none, and nothing for the guess of its first photo.
+    /// </summary>
+    Colours,
 }

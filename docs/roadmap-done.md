@@ -4146,3 +4146,54 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   those seconds could take, a risk with one office operator too small for a change of the contract.
   The developer looked at a local copy with six bags from the workshop's photos (1405/10/01) and approved it
   («کامیت کن خوبه فعلا»); he asked for a «ذخیره» button for the photos, recorded under 11.4j.
+- **11.4j A wrong colour put right.** Split from 11.4i in its plan (1405/10/01); narrowed when 11.4i was
+  built: the colours' words in the store's search, titles and photos' words went into 11.4i, since its change
+  of the contract opened each of those places (ADR 0070, consequences). Left here: on each bag's strip in the
+  panel the thirteen circles, the guessed ones ticked; the operator taps one only where the guess is wrong,
+  kept apart from the guess, so a new guess (another first photo) never undoes him; the store shows his.
+  **Asked by the developer after looking at 11.4i (1405/10/01): a «ذخیره» button for the photos** («باید یه
+  دکمه ذخیره تغییرات بذاریم که کاربر عکسی رو اگه اپلود کرد نره و بعدش ریلود رو بزنه، همونجا ذخیره رو بزنه و
+  عکس اضافه بشه»): the photos chosen held on the strip and added when «ذخیره» is pressed there, so the operator
+  never reloads the page to see them. To settle in the plan, with him: whether a photo put in did not show
+  until the page was reloaded (then a bug, fixed first), and how it sits beside the panel's rule of fewer
+  buttons (photos now go in as they are chosen, ADR 0067 point 8).
+  *Done when:* the operator puts a wrong colour right and the store shows it, filtered and found by it, in
+  fa, ar and en.
+  **Settled in the plan (1405/10/02, the developer: «پیش فرض ها اوکیه … ولی رنگ ها رو نمیخاد اسم هاشون رو کنارشون
+  بیاری»):** a photo did show with no reload in the code and its tests, so no bug; what could look unsaved was the
+  photos going one after another, a few seconds each (a reload meanwhile loses those not sent), and the store
+  showing a change up to a minute later. So no «ذخیره» button (photos held until it is pressed are lost when it
+  is forgotten, and it is one more step): the strip says how many are on their way, the browser asks before the
+  page is closed or reloaded meanwhile, and «ذخیره شد» says when they are in; the store's hint says a change
+  shows a minute later. The circles have no word beside them, only as their accessible name and tooltip; at
+  most three, as the guess names.
+  **Done 1405/10/02** (ADR 0071).
+  - The data: `product_patterns.chosen_colours`, a text array, null for the first photo's guess, empty for
+    none of the thirteen; the guess's own colours chosen again, in any order, set it back to null; more than
+    three is `catalog.too_many_colours`, one twice `catalog.colours_repeated`. One route,
+    `PUT …/patterns/{patternId}/colours` with the whole list, compared with the guess of the photo first then.
+  - The panel: a row «رنگ» under the fabric, the thirteen circles in the store filter's order (the panel's own
+    `swatch-*` colours, `web/panel/src/index.css`, and a row in docs/design/UI.md), the bag's ticked, a tap
+    shown before the answer so a second reads the first, the others faded at three; a line under them saying
+    guessed or chosen. On a phone two rows of six and seven. The history: «کیف ۲ فروشگاه، رنگ‌ها: حدس از عکس ←
+    سرمه‌ای، صورتی» (the audit reads a list column as its items joined by commas).
+  - The store's API sends his colours where he has put them right, in the same field, so neither its contract
+    nor the store's pages changed; its filter, search and titles follow, in fa, ar and en (an integration test
+    over the three).
+  Checked: .NET 1286, web 472, the panel's screens 216 (two new: the colours, three at most and a refusal; the
+  photos on their way, the browser asking, «ذخیره شد»), the contractors' 51, the store's 101, the stack 80,
+  `WARN` for `vite`'s known flaw (development tools only). On a local API with the workshop's photos, in the
+  installed Chrome: two photos shown with no reload in 1.9 seconds, the browser asking meanwhile; a bag's guess
+  «آبی، مشکی، سرمه‌ای», read from a person's jeans, put right with yellow, which the store's API answered at
+  once and the store's bag page named.
+  Review (`reviewer` on sonnet, the developer's choice): no broken rule. Fixed: the swatches' row in
+  docs/design/UI.md. Answered: the same colours sent again make no history line (a test now sends them twice);
+  a photo dragged first by another user between the read and the save compares the colours with the old
+  guess, the window every bag route has, which only decides «chosen» or «guessed», with one office operator.
+  Found on the way: ADR 0070 had no row in docs/ARCHITECTURE.md's list, added; once, on this Windows machine,
+  moving a new photo's folder into place was refused («Access to the path … is denied», most likely the
+  antivirus reading the new file), a 500 in `A_photo_taken_off_is_gone_from_its_address_and_from_the_disk`,
+  which passed again on the next run; the server and CI are Linux, where it was never seen, so left as it is
+  and noted here.
+  The developer looked at a local copy and approved it (1405/10/02: «اره درسته»).
+

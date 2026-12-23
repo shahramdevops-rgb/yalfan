@@ -184,6 +184,18 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         ),
     ],
     [
+      'PUT',
+      new RegExp(`^/panel/catalog/products/${uuid}/patterns/${uuid}/colours$`),
+      ([, id, patternId], _, body) =>
+        ofModel(id, () =>
+          ofPattern(patternId, (pattern) => ({
+            ...pattern,
+            colours: (body as Schemas['SetPatternColoursRequest']).colours ?? [],
+            coloursChosen: true,
+          })),
+        ),
+    ],
+    [
       'DELETE',
       new RegExp(`^/panel/catalog/products/${uuid}/photos/${uuid}$`),
       ([, id, photoId]) =>

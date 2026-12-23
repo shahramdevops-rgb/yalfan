@@ -12,10 +12,17 @@ public sealed record PhotoDetails(Guid Id, int Width, int Height, IReadOnlyList<
 
 /// <summary>
 /// One of a model's bags in the store as the panel shows it (task 11.4i): its number, the second half of
-/// the code a buyer says on the telephone, what it is made of or nothing, and its photos in the operator's
-/// order, the first being the main one.
+/// the code a buyer says on the telephone, what it is made of or nothing, the colours the store shows it
+/// under and whether the operator chose them (11.4j; else they are its first photo's guess), and its photos
+/// in the operator's order, the first being the main one.
 /// </summary>
-public sealed record PatternDetails(Guid Id, int Number, Guid? FabricId, IReadOnlyList<PhotoDetails> Photos);
+public sealed record PatternDetails(
+    Guid Id,
+    int Number,
+    Guid? FabricId,
+    IReadOnlyList<ColourFamily> Colours,
+    bool ColoursChosen,
+    IReadOnlyList<PhotoDetails> Photos);
 
 /// <summary>
 /// Reads a model's bags in the store and their photos. Every change answers all of them, in order, so the
@@ -52,13 +59,23 @@ internal static class ModelPatterns
 
         return patterns
             .Where(pattern => photos[pattern.Id].Any())
-            .Select(pattern => new PatternDetails(
-                pattern.Id,
-                pattern.Number,
-                pattern.FabricId,
-                ProductPhoto.InOrder(photos[pattern.Id])
-                    .Select(photo => new PhotoDetails(photo.Id, photo.Width, photo.Height, ProductPhoto.WidthsOf(photo.Width)))
-                    .ToList()))
+            .Select(pattern =>
+            {
+                var inOrder = ProductPhoto.InOrder(photos[pattern.Id]).ToList();
+                return new PatternDetails(
+                    pattern.Id,
+                    pattern.Number,
+                    pattern.FabricId,
+                    pattern.ColoursShown(inOrder[0].Colours),
+                    pattern.ChosenColours is not null,
+                    inOrder
+                        .Select(photo => new PhotoDetails(photo.Id, photo.Width, photo.Height, ProductPhoto.WidthsOf(photo.Width)))
+                        .ToList());
+            })
             .ToList();
     }
+
+    /// <summary>The colours guessed from the bag's first photo, of <paramref name="photos"/>, its photos now.</summary>
+    public static IReadOnlyList<ColourFamily> GuessOf(IEnumerable<ProductPhoto> photos) =>
+        ProductPhoto.InOrder(photos).First().Colours;
 }

@@ -268,6 +268,37 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Empty(Fields(made[1]));
     }
 
+    [Fact]
+    public async Task A_bags_colours_put_right_are_told_by_their_codes_and_the_guess_again_by_nothing()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var (id, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
+        var (bag, _) = await client.NewBagAsync(id);
+        var colours = $"/panel/catalog/products/{id}/patterns/{bag}/colours";
+        var guessed = (await (await client.GetAsync($"/panel/catalog/products/{id}/patterns", Cancel)).Body())
+            .EnumerateArray().Single().GetProperty("colours").EnumerateArray().Select(colour => colour.GetString()!).ToArray();
+        string[] navyAndPink = ["navy", "pink"];
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        await Step(client.PutAsJsonAsync(colours, new { colours = navyAndPink }, Cancel));
+
+        // The same colours sent again, a retry: nothing changed, so no save is told.
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        await Step(client.PutAsJsonAsync(colours, new { colours = navyAndPink }, Cancel));
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        await Step(client.PutAsJsonAsync(colours, new { colours = Array.Empty<string>() }, Cancel));
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        await Step(client.PutAsJsonAsync(colours, new { colours = guessed }, Cancel));
+
+        using var owner = await OwnerAsync();
+        var saves = (await (await owner.GetAsync($"{History}/models/{id}", Cancel)).Body()).GetProperty("saves").EnumerateArray().ToList();
+
+        var changes = saves.Take(3).Select(save => Assert.Single(Changes(save))).ToList();
+        Assert.All(changes, change => Assert.Equal(new Head("pattern", "updated", "1"), HeadOf(change)));
+        Assert.Equal(
+            [new Field("colours", "", null), new Field("colours", "Navy,Pink", ""), new Field("colours", null, "Navy,Pink")],
+            changes.Select(change => Assert.Single(Fields(change))));
+    }
+
     [Theory]
     [InlineData(Role.Manager)]
     [InlineData(Role.Operator)]

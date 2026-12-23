@@ -66,12 +66,15 @@ Only these names, by what they are for (`web/shared/src/theme.css`). Tailwind's 
 | `danger`, `danger-strong`, `danger-line`, `danger-edge`, `danger-soft` | A refusal, a wrong field (`danger-line`), a step that takes something away |
 | `warning`, `warning-strong`, `warning-soft`, `warning-fill` | Something to notice before going on: an inactive record, a missing IBAN or rate, a raise to come |
 | `success` | Something saved that the page does not show by itself |
+| `swatch-black` … `swatch-purple` | The thirteen colours a buyer finds a bag by, as circles on a bag's strip (ADR 0071); the panel's own, in `web/panel/src/index.css`, and never for anything but those circles |
 
 - Each `-soft` ground takes its `-strong` text («این مدل غیرفعال است…» is `warning-strong` on
   `warning-soft`).
 - Text on the `page` ground (outside a card) is `body` or darker, never `muted`: `muted` on the
   cream is 4.26 to 1, below the 4.5 text needs; inside a white card it is 4.81.
-- A state is never told by colour alone: it always has a word (`StatusBadge`, `Notice`).
+- A state is never told by colour alone: it always has a word (`StatusBadge`, `Notice`). The
+  swatches are the one place a colour is the thing itself; each circle still has its word as its
+  accessible name and tooltip, and a tick when it is chosen.
 - A new colour is a new name, added on purpose to `theme.css` and to this table, never written
   out in a page. There is no `info` colour yet (ADR 0029 point 4).
 - No dark theme; Chrome's Auto Dark Mode is left alone (ADR 0014).

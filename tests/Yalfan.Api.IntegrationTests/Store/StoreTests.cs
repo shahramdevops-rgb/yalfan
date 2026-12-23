@@ -215,6 +215,31 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task A_bags_colours_put_right_in_the_panel_are_the_ones_the_store_shows_and_lists()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var (id, number) = await office.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
+        await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
+        var kilim = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Catalog", "Photos", "kilim.jpg"), Cancel);
+        var bag = Assert.Single(PhotoApi.BagIds(await (await office.SendPhotoAsync(id, bag: null, kilim)).Body()));
+
+        string[] chosen = ["purple", "yellow"];
+        var putRight = await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/colours", new { colours = chosen }, Cancel);
+        Assert.Equal(HttpStatusCode.OK, putRight.StatusCode);
+
+        foreach (var locale in new[] { "fa", "ar", "en" })
+        {
+            var page = Assert.Single((await ReadAsync($"/store/{locale}/bags/{number}")).GetProperty("patterns").EnumerateArray());
+            Assert.Equal(chosen, ColoursOf(page));
+            var catalog = await ReadAsync($"/store/{locale}/catalog");
+            Assert.Equal(chosen, ColoursOf(Assert.Single(PatternsOf(Summary(catalog, number)))));
+            var listed = catalog.GetProperty("colours").EnumerateArray().Select(c => c.GetString()!).ToList();
+            Assert.Contains("purple", listed);
+            Assert.Contains("yellow", listed);
+        }
+    }
+
+    [Fact]
     public async Task A_bags_fabric_is_named_when_the_workshop_said_it_even_once_switched_off_and_else_nothing()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);

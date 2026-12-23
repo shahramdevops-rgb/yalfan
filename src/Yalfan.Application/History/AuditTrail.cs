@@ -122,6 +122,10 @@ internal static class AuditTrail
             JsonValueKind.True => "true",
             JsonValueKind.False => "false",
             JsonValueKind.Number => value.GetRawText(),
+
+            // A list stored as one column, a bag's colours (ADR 0071): its items joined by commas, an empty
+            // text for an empty list, so it is told apart from none.
+            JsonValueKind.Array => string.Join(',', value.EnumerateArray().Select(item => item.ValueKind == JsonValueKind.String ? item.GetString() : item.GetRawText())),
             _ => null,
         };
     }

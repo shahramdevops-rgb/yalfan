@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using NetVips;
 using Npgsql;
+using Yalfan.Api.IntegrationTests.Ledger;
 using Yalfan.Application.Catalog;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Identity;
@@ -279,6 +280,66 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task A_wrong_colour_is_put_right_kept_through_a_new_guess_and_the_guess_again_is_no_correction()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var model = await NewModelAsync(office);
+        var kilim = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Catalog", "Photos", "kilim.jpg"), Cancel);
+        var made = Assert.Single((await (await office.SendPhotoAsync(model, bag: null, kilim)).Body()).EnumerateArray());
+        var bag = made.GetProperty("id").GetGuid();
+        var kilimPhoto = made.GetProperty("photos").EnumerateArray().Single().GetProperty("id").GetGuid();
+        var guessed = ColoursOf(made);
+        Assert.Contains("red", guessed);
+        Assert.False(made.GetProperty("coloursChosen").GetBoolean());
+
+        var putRight = Assert.Single((await (await SetColoursAsync(office, model, bag, "navy", "pink")).Body()).EnumerateArray());
+        Assert.Equal(["navy", "pink"], ColoursOf(putRight));
+        Assert.True(putRight.GetProperty("coloursChosen").GetBoolean());
+
+        // Another photo dragged first brings its own guess, which does not undo him.
+        var grey = await office.AddPhotoAsync(model, bag);
+        var dragged = Assert.Single((await (await ReorderAsync(office, model, bag, grey, kilimPhoto)).Body()).EnumerateArray());
+        Assert.Equal(["navy", "pink"], ColoursOf(dragged));
+
+        // The guess's own colours again, in any order, once the kilim is first again: no correction left.
+        await ReorderAsync(office, model, bag, kilimPhoto, grey);
+        var again = Assert.Single((await (await SetColoursAsync(office, model, bag, [.. Enumerable.Reverse(guessed)])).Body()).EnumerateArray());
+        Assert.Equal(guessed, ColoursOf(again));
+        Assert.False(again.GetProperty("coloursChosen").GetBoolean());
+
+        // None of the thirteen is a correction too.
+        var none = Assert.Single((await (await SetColoursAsync(office, model, bag)).Body()).EnumerateArray());
+        Assert.Empty(ColoursOf(none));
+        Assert.True(none.GetProperty("coloursChosen").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_bags_colours_are_at_most_three_each_once_of_the_thirteen_and_only_of_a_bag_it_has()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var model = await NewModelAsync(office);
+        var (bag, photo) = await office.NewBagAsync(model);
+
+        var four = await SetColoursAsync(office, model, bag, "red", "brown", "cream", "black");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, four.StatusCode);
+        Assert.Equal("catalog.too_many_colours", await four.ErrorCode());
+        Assert.Equal("catalog.colours_repeated", await (await SetColoursAsync(office, model, bag, "red", "red")).ErrorCode());
+        Assert.Equal("request.malformed", await (await SetColoursAsync(office, model, bag, "gold")).ErrorCode());
+        var missing = await office.PutAsJsonAsync($"/panel/catalog/products/{model}/patterns/{bag}/colours", new { }, Cancel);
+        Assert.Equal("validation.required", await missing.FieldCodeAsync("colours"));
+
+        var other = await NewModelAsync(office);
+        Assert.Equal("catalog.pattern_not_found", await (await SetColoursAsync(office, other, bag, "red")).ErrorCode());
+        Assert.Equal("catalog.product_not_found", await (await SetColoursAsync(office, Guid.NewGuid(), bag, "red")).ErrorCode());
+
+        // Nothing refused was kept; and a bag whose last photo is taken off is gone.
+        var bags = await (await office.GetAsync($"/panel/catalog/products/{model}/patterns", Cancel)).Body();
+        Assert.False(Assert.Single(bags.EnumerateArray()).GetProperty("coloursChosen").GetBoolean());
+        await office.DeleteAsync($"/panel/catalog/products/{model}/photos/{photo}", Cancel);
+        Assert.Equal("catalog.pattern_not_found", await (await SetColoursAsync(office, model, bag, "red")).ErrorCode());
+    }
+
+    [Fact]
     public async Task The_colours_guessed_are_kept_with_each_photo()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
@@ -462,4 +523,10 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private static Task<HttpResponseMessage> SetFabricAsync(HttpClient office, Guid model, Guid bag, Guid? fabricId) =>
         office.PutAsJsonAsync($"/panel/catalog/products/{model}/patterns/{bag}/fabric", new { fabricId }, Cancel);
+
+    private static Task<HttpResponseMessage> SetColoursAsync(HttpClient office, Guid model, Guid bag, params string[] colours) =>
+        office.PutAsJsonAsync($"/panel/catalog/products/{model}/patterns/{bag}/colours", new { colours }, Cancel);
+
+    private static List<string> ColoursOf(JsonElement bag) =>
+        bag.GetProperty("colours").EnumerateArray().Select(colour => colour.GetString()!).ToList();
 }

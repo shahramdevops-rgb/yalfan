@@ -1,6 +1,7 @@
 import { unwrap } from '@yalfan/shared/api/request';
 import { api } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
+import type { ColourFamily } from './photos';
 
 export type Pattern = components['schemas']['PatternDetails'];
 export type Photo = components['schemas']['PhotoDetails'];
@@ -46,6 +47,14 @@ export const patternsApi = {
       api.PUT('/panel/catalog/products/{id}/patterns/{patternId}/fabric', {
         ...ofPattern(id, patternId),
         body: { fabricId },
+      }),
+    ),
+  /** Its colours where the guess was wrong: all of them, as the operator left them, at most three. */
+  setColours: (id: string, patternId: string, colours: readonly ColourFamily[]) =>
+    unwrap(
+      api.PUT('/panel/catalog/products/{id}/patterns/{patternId}/colours', {
+        ...ofPattern(id, patternId),
+        body: { colours: [...colours] },
       }),
     ),
   remove: (id: string, photoId: string) =>

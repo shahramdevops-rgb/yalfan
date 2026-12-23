@@ -727,7 +727,10 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   to anyone, at an address nobody can guess, and kept by a browser for a year. The store shows them at its own
   address, Caddy handing `/photos/*` there to the API too, each page asking for the width it shows
   (task 11.4d, ADR 0068). The colours a buyer finds a bag by are guessed from its photo as it is stored
-  (task 11.4g, ADR 0069), since the workshop types none: colour does not matter in production.
+  (task 11.4g, ADR 0069), since the workshop types none: colour does not matter in production. A store
+  bag is a row of its own, made by its first photo, its colours its first photo's guess (task 11.4i, ADR
+  0070); where the guess is wrong, the operator taps the right ones on the bag, kept apart from the guess so
+  a new one never undoes him (task 11.4j, ADR 0071).
 - **Encrypted columns (decided in task 1.3, ADR 0019):** IBANs are stored with AES-256-GCM and
   a key from configuration, applied to every `Iban` property of the model by type, together with
   the audit's redaction. The API never returns a whole IBAN except to the owner on request.
@@ -952,3 +955,5 @@ server in the developer's (both domains are in the developer's name until they a
 | 0067 | The bags' photos: put in by the workshop on the model's page, under the store's switch, of each fabric and colour, dragged into order, the first the main one; files beside the database, a folder per photo; every size made by the API when the photo comes, AVIF and JPEG, with libvips; the file as sent kept and never served; open to anyone at an address nobody can guess; one taken off loses its files and keeps its row | 11.4, 11.4b (written) |
 | 0068 | The bags' photos in the store: each shown pattern's photos from the store's API, the catalog only a card's two; at the store's own address, Caddy straight to the API, the store's server forwarding them only where nothing stands in front; AVIF and JPEG in the width each page shows; the second photo only for a pointer that hovers; the second look's card, list and theme; the sample's photos drawn | 11.4d (written) |
 | 0069 | The colours guessed from a bag's photo: thirteen fixed names, up to three a bag, read by the API from a small copy as the photo is stored, its ground set aside and each pixel named by OKLab's lightness, chroma and hue; right for a bag alone on a plain ground, weak with people and streets, so the operator puts a guess right (11.4i); the workshop's photos may be in the repository | 11.4g (written) |
+| 0070 | The store's bags from their photos: a bag a row of its own, made by its first photo, numbered in the model and never renumbered, with a fabric of the list or none; its colours its first photo's guess; every bag in every size; a model with no bag not in the store; the address `/fa/bags/109?p=2&s=2` and the telephone code «۱۰۹-۲» | 11.4i (written) |
+| 0071 | A wrong colour put right: the operator's colours a column of the bag, null for the guess, empty for none, the guess's own again no correction, at most three; the thirteen as circles with no word on each bag's strip; no «ذخیره» button for the photos, the strip saying they are on their way, the browser asking before the page is left, then «ذخیره شد»; the store's hint says a change shows a minute later | 11.4j (written) |

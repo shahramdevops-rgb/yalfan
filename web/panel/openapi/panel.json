@@ -1303,6 +1303,58 @@
         }
       }
     },
+    "/panel/catalog/products/{id}/patterns/{patternId}/colours": {
+      "put": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "patternId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPatternColoursRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PatternDetails"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/catalog/products/{id}/photos/{photoId}": {
       "delete": {
         "tags": [
@@ -4287,6 +4339,23 @@
           }
         }
       },
+      "ColourFamily": {
+        "enum": [
+          "black",
+          "white",
+          "grey",
+          "cream",
+          "brown",
+          "red",
+          "orange",
+          "yellow",
+          "green",
+          "blue",
+          "navy",
+          "pink",
+          "purple"
+        ]
+      },
       "ContractorAccount": {
         "required": [
           "contractor",
@@ -5091,7 +5160,8 @@
           "place",
           "stage",
           "inStore",
-          "removed"
+          "removed",
+          "colours"
         ]
       },
       "HistoryPage": {
@@ -6062,6 +6132,8 @@
           "id",
           "number",
           "fabricId",
+          "colours",
+          "coloursChosen",
           "photos"
         ],
         "type": "object",
@@ -6080,6 +6152,15 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "colours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColourFamily"
+            }
+          },
+          "coloursChosen": {
+            "type": "boolean"
           },
           "photos": {
             "type": "array",
@@ -6853,6 +6934,23 @@
           },
           "user": {
             "$ref": "#/components/schemas/UserSummary"
+          }
+        }
+      },
+      "SetPatternColoursRequest": {
+        "required": [
+          "colours"
+        ],
+        "type": "object",
+        "properties": {
+          "colours": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ColourFamily"
+            }
           }
         }
       },

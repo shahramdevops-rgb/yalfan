@@ -78,6 +78,23 @@ describe('describeSave', () => {
     ]);
   });
 
+  it("says a bag's colours put right by their words, none of them, and the guess again (11.4j)", () => {
+    const coloursChanged = (old: string, now: string) =>
+      `کیف ۲ فروشگاه، ${t('history.changed', { field: 'رنگ‌ها', old, new: now })}`;
+
+    expect(
+      texts([
+        change('pattern', 'updated', '2', [{ name: 'colours', old: null, new: 'Navy,Pink' }]),
+        change('pattern', 'updated', '2', [{ name: 'colours', old: 'Navy,Pink', new: '' }]),
+        change('pattern', 'updated', '2', [{ name: 'colours', old: '', new: null }]),
+      ]),
+    ).toEqual([
+      coloursChanged('حدس از عکس', 'سرمه‌ای، صورتی'),
+      coloursChanged('سرمه‌ای، صورتی', t('history.none')),
+      coloursChanged(t('history.none'), 'حدس از عکس'),
+    ]);
+  });
+
   it('says a photo was put in or taken off, and makes one line of photos dragged into order (ADR 0067)', () => {
     const moved = (old: string, now: string) => change('photo', 'updated', '2', [{ name: 'position', old, new: now }]);
 

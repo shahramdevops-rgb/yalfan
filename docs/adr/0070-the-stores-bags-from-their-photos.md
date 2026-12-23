@@ -45,6 +45,7 @@ with the store moved to them; 11.4j is the operator putting a wrong colour right
    usually shows the bag alone on a plain ground, where the guess reads right (ADR 0069 point 8); dragging
    another first changes them. The operator's correction, kept apart so a new guess never undoes it, is
    11.4j.
+   *Built by ADR 0071:* his colours a column of the bag, the store's colours his where he has put them.
 6. **The photos already stored**, test data only, became one bag per model, fabric and colour, numbered by
    when their first photo came, with that fabric, and were not guessed again: a guess made again would be
    code for data that is thrown away. **Rolling the migration back refuses while a photo is stored**, in the

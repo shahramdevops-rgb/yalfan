@@ -151,7 +151,8 @@ internal static class StoreShelf
     /// <summary>
     /// The model's bags that still have a photo, in the order they were made. A pattern's key is the
     /// bag's number in its model, never given again, so an address or a code a buyer was told never
-    /// comes to name another bag. Its colours are its first photo's guess (ADR 0069).
+    /// comes to name another bag. Its colours are the operator's where he put the guess right (ADR 0071),
+    /// else its first photo's guess (ADR 0069).
     /// </summary>
     private static List<ShelfPattern> Patterns(
         IEnumerable<ProductPattern> patterns,
@@ -165,7 +166,7 @@ internal static class StoreShelf
                 return new ShelfPattern(
                     pattern.Number,
                     pattern.FabricId is { } fabricId ? fabrics.GetValueOrDefault(fabricId) : null,
-                    inOrder[0].Colours,
+                    pattern.ColoursShown(inOrder[0].Colours),
                     inOrder);
             })
             .ToList();

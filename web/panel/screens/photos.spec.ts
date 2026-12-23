@@ -8,8 +8,9 @@ import * as sample from './sample';
 // Behaviour tests of a model's place in the store (ADR 0067, task 11.4i): its switch; a new bag made by
 // its photos, several at once, a wrong one refused by its name without stopping the others; photos added
 // to a bag, chosen or dropped from the computer; dragged into order with the mouse, a finger and the
-// keyboard, and put back when the API refuses; the bag's fabric, one of the list, a new one or none; and
-// photos taken off after a question, the last taking its bag with it.
+// keyboard, and put back when the API refuses; the bag's fabric, one of the list, a new one or none; its
+// colours put right, three at most (11.4j); the photos said to be on their way, then saved, the browser asking
+// before the page is left meanwhile; and photos taken off after a question, the last taking its bag with it.
 
 const address = `/models/${sample.model.id}`;
 const route = `/panel/catalog/products/${sample.model.id}`;
@@ -28,7 +29,19 @@ const fabricChip = (page: Page, bag: number, name: string) =>
   page
     .getByRole('group', { name: t('patterns.fabricLabel', { name: bagName(bag) }), exact: true })
     .getByRole('button', { name, exact: true });
+const colour = (page: Page, bag: number, code: string) =>
+  page
+    .getByRole('group', { name: t('patterns.coloursLabel', { name: bagName(bag) }), exact: true })
+    .getByRole('button', { name: t(`colourFamily.${code}` as Parameters<typeof t>[0]), exact: true });
 const picture = (name: string, size = 20) => ({ name, mimeType: 'image/jpeg', buffer: Buffer.alloc(size, 1) });
+
+/** Whether leaving the page now would make the browser ask first. */
+const asksBeforeLeaving = (page: Page) =>
+  page.evaluate(() => {
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    return leaving.defaultPrevented;
+  });
 
 /** The orders sent for a bag's photos, as the ids in each. */
 function recordOrders(page: Page): string[][] {
@@ -39,6 +52,17 @@ function recordOrders(page: Page): string[][] {
     }
   });
   return orders;
+}
+
+/** The colours sent for a bag, in turn. */
+function recordColours(page: Page): string[][] {
+  const sent: string[][] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PUT' && request.url().endsWith('/colours')) {
+      sent.push((request.postDataJSON() as { colours: string[] }).colours);
+    }
+  });
+  return sent;
 }
 
 /** The fabrics sent for a bag, in turn. */
@@ -147,6 +171,44 @@ test.describe('with the mouse and the keyboard', () => {
     });
   });
 
+  test('photos-saved', async ({ page }) => {
+    let answer: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+
+    await onPage(
+      page,
+      address,
+      bagName(1),
+      async () => {
+        const bag = strip(page, 2);
+        await expect(bag.getByRole('status').filter({ hasText: t('photos.saved') })).toHaveCount(0);
+        expect(await asksBeforeLeaving(page)).toBe(false);
+
+        await page
+          .getByLabel(t('photos.addLabel', { pattern: bagName(2) }), { exact: true })
+          .setInputFiles([picture('بغل.jpg'), picture('پشت.jpg')]);
+
+        // On their way: said, and the browser asks before the page is closed or reloaded.
+        await expect(
+          bag.getByText(t('photos.onTheWay', { count: toPersianDigits('2') }), { exact: true }),
+        ).toBeVisible();
+        expect(await asksBeforeLeaving(page)).toBe(true);
+
+        answer();
+        await expect(photo(page, 3, 2)).toBeVisible();
+        await expect(bag.getByRole('status').filter({ hasText: t('photos.saved') })).toHaveCount(1);
+        await expect(bag.getByText(t('photos.saved'), { exact: true })).toHaveCount(2);
+        expect(await asksBeforeLeaving(page)).toBe(false);
+      },
+      async () => {
+        await page.route(new RegExp(`${route}/patterns/[^/]+/photos$`), async (each) => {
+          await held;
+          await each.fallback();
+        });
+      },
+    );
+  });
+
   test('photos-drop', async ({ page }) => {
     await onPage(page, address, bagName(1), async () => {
       const files = await page.evaluateHandle(() => {
@@ -239,6 +301,53 @@ test.describe('with the mouse and the keyboard', () => {
       await expect(fabricChip(page, 1, 'جیر')).toHaveAttribute('aria-pressed', 'false');
       expect(fabrics).toEqual([canvas.id, null, sample.newFabric('جیر').id]);
     });
+  });
+});
+
+test.describe("a bag's colours", () => {
+  test.skip(({ isMobile }) => isMobile, 'behaviour without a picture: one width is enough');
+
+  test('pattern-colours', async ({ page }) => {
+    const sent = recordColours(page);
+    let refuse = false;
+
+    await onPage(
+      page,
+      address,
+      bagName(1),
+      async () => {
+        const bag = strip(page, 1);
+        // The guess of its first photo, ticked and said to be one; the second bag's put right before.
+        await expect(colour(page, 1, 'navy')).toHaveAttribute('aria-pressed', 'true');
+        await expect(colour(page, 1, 'pink')).toHaveAttribute('aria-pressed', 'true');
+        await expect(colour(page, 1, 'cream')).toHaveAttribute('aria-pressed', 'false');
+        await expect(bag.getByText(t('patterns.coloursGuessed'), { exact: true })).toBeVisible();
+        await expect(strip(page, 2).getByText(t('patterns.coloursChosen'), { exact: true })).toBeVisible();
+
+        // Tapped where it is wrong: taken off, two added after the one kept; the fourth cannot be.
+        await colour(page, 1, 'navy').click();
+        await expect(colour(page, 1, 'navy')).toHaveAttribute('aria-pressed', 'false');
+        await expect(bag.getByText(t('patterns.coloursChosen'), { exact: true })).toBeVisible();
+        await colour(page, 1, 'yellow').click();
+        await colour(page, 1, 'red').click();
+        await expect(colour(page, 1, 'red')).toHaveAttribute('aria-pressed', 'true');
+        await expect(colour(page, 1, 'navy')).toBeDisabled();
+        await expect(colour(page, 1, 'yellow')).toBeEnabled();
+        await expect(bag.getByText(t('patterns.coloursFull'), { exact: false })).toBeVisible();
+        expect(sent).toEqual([['pink'], ['pink', 'yellow'], ['pink', 'yellow', 'red']]);
+
+        // Refused by the API: said, and what the API has shown again.
+        refuse = true;
+        await colour(page, 1, 'red').click();
+        await expect(bag.getByText(errorMessage('catalog.pattern_not_found'), { exact: true })).toBeVisible();
+        await expect(colour(page, 1, 'red')).toHaveAttribute('aria-pressed', 'true');
+      },
+      async () => {
+        await page.route(new RegExp(`${route}/patterns/[^/]+/colours$`), async (each) => {
+          await (refuse ? each.fulfill({ status: 404, json: { code: 'catalog.pattern_not_found' } }) : each.fallback());
+        });
+      },
+    );
   });
 });
 

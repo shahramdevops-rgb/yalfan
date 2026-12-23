@@ -46,6 +46,7 @@ const fieldLabels: Record<HistoryFieldName, MessageKey> = {
   stage: 'history.field.stage',
   inStore: 'history.field.inStore',
   removed: 'history.field.removed',
+  colours: 'history.field.colours',
 };
 
 type RecordPart = 'model' | 'contractor' | 'worker';
@@ -298,6 +299,18 @@ function label(name: HistoryFieldName): string {
 
 /** A value as the panel shows it elsewhere; nothing is «—». */
 function shown(name: HistoryFieldName, value: string | null): string {
+  // A bag's colours (ADR 0071): none put right is its first photo's guess, an empty list none of the thirteen.
+  if (name === 'colours' && value) {
+    return value
+      .split(',')
+      .map((code) => t(`colourFamily.${code.toLowerCase()}` as MessageKey))
+      .join('، ');
+  }
+
+  if (name === 'colours' && value === null) {
+    return t('history.coloursGuessed');
+  }
+
   if (value === null || value === '') {
     return t('history.none');
   }

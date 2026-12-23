@@ -7,6 +7,25 @@
    (ADR 0048 point 9). web/checks/colours.test.ts fails when this line is missing. */
 @source '../../shared/src';
 
+/* The thirteen colours a buyer finds a bag by in the store (ADR 0069), as circles on a bag's strip, where the
+   operator puts a wrong guess right (task 11.4j, ADR 0071). The panel's own, as no other app shows them; each
+   the shade the name usually means, close to the middle of what the guess calls it. */
+@theme {
+  --color-swatch-black: #222;
+  --color-swatch-white: #fff;
+  --color-swatch-grey: #9b9b9b;
+  --color-swatch-cream: #eee2c4;
+  --color-swatch-brown: #7a4b2a;
+  --color-swatch-red: #c8302e;
+  --color-swatch-orange: #e8822a;
+  --color-swatch-yellow: #f1c935;
+  --color-swatch-green: #4a8a3e;
+  --color-swatch-blue: #3a7bd5;
+  --color-swatch-navy: #1f2d5a;
+  --color-swatch-pink: #ee93b6;
+  --color-swatch-purple: #7a4ca2;
+}
+
 @layer base {
   /* While a dialog or the phone's drawer is open, the page behind it stays still (ADR 0030). */
   html:has(dialog:modal) {

@@ -2,7 +2,7 @@ using Yalfan.Domain.Catalog;
 
 namespace Yalfan.Domain.Tests.Catalog;
 
-/// <summary>A model's bags in the store, made by their photos (task 11.4i).</summary>
+/// <summary>A model's bags in the store, made by their photos (task 11.4i), their colours put right (11.4j).</summary>
 public class ProductPatternTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 22, 10, 0, 0, TimeSpan.Zero);
@@ -49,5 +49,60 @@ public class ProductPatternTests
 
         bag.SetFabric(null);
         Assert.Null(bag.FabricId);
+    }
+
+    [Fact]
+    public void Its_colours_are_the_guess_until_the_operator_puts_them_right_and_a_new_guess_never_undoes_him()
+    {
+        var bag = ProductPattern.Create(Guid.CreateVersion7(), [], Model, Now);
+        ColourFamily[] guessed = [ColourFamily.Cream, ColourFamily.Brown];
+
+        Assert.Null(bag.ChosenColours);
+        Assert.Equal(guessed, bag.ColoursShown(guessed));
+
+        Assert.True(bag.ChooseColours([ColourFamily.Cream, ColourFamily.Yellow], guessed).IsSuccess);
+        Assert.Equal([ColourFamily.Cream, ColourFamily.Yellow], bag.ColoursShown(guessed));
+
+        // Another photo dragged first, with its own guess: his colours stay.
+        Assert.Equal([ColourFamily.Cream, ColourFamily.Yellow], bag.ColoursShown([ColourFamily.Grey]));
+    }
+
+    [Fact]
+    public void The_guess_chosen_again_in_any_order_is_no_correction_and_the_bag_follows_its_first_photo_again()
+    {
+        var bag = ProductPattern.Create(Guid.CreateVersion7(), [], Model, Now);
+        ColourFamily[] guessed = [ColourFamily.Navy, ColourFamily.Pink];
+        bag.ChooseColours([ColourFamily.Pink], guessed);
+
+        Assert.True(bag.ChooseColours([ColourFamily.Pink, ColourFamily.Navy], guessed).IsSuccess);
+
+        Assert.Null(bag.ChosenColours);
+        Assert.Equal([ColourFamily.Grey], bag.ColoursShown([ColourFamily.Grey]));
+    }
+
+    [Fact]
+    public void None_of_the_thirteen_is_a_correction_too_where_the_guess_named_some()
+    {
+        var bag = ProductPattern.Create(Guid.CreateVersion7(), [], Model, Now);
+
+        Assert.True(bag.ChooseColours([], [ColourFamily.Grey]).IsSuccess);
+
+        Assert.Empty(bag.ColoursShown([ColourFamily.Grey]));
+        Assert.NotNull(bag.ChosenColours);
+    }
+
+    [Fact]
+    public void At_most_three_colours_each_once_as_the_guess_names_and_a_refusal_changes_nothing()
+    {
+        var bag = ProductPattern.Create(Guid.CreateVersion7(), [], Model, Now);
+        ColourFamily[] guessed = [ColourFamily.Red];
+
+        var four = bag.ChooseColours([ColourFamily.Red, ColourFamily.Brown, ColourFamily.Cream, ColourFamily.Black], guessed);
+        var twice = bag.ChooseColours([ColourFamily.Red, ColourFamily.Red], guessed);
+
+        Assert.Equal(CatalogErrors.TooManyColours, four.Error);
+        Assert.Equal(CatalogErrors.ColoursRepeated, twice.Error);
+        Assert.Null(bag.ChosenColours);
+        Assert.True(bag.ChooseColours([ColourFamily.Red, ColourFamily.Brown, ColourFamily.Cream], guessed).IsSuccess);
     }
 }

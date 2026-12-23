@@ -115,8 +115,11 @@ from it: the store's bags from their photos, the fabric asked, a wrong colour pu
 1405/10/01 in its plan** into 11.4i (the bags from their photos, with a fabric or none, the store moved to them)
 and 11.4j (a wrong colour put right, colours in search), the developer: «شروع کن» (reason under 11.4i).
 **11.4i done 1405/10/01** (the store's bags from their photos, with a fabric or none, ADR 0070;
-the colours' words in search and titles done in it, so 11.4j is the panel's correction alone). **Next: 11.4j**,
-then 11.4f.
+the colours' words in search and titles done in it, so 11.4j is the panel's correction alone). **11.4j done
+1405/10/02** (a wrong colour put right on the bag's strip, kept apart from the guess; no «ذخیره» button for the
+photos, the strip saying they are on their way and saved; ADR 0071). **Order changed 1405/10/02: 11.2d comes
+next, then 11.4f** (reason under 11.2d), after a release of the panel with 11.4 to 11.4j, in a session of its
+own. **Next: the panel's release, then 11.2d**.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1421,7 +1424,10 @@ is applied for with (O.13), which is slow. Decided with it:
   key, only what is new since the last copy, since a photo never changes; the restore brings them back;
   the disk's room counted; files with no row, left by a server that stopped while making them, removed.
   *Done when:* a restore onto an empty stack shows the photos.
-  **Before the workshop's own photos are put on the server**; until then it holds test data only.
+  **Before the workshop's own photos are put on the server**; until then it holds test data only. The
+  developer has many photos (1405/10/02): he puts them in himself in the panel, on the server once this is
+  done, never sent to the assistant, since a photo put in a local copy does not reach the server and one
+  sent in a chat only costs tokens.
 - **11.4c A bag's gallery and zoom.** Split from 11.3b in its plan (the developer, 1405/09/29: «اره»).
   **Built with 11.4f**, a bag's page in the second look (merged 1405/10/01, 11.4d's plan), since the
   gallery is that page's largest part and would otherwise be built twice.
@@ -1444,19 +1450,11 @@ is applied for with (O.13), which is slow. Decided with it:
   colours its first photo's guess. The panel's strip per bag with its telephone code «۱۰۱-۲»; the store at
   `/fa/bags/109?p=2&s=2`, its filter and search by the colours' words in fa, ar and en (moved here from 11.4j).
   Whole entry and report in docs/roadmap-done.md.
-- **11.4j A wrong colour put right.** Split from 11.4i in its plan (1405/10/01); narrowed when 11.4i was
-  built: the colours' words in the store's search, titles and photos' words went into 11.4i, since its change
-  of the contract opened each of those places (ADR 0070, consequences). Left here: on each bag's strip in the
-  panel the thirteen circles, the guessed ones ticked; the operator taps one only where the guess is wrong,
-  kept apart from the guess, so a new guess (another first photo) never undoes him; the store shows his.
-  **Asked by the developer after looking at 11.4i (1405/10/01): a «ذخیره» button for the photos** («باید یه
-  دکمه ذخیره تغییرات بذاریم که کاربر عکسی رو اگه اپلود کرد نره و بعدش ریلود رو بزنه، همونجا ذخیره رو بزنه و
-  عکس اضافه بشه»): the photos chosen held on the strip and added when «ذخیره» is pressed there, so the operator
-  never reloads the page to see them. To settle in the plan, with him: whether a photo put in did not show
-  until the page was reloaded (then a bug, fixed first), and how it sits beside the panel's rule of fewer
-  buttons (photos now go in as they are chosen, ADR 0067 point 8).
-  *Done when:* the operator puts a wrong colour right and the store shows it, filtered and found by it, in
-  fa, ar and en.
+- **11.4j A wrong colour put right.** Done 1405/10/02 (ADR 0071): on each bag's strip the thirteen circles with
+  no word, the guessed ones ticked, a tap saved at once, at most three; the operator's colours kept apart from
+  the guess, the guess's own again no correction; the store shows his. No «ذخیره» button: the strip says the
+  photos are on their way, the browser asks before the page is left, then «ذخیره شد». Whole entry and report
+  in docs/roadmap-done.md.
 - **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
   may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group
   and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall
@@ -1484,7 +1482,14 @@ is applied for with (O.13), which is slow. Decided with it:
   Console and analytics set up. *Done when:* every product page passes Google's rich-results
   test and the sitemap is accepted.
 - **11.2d The store on the server.** Before 11.7, at the developer's word (split from 11.2b in its
-  plan, 1405/09/25, because he keeps the store off the server until it goes public). In the server's
+  plan, 1405/09/25, because he keeps the store off the server until it goes public). **Taken next, before
+  11.4f, at his word (1405/10/02):** «میخام کم کم سایت رو بفرستم روی سرور که بتونم ایراد های واقعیش رو ببینم و
+  چنتا عکس رو روش اپلود کنم و اسم ها رو درست کنم». Why: some faults show only there (a photo's seconds on the
+  server's processor, still unmeasured; a phone's connection; the server's memory), and the server holds test
+  data only. First, in a session of its own, a release of the panel with 11.4 to 11.4j, so he puts photos and
+  names in there; a few photos before 11.4e only if he keeps their files, since the nightly backup does not
+  hold them yet. To settle in its plan: the store hidden from search engines until 11.7 (the proposal), so a
+  store half made is not found under the workshop's name. In the server's
   `.env` `STORE_HOST=yalfan.ir` and `COMPOSE_PROFILES=store`, or the profile and the fallback host
   taken out of `deploy/compose.yml`, the store then always on; the store's image in the shipped file
   and in `deploy.ps1`'s lists (the survey, the blobs a release lends, which the first release with

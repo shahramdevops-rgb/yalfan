@@ -10,7 +10,8 @@ namespace Yalfan.Domain.Catalog;
 /// <para>
 /// Made by its first photo, so it never exists with none put in; gone from the panel and the store when
 /// every photo is taken off, its row kept for the history and its number never given again, since a buyer
-/// may have been told it. Its colours are its first photo's guess (<see cref="ProductPhoto.Colours"/>).
+/// may have been told it. Its colours are its first photo's guess (<see cref="ProductPhoto.Colours"/>), unless
+/// the operator has put a wrong guess right (task 11.4j).
 /// </para>
 /// </summary>
 public sealed class ProductPattern : Entity
@@ -45,6 +46,13 @@ public sealed class ProductPattern : Entity
     public DateTimeOffset CreatedAt { get; private init; }
 
     /// <summary>
+    /// The colours the operator gave it where the guess was wrong (task 11.4j, ADR 0071), most first as he
+    /// left them; or null, its first photo's guess then being its colours. Kept apart from the guess, so a new
+    /// guess (another photo dragged first) never undoes him. Empty when he said it has none of the thirteen.
+    /// </summary>
+    public IReadOnlyList<ColourFamily>? ChosenColours { get; private set; }
+
+    /// <summary>
     /// A new bag of the model, after the others. <paramref name="modelPatterns"/> are all the model's
     /// bags, those gone included, so a number is never given twice.
     /// </summary>
@@ -65,4 +73,34 @@ public sealed class ProductPattern : Entity
     /// switched on (ADR 0022); the one it already has may have been switched off since, and stays.
     /// </summary>
     public void SetFabric(Guid? fabricId) => FabricId = fabricId;
+
+    /// <summary>
+    /// The colours the store shows it under: the operator's, or else <paramref name="guessed"/>, its first
+    /// photo's guess.
+    /// </summary>
+    public IReadOnlyList<ColourFamily> ColoursShown(IReadOnlyList<ColourFamily> guessed) => ChosenColours ?? guessed;
+
+    /// <summary>
+    /// Its colours as the operator left them, at most <see cref="PhotoColours.MostColours"/> as the guess
+    /// names, each once. The same colours as <paramref name="guessed"/>, in any order, are no correction: the
+    /// guess was right, and the bag follows its first photo again.
+    /// </summary>
+    public Result ChooseColours(IReadOnlyList<ColourFamily> chosen, IReadOnlyList<ColourFamily> guessed)
+    {
+        ArgumentNullException.ThrowIfNull(chosen);
+        ArgumentNullException.ThrowIfNull(guessed);
+
+        if (chosen.Distinct().Count() != chosen.Count)
+        {
+            return CatalogErrors.ColoursRepeated;
+        }
+
+        if (chosen.Count > PhotoColours.MostColours)
+        {
+            return CatalogErrors.TooManyColours;
+        }
+
+        ChosenColours = chosen.ToHashSet().SetEquals(guessed) ? null : [.. chosen];
+        return Result.Success();
+    }
 }

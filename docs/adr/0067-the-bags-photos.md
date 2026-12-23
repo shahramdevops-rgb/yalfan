@@ -53,6 +53,8 @@ The store itself shows the photos in 11.4d.
    another. Why: one refused does not take the others with it and is named by its file, and each photo
    shows as soon as it is ready. A file dropped beside its place does nothing, where the browser would
    have opened it over the panel.
+   *Kept by ADR 0071 (point 11), with no «ذخیره» button:* the strip says how many are on their way, the
+   browser asks before the page is left meanwhile, and «ذخیره شد» says when they are all in.
 9. **A mouse drags the photo itself, a finger its handle**, since a finger on the photo scrolls the page;
    the arrow keys move it from the handle. A new shared part, `SortableGrid`: `SortableList` moves rows up
    and down, and photos stand beside each other.

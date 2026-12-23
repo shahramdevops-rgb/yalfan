@@ -22,13 +22,23 @@ import { errorMessage, t } from '../../shared/i18n/fa';
 import { AddNameForm } from '../../shared/ui/AddNameForm';
 import { Chip } from '../../shared/ui/Chip';
 import { ConfirmDialog } from '../../shared/ui/Dialog';
-import { CloseIcon, PlusIcon } from '../../shared/ui/icons';
+import { CheckIcon, CloseIcon, PlusIcon } from '../../shared/ui/icons';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { moveItem } from '../../shared/ui/sortable';
 import { SortableGrid } from '../../shared/ui/SortableGrid';
 import { Switch } from '../../shared/ui/Switch';
 import { catalogListKey, catalogLists, type CatalogListItem } from './catalogListsApi';
-import { maxPhotoBytes, newestPattern, patternCode, photoAddress, photoTypes } from './photos';
+import {
+  colourFamilies,
+  maxPhotoBytes,
+  mostColours,
+  newestPattern,
+  patternCode,
+  photoAddress,
+  photoTypes,
+  tapColour,
+  type ColourFamily,
+} from './photos';
 import { patternsApi, patternsKey, type Pattern, type Photo } from './patternsApi';
 import { productsApi, type ProductDetails } from './productsApi';
 
@@ -42,7 +52,8 @@ const nameOf = (pattern: Pick<Pattern, 'number'>) => t('patterns.name', { number
 /**
  * What the store shows of a model, put in by the workshop itself (ADR 0067): the switch that puts it there
  * (ADR 0060), and its bags (task 11.4i), each made by its photos, chosen or dropped, dragged into order, the
- * first being the one on the bag's card, and said to be of a fabric or of none.
+ * first being the one on the bag's card, said to be of a fabric or of none, and its colours put right where
+ * the guess of its first photo was wrong (11.4j).
  */
 export function StoreSection({ product, write }: { product: ProductDetails; write: Write<ProductDetails> }) {
   const headingId = useId();
@@ -133,17 +144,47 @@ interface Sending {
   name: string;
 }
 
+/** How long «ذخیره شد» stays once the last photo of a choice is in. */
+const savedShownMs = 4000;
+
 /**
  * Files sent one by one, each a request of its own (ADR 0067 point 8), so one refused does not take the
- * others with it and is named by its file, and each photo shows as soon as it is ready.
+ * others with it and is named by its file, and each photo shows as soon as it is ready. Each is saved once its
+ * photo shows, with nothing more to press (ADR 0071, the developer's «ذخیره» asked for in 11.4i): while some
+ * are on their way the page says so and the browser asks before it is closed or reloaded, which would lose
+ * them; once they are all in, «ذخیره شد» says it for a moment.
  */
 function useSending() {
   const nextKey = useRef(0);
+  const onTheWay = useRef(0);
+  const anyKept = useRef(false);
   const [sending, setSending] = useState<Sending[]>([]);
   const [refusals, setRefusals] = useState<string[]>([]);
+  const [saved, setSaved] = useState(false);
+  const busy = sending.length > 0;
+
+  useEffect(() => {
+    if (!busy) {
+      return;
+    }
+
+    const stay = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', stay);
+    return () => window.removeEventListener('beforeunload', stay);
+  }, [busy]);
+
+  useEffect(() => {
+    if (!saved) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => setSaved(false), savedShownMs);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
 
   function send(files: readonly File[], sendOne: (file: File) => Promise<unknown>) {
     setRefusals([]);
+    setSaved(false);
     for (const file of files) {
       const refuse = (message: string) =>
         setRefusals((current) => [...current, t('photos.refused', { file: file.name, message })]);
@@ -154,17 +195,26 @@ function useSending() {
       }
 
       const place = { key: nextKey.current++, name: file.name };
+      onTheWay.current++;
       setSending((current) => [...current, place]);
       void attempt(() => sendOne(file), ignore).then((message) => {
+        onTheWay.current--;
         setSending((current) => current.filter((each) => each.key !== place.key));
         if (message) {
           refuse(message);
+        } else {
+          anyKept.current = true;
+        }
+
+        if (onTheWay.current === 0 && anyKept.current) {
+          anyKept.current = false;
+          setSaved(true);
         }
       });
     }
   }
 
-  return { sending, refusals, setRefusals, send };
+  return { sending, refusals, setRefusals, saved, send };
 }
 
 /** Whether something dragged over the page is files from the computer. */
@@ -209,7 +259,7 @@ function NewPattern({
   write: Write<Pattern[]>;
   input: RefObject<HTMLInputElement | null>;
 }) {
-  const { sending, refusals, send } = useSending();
+  const { sending, refusals, saved, send } = useSending();
   const drop = useDrop(sendAll);
 
   function sendAll(files: File[]) {
@@ -253,6 +303,7 @@ function NewPattern({
           <SendingTile key={file.key} name={file.name} />
         ))}
       </ul>
+      <SendState onTheWay={sending.length} saved={saved} />
       <Refusals refusals={refusals} />
     </div>
   );
@@ -272,7 +323,7 @@ function PatternStrip({ product, pattern, fabrics, write, afterLast }: PatternSt
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const key = patternsKey(product.id);
-  const { sending, refusals, setRefusals, send } = useSending();
+  const { sending, refusals, setRefusals, saved, send } = useSending();
   const sendOne = (file: File) => write(() => patternsApi.add(product.id, pattern.id, file));
   const drop = useDrop((files) => send(files, sendOne));
   const [moving, setMoving] = useState(false);
@@ -353,6 +404,7 @@ function PatternStrip({ product, pattern, fabrics, write, afterLast }: PatternSt
       </div>
 
       <FabricChoice productId={product.id} pattern={pattern} name={name} fabrics={fabrics} write={write} />
+      <ColourChoice productId={product.id} pattern={pattern} name={name} write={write} />
 
       <SortableGrid
         items={photos}
@@ -396,6 +448,7 @@ function PatternStrip({ product, pattern, fabrics, write, afterLast }: PatternSt
         </li>
       </SortableGrid>
 
+      <SendState onTheWay={sending.length} saved={saved} />
       <Refusals refusals={refusals} />
 
       {removing && (
@@ -482,6 +535,117 @@ function FabricChoice({ productId, pattern, name, fabrics, write }: FabricChoice
   );
 }
 
+/** The circles' own colours, written out whole so the build makes each one. */
+const swatches: Record<ColourFamily, string> = {
+  black: 'bg-swatch-black',
+  white: 'bg-swatch-white',
+  grey: 'bg-swatch-grey',
+  cream: 'bg-swatch-cream',
+  brown: 'bg-swatch-brown',
+  red: 'bg-swatch-red',
+  orange: 'bg-swatch-orange',
+  yellow: 'bg-swatch-yellow',
+  green: 'bg-swatch-green',
+  blue: 'bg-swatch-blue',
+  navy: 'bg-swatch-navy',
+  pink: 'bg-swatch-pink',
+  purple: 'bg-swatch-purple',
+};
+
+/** The circles light enough that their tick is drawn in ink; on the others it is white. */
+const light: ReadonlySet<ColourFamily> = new Set(['white', 'grey', 'cream', 'orange', 'yellow', 'pink']);
+
+/**
+ * The bag's colours, by which a buyer filters and searches the store (task 11.4j, ADR 0071): the thirteen as
+ * circles with no word beside them (the developer, 1405/10/02), its own ticked, guessed from its first photo
+ * until the operator taps one where the guess is wrong. Each tap is saved at once and shown before the answer,
+ * so a second tap reads the first; the API answers what it kept. At most three, as the guess names.
+ */
+function ColourChoice({
+  productId,
+  pattern,
+  name,
+  write,
+}: {
+  productId: string;
+  pattern: Pattern;
+  name: string;
+  write: Write<Pattern[]>;
+}) {
+  const queryClient = useQueryClient();
+  const hintId = useId();
+  const [error, setError] = useState<string>();
+  const key = patternsKey(productId);
+  const full = pattern.colours.length >= mostColours;
+
+  async function tap(colour: ColourFamily) {
+    await queryClient.cancelQueries({ queryKey: key });
+    // From the bag as the page has it now, the last tap included, though its answer may not be back.
+    const all = queryClient.getQueryData<Pattern[]>(key);
+    const current = all?.find((each) => each.id === pattern.id)?.colours ?? pattern.colours;
+    const colours = tapColour(current, colour);
+    queryClient.setQueryData<Pattern[]>(
+      key,
+      (patterns) =>
+        patterns && patterns.map((each) => (each.id === pattern.id ? { ...each, colours, coloursChosen: true } : each)),
+    );
+    setError(undefined);
+
+    try {
+      await write(() => patternsApi.setColours(productId, pattern.id, colours));
+    } catch (refusal) {
+      setError(refusalMessage(refusal));
+      await queryClient.invalidateQueries({ queryKey: key });
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        role="group"
+        aria-label={t('patterns.coloursLabel', { name })}
+        aria-describedby={hintId}
+        // Closer than the fabrics, as the circles have room of their own around them: a phone then takes the
+        // thirteen in two rows, not a third with one.
+        className="flex flex-wrap items-center gap-1"
+      >
+        <span aria-hidden="true" className="me-1 text-sm font-medium text-label">
+          {t('patterns.colours')}
+        </span>
+        {colourFamilies.map((colour) => {
+          const on = pattern.colours.includes(colour);
+          const word = t(`colourFamily.${colour}`);
+          return (
+            <button
+              key={colour}
+              type="button"
+              aria-pressed={on}
+              aria-label={word}
+              title={word}
+              disabled={full && !on}
+              onClick={() => void tap(colour)}
+              className="grid size-10 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              <span
+                className={`grid size-8 place-items-center rounded-full ring-1 ring-line-strong ring-inset ${swatches[colour]} ${
+                  on ? 'outline-2 outline-offset-2 outline-brand' : ''
+                }`}
+              >
+                {on && <CheckIcon className={`size-4 ${light.has(colour) ? 'text-ink' : 'text-on-brand'}`} />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p id={hintId} className="text-sm text-muted">
+        {t(pattern.coloursChosen ? 'patterns.coloursChosen' : 'patterns.coloursGuessed')}
+        {full && <> {t('patterns.coloursFull')}</>}
+      </p>
+      {error && <FieldError>{error}</FieldError>}
+    </div>
+  );
+}
+
 /**
  * A fabric's name typed once, added to the list for every bag and chosen for this one: the lists' own
  * field (AddNameForm), opened by its button and closed by Escape or by adding.
@@ -535,6 +699,32 @@ function SendingTile({ name, order }: { name: string; order?: number }) {
         {t('photos.sending')}
       </span>
     </li>
+  );
+}
+
+/**
+ * Whether the photos chosen are in: how many are still on their way, with a word not to close the page, then
+ * «ذخیره شد» for a moment. Nothing while there is nothing to say. A screen reader hears each file's own tile
+ * while it is sent, and «ذخیره شد» from a region that is always there, since one added with its words is not
+ * read; out of the flow, so it takes no room on the strip.
+ */
+function SendState({ onTheWay, saved }: { onTheWay: number; saved: boolean }) {
+  return (
+    <>
+      <p role="status" className="sr-only">
+        {saved && onTheWay === 0 ? t('photos.saved') : ''}
+      </p>
+      {onTheWay > 0 ? (
+        <p aria-hidden="true" className="text-sm text-body">
+          {t('photos.onTheWay', { count: digits(onTheWay) })}
+        </p>
+      ) : saved ? (
+        <p aria-hidden="true" className="inline-flex items-center gap-1 text-sm font-medium text-success">
+          <CheckIcon />
+          {t('photos.saved')}
+        </p>
+      ) : null}
+    </>
   );
 }
 

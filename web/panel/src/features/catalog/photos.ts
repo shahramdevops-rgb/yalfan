@@ -23,3 +23,32 @@ export const patternCode = (modelNumber: number, patternNumber: number) => `${mo
 /** The copy of a photo that is sharp at `width` pixels, or its largest. */
 export const photoAddress = (photo: { id: string; widths: readonly number[] }, width: number, kind: 'avif' | 'jpg') =>
   `/photos/${photo.id}/${photo.widths.find((each) => each >= width) ?? photo.widths.at(-1)}.${kind}`;
+
+/** The colours a buyer finds a bag by in the store (ADR 0069), in their fixed order, as the store's filter shows them. */
+export const colourFamilies = [
+  'black',
+  'white',
+  'grey',
+  'cream',
+  'brown',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'blue',
+  'navy',
+  'pink',
+  'purple',
+] as const;
+
+export type ColourFamily = (typeof colourFamilies)[number];
+
+/** As many colours as the guess names, and the API takes: more would put a bag under every colour of its print. */
+export const mostColours = 3;
+
+/**
+ * A bag's colours with one tapped (task 11.4j): taken off if it had it, else added after the others, so the ones
+ * it keeps stay in their order, the largest first, as the store names the bag by them.
+ */
+export const tapColour = (colours: readonly ColourFamily[], colour: ColourFamily): ColourFamily[] =>
+  colours.includes(colour) ? colours.filter((each) => each !== colour) : [...colours, colour];

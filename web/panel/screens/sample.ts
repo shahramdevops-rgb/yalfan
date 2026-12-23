@@ -93,12 +93,19 @@ const photo = (n: number): Schemas['PhotoDetails'] => ({
 });
 
 /**
- * Its bags in the store (task 11.4i), each made by its photos: the first of canvas with three, the second
- * with one and no fabric said.
+ * Its bags in the store (task 11.4i), each made by its photos: the first of canvas with three, its colours its
+ * first photo's guess; the second with one, no fabric said and its colour put right by the operator (11.4j).
  */
 export const patterns: Schemas['PatternDetails'][] = [
-  { id: id(7301), number: 1, fabricId: canvas.id, photos: [photo(1), photo(2), photo(3)] },
-  { id: id(7302), number: 2, fabricId: null, photos: [photo(4)] },
+  {
+    id: id(7301),
+    number: 1,
+    fabricId: canvas.id,
+    colours: ['navy', 'pink'],
+    coloursChosen: false,
+    photos: [photo(1), photo(2), photo(3)],
+  },
+  { id: id(7302), number: 2, fabricId: null, colours: ['cream'], coloursChosen: true, photos: [photo(4)] },
 ];
 
 /** Every photo of the model, bag after bag. */
@@ -115,6 +122,8 @@ export const newPattern = (n: number, first: Schemas['PhotoDetails']): Schemas['
   id: id(7310 + n),
   number: n,
   fabricId: null,
+  colours: ['grey'],
+  coloursChosen: false,
   photos: [first],
 });
 

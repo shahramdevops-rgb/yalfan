@@ -72,6 +72,15 @@ public static class CatalogErrors
     /// </summary>
     public static readonly Error PatternMadeMeanwhile = Error.Conflict("catalog.pattern_made_meanwhile");
 
+    /// <summary>
+    /// A bag was given more colours than <see cref="PhotoColours.MostColours"/> (task 11.4j): more would put it
+    /// under every colour of its print. The panel never offers a fourth.
+    /// </summary>
+    public static readonly Error TooManyColours = Error.Rule("catalog.too_many_colours");
+
+    /// <summary>A bag's colours name one of them twice: a request the panel never makes.</summary>
+    public static readonly Error ColoursRepeated = Error.Validation("catalog.colours_repeated");
+
     /// <summary>The photo is not one of this model's, or was taken off.</summary>
     public static readonly Error PhotoNotFound = Error.NotFound("catalog.photo_not_found");
 

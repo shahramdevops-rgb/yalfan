@@ -21,6 +21,7 @@ using Yalfan.Application.Catalog.RenameColour;
 using Yalfan.Application.Catalog.RenameFabric;
 using Yalfan.Application.Catalog.RenameSize;
 using Yalfan.Application.Catalog.ReorderPhotos;
+using Yalfan.Application.Catalog.SetPatternColours;
 using Yalfan.Application.Catalog.SetPatternFabric;
 using Yalfan.Application.Catalog.ReorderSizes;
 using Yalfan.Application.Catalog.SearchProducts;
@@ -266,6 +267,15 @@ public sealed class CatalogEndpoints : IEndpointModule
                 ICommandHandler<SetPatternFabricCommand, IReadOnlyList<PatternDetails>> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new SetPatternFabricCommand(id, patternId, request.FabricId), cancellationToken)).ToOk());
+
+        // Its colours where the guess was wrong (task 11.4j, ADR 0071): the whole list, as the operator left it.
+        patterns.MapPut("/{patternId:guid}/colours", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
+                Guid id,
+                Guid patternId,
+                SetPatternColoursRequest request,
+                ICommandHandler<SetPatternColoursCommand, IReadOnlyList<PatternDetails>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetPatternColoursCommand(id, patternId, request.Colours), cancellationToken)).ToOk());
     }
 
     /// <summary>A photo is taken off by its own id, whichever bag it is of; the last takes its bag with it.</summary>
@@ -385,3 +395,9 @@ public sealed record ReorderPhotosRequest(IReadOnlyList<Guid>? PhotoIds);
 
 /// <summary>The body of saying what a bag in the store is made of: a fabric of the list, or null for nothing.</summary>
 public sealed record SetPatternFabricRequest(Guid? FabricId);
+
+/// <summary>
+/// The body of putting a bag's colours right: every colour it has, most first, at most three; empty for none
+/// of the thirteen.
+/// </summary>
+public sealed record SetPatternColoursRequest(IReadOnlyList<ColourFamily>? Colours);
