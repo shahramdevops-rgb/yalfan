@@ -59,6 +59,9 @@
   --shadow-*: initial;
   --shadow-lift: 0 10px 30px rgb(35 40 27 / 0.08);
   --shadow-float: 0 20px 50px rgb(35 40 27 / 0.14);
+  /* The main button's, in the olive it is filled with, and when it rises under the pointer. */
+  --shadow-button: 0 4px 14px rgb(60 72 41 / 0.22);
+  --shadow-button-up: 0 8px 20px rgb(60 72 41 / 0.28);
 
   /* The room above a band, and between a page's end and the footer: `mt-page-end`, `pb-page-end`. */
   --spacing-page-end: clamp(3.5rem, 8vw, 7rem);
@@ -213,16 +216,29 @@
     outline: 2px solid var(--color-olive);
     outline-offset: 3px;
   }
-  /* Nothing moves for a visitor who asked for less motion (the brief). */
+  /* Nothing moves for a visitor who asked for less motion (the brief): a card's photo does not grow into
+     its page either, which opens at once. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after,
-    ::backdrop {
+    ::backdrop,
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+  /* A card's photo growing into its bag's page (task 11.4f; src/catalog/transitions.ts), on the brief's
+     curve, slow enough to be seen as one thing moving. A tap while it plays reaches the page. */
+  ::view-transition-group(.bag-opens) {
+    animation-duration: 0.5s;
+    animation-timing-function: var(--ease-store);
+  }
+  ::view-transition {
+    pointer-events: none;
   }
 }

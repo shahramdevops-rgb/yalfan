@@ -122,7 +122,11 @@ next, then 11.4f** (reason under 11.2d), after a release of the panel with 11.4 
 own. **The panel's release done 1405/10/02**: `679bf371741f` on the server (11.4 to 11.4j and 3.0b's code, four
 migrations, the photos' volume), the server check 63 of 63 before and after, and Kavenegar switched on there
 with the links (3.0b); found by it: the server check's burst of logins locks the panel's login from the
-machine it runs on for ten minutes (3.9c, added). **Next: 11.2d**, in a session of its own.
+machine it runs on for ten minutes (3.9c, added). **11.2d set aside the same day** at the developer's word
+(«فعلا نیازی نیستش که سایت اصلی رو بفرستیم روی سرور»), so 11.4f comes next; **11.4f split in its plan the same
+day**: the zoom (11.4c) after it, in a session of its own (reason under 11.4c). **11.4f done 1405/10/02** (a bag's page in
+the second look, ADR 0072); found in its checks: a new photo's folder now and then refused on Windows (11.4k,
+added). **Next: 11.4c**, the zoom, in a session of its own.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1446,19 +1450,23 @@ is applied for with (O.13), which is slow. Decided with it:
   developer has many photos (1405/10/02): he puts them in himself in the panel, on the server once this is
   done, never sent to the assistant, since a photo put in a local copy does not reach the server and one
   sent in a chat only costs tokens.
-- **11.4c A bag's gallery and zoom.** Split from 11.3b in its plan (the developer, 1405/09/29: «اره»).
-  **Built with 11.4f**, a bag's page in the second look (merged 1405/10/01, 11.4d's plan), since the
-  gallery is that page's largest part and would otherwise be built twice.
+- **11.4c A bag's zoom.** Split from 11.3b in its plan (the developer, 1405/09/29: «اره»). Merged into 11.4f
+  (1405/10/01, 11.4d's plan), since the gallery is that page's largest part and would otherwise be built
+  twice; **split from it again in 11.4f's plan (1405/10/02, the developer: «برو بریم»)**: the gallery is built
+  whole in 11.4f, and the zoom only opens from its large photo, so nothing is built twice, while the zoom is
+  the riskiest part (a mouse, a finger, a pinch, the keyboard) with tests of its own, and apart each diff
+  and each review stays small. What it is: the photo on the whole screen, in the native `<dialog>`, close
+  enough to see the stitching (the brief), the bag's other photos reached from it. *Done when:* the zoom
+  works by mouse, finger and keyboard, in fa, ar and en, and nothing it loads is asked for before it opens.
+  **Next after 11.4f**, in a session of its own.
 - **11.4d The photos in the store, the card and the list.** Done 1405/10/01 (ADR 0068): each page asks for
   the width it shows, at the store's own address; the card, the list and the theme in the second look. Left
   open: the cloth from close up (11.4g); a bag's page (11.4f); the first page (11.4h).
-- **11.4f A bag's page in the second look, with 11.4c.** Split from 11.4d (1405/10/01). As drawn
-  (`docs/design/store.md`, "The second look"): the photo with its small photos under it, swiped on a phone;
-  beside it the name, a few words, **the cloths as squares, choosing one bringing that bag's photos**, the
-  size, «خرید آنلاین، به زودی» with the bag's code, four other bags. From 11.4c: the zoom on the whole
-  screen, in the native `<dialog>`; the photo growing from the card (View Transitions). *Done when:* a bag
-  with one photo and with several (none is no longer a bag, ADR 0070) match the drawing in fa, ar and en at both widths, the zoom
-  works by mouse, finger and keyboard, and a bag's page loads fast on a mobile connection.
+- **11.4f A bag's page in the second look.** Done 1405/10/02 (ADR 0072): the photos in a strip swiped by CSS,
+  small photos under it on a computer and a dot for each on a phone, each photo drawn one ahead of the one in
+  view; the model's bags as squares of their first photo; the way to order a box with one main button; a card's
+  photo growing into the page. Left open: the zoom (11.4c, next); the price and measurements (11.5). Whole entry
+  and report in docs/roadmap-done.md.
 - **11.4g The colours guessed from a bag's photo.** Done 1405/10/01 (ADR 0069): thirteen fixed names, up to
   three a bag, read by the API from a small copy as each photo is stored, its ground set aside; right for a bag
   alone on a plain ground, weak where people or streets fill the photo. Nothing keeps them yet (11.4i). Its
@@ -1473,6 +1481,16 @@ is applied for with (O.13), which is slow. Decided with it:
   the guess, the guess's own again no correction; the store shows his. No «ذخیره» button: the strip says the
   photos are on their way, the browser asks before the page is left, then «ذخیره شد». Whole entry and report
   in docs/roadmap-done.md.
+- **11.4k A new photo's folder refused on Windows.** Added 1405/10/02, found in 11.4f's checks: twice in a
+  row `dotnet test` failed once, each time a different test storing `kilim.jpg`, the one real photo of the
+  tests, with a 500 from `PhotoFiles.Make`: `Directory.Move` of the photo's `.making` folder into place
+  refused («Access to the path … is denied»); the third run passed whole. Seen once before, in 11.4j, put down
+  then to the antivirus, but Defender's real-time protection is off on this machine (`Get-MpComputerStatus`),
+  so that is unlikely. Windows refuses to move a folder while any file in it is open; Linux does not, so the
+  server and CI are not touched: it costs a red `check.ps1` now and then, and a photo put in a local copy a
+  500. To settle in its plan: what holds the file (the likeliest guess, libvips keeping a saved copy open
+  until its object is let go; else the search indexer), then the fix for that cause, not a retry that only
+  hides it.
 - **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
   may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group
   and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall
@@ -1500,8 +1518,10 @@ is applied for with (O.13), which is slow. Decided with it:
   Console and analytics set up. *Done when:* every product page passes Google's rich-results
   test and the sitemap is accepted.
 - **11.2d The store on the server.** Before 11.7, at the developer's word (split from 11.2b in its
-  plan, 1405/09/25, because he keeps the store off the server until it goes public). **Taken next, before
-  11.4f, at his word (1405/10/02):** «میخام کم کم سایت رو بفرستم روی سرور که بتونم ایراد های واقعیش رو ببینم و
+  plan, 1405/09/25, because he keeps the store off the server until it goes public). **Set aside again the
+  same day, after the panel's release, at his word (1405/10/02):** «فعلا نیازی نیستش که سایت اصلی رو بفرستیم
+  روی سرور … میتونی کار های بعدی رو انجام بدی», so 11.4f and 11.4c come first; it waits for his word again.
+  What follows is the plan it had. **Taken next, before 11.4f, at his word (1405/10/02, earlier):** «میخام کم کم سایت رو بفرستم روی سرور که بتونم ایراد های واقعیش رو ببینم و
   چنتا عکس رو روش اپلود کنم و اسم ها رو درست کنم». Why: some faults show only there (a photo's seconds on the
   server's processor, still unmeasured; a phone's connection; the server's memory), and the server holds test
   data only. First, in a session of its own, a release of the panel with 11.4 to 11.4j, so he puts photos and

@@ -54,6 +54,15 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
   screen reader). The colour filter offers the thirteen guessed from the photos (ADR 0069), in their own
   order. A bag's page offers the model's bags as pills, each with a circle cut from its photo and its fabric
   and colours, «طرح» above them; every size of the model below; the code «۱۰۹-۲» with the size under it.
+- **11.4f (1405/10/02, ADR 0072):** a bag's page in this look. The photo in a strip swiped by a finger, its
+  small photos under it six to a row on a computer; a bag of one photo has none. The model's bags as squares of
+  each one's first photo, whole, the chosen one's words at the other end of «طرح»; the sizes as pills; the way to
+  order in a box with a hairline edge and «تماس با ما» as the page's one main button. A card's photo grows into
+  the page. Three differences from the drawing, each for a reason: on a phone a dot for each photo in place of
+  its small photos, so the name and the choices are in the first screen (approved in the plan); the chosen
+  square and small photo edged in olive, not gold, which on the cream is under the 3 to 1 a state needs; the
+  group above the name in the drawing stays under it, since a small label over a heading is one of the tells
+  removed in 11.0b. No price or measurements yet (11.5); the zoom is 11.4c.
 
 ### What was changed in the page he gave, and why
 

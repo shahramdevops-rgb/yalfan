@@ -20,6 +20,7 @@ interface Screen {
 const searches = { fa: 'سرمه اي', ar: 'كحلي', en: 'navy' };
 
 const bagHeadings = { fa: 'الوند کتان کرم', ar: 'ألوند كتان كريمي', en: 'Alvand Cream linen' };
+const oneHeadings = { fa: 'الوند کتان طوسی', ar: 'ألوند كتان رمادي', en: 'Alvand Grey linen' };
 
 // The store's pages (ADR 0063), each in its three languages: Persian and Arabic right to left, English
 // left to right. A page added to the store is added here too.
@@ -45,14 +46,17 @@ const screens: Screen[] = locales.flatMap((locale) => {
       status: 200,
       heading: shoulder.name.text,
     },
-    // A bag in its large size: the workshop's words, the model's bags, two alike told by their numbers, the
-    // sizes, its code and size, the bags beside it.
+    // A bag of three photos in its large size (task 11.4f): the first large, the small ones under it or the
+    // dots on a phone, the workshop's words, the model's bags as squares, the sizes, its code and size, the
+    // bags beside it.
     {
       name: `bag-${locale}`,
       path: links.bag(locale, 109, 2, 2),
       status: 200,
       heading: bagHeadings[locale],
     },
+    // The same model's bag of one photo: nothing under it to choose.
+    { name: `bag-one-${locale}`, path: links.bag(locale, 109, 1), status: 200, heading: oneHeadings[locale] },
     // An address no page answers, inside the store's frame.
     { name: `not-found-${locale}`, path: `/${locale}/xyz`, status: 404, heading: words.notFound.title },
     // The catalog cannot be read: the frame without its groups, and the error page in it.

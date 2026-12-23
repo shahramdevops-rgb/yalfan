@@ -15,5 +15,14 @@ export const textLink =
 export const boxLink =
   'inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-hair-strong px-7 font-medium text-ink transition-colors duration-300 ease-store hover:border-olive hover:bg-tint';
 
+/**
+ * The page's one way on, filled in the store's olive with its soft shadow (`.btn--primary`): it rises a
+ * little under the pointer, its shadow deeper, as drawn. One to a page at most, so it is the one seen
+ * first. The deeper shadow is a layer of its own that fades in, since a shadow that changes is drawn
+ * again on every frame and a fading layer is not.
+ */
+export const mainLink =
+  "relative inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full bg-accent px-7 font-medium text-on-accent shadow-button transition-[translate,background-color] duration-300 ease-store after:absolute after:inset-0 after:rounded-full after:opacity-0 after:shadow-button-up after:transition-opacity after:duration-300 after:ease-store after:content-[''] hover:-translate-y-0.5 hover:bg-accent-deep hover:after:opacity-100";
+
 /** A step of a page's way back (a list's, a bag's): quiet words that turn olive under the pointer. */
 export const crumbLink = 'inline-block py-1 transition-colors duration-300 ease-store hover:text-olive';

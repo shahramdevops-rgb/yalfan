@@ -96,6 +96,12 @@ export interface Messages {
     /** A bag of the model with no fabric said and no colour guessed: by its number in the model. */
     patternNumber: string;
     size: string;
+    /** The bag's photos, for a screen reader: the group of their small photos. */
+    photos: string;
+    /** A small photo, which shows that photo large: «عکس ۲ از ۳». */
+    photoOf: string;
+    /** A photo of a bag of several, for one who cannot see it: its name and which photo it is. */
+    photoAlt: string;
     /** Where the bag will be bought (Phase 12), and how to order it until then. */
     soon: string;
     soonText: string;

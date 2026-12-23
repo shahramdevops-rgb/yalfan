@@ -4197,3 +4197,52 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   and noted here.
   The developer looked at a local copy and approved it (1405/10/02: «اره درسته»).
 
+- **11.4f A bag's page in the second look.** Split from 11.4d (1405/10/01); the zoom split off again in its
+  plan (1405/10/02, under 11.4c). As drawn (`docs/design/store.md`, "The second look"): the photo with its
+  small photos under it, swiped on a phone; beside it the name, a few words, **the cloths as squares,
+  choosing one bringing that bag's photos**, the size, «خرید آنلاین، به زودی» with the bag's code, four other
+  bags; the photo growing from the card (View Transitions). Settled in its plan (the developer: «برو بریم»):
+  on a phone dots under the photo, not its small photos, so the name and the choices are in the first
+  screen; each square the bag's own first photo whole, not a piece of its middle, which on a photo with a
+  person may be their coat; no price or measurements, nor their places, until 11.5. *Done when:* a bag
+  with one photo and with several (none is no longer a bag, ADR 0070) match the drawing in fa, ar and en at
+  both widths, and a bag's page loads fast on a mobile connection.
+  **Done 1405/10/02** (ADR 0072).
+  - The photos (`web/store/src/catalog/Gallery.tsx`): one strip, CSS's scroll snap, no package; six small photos
+    to a row under it on a computer, a dot for each on a phone, the same buttons (a dot a 24 px target, so a
+    finger that cannot swipe and the keyboard reach every photo); «عکس ۲ از ۳» for a screen reader. Each photo
+    drawn one ahead: the first at once, the second after the page's load, then the one after the photo in
+    view, or up to a small photo under the pointer. Found on the way: the browser's lazy loading alone asked a
+    phone for every photo of the strip at once (three of 1440 pixels), since it counts them as near the screen.
+  - The model's bags as squares of each first photo, the chosen one's words at the other end of «طرح», edged in
+    olive (the drawing's gold is 2.5 to 1 on the cream); the sizes as pills; the way to order a box with a
+    hairline edge and «تماس با ما» as the page's one main button (`mainLink`), its deeper shadow a layer that
+    fades in.
+  - A card's photo grows into the page with React's `<ViewTransition>` (React 19.3, no setting), 0.5 s, none
+    with less motion asked. Found on the way, each measured in Chrome: under one name, the first page's and the
+    list's cards flew from one page to the other between them, so each page names its own and the strip
+    answers to both; gated by the navigation's type instead, the photo did not grow when the page came 1.5 s
+    late, since React no longer had the type; the cards beside a bag, named too, flew down from the list, so
+    they are not named.
+  - Measured, the production build on a phone at Lighthouse's slow 4G with its processor four times slower,
+    the stand-in API serving one of the workshop's photos at its real weights: LCP about 1.9 s from an empty
+    cache (3.2 s on the first of three runs, the store's server cold), CLS 0; the store's server sends nothing
+    compressed (Caddy does in the stack), so the stack's is lower.
+  - The audit (`web-design-guidelines`): two findings, both fixed: a swipe with no tap or keyboard way on a
+    phone (the dots became buttons), and a shadow animated on the main button (a fading layer instead).
+  - The review (`reviewer`, on sonnet): no rule of the project broken; four findings, all fixed. After a card's
+    click the page had long loaded, so the second photo shared the connection with the first, the LCP: it now
+    waits for the first photo itself (a test checks the order of the two requests). The phone's dots and the
+    model's squares told the chosen one by colour alone (olive and muted about 1.5 to 1): the dot in view is
+    stretched to a short bar, the chosen square's edge is 2 px against a 1 px hairline. Choosing the third photo
+    from the first marked the second `aria-current` on the way: it now stays on the chosen one while the strip
+    scrolls (a test watches every change of it).
+  Found on the way: twice in a row `dotnet test` failed once, a new photo's folder refused on Windows, as once
+  in 11.4j, though the antivirus is off here; the third run passed whole. Nothing of this task's (it changes no
+  .NET code), so 11.4k is added for it.
+  The developer looked at a local copy and the pictures (1405/10/02: «دیدم»).
+  Checked: .NET 1286, web 472, the panel's screens 216, the contractors' 51, the store's 111 (`bag-*` redrawn;
+  six new, `bag-one-*`, a bag of one photo in fa, ar and en at both widths; `screens/gallery.spec.ts`: the small
+  photos by mouse and keyboard, another bag from its first photo, a phone's swipe and dot downloading each photo
+  as it comes, the card's photo growing and no other, none between the first page and the list), the stack 80;
+  `WARN` for `vite`'s known flaw (development tools only, 3.8d).

@@ -284,7 +284,8 @@ test('a phone asks for no photo it would only see under a pointer', async ({ pag
 
 test('a bag’s page shows its own photo, named, in the width it is shown', async ({ page }) => {
   await onPage(page, links.bag('fa', 109, 2), { status: 200, heading: 'الوند کتان کرم' }, async () => {
-    const photo = main(page).getByRole('img', { name: 'الوند کتان کرم' });
+    // The first of its three (task 11.4f).
+    const photo = main(page).getByRole('img', { name: 'الوند کتان کرم، عکس ۱ از ۳' });
     // Half of 1280 pixels on a computer; the whole of 390 on a phone.
     const width = test.info().project.name === 'desktop' ? 720 : 540;
     expect(await fileOf(photo)).toMatch(new RegExp(`/${width}\\.avif$`));

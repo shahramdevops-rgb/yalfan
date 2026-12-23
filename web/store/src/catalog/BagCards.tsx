@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ViewTransition } from 'react';
 import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
 import { numberIn } from '../i18n/numbers';
@@ -9,6 +10,7 @@ import { LocalText } from './LocalText';
 import { NoPhoto } from './NoPhoto';
 import { PatternName } from './PatternName';
 import { cardSizes, rowSizes } from './photos';
+import { growsWhenOpened, photoName, type CardsOn } from './transitions';
 
 interface BagCardsProps {
   cards: readonly BagCard[];
@@ -20,6 +22,12 @@ interface BagCardsProps {
   few?: boolean;
   /** How many of the first cards are in view as the page opens, their photos asked for at once. */
   eager?: number;
+  /**
+   * The page they are on, by which each photo grows into its bag's page when its card is opened
+   * (transitions.ts). None beside a bag: those cards are on the page a card opens, and named there too,
+   * the list's cards of the same bags would fly down to them.
+   */
+  on?: CardsOn;
 }
 
 /** Circles a card shows before the rest is a number, as drawn. */
@@ -31,7 +39,7 @@ const clothsShown = 3;
  * said it (task 11.4i), and the model's other bags as small circles. The first page's, the list's and
  * those beside a bag.
  */
-export function BagCards({ cards, locale, words, heading: Heading, few = false, eager = 0 }: BagCardsProps) {
+export function BagCards({ cards, locale, words, heading: Heading, few = false, eager = 0, on }: BagCardsProps) {
   const sizes = few ? rowSizes : cardSizes;
   return (
     <ul className={few ? 'bag-row' : 'bag-grid'}>
@@ -39,31 +47,35 @@ export function BagCards({ cards, locale, words, heading: Heading, few = false, 
         const [main, second] = card.photos;
         return (
           <li key={`${card.number}-${card.key}`} className="group relative flex min-w-0 flex-col gap-[0.95rem]">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-card bg-tint">
-              {main ? (
-                // The photo comes a little closer under the pointer, or when the card has the keyboard's
-                // focus, which sees what a mouse sees; the second one shows over it.
-                <div className="absolute inset-0 transition-transform duration-550 ease-store group-hover:scale-[1.04] group-has-focus-visible:scale-[1.04]">
-                  {/* The card's link names the bag, so its photo says nothing more. */}
-                  <BagPhoto
-                    photo={main}
-                    sizes={sizes}
-                    alt=""
-                    eager={place < eager}
-                    className="block size-full object-cover"
-                  />
-                  {second && (
-                    <HoverPhoto
-                      photo={second}
+            {/* Its photo grows into the bag's page when the card is opened, as one thing moving and not two
+                swapped (the brief's View Transitions): its frame with its corners, the same name on both. */}
+            <ViewTransition name={on && photoName(on, card.number, card.key)} {...growsWhenOpened}>
+              <div className="relative aspect-[4/5] overflow-hidden rounded-card bg-tint">
+                {main ? (
+                  // The photo comes a little closer under the pointer, or when the card has the keyboard's
+                  // focus, which sees what a mouse sees; the second one shows over it.
+                  <div className="absolute inset-0 transition-transform duration-550 ease-store group-hover:scale-[1.04] group-has-focus-visible:scale-[1.04]">
+                    {/* The card's link names the bag, so its photo says nothing more. */}
+                    <BagPhoto
+                      photo={main}
                       sizes={sizes}
-                      className="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-550 ease-store group-hover:opacity-100 group-has-focus-visible:opacity-100"
+                      alt=""
+                      eager={place < eager}
+                      className="block size-full object-cover"
                     />
-                  )}
-                </div>
-              ) : (
-                <NoPhoto />
-              )}
-            </div>
+                    {second && (
+                      <HoverPhoto
+                        photo={second}
+                        sizes={sizes}
+                        className="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-550 ease-store group-hover:opacity-100 group-has-focus-visible:opacity-100"
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <NoPhoto />
+                )}
+              </div>
+            </ViewTransition>
             <div className="grid gap-[0.35rem]">
               <Heading className="break-words">
                 {/* One link for the whole card: its `after` covers the photo too, so a card is one stop of

@@ -140,7 +140,7 @@ export default async function BagsPage(props: Props) {
         <>
           <Filters locale={locale} words={words} catalog={catalog} cards={cards} choice={choice} count={count} />
           {count > 0 ? (
-            <BagCards cards={shown} locale={locale} words={words} heading="h2" eager={firstRow} />
+            <BagCards cards={shown} locale={locale} words={words} heading="h2" eager={firstRow} on="list" />
           ) : (
             <div className="grid justify-items-center gap-4 py-16 text-center text-muted">
               <p>{words.list.none}</p>

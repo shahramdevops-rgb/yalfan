@@ -4,19 +4,18 @@ import { notFound } from 'next/navigation';
 import { cardsBeside, chosenBag } from '../../../../catalog/bag';
 import { BagCards } from '../../../../catalog/BagCards';
 import { BagChoice } from '../../../../catalog/BagChoice';
-import { BagPhoto } from '../../../../catalog/BagPhoto';
 import { cardsOf, patternText } from '../../../../catalog/cards';
 import { bagIn, catalogIn } from '../../../../catalog/catalog';
+import { Gallery } from '../../../../catalog/Gallery';
 import { HowToOrder } from '../../../../catalog/HowToOrder';
 import { LocalText } from '../../../../catalog/LocalText';
-import { NoPhoto } from '../../../../catalog/NoPhoto';
 import { PatternName } from '../../../../catalog/PatternName';
-import { pageSizes } from '../../../../catalog/photos';
+import { photoName } from '../../../../catalog/transitions';
 import { alternatesFor } from '../../../../i18n/alternates';
 import { currentLocale } from '../../../../i18n/current';
 import { directionOf } from '../../../../i18n/locales';
 import { messagesFor } from '../../../../i18n/messages';
-import { fill } from '../../../../i18n/numbers';
+import { fill, numberIn } from '../../../../i18n/numbers';
 import { bagPath, links, patternKey } from '../../../../shell/links';
 import { crumbLink } from '../../../../shell/linkStyles';
 
@@ -59,17 +58,18 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 /**
- * A bag's page (11.3b, ADR 0066), as drawn in 11.0b, in what the catalog has today: the chosen pattern's
- * main photo (ADR 0068) beside a column that stays in view, with its name, the workshop's words about it,
- * its patterns and sizes, and how to order it until it can be bought here. Its other photos, their zoom,
- * the patterns as squares and the second look's layout come with 11.4f; its price and measurements with
- * the place to type them (11.5).
+ * A bag's page (11.3b, ADR 0066), in the second look (task 11.4f): the chosen bag's photos beside a column
+ * that stays in view, with its name, the workshop's words about it, the model's bags as squares and its
+ * sizes, and how to order it until it can be bought here; four other bags under them. Its zoom comes with
+ * 11.4c; its price and measurements with the place to type them (11.5).
  */
 export default async function BagPage(props: Props) {
   const { locale, words, catalog, bag, chosen } = await bagAt(props);
   const { pattern } = chosen;
-  const [main] = pattern.photos;
   const beside = cardsBeside(cardsOf(catalog), bag.number, bagsBeside);
+  const name = `${bag.name.text} ${patternText(pattern, locale, words)}`.trim();
+  const count = numberIn(locale, pattern.photos.length);
+  const which = (place: number) => ({ name, n: numberIn(locale, place + 1), count });
   return (
     <div className="wrap pb-page-end">
       <nav aria-label={words.bag.path} className="py-3 text-caption text-muted">
@@ -90,20 +90,17 @@ export default async function BagPage(props: Props) {
         </ol>
       </nav>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-[clamp(2rem,4.5vw,5rem)] gap-y-7 wide:grid-cols-[minmax(0,1.3fr)_minmax(20rem,1fr)]">
-        {/* To the screen's own edges on a phone, as drawn; a large photo's corners from a computer. */}
-        <div className="relative -mx-(--pad) aspect-[4/5] overflow-hidden bg-tint wide:mx-0 wide:rounded-panel">
-          {main ? (
-            <BagPhoto
-              photo={main}
-              sizes={pageSizes}
-              alt={`${bag.name.text} ${patternText(pattern, locale, words)}`.trim()}
-              eager
-              className="block size-full object-cover"
-            />
-          ) : (
-            <NoPhoto />
+        {/* Another bag of the model is another gallery, from its first photo. */}
+        <Gallery
+          key={pattern.key}
+          photos={pattern.photos}
+          alts={pattern.photos.map((_, place) =>
+            pattern.photos.length > 1 ? fill(words.bag.photoAlt, which(place)) : name,
           )}
-        </div>
+          labels={pattern.photos.map((_, place) => fill(words.bag.photoOf, which(place)))}
+          label={words.bag.photos}
+          names={{ home: photoName('home', bag.number, pattern.key), list: photoName('list', bag.number, pattern.key) }}
+        />
         <div className="grid max-w-[32rem] grid-cols-[minmax(0,1fr)] gap-6 wide:sticky wide:top-[calc(var(--header-height)+1.5rem)]">
           <div className="grid gap-[0.2rem]">
             <h1 className="display text-bag-title leading-[1.3] text-balance wrap-break-word">

@@ -730,7 +730,9 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   (task 11.4g, ADR 0069), since the workshop types none: colour does not matter in production. A store
   bag is a row of its own, made by its first photo, its colours its first photo's guess (task 11.4i, ADR
   0070); where the guess is wrong, the operator taps the right ones on the bag, kept apart from the guess so
-  a new one never undoes him (task 11.4j, ADR 0071).
+  a new one never undoes him (task 11.4j, ADR 0071). A bag's page shows them in a strip swiped by CSS alone,
+  each drawn only one ahead of the one in view, since the browser's lazy loading asks for a strip's photos all at
+  once; a card's photo grows into it (task 11.4f, ADR 0072).
 - **Encrypted columns (decided in task 1.3, ADR 0019):** IBANs are stored with AES-256-GCM and
   a key from configuration, applied to every `Iban` property of the model by type, together with
   the audit's redaction. The API never returns a whole IBAN except to the owner on request.
@@ -957,3 +959,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0069 | The colours guessed from a bag's photo: thirteen fixed names, up to three a bag, read by the API from a small copy as the photo is stored, its ground set aside and each pixel named by OKLab's lightness, chroma and hue; right for a bag alone on a plain ground, weak with people and streets, so the operator puts a guess right (11.4i); the workshop's photos may be in the repository | 11.4g (written) |
 | 0070 | The store's bags from their photos: a bag a row of its own, made by its first photo, numbered in the model and never renumbered, with a fabric of the list or none; its colours its first photo's guess; every bag in every size; a model with no bag not in the store; the address `/fa/bags/109?p=2&s=2` and the telephone code «۱۰۹-۲» | 11.4i (written) |
 | 0071 | A wrong colour put right: the operator's colours a column of the bag, null for the guess, empty for none, the guess's own again no correction, at most three; the thirteen as circles with no word on each bag's strip; no «ذخیره» button for the photos, the strip saying they are on their way, the browser asking before the page is left, then «ذخیره شد»; the store's hint says a change shows a minute later | 11.4j (written) |
+| 0072 | A bag's page in the second look: one strip of photos swiped by CSS's scroll snap, no package; small photos under it on a computer, dots on a phone, the same buttons; each photo drawn one ahead, not by lazy loading alone; the model's bags as squares of their first photo, the chosen edged in olive; the card's photo growing into the page by React's `<ViewTransition>`, one name for the first page's cards and one for the list's, none beside a bag | 11.4f (written) |

@@ -74,7 +74,7 @@ export default async function HomePage() {
           )}
         </div>
         {cards.length > 0 ? (
-          <BagCards cards={cardsForHome(cards, homeCards)} locale={locale} words={words} heading="h3" />
+          <BagCards cards={cardsForHome(cards, homeCards)} locale={locale} words={words} heading="h3" on="home" />
         ) : (
           <p className="text-ink-soft">{words.list.nothingYet}</p>
         )}
