@@ -829,7 +829,7 @@ on, on the day the developer names.
     copied unseen from this machine's user-secrets into the server's `.env` at the developer's word
     («کلید رو هم که بهت دادم»; docs/server.md, part 2), `SMS_PROVIDER=Kavenegar`, the line,
     `SMS_LOG_UNTIL` emptied, `SMS_LINKS=true`; the first real code on `panel.yalfan.ir` accepted
-    and delivered (`sent_sms`). Planned before it, kept for the record: the release, then the key typed into the server's `.env` by the developer,
+    and delivered (`sent_sms`), and the developer logged in with a real code («وارد شدم و اوکی همه چی»). Planned before it, kept for the record: the release, then the key typed into the server's `.env` by the developer,
     `SMS_PROVIDER=Kavenegar`, `KAVENEGAR_SENDER`, `SMS_LOG_UNTIL` emptied (docs/server.md, part 2),
     a real code on `panel.yalfan.ir` and one on `app.yalfan.ir`; the log stopgap ends 2027-01-07
     (1405/10/17), so that release comes before it. **Kavenegar allows the links, 1405/10/01** (the
