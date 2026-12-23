@@ -274,6 +274,11 @@ with two galleries; **the developer chose B** the same day, and the page now hol
   2.5 times closer and the finger or mouse moves around it, Esc returns focus to the photo it
   opened from. The photo flies from the card to the page (View Transitions), except under
   «reduce motion».
+  **Built in 11.4c (ADR 0073)** as drawn, with three things added at the developer's word (1405/10/03): a
+  finger swipes between the photos, two fingers (or a trackpad's pinch) take one up to four times closer,
+  and a phone's large photo carries a small magnifier, its only sign that it opens. Changed from the
+  drawing: no wrap from the last photo to the first (the bar's button at an end is faded); the photo whole
+  leaves room above and below for the buttons; its largest file comes only once it is taken closer.
 - **The head**: the model and the pattern, the group, the price («Price on request» in Arabic and
   English, as on the cards), one line about the model.
 - **The pattern**: a group of radios with a legend that names the choice and the body's colour

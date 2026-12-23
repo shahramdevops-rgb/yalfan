@@ -60,8 +60,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 /**
  * A bag's page (11.3b, ADR 0066), in the second look (task 11.4f): the chosen bag's photos beside a column
  * that stays in view, with its name, the workshop's words about it, the model's bags as squares and its
- * sizes, and how to order it until it can be bought here; four other bags under them. Its zoom comes with
- * 11.4c; its price and measurements with the place to type them (11.5).
+ * sizes, and how to order it until it can be bought here; four other bags under them. Its large photo opens
+ * the zoom (11.4c); its price and measurements come with the place to type them (11.5).
  */
 export default async function BagPage(props: Props) {
   const { locale, words, catalog, bag, chosen } = await bagAt(props);
@@ -100,6 +100,18 @@ export default async function BagPage(props: Props) {
           labels={pattern.photos.map((_, place) => fill(words.bag.photoOf, which(place)))}
           label={words.bag.photos}
           names={{ home: photoName('home', bag.number, pattern.key), list: photoName('list', bag.number, pattern.key) }}
+          zoom={{
+            words: {
+              name: words.bag.photos,
+              close: words.shell.close,
+              zoom: words.bag.zoom,
+              previous: words.bag.previous,
+              next: words.bag.next,
+            },
+            opens: pattern.photos.map((_, place) =>
+              pattern.photos.length > 1 ? fill(words.bag.zoomOf, which(place)) : words.bag.zoom,
+            ),
+          }}
         />
         <div className="grid max-w-[32rem] grid-cols-[minmax(0,1fr)] gap-6 wide:sticky wide:top-[calc(var(--header-height)+1.5rem)]">
           <div className="grid gap-[0.2rem]">

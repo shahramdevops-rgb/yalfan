@@ -89,6 +89,13 @@
       transform: translateY(-100%);
     }
   }
+  /* A bag's zoom comes up over the page (task 11.4c). */
+  --animate-zoom-open: zoom-open 0.35s var(--ease-store);
+  @keyframes zoom-open {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 /* Headings in the second look: Vazirmatn in bold in all three languages, the first look's light ones

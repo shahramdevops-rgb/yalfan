@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
+import { Icon } from '../shell/Icon';
 import { BagPhoto, ClothPhoto } from './BagPhoto';
 import { NoPhoto } from './NoPhoto';
 import { pageSizes, type StorePhoto } from './photos';
 import { growsWhenOpened, type CardsOn } from './transitions';
+import { Zoom, type ZoomWords } from './Zoom';
 
 interface GalleryProps {
   /** The bag's photos in the workshop's order, the first its main one: one at least (ADR 0070). */
@@ -21,6 +23,8 @@ interface GalleryProps {
    * card's photo grows into this one when the card is opened.
    */
   names: Record<CardsOn, string>;
+  /** The zoom's words, and the name of each large photo that opens it, by its place. */
+  zoom: { words: ZoomWords; opens: readonly string[] };
 }
 
 /**
@@ -28,7 +32,8 @@ interface GalleryProps {
  * it in one strip, swiped by a finger and snapped to each; under it on a computer the small photos, which
  * bring theirs into the frame, and on a phone a dot for each, so the name and the choices are still in the
  * first screen. The swipe is CSS's; the script keeps the small photos and the dots on the one in view, and
- * moves the strip when a small one is chosen. A bag of one photo has neither row: nothing to choose.
+ * moves the strip when a small one is chosen. A bag of one photo has neither row: nothing to choose. The
+ * photo in view opens the zoom (task 11.4c, Zoom.tsx), which is in the page only while it is open.
  *
  * What a phone downloads: the first photo at once, the next once the page has loaded, and then always the
  * one after the photo in view, so a swipe never meets an empty frame and a bag of twelve photos does not
@@ -36,7 +41,7 @@ interface GalleryProps {
  * and asks for them all at once. Those not yet asked for are in the page but not drawn, so a search engine
  * still finds them; with no script the first one alone is seen.
  */
-export function Gallery({ photos, alts, labels, label, names }: GalleryProps) {
+export function Gallery({ photos, alts, labels, label, names, zoom }: GalleryProps) {
   const strip = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(0);
   // How many of the photos, from the first, are drawn and so asked for: as many as the page's load, a swipe,
@@ -95,7 +100,7 @@ export function Gallery({ photos, alts, labels, label, names }: GalleryProps) {
     setShown(place);
   }, [reach]);
 
-  const show = (place: number) => {
+  const show = (place: number, at = false) => {
     const element = strip.current;
     if (!element) {
       return;
@@ -103,7 +108,7 @@ export function Gallery({ photos, alts, labels, label, names }: GalleryProps) {
     // The photos up to the one chosen are drawn before the strip moves, so it has somewhere to go.
     flushSync(() => reach(place));
     const backwards = getComputedStyle(element).direction === 'rtl' ? -1 : 1;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = at || matchMedia('(prefers-reduced-motion: reduce)').matches;
     heading.current = place;
     clearTimeout(letGo.current);
     letGo.current = setTimeout(() => {
@@ -111,6 +116,16 @@ export function Gallery({ photos, alts, labels, label, names }: GalleryProps) {
     }, 1000);
     element.scrollTo({ left: backwards * place * element.clientWidth, behavior: still ? 'instant' : 'smooth' });
     setShown(place);
+  };
+
+  // The photo the zoom (task 11.4c) is open on, while it is open.
+  const [zooming, setZooming] = useState<number | null>(null);
+  // Closed on another photo, the strip is on that one at once, and the focus on it, as it was on the one
+  // that opened the zoom: the browser's own return of the focus would scroll the strip back to that one.
+  const closeZoom = (place: number) => {
+    setZooming(null);
+    show(place, true);
+    strip.current?.querySelector<HTMLButtonElement>(`[data-zoom="${place}"]`)?.focus({ preventScroll: true });
   };
 
   return (
@@ -146,6 +161,23 @@ export function Gallery({ photos, alts, labels, label, names }: GalleryProps) {
                     eager={place === 0}
                     className="block size-full object-cover"
                   />
+                  {/* Over the photo, not around it, so the photo keeps its own words for a screen reader.
+                      Only the one in view is a stop of the keyboard: a focus on another would scroll the
+                      strip to it. On a phone's width, and on a wide screen no pointer hovers over (a touch tablet),
+                      where no cursor shows, a magnifier says the photo opens. */}
+                  <button
+                    type="button"
+                    data-zoom={place}
+                    aria-label={zoom.opens[place] ?? ''}
+                    aria-haspopup="dialog"
+                    tabIndex={place === shown ? 0 : -1}
+                    onClick={() => setZooming(place)}
+                    className="absolute inset-0 cursor-zoom-in focus-visible:outline-offset-[-0.375rem]"
+                  >
+                    <span className="absolute end-3 bottom-3 grid size-9 place-items-center rounded-full border border-hair bg-canvas/85 text-ink wide:hidden [@media(hover:none)]:grid">
+                      <Icon name="zoomIn" className="size-5" />
+                    </span>
+                  </button>
                 </div>
               ))}
             </div>
@@ -170,6 +202,9 @@ export function Gallery({ photos, alts, labels, label, names }: GalleryProps) {
             </Small>
           ))}
         </div>
+      )}
+      {zooming !== null && (
+        <Zoom photos={photos} alts={alts} labels={labels} words={zoom.words} start={zooming} onClose={closeZoom} />
       )}
     </div>
   );

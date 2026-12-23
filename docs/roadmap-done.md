@@ -4246,3 +4246,51 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   photos by mouse and keyboard, another bag from its first photo, a phone's swipe and dot downloading each photo
   as it comes, the card's photo growing and no other, none between the first page and the list), the stack 80;
   `WARN` for `vite`'s known flaw (development tools only, 3.8d).
+
+- **11.4c A bag's zoom.** Split from 11.3b in its plan (the developer, 1405/09/29: «اره»). Merged into 11.4f
+  (1405/10/01, 11.4d's plan), since the gallery is that page's largest part and would otherwise be built
+  twice; **split from it again in 11.4f's plan (1405/10/02, the developer: «برو بریم»)**: the gallery is built
+  whole in 11.4f, and the zoom only opens from its large photo, so nothing is built twice, while the zoom is
+  the riskiest part (a mouse, a finger, a pinch, the keyboard) with tests of its own, and apart each diff
+  and each review stays small. What it is: the photo on the whole screen, in the native `<dialog>`, close
+  enough to see the stitching (the brief), the bag's other photos reached from it. *Done when:* the zoom
+  works by mouse, finger and keyboard, in fa, ar and en, and nothing it loads is asked for before it opens.
+  Planned and built in a session of its own after 11.4f.
+  **Done 1405/10/03** (ADR 0073).
+  - Settled in its plan (the developer: «شروع کن»): the drawing of 11.0b kept (the store's cream, the close button
+    with the focus, a bar at the foot with the photo before, «عکس ۲ از ۳», the next and the zoom's button; a click
+    or a tap 2.5 times closer; the arrows between the photos, the next to the left in Persian and Arabic), and
+    three things added: a finger swipes between the photos, two fingers take one up to four times closer, and a
+    phone's large photo carries a small magnifier. No wrap from the last photo to the first, as the drawing had.
+  - The zoom (`web/store/src/catalog/Zoom.tsx`): the browser's own modal `<dialog>`, mounted only while it is
+    open; opened by a button over the gallery's large photo, only the photo in view a stop of the keyboard. By
+    the mouse: a click closer, the photo following it, a trackpad's pinch (Ctrl with the wheel). By a finger: a
+    swipe, a tap, a drag, two fingers. By the keyboard: the arrows between photos and, once closer, over the
+    photo; the bar's buttons; Esc. Closed on another photo, the gallery is on that one with the focus.
+  - Every gesture the script's own, no package: the browser's pinch takes the whole page closer, and its
+    scrolling cannot hand a swipe over to a pinch. The geometry apart in `zoomView.ts`, with tests of its own.
+  - What it downloads: nothing before it opens; then the file the page already has (the gallery's own `sizes`);
+    a photo's largest file only once it is taken closer, faded in over it. Its script, under 4 KB compressed,
+    stays in the page's.
+  - Found on the way: a key pressed the moment the zoom opened was lost until the screen was measured (a test is
+    that fast; the arrows no longer wait for it); the bar touched the photo's foot (80 px kept above and below);
+    the zoom asked for the photo again in another width (it now asks with the gallery's own `sizes`).
+  - The audit (`web-design-guidelines`): one finding fixed, the layout read on every mouse move (the measured
+    size used instead); two answered: the photo's area is a `<div>` because it carries the drag and the pinch,
+    the bar's button and the keys being its keyboard way; and nothing is drawn over the photo under the pointer,
+    its `zoom-in` cursor saying it opens.
+  - The review (`reviewer`, on sonnet): no rule of the project broken; five findings, all fixed. Tests added of a
+    swipe in English, of one past the first photo, and of «reduce motion» (closing on another photo from a phone
+    was already tested). The strip glided when a phone turned: it now jumps. When one finger of a pinch lifted
+    near whole, the other kept the old view; and two fingers that only touched asked for the largest file: it is
+    asked for once they have spread. Ctrl with the wheel over the bar zoomed the browser's page: the whole zoom
+    listens. The magnifier was by the width alone, so a wide touch tablet had neither it nor a cursor: it is
+    also shown where no pointer hovers, not by that alone, since Chromium drops `(hover: none)` while it takes a
+    whole page's picture (found by the phone's screenshots, then checked inside the image).
+  Not checked by a machine: Android's Back closing it, and an iPhone's Safari; the developer's own phone is the
+  check.
+  The developer looked at a local copy and the pictures (1405/10/03: «دیدم»).
+  Checked: .NET 1286, web 479 (`zoomView.test.ts` new), the panel's screens 216, the contractors' 51, the store's
+  126 (`screens/zoom.spec.ts` new, with six pictures `zoom-*`, the zoom open in fa, ar and en at both widths; the
+  bag page's phone pictures redrawn with the magnifier), the stack 80; `WARN` for `vite`'s known flaw (development
+  tools only, 3.8d).

@@ -126,7 +126,7 @@ machine it runs on for ten minutes (3.9c, added). **11.2d set aside the same day
 («فعلا نیازی نیستش که سایت اصلی رو بفرستیم روی سرور»), so 11.4f comes next; **11.4f split in its plan the same
 day**: the zoom (11.4c) after it, in a session of its own (reason under 11.4c). **11.4f done 1405/10/02** (a bag's page in
 the second look, ADR 0072); found in its checks: a new photo's folder now and then refused on Windows (11.4k,
-added). **Next: 11.4c**, the zoom, in a session of its own.
+added). **11.4c done 1405/10/03** (a bag's zoom, ADR 0073). **Next: not chosen yet**; the developer chooses.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1450,22 +1450,17 @@ is applied for with (O.13), which is slow. Decided with it:
   developer has many photos (1405/10/02): he puts them in himself in the panel, on the server once this is
   done, never sent to the assistant, since a photo put in a local copy does not reach the server and one
   sent in a chat only costs tokens.
-- **11.4c A bag's zoom.** Split from 11.3b in its plan (the developer, 1405/09/29: «اره»). Merged into 11.4f
-  (1405/10/01, 11.4d's plan), since the gallery is that page's largest part and would otherwise be built
-  twice; **split from it again in 11.4f's plan (1405/10/02, the developer: «برو بریم»)**: the gallery is built
-  whole in 11.4f, and the zoom only opens from its large photo, so nothing is built twice, while the zoom is
-  the riskiest part (a mouse, a finger, a pinch, the keyboard) with tests of its own, and apart each diff
-  and each review stays small. What it is: the photo on the whole screen, in the native `<dialog>`, close
-  enough to see the stitching (the brief), the bag's other photos reached from it. *Done when:* the zoom
-  works by mouse, finger and keyboard, in fa, ar and en, and nothing it loads is asked for before it opens.
-  **Next after 11.4f**, in a session of its own.
+- **11.4c A bag's zoom.** Done 1405/10/03 (ADR 0073): the large photo opens it, the browser's own dialog; closer
+  by a click, a tap, two fingers or a trackpad, moved by the mouse, a finger or the keys, from photo to photo by a
+  swipe, the arrows or the bar; a photo's largest file only once it is taken closer. Left open: Android's Back and
+  an iPhone's Safari, seen only on a phone. Whole entry and report in docs/roadmap-done.md.
 - **11.4d The photos in the store, the card and the list.** Done 1405/10/01 (ADR 0068): each page asks for
   the width it shows, at the store's own address; the card, the list and the theme in the second look. Left
   open: the cloth from close up (11.4g); a bag's page (11.4f); the first page (11.4h).
 - **11.4f A bag's page in the second look.** Done 1405/10/02 (ADR 0072): the photos in a strip swiped by CSS,
   small photos under it on a computer and a dot for each on a phone, each photo drawn one ahead of the one in
   view; the model's bags as squares of their first photo; the way to order a box with one main button; a card's
-  photo growing into the page. Left open: the zoom (11.4c, next); the price and measurements (11.5). Whole entry
+  photo growing into the page. Left open: the price and measurements (11.5); the zoom was 11.4c. Whole entry
   and report in docs/roadmap-done.md.
 - **11.4g The colours guessed from a bag's photo.** Done 1405/10/01 (ADR 0069): thirteen fixed names, up to
   three a bag, read by the API from a small copy as each photo is stored, its ground set aside; right for a bag

@@ -102,6 +102,15 @@ export interface Messages {
     photoOf: string;
     /** A photo of a bag of several, for one who cannot see it: its name and which photo it is. */
     photoAlt: string;
+    /**
+     * The zoom (task 11.4c): the button that takes the photo closer and back, and the large photo that opens
+     * it; on a bag of several photos the large photo says which it is, «بزرگ‌نمایی عکس ۲ از ۳».
+     */
+    zoom: string;
+    zoomOf: string;
+    /** In the zoom, the way to the photo before and the next. */
+    previous: string;
+    next: string;
     /** Where the bag will be bought (Phase 12), and how to order it until then. */
     soon: string;
     soonText: string;
