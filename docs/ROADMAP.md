@@ -170,7 +170,8 @@ and then, each host given a logger of its own (ADR 0011).
 **2.12d done 1405/10/04**: why two browser tests were red now and then, a focus that came late on the panel's steps and
 a store test that scrolled too early (ADR 0031, ADR 0063); 2.12e split from it. **2.12e done the same day**: the
 count's step no longer seen again for a moment after a work order is issued (ADR 0003 point 21).
-**Next:** the developer chooses: 11.5e (once the workshop has its words) or 11.4h.
+**Next:** 11.4h, its drawing kept as it is (the developer, 1405/10/04), since it waits for nobody; 11.5e once the
+workshop has its words.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1558,7 +1559,9 @@ is applied for with (O.13), which is slow. Decided with it:
   and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall
   photo; the three groups, each a wide photo; the eight newest bags; the workshop's steps on the tint with a
   photo beside them; the prints as squares, each opening its list (ADR 0064 point 12; the
-  list by print is there since 11.5d, ADR 0085). **The collections** came here from 11.5d (1405/10/03), since the
+  list by print is there since 11.5d, ADR 0085). **The drawing stays, said 1405/10/04**: built as above, and drawn
+  again later only if he asks («اگه بعدا نیاز به باز طراحی بود میگم که عوضش کنی»), so its plan does not ask about it
+  again. **The collections** came here from 11.5d (1405/10/03), since the
   look he chose has none and this page is where one would be seen: to ask in its plan whether he wants them at all;
   if so, their photo and words typed in the panel (ADR 0064 point 13). *Done when:* it matches the drawing chosen
   then, in fa, ar and en at both widths.
