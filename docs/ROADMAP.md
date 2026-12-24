@@ -148,7 +148,10 @@ the number shown is switched off for login (under 11.3c).
 **3.10 added and done 1405/10/03**, in a worktree beside other tasks: a door in Yalfan's proxy for the developer's
 personal site, another project coming to this server (ADR 0078); **3.10b comes next for the server**, that door alone
 on the release it runs, not Yalfan's unreleased tasks (reason under 3.10b).
-**Next:** the developer chooses: 11.5 (the store's admin in the panel) or 2.12 (the order).
+**11.5 split 1405/10/03 in its plan** into 11.5 (the price), 11.5b (measurements and the body), 11.5c (Arabic
+and English texts) and 11.5d (the prints, the collections, care and delivery), reason under 11.5b; **11.5 done
+the same day** in a worktree beside 3.10: a model's price, from the panel to the store (ADR 0079).
+**Next:** the developer chooses: 11.5b, 11.5c or 11.5d; 2.12 (the order) is under way in a session of its own.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1464,7 +1467,7 @@ is applied for with (O.13), which is slow. Decided with it:
 - **11.3d Search.** Done 1405/09/29 (ADR 0065): the header's field on a computer and a sheet on a
   phone, run on Enter; every word found in a bag's model, group, fabric, colour or number, in the three
   languages at once and however it is spelled; in the address beside the filters, which narrow it; kept
-  by no search engine. Left open: a bag's print, with the field that names it (11.5); suggestions while
+  by no search engine. Left open: a bag's print, with the field that names it (11.5d); suggestions while
   typing, asked again after the photos (11.4); the Arabic words, read with the rest before 11.7.
 - **11.3b A bag's page.** Done 1405/09/29 (ADR 0066): its pattern and size chosen by links and kept in
   the address in one number, the workshop's words about it, «به زودی» with the bag's code to say on the
@@ -1518,7 +1521,7 @@ is applied for with (O.13), which is slow. Decided with it:
 - **11.4f A bag's page in the second look.** Done 1405/10/02 (ADR 0072): the photos in a strip swiped by CSS,
   small photos under it on a computer and a dot for each on a phone, each photo drawn one ahead of the one in
   view; the model's bags as squares of their first photo; the way to order a box with one main button; a card's
-  photo growing into the page. Left open: the price and measurements (11.5); the zoom was 11.4c. Whole entry
+  photo growing into the page. Left open: the measurements (11.5b); the zoom was 11.4c. Whole entry
   and report in docs/roadmap-done.md.
 - **11.4g The colours guessed from a bag's photo.** Done 1405/10/01 (ADR 0069): thirteen fixed names, up to
   three a bag, read by the API from a small copy as each photo is stored, its ground set aside; right for a bag
@@ -1546,22 +1549,30 @@ is applied for with (O.13), which is slow. Decided with it:
   photo; the three groups, each a wide photo; the eight newest bags; the workshop's steps on the tint with a
   photo beside them; the prints as squares (ADR 0064 point 12). *Done when:* it matches the drawing chosen
   then, in fa, ar and en at both widths.
-- **11.5 Store admin in the panel.** Which products show, order, translations, prices, and a new
-  model's place in the store (the workshop does all of it, decided 1405/09/24 under Phase 11).
-  *Done when:* the operator publishes a product without the developer.
-  The switch that shows a model is on its page since 11.4 (ADR 0067). From 11.1 (ADR 0060): the
-  translations are optional Arabic and English fields on the model's store page, never on the
-  production screens (point 17); the price is Rial and sent only on Persian pages (point 15).
-  From 11.3 (ADR 0064 point 13): the list's order by price; the collections among the bags, their
-  photo and words typed here; and **a bag's print** («پلنگی», «گلیم»), asked of the developer in 11.3's
-  plan: «میتونه خوب باشه که با طرح هم ببینه مثلا پلنگی مثلا گلیم … ولی این ها فقط برای سرچ کردن هستش»
-  (1405/09/28). A word for finding a bag, filtered by in the list and searched (11.3d), never part of
-  what a bag is, and never asked by production. To settle in the plan: one print or several for a
-  bag, whether from a shared list (the proposal, so «گلیم» is not typed two ways), and whether the
-  store calls it «طرح», his word, or the drawing's «نقش».
-  From 11.3b (ADR 0066): a model's measurements (per size) and its body's material and colour, for its
-  page (that its «توضیح» is public is said beside the store's switch since 11.4); and the store's care and delivery
-  texts, written once for every bag, if the workshop is to change them itself.
+- **11.5 A model's price in the store.** Done 1405/10/03 (ADR 0079): one Rial price for all a model's bags,
+  typed in the store's part of its page by every staff role, each change in its history, a save from a page
+  showing another price refused; shown on Persian pages alone, with the list's order by price; none yet says
+  «قیمت را از کارگاه بپرسید». One price for every size too, for now. Whole entry and report in
+  docs/roadmap-done.md.
+- **11.5b A bag's measurements and its body.** Split from 11.5 (1405/10/03; it held five things, each with a
+  screen, a table and a place in the store, too many for one diff). A model's measurements, per size, and its
+  body's material and colour, typed on the model's page in the panel and shown on its page in the store (ADR
+  0066). To ask in its plan: which measures the workshop gives (width, height, depth, the strap?). One price
+  stands for every size, for now (ADR 0079 point 1).
+  *Done when:* the operator types them and the store shows them.
+- **11.5c Arabic and English names and descriptions.** Split from 11.5. Optional fields on the model's store
+  page, never on the production screens, by whoever knows the language, the Persian showing until then (ADR
+  0060 point 17); the lists' names too (groups, fabrics, sizes). *Done when:* a name typed in English stands in
+  the store's English pages.
+- **11.5d The prints, the collections, care and delivery.** Split from 11.5. **A bag's print** («پلنگی»,
+  «گلیم»), asked of the developer in 11.3's plan: «میتونه خوب باشه که با طرح هم ببینه مثلا پلنگی مثلا گلیم …
+  ولی این ها فقط برای سرچ کردن هستش» (1405/09/28). A word for finding a bag, filtered by in the list and
+  searched (11.3d), never part of what a bag is, and never asked by production. To settle in the plan: one
+  print or several for a bag, whether from a shared list (the proposal, so «گلیم» is not typed two ways), and
+  whether the store calls it «طرح», his word, or the drawing's «نقش». The collections among the bags, their
+  photo and words typed here (ADR 0064 point 13). The store's care and delivery texts, written once for every
+  bag, and the story's and contact page's words (ADR 0077 point 1), if the workshop is to change them itself.
+  *Done when:* the operator publishes a product, its print included, without the developer.
 - **11.6 SEO foundation (asked by the developer 1405/08/24).** Structured product data, titles
   and descriptions per locale, clean URLs, sitemap per language, page-speed budget, Google Search
   Console and analytics set up. *Done when:* every product page passes Google's rich-results

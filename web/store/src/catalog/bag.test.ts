@@ -16,6 +16,7 @@ const bag = (sizes: StoreOption[], keys: number[]): StoreBag => ({
   name: { text: 'الوند', lang: 'fa' },
   description: null,
   group: null,
+  price: null,
   sizes,
   patterns: keys.map((key) => ({ key, fabric: linen, colours: ['navy'], photos: [] })),
 });
@@ -70,6 +71,7 @@ describe('the bags beside a bag', () => {
     name: { text: String(number), lang: 'fa' },
     fabric: linen,
     colours: ['navy'],
+    price: null,
     photos: [],
     cloths: [],
   });

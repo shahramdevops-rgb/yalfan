@@ -22,6 +22,9 @@ public sealed class Product : Entity
 
     public const int MaxSizes = 20;
 
+    /// <summary>A price is typed in the panel's field of 15 digits, as every amount is (ADR 0024).</summary>
+    public const long MaxPrice = 999_999_999_999_999;
+
     private readonly List<ProductTranslation> _translations = [];
     private readonly List<ProductSize> _sizes = [];
     private readonly List<Variant> _variants = [];
@@ -54,6 +57,14 @@ public sealed class Product : Entity
     /// shows a model only while both are on.
     /// </summary>
     public bool IsInStore { get; private set; }
+
+    /// <summary>
+    /// What the store sells one bag of the model for, in Rial, or null until the workshop has typed
+    /// it (task 11.5, ADR 0079): one price for all its bags, whatever their colour (the developer,
+    /// 1405/10/03). The retail price; wholesale prices are apart (8.1, 13.1). A sales order copies it when
+    /// it is made, so a new price never changes an old order (Phase 12).
+    /// </summary>
+    public Money? Price { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -210,6 +221,38 @@ public sealed class Product : Entity
 
     /// <summary>Shows the model in the store, or takes it out (ADR 0060).</summary>
     public void SetInStore(bool isInStore) => IsInStore = isInStore;
+
+    /// <summary>
+    /// The store's price of the model, or none, the store then saying to ask the workshop (ADR 0079).
+    /// More than zero: a bag at nothing would be a mistake before every visitor.
+    /// </summary>
+    public Result SetPrice(Money? price)
+    {
+        if (price is null)
+        {
+            Price = null;
+            return Result.Success();
+        }
+
+        // The use case builds the amount from Rial; another currency is a bug, not a user mistake.
+        if (price.Currency != Currency.Irr)
+        {
+            throw new ArgumentException("The store's price is in Rial (ADR 0002).", nameof(price));
+        }
+
+        if (!price.IsPositive)
+        {
+            return CatalogErrors.PriceNotPositive;
+        }
+
+        if (price.Amount > MaxPrice)
+        {
+            return CatalogErrors.PriceTooLarge;
+        }
+
+        Price = price;
+        return Result.Success();
+    }
 
     /// <summary>
     /// Switches one bag on or off: a fabric, colour or size that is no longer made. Never deleted,

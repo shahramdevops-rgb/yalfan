@@ -453,7 +453,7 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         string[] allowed =
         [
             "number", "name", "description", "group", "groupId", "sizes", "patterns", "key", "fabric", "fabricId", "colours",
-            "id", "text", "lang", "groups", "fabrics", "bags", "photos", "width", "height", "widths",
+            "id", "text", "lang", "groups", "fabrics", "bags", "photos", "width", "height", "widths", "price",
         ];
         Assert.Empty(names.Except(allowed));
 

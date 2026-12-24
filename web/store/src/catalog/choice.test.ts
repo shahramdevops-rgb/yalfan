@@ -9,11 +9,14 @@ import {
   choiceIn,
   coloursToChoose,
   groupsToChoose,
+  inOrder,
+  offersOrder,
   pageIn,
   queryOf,
   relOf,
   withColour,
   withGroup,
+  withOrder,
   withoutFilters,
   withoutSearch,
 } from './choice';
@@ -28,10 +31,16 @@ const navy: ColourCode = 'navy';
 const red: ColourCode = 'red';
 const cream: ColourCode = 'cream';
 
-const bag = (number: number, groupId: string | null, patterns: [fabric: string | null, ...ColourCode[]][]) => ({
+const bag = (
+  number: number,
+  groupId: string | null,
+  patterns: [fabric: string | null, ...ColourCode[]][],
+  price: number | null = null,
+) => ({
   number,
   name: { text: `مدل ${number}`, lang: 'fa' as const },
   groupId,
+  price,
   patterns: patterns.map(([fabricId, ...colours], index) => ({ key: index + 1, fabricId, colours, photos: [] })),
 });
 
@@ -101,7 +110,7 @@ describe('the cards', () => {
 describe('the choice in an address', () => {
   it('is the group and the colours the address names, in one order however it has them', () => {
     const choice = choiceIn({ group: 'hand', colour: 'red,CREAM' }, catalog);
-    expect(choice).toEqual({ search: '', group: hand, colours: [cream, red] });
+    expect(choice).toEqual({ search: '', group: hand, colours: [cream, red], sort: null });
     expect(keys(cardsIn(cards, choice))).toEqual(['101-1', '101-2', '101-3']);
   });
 
@@ -115,11 +124,13 @@ describe('the choice in an address', () => {
       search: '',
       group: null,
       colours: [cream],
+      sort: null,
     });
     expect(choiceIn({ group: ['hand', 'backpack'], colour: undefined }, catalog)).toEqual({
       search: '',
       group: hand,
       colours: [],
+      sort: null,
     });
     expect(keys(cardsIn(cards, choiceIn({}, catalog)))).toEqual(keys(cards));
   });
@@ -159,7 +170,7 @@ describe('a link to a list', () => {
     expect(relOf(queryOf(choice, 2))).toBe('nofollow');
     // The one colour taken off: the group's own list.
     expect(relOf(withColour(catalog, choice, cream))).toBeUndefined();
-    expect(relOf(queryOf({ search: '', group: hand, colours: [] }, 2))).toBeUndefined();
+    expect(relOf(queryOf({ search: '', group: hand, colours: [], sort: null }, 2))).toBeUndefined();
     expect(relOf({})).toBeUndefined();
   });
 });
@@ -168,7 +179,7 @@ describe('a search in an address', () => {
   const choice = choiceIn({ q: ' كيف  سبز ', group: 'hand', colour: 'cream' }, catalog);
 
   it('is what was typed, on one line, beside the group and the colours', () => {
-    expect(choice).toEqual({ search: 'كيف سبز', group: hand, colours: [cream] });
+    expect(choice).toEqual({ search: 'كيف سبز', group: hand, colours: [cream], sort: null });
     expect(choiceIn({ q: ['کوله', 'کیف'] }, catalog).search).toBe('کوله');
     expect(choiceIn({ q: '؟!' }, catalog).search).toBe('');
   });
@@ -184,9 +195,17 @@ describe('a search in an address', () => {
 
   it('offers only the groups it found a bag in, and the one chosen', () => {
     const found = cards.filter((card) => card.group === backpack);
-    expect(groupsToChoose(found, { search: 'کوله', group: null, colours: [] }, catalog)).toEqual([backpack]);
-    expect(groupsToChoose(found, { search: 'کوله', group: hand, colours: [] }, catalog)).toEqual([hand, backpack]);
-    expect(groupsToChoose(cards, { search: '', group: null, colours: [] }, catalog)).toEqual([hand, backpack]);
+    expect(groupsToChoose(found, { search: 'کوله', group: null, colours: [], sort: null }, catalog)).toEqual([
+      backpack,
+    ]);
+    expect(groupsToChoose(found, { search: 'کوله', group: hand, colours: [], sort: null }, catalog)).toEqual([
+      hand,
+      backpack,
+    ]);
+    expect(groupsToChoose(cards, { search: '', group: null, colours: [], sort: null }, catalog)).toEqual([
+      hand,
+      backpack,
+    ]);
   });
 
   it('is never for a search engine to follow, whatever else the link holds', () => {
@@ -229,5 +248,82 @@ describe('the list’s addresses', () => {
     expect(leadsHere('/fa/bags', '/fa/bags', open)).toBe(false);
     expect(leadsHere('/fa/bags', '/fa/bags', new URLSearchParams('colour=a'))).toBe(true);
     expect(leadsHere('/fa/story', '/fa/bags', new URLSearchParams())).toBe(false);
+  });
+});
+
+describe('the prices and the order by them (task 11.5)', () => {
+  // The newest first, two of one price, and one the workshop has not priced.
+  const one: [string, ColourCode][] = [['linen', navy]];
+  const priced: StoreCatalog = {
+    ...catalog,
+    bags: [
+      bag(105, 'hand', one, 29_000_000),
+      bag(104, 'hand', one),
+      bag(103, 'backpack', [...one, ['suede', red]], 38_000_000),
+      bag(102, 'hand', one, 29_000_000),
+      bag(101, null, one, 19_500_000),
+    ],
+  };
+  const pricedCards = cardsOf(priced);
+
+  it('gives each card its model’s price, and says to ask for one not typed yet', () => {
+    expect(pricedCards.map((card) => card.price)).toEqual([
+      29_000_000,
+      'ask',
+      38_000_000,
+      38_000_000,
+      29_000_000,
+      19_500_000,
+    ]);
+  });
+
+  it('says nothing of prices where no bag has one, as in Arabic and English', () => {
+    expect(new Set(cards.map((card) => card.price))).toEqual(new Set([null]));
+    expect(choiceIn({ sort: 'cheap' }, catalog).sort).toBeNull();
+    expect(offersOrder(cards, { sort: null })).toBe(false);
+  });
+
+  it('puts the cheapest or the dearest first, those of no price last either way, the newest first of one price', () => {
+    expect(keys(inOrder(pricedCards, 'cheap'))).toEqual(['101-1', '105-1', '102-1', '103-1', '103-2', '104-1']);
+    expect(keys(inOrder(pricedCards, 'dear'))).toEqual(['103-1', '103-2', '105-1', '102-1', '101-1', '104-1']);
+    expect(keys(inOrder(pricedCards, null))).toEqual(keys(pricedCards));
+  });
+
+  it('is read from the address, and anything else is the newest first', () => {
+    expect(choiceIn({ sort: 'dear' }, priced).sort).toBe('dear');
+    for (const sort of ['', 'newest', 'DEAR', '<script>', undefined]) {
+      expect(choiceIn({ sort }, priced).sort, String(sort)).toBeNull();
+    }
+  });
+
+  it('is offered when two prices differ, or when one is chosen and can be taken off', () => {
+    expect(offersOrder(pricedCards, { sort: null })).toBe(true);
+    const same = pricedCards.filter((card) => card.group?.id === 'hand');
+    expect(offersOrder(same, { sort: null })).toBe(false);
+    expect(offersOrder(same, { sort: 'cheap' })).toBe(true);
+  });
+
+  it('is kept by every other choice, and starts the list again from its first page', () => {
+    const choice = choiceIn({ group: 'hand', colour: 'navy', q: 'کیف', sort: 'cheap' }, priced);
+    expect(withColour(priced, choice, navy).sort).toBe('cheap');
+    expect(withGroup(pricedCards, choice, null).sort).toBe('cheap');
+    expect(withoutSearch(choice).sort).toBe('cheap');
+    expect(withoutFilters(choice)).toMatchObject({ search: 'کیف', group: undefined, colours: [], sort: 'cheap' });
+    expect(queryOf(choice, 2)).toMatchObject({ sort: 'cheap', page: 2 });
+    expect(withOrder(choice, 'dear')).toMatchObject({ group: 'hand', colours: ['navy'], sort: 'dear', page: 1 });
+    expect(withOrder(choice, null).sort).toBeUndefined();
+  });
+
+  it('is the same bags again for a search engine: its group’s list, and links it does not follow', () => {
+    const choice = choiceIn({ group: 'hand', sort: 'cheap' }, priced);
+    expect(bagsPath(canonicalQuery(choice, 2))).toBe('/bags?group=hand');
+    expect(relOf(queryOf(choice))).toBe('nofollow');
+    expect(relOf(withOrder(choice, null))).toBeUndefined();
+  });
+
+  it('stands before the page in the address', () => {
+    expect(bagsPath({ group: 'g', colours: ['navy'], sort: 'cheap', page: 2 })).toBe(
+      '/bags?group=g&colour=navy&sort=cheap&page=2',
+    );
   });
 });

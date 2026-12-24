@@ -10,6 +10,7 @@ import { Gallery } from '../../../../catalog/Gallery';
 import { HowToOrder } from '../../../../catalog/HowToOrder';
 import { LocalText } from '../../../../catalog/LocalText';
 import { PatternName } from '../../../../catalog/PatternName';
+import { Price } from '../../../../catalog/Price';
 import { photoName } from '../../../../catalog/transitions';
 import { alternatesFor } from '../../../../i18n/alternates';
 import { currentLocale } from '../../../../i18n/current';
@@ -59,9 +60,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 /**
  * A bag's page (11.3b, ADR 0066), in the second look (task 11.4f): the chosen bag's photos beside a column
- * that stays in view, with its name, the workshop's words about it, the model's bags as squares and its
- * sizes, and how to order it until it can be bought here; four other bags under them. Its large photo opens
- * the zoom (11.4c); its price and measurements come with the place to type them (11.5).
+ * that stays in view, with its name, its price (task 11.5), the workshop's words about it, the model's bags
+ * as squares and its sizes, and how to order it until it can be bought here; four other bags under them. Its
+ * large photo opens the zoom (11.4c); its measurements come with the place to type them (11.5b).
  */
 export default async function BagPage(props: Props) {
   const { locale, words, catalog, bag, chosen } = await bagAt(props);
@@ -127,6 +128,8 @@ export default async function BagPage(props: Props) {
               </p>
             )}
           </div>
+          {/* As drawn, under the name. In Arabic and English the API sends none (ADR 0060 point 15). */}
+          <Price price={bag.price ?? 'ask'} locale={locale} words={words.price} large />
           {bag.description && (
             // In the lines the workshop typed it in.
             <p

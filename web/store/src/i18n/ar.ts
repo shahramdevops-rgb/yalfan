@@ -37,6 +37,10 @@ export const ar: Messages = {
   list: {
     groups: 'نوع الحقيبة',
     colour: 'اللون',
+    order: 'الترتيب',
+    newest: 'الأحدث',
+    cheap: 'الأقل سعرًا',
+    dear: 'الأعلى سعرًا',
     none: 'لا توجد حقيبة بهذا الاختيار.',
     clear: 'مسح التصفية',
     searched: 'البحث:',
@@ -52,6 +56,7 @@ export const ar: Messages = {
     description: 'كل حقائب يلفان القماشية بنقوش إيرانية، من ورشة يلفان في همدان.',
     groupDescription: '{group} من يلفان: من القماش، بنقوش إيرانية، من ورشة يلفان في همدان.',
   },
+  price: { amount: '{n} ريال إيراني', ask: 'السعر عند الطلب' },
   colours: {
     black: 'أسود',
     white: 'أبيض',

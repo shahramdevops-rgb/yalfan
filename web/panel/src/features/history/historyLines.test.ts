@@ -66,6 +66,17 @@ describe('describeSave', () => {
     ).toEqual(['مدل در فروشگاه گذاشته شد', 'مدل از فروشگاه برداشته شد']);
   });
 
+  it("tells a model's price typed, changed and taken off, with the amounts to be shown in words (ADR 0079)", () => {
+    const price = (old: string | null, now: string | null) =>
+      describeSave([change('model', 'updated', null, [{ name: 'price', old, new: now }])]);
+
+    expect(price(null, '38000000')).toEqual([{ text: 'قیمت فروش گذاشته شد', amount: '38000000' }]);
+    expect(price('38000000', '41500000')).toEqual([
+      { text: 'قیمت فروش عوض شد', amount: '41500000', oldAmount: '38000000' },
+    ]);
+    expect(price('41500000', null)).toEqual([{ text: 'قیمت فروش برداشته شد', oldAmount: '41500000' }]);
+  });
+
   it('says a bag of the store was made and its fabric said, by its number (11.4i)', () => {
     expect(
       texts([

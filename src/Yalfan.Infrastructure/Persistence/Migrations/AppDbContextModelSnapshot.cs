@@ -166,6 +166,19 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("number");
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Price", "Yalfan.Domain.Catalog.Product.Price#Money", b1 =>
+                        {
+                            b1.Property<long>("Amount")
+                                .HasColumnType("bigint")
+                                .HasColumnName("price");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("price_currency");
+                        });
+
                     b.HasKey("Id")
                         .HasName("pk_products");
 
@@ -176,7 +189,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_products_number");
 
-                    b.ToTable("products", (string)null);
+                    b.ToTable("products", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_products_price", "(price IS NULL) = (price_currency IS NULL) AND (price IS NULL OR (price > 0 AND price_currency = 'IRR'))");
+                        });
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Catalog.ProductPattern", b =>

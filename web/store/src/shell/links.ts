@@ -3,11 +3,13 @@ import type { Locale } from '../i18n/locales';
 // The store's addresses, in one place, so every part of it leads to the same pages. The store is not
 // public before 11.7.
 
-/** What the address of the list of bags holds: a search, the choice of a group and colours, and the page. */
+/** What the address of the list of bags holds: a search, the choice of a group and colours, its order, and the page. */
 export interface ListQuery {
   search?: string;
   group?: string;
   colours?: readonly string[];
+  /** The order the list is in, when it is not the newest first. */
+  sort?: string;
   page?: number;
 }
 
@@ -19,11 +21,12 @@ export const searchKey = 'q';
  * own, the same in every language, so the language switch keeps the choice. The first page has no
  * number, so it has one address.
  */
-export function bagsPath({ search, group, colours = [], page = 1 }: ListQuery = {}): string {
+export function bagsPath({ search, group, colours = [], sort, page = 1 }: ListQuery = {}): string {
   const query = [
     search && `${searchKey}=${encodeURIComponent(search)}`,
     group && `group=${encodeURIComponent(group)}`,
     colours.length > 0 && `colour=${colours.map(encodeURIComponent).join(',')}`,
+    sort && `sort=${encodeURIComponent(sort)}`,
     page > 1 && `page=${page}`,
   ].filter(Boolean);
   return query.length > 0 ? `/bags?${query.join('&')}` : '/bags';

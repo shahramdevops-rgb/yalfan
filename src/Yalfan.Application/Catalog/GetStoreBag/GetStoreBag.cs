@@ -14,12 +14,14 @@ public sealed record GetStoreBagQuery(string? Locale, int Number);
 /// <summary>
 /// A model as its page shows it: its group when that is active, its sizes in their order, every bag
 /// being sold in each of them (task 11.4i), and its bags in the store in the order they were made.
+/// <paramref name="Price"/> as in the catalog (ADR 0079).
 /// </summary>
 public sealed record StoreBag(
     int Number,
     StoreText Name,
     StoreText? Description,
     StoreOption? Group,
+    long? Price,
     IReadOnlyList<StoreOption> Sizes,
     IReadOnlyList<StorePattern> Patterns);
 
@@ -65,6 +67,7 @@ internal sealed class GetStoreBagHandler(IAppDbContext db) : IQueryHandler<GetSt
             StoreShelf.ModelName(model, locale.Value),
             StoreShelf.ModelDescription(model, locale.Value),
             shown.Group is { } group ? StoreShelf.Option(group.Id, group.Names, locale.Value) : null,
+            StoreShelf.Price(model, locale.Value),
             shown.Sizes.Select(size => StoreShelf.Option(size.Id, size.Names, locale.Value)).ToList(),
             patterns);
     }

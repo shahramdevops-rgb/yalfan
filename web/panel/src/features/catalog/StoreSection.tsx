@@ -41,6 +41,7 @@ import {
 } from './photos';
 import { patternsApi, patternsKey, type Pattern, type Photo } from './patternsApi';
 import { productsApi, type ProductDetails } from './productsApi';
+import { StorePrice } from './StorePrice';
 
 const ignore = () => undefined;
 
@@ -51,9 +52,9 @@ const nameOf = (pattern: Pick<Pattern, 'number'>) => t('patterns.name', { number
 
 /**
  * What the store shows of a model, put in by the workshop itself (ADR 0067): the switch that puts it there
- * (ADR 0060), and its bags (task 11.4i), each made by its photos, chosen or dropped, dragged into order, the
- * first being the one on the bag's card, said to be of a fabric or of none, and its colours put right where
- * the guess of its first photo was wrong (11.4j).
+ * (ADR 0060), its price (ADR 0079), and its bags (task 11.4i), each made by its photos, chosen or dropped,
+ * dragged into order, the first being the one on the bag's card, said to be of a fabric or of none, and its
+ * colours put right where the guess of its first photo was wrong (11.4j).
  */
 export function StoreSection({ product, write }: { product: ProductDetails; write: Write<ProductDetails> }) {
   const headingId = useId();
@@ -104,6 +105,8 @@ export function StoreSection({ product, write }: { product: ProductDetails; writ
 
       {error && <FieldError>{error}</FieldError>}
       {product.isInStore && !product.isActive && <Notice tone="warning">{t('store.inactiveNote')}</Notice>}
+
+      <StorePrice product={product} write={write} />
 
       {patterns.isPending || fabrics.isPending ? (
         <ListSkeleton rows={2} />

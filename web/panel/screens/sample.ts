@@ -74,6 +74,7 @@ export const model: Schemas['ProductDetails'] = {
   category: backpacks,
   isActive: true,
   isInStore: true,
+  price: 38_000_000,
   sizes: [small, large],
   variants: [
     bag(1, canvas, black, small),

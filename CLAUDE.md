@@ -258,7 +258,8 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/statement.spec.ts`, the printed statement and a settlement's receipt, ADR 0040;
   `screens/reports.spec.ts`, the reports' tabs and the late work orders on the home page, ADR 0043;
   `screens/sms.spec.ts`, the owner's SMS switches and the messages sent, ADR 0055;
-  `screens/photos.spec.ts`, a model's store switch, its store bags and their photos, ADR 0067 and 0070; the sample's photos are
+  `screens/photos.spec.ts`, a model's store switch, its store bags and their photos, ADR 0067 and 0070;
+  `screens/price.spec.ts`, its price in the store, ADR 0079; the sample's photos are
   drawings, which show a page's layout as well; the workshop's own photos may be committed since 1405/10/01,
   ADR 0069 point 11)
 - API types: each app's from its committed contract, `web/panel/openapi/panel.json` and

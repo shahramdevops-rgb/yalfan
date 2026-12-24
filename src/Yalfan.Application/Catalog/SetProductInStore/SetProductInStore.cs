@@ -8,7 +8,7 @@ namespace Yalfan.Application.Catalog.SetProductInStore;
 /// <summary>
 /// Shows a model in the store, or takes it out (task 11.1, ADR 0060). Every staff role may, as
 /// for the rest of the catalog, because the workshop puts the store's models in itself (roadmap
-/// Phase 11). The store shows it only while it is also active; its page comes in 11.5.
+/// Phase 11). The store shows it only while it is also active.
 /// </summary>
 public sealed record SetProductInStoreCommand(Guid Id, bool IsInStore);
 

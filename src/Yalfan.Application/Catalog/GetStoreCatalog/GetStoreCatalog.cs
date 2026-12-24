@@ -26,9 +26,15 @@ public sealed record StoreCatalog(
 
 /// <summary>
 /// A model as a list shows it: one card per pattern (11.0b). <paramref name="GroupId"/> and each
-/// pattern's fabric name an item of the catalog's lists.
+/// pattern's fabric name an item of the catalog's lists. <paramref name="Price"/> is in Rial, the same for
+/// all its patterns; null until the workshop has typed it, and always in Arabic and English (ADR 0079).
 /// </summary>
-public sealed record StoreBagSummary(int Number, StoreText Name, Guid? GroupId, IReadOnlyList<StorePatternSummary> Patterns);
+public sealed record StoreBagSummary(
+    int Number,
+    StoreText Name,
+    Guid? GroupId,
+    long? Price,
+    IReadOnlyList<StorePatternSummary> Patterns);
 
 /// <summary>
 /// One of a model's bags in the store (task 11.4i). <paramref name="Key"/> is its number in the model,
@@ -81,6 +87,7 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
                 m.Model.Number,
                 StoreShelf.ModelName(m.Model, locale.Value),
                 m.Group?.Id,
+                StoreShelf.Price(m.Model, locale.Value),
                 m.Patterns
                     .Select(p => new StorePatternSummary(
                         p.Key, p.Fabric?.Id, p.Colours, p.Photos.Take(CardPhotos).Select(StoreShelf.Photo).ToList()))

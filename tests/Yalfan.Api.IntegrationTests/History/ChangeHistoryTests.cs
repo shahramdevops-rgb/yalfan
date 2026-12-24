@@ -144,6 +144,28 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
+    public async Task A_models_price_is_told_when_it_is_typed_changed_and_removed_and_a_new_model_says_nothing_of_it()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var (id, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+
+        await Step(client.PutAsJsonAsync($"{Products}/{id}/price", new { amount = 38_000_000 }, Cancel));
+        await Step(client.PutAsJsonAsync($"{Products}/{id}/price", new { amount = 41_500_000, shown = 38_000_000 }, Cancel));
+        await Step(client.PutAsJsonAsync($"{Products}/{id}/price", new { shown = 41_500_000 }, Cancel));
+
+        using var owner = await OwnerAsync();
+        var saves = (await (await owner.GetAsync($"{History}/models/{id}", Cancel)).Body()).GetProperty("saves").EnumerateArray().ToList();
+
+        // The amount alone: the currency, always Rial, is not the owner's to read (ADR 0027).
+        Assert.Equal(4, saves.Count);
+        Assert.Equal([new Field("price", "41500000", null)], Fields(Assert.Single(Changes(saves[0]))));
+        Assert.Equal([new Field("price", "38000000", "41500000")], Fields(Assert.Single(Changes(saves[1]))));
+        Assert.Equal([new Field("price", null, "38000000")], Fields(Assert.Single(Changes(saves[2]))));
+        Assert.DoesNotContain(Changes(saves[3]).SelectMany(Fields), field => field.Name == "price");
+    }
+
+    [Fact]
     public async Task A_contractor_history_shows_his_stages_and_the_iban_only_as_set_replaced_or_removed()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
@@ -346,6 +368,7 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
         });
         var (bag, _) = await client.NewBagAsync(product);
         await client.PutAsJsonAsync($"/panel/catalog/products/{product}/patterns/{bag}/fabric", new { fabricId = fabric }, Cancel);
+        await client.PutAsJsonAsync($"/panel/catalog/products/{product}/price", new { amount = 38_000_000 }, Cancel);
         await client.AddRateAsync(product, await client.AddOutsidePartAsync(product, "تنه"), 10_000, "2026-01-01");
         await client.CreateContractorAsync(iban: Iban);
         await client.CreateWorkerAsync(iban: Iban);

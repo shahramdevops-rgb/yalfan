@@ -35,7 +35,7 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
 - **A card:** the photo (4:5), the model, its fabric and colour, the price, and the cloths it is made in as small
   circles, three and then a number. The price has a line of its own on a phone.
 - **The list:** its title and count, then the filters in one tinted box (group, print, colour), then the same grid.
-  The print's row comes with its field (11.5).
+  The print's row comes with its field (11.5d).
 - **A bag's page:** the photo with its small photos under it; beside it the name, the price, a few words, **the
   cloths as squares, choosing one bringing that bag's photos**, the size, «خرید آنلاین، به زودی» with the bag's code
   and the way to call, and the measurements; four other bags.
@@ -62,11 +62,18 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
   its small photos, so the name and the choices are in the first screen (approved in the plan); the chosen
   square and small photo edged in olive, not gold, which on the cream is under the 3 to 1 a state needs; the
   group above the name in the drawing stays under it, since a small label over a heading is one of the tells
-  removed in 11.0b. No price or measurements yet (11.5); the zoom is 11.4c.
+  removed in 11.0b. No measurements yet (11.5b); the zoom is 11.4c.
 - **11.3c (1405/10/03, ADR 0077):** the story and contact pages, which this look did not draw, in its rules with
   11.0b's content. The contact page's one bold thing is the workshop's number in large type, a tap dialling it,
   the rest rows on hairlines (Telegram among them in Arabic and English) and the wholesale buyers' box; the story's words beside the newest bag's first photo,
   then the workshop's band. The real number, Instagram and address now replace 11.0b's placeholders.
+
+- **11.5 (1405/10/03, ADR 0079):** the price, on Persian pages alone. On a card the Rial figure in semibold
+  olive at one end of a line, the circles at the other; on a phone above them. On a bag's page under the name,
+  larger. A third row in the filters' box, «ترتیب»: «تازه‌ترین», «ارزان‌ترین», «گران‌ترین». Two differences from the
+  drawing, each for a reason: the figures in their own widths, not equal ones, since a Persian zero made as
+  wide as the rest stands apart from its number; and a card with no price says so only beside others that have
+  one, so Arabic and English cards say nothing of prices and the bag's page says «Price on request» once.
 
 ### What was changed in the page he gave, and why
 
@@ -110,19 +117,19 @@ drawing's, in `web/store/src/app/globals.css`, by role; a change of the look is 
 **The home and the list** (11.3, ADR 0064), in what the catalog has today. Different from the drawing,
 each until its data comes: a photo's frame carries the bag's own sewn label (11.4); no circles of
 prints in the band and no photo beside the workshop's steps, their heading standing there (11.4); no
-price and no order by it, no collections, no filter by print (11.5). Different for
+price and no order by it until 11.5, no collections, no filter by print (11.5d). Different for
 good: colours are chips with their names, not dots; a card says the fabric and the colour, not a
 print's own name; the home stops at twenty cards and the list at forty a page, since the models are
 many; the steps' numbers have no leading zero in English.
 **The search** (11.3d, ADR 0065): the header's field on a computer and the sheet on a phone, as drawn.
 Different for good: it searches on Enter or by the sign in the field, not on each letter; what was
 searched for stands under the list's title, with the link that takes it off, since a phone's field is
-behind its sign. Until 11.5 it does not look by print, and its hint does not offer one.
+behind its sign. Until 11.5d it does not look by print, and its hint does not offer one.
 **A bag's page** (11.3b, ADR 0066), in what the catalog has today. Different from the drawing, each
 until its data comes: the photo's frame carries the sewn label, with no small photos and no zoom, and
 the patterns are chips with their names, not circles of their prints (11.4c); no price, no
-measurements and no body's colour (11.5); none of the four folding details, whose texts were made up
-(care and delivery when the workshop writes them, the rest with 11.5). Different for good: the patterns
+measurements and no body's colour (11.5b); none of the four folding details, whose texts were made up
+(care and delivery when the workshop writes them, the rest with 11.5b). Different for good: the patterns
 and sizes are links, not radio buttons, as the list's filters are; the bag's code stands in the
 «به زودی» block, for the telephone (the developer, 1405/09/29).
 **To be drawn again (11.0c):** on seeing the built page the developer called it good for a start but

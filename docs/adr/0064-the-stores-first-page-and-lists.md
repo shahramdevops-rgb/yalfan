@@ -56,7 +56,8 @@ pages. The search was split off in the same plan (11.3d).
    them, each a request on a phone's connection. A chip's words go quiet while its page is on its way.
 10. **On a phone the filters' rows are swiped sideways** to the screen's edge, as drawn; on a computer
     they wrap. A page opened with a colour chosen far along its row is brought to it, once, so the
-    visitor sees why there are few bags.
+    visitor sees why there are few bags (since 11.5 after the font has arrived: measured before it, on a
+    slow connection, the chosen chip ended half out of sight).
 
 ### What waits, and what stands in its place
 
@@ -64,8 +65,8 @@ pages. The search was split off in the same plan (11.3d).
     carries the small label sewn on every Yalfan bag, which is the product's own mark, not a grey box.
 12. **With the photos (11.4)**: the prints as circles in the first page's band, and the photo beside the
     workshop's steps, whose heading stands in its place.
-13. **With 11.5**: the price and the order by it; the collections among the bags, since their photo and
-    words must be the workshop's own to change (Phase 11); and **a bag's print** («پلنگی», «گلیم»), a
+13. **With 11.5**: the price and the order by it (built, ADR 0079; the rest is 11.5d); the collections among
+    the bags, since their photo and words must be the workshop's own to change (Phase 11); and **a bag's print** («پلنگی», «گلیم»), a
     filter beside the colours. The developer, 1405/09/28: «میتونه خوب باشه که با طرح هم ببینه … ولی
     این ها فقط برای سرچ کردن هستش». So a print is a word for finding a bag, not a part of it: it does
     not change what a bag is (fabric, colour, size; ADR 0016) and production never asks for it.

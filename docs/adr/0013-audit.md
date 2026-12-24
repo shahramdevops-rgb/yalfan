@@ -118,3 +118,6 @@ owner's users screen (1.6) uses it too.
   the owner's history tells an IBAN set, replaced and removed apart. Entries written before carry
   no flags. The history reads the audit through `IAppDbContext.AuditEntries`, an untracked
   `IQueryable`, so no use case can write it.
+  **Update 1405/10/03 (task 11.5, ADR 0079):** an optional complex property that is absent (a model
+  with no price) is recorded with every part null. EF Core gives its parts their type's default,
+  so a price typed for the first time read as changed from 0.

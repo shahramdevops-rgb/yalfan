@@ -58,6 +58,11 @@ export interface Messages {
   list: {
     groups: string;
     colour: string;
+    /** The order of the list (task 11.5), and its three: the newest first, or by price. */
+    order: string;
+    newest: string;
+    cheap: string;
+    dear: string;
     none: string;
     clear: string;
     /** Under the title, before the words searched for, and the link that takes them off. */
@@ -78,6 +83,11 @@ export interface Messages {
     description: string;
     groupDescription: string;
   };
+  /**
+   * A bag's price (ADR 0079): the amount, `{n}` in the page's digits, on Persian pages alone for now; and
+   * in place of one the workshop has not typed, or does not show in that language.
+   */
+  price: { amount: string; ask: string };
   /**
    * The thirteen colours a bag is found by (ADR 0069), as the filter, a page's title and a photo's words
    * say them; never under a circle, which shows the colour itself. In the case they take inside a sentence.

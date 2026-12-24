@@ -105,6 +105,7 @@
           "name",
           "description",
           "group",
+          "price",
           "sizes",
           "patterns"
         ],
@@ -137,6 +138,13 @@
               }
             ]
           },
+          "price": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
           "sizes": {
             "type": "array",
             "items": {
@@ -156,6 +164,7 @@
           "number",
           "name",
           "groupId",
+          "price",
           "patterns"
         ],
         "type": "object",
@@ -173,6 +182,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "price": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
           },
           "patterns": {
             "type": "array",

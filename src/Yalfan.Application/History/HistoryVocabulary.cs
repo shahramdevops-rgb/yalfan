@@ -31,6 +31,8 @@ internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IRead
             ["categoryId"] = HistoryFieldName.Category,
             ["isActive"] = HistoryFieldName.Active,
             ["isInStore"] = HistoryFieldName.InStore,
+            ["price"] = HistoryFieldName.Price,
+            ["priceCurrency"] = null,
             ["createdAt"] = null,
         }),
         [AuditedTables.ProductTranslations] = new(HistoryPart.Model, OwnerKey.First, new Dictionary<string, HistoryFieldName?>

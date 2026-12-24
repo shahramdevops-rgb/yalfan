@@ -10,6 +10,8 @@ export interface HistoryLine {
   text: string;
   /** A Rial amount, shown under the line with its words (ADR 0002 point 9). */
   amount?: string;
+  /** The Rial amount it was before, smaller and quieter after the new one. */
+  oldAmount?: string;
   /** What a new model or person was made with, or the bags folded under one line. */
   details?: string[];
   /** The details stay closed until tapped: a new model can bring hundreds of bags in one save. */
@@ -47,6 +49,7 @@ const fieldLabels: Record<HistoryFieldName, MessageKey> = {
   inStore: 'history.field.inStore',
   removed: 'history.field.removed',
   colours: 'history.field.colours',
+  price: 'history.field.price',
 };
 
 type RecordPart = 'model' | 'contractor' | 'worker';
@@ -140,6 +143,10 @@ function describeRecord(part: RecordPart, change: HistoryChange): Drafted[] {
     // The store's switch, a model's only (ADR 0060).
     if (field.name === 'inStore') {
       return { text: t(field.new === 'true' ? 'history.storeOn' : 'history.storeOff') };
+    }
+
+    if (field.name === 'price') {
+      return priceLine(field);
     }
 
     if (field.name === 'iban') {
@@ -263,6 +270,12 @@ function describeRate(change: HistoryChange): Drafted {
   });
 
   return amount ? { text, amount } : { text };
+}
+
+/** The store's price of a model (ADR 0079), typed, changed or taken off, each amount with its words. */
+function priceLine({ old, new: price }: HistoryField): Drafted {
+  const text = t(price === null ? 'history.priceRemoved' : old === null ? 'history.priceSet' : 'history.priceChanged');
+  return { text, ...(price !== null && { amount: price }), ...(old !== null && { oldAmount: old }) };
 }
 
 /** Set, replaced or removed; an entry from before ADR 0027 knows only that it changed. */

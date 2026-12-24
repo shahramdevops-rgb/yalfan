@@ -1,5 +1,6 @@
 using System.Globalization;
 using Yalfan.Domain.Catalog;
+using Yalfan.Domain.Common;
 
 namespace Yalfan.Domain.Tests.Catalog;
 
@@ -50,6 +51,38 @@ public class ProductEditTests
         product.SetInStore(false);
 
         Assert.False(product.IsInStore);
+    }
+
+    [Fact]
+    public void A_model_has_no_price_until_one_is_typed_and_none_again_once_it_is_removed()
+    {
+        var product = WithoutSizes();
+        Assert.Null(product.Price);
+
+        Assert.True(product.SetPrice(Money.Rial(38_000_000)).IsSuccess);
+        Assert.Equal(Money.Rial(38_000_000), product.Price);
+
+        Assert.True(product.SetPrice(null).IsSuccess);
+        Assert.Null(product.Price);
+    }
+
+    [Fact]
+    public void A_price_is_more_than_zero_and_at_most_fifteen_digits_and_a_refused_one_changes_nothing()
+    {
+        var product = WithoutSizes();
+        Assert.True(product.SetPrice(Money.Rial(Product.MaxPrice)).IsSuccess);
+
+        Assert.Equal(CatalogErrors.PriceNotPositive, product.SetPrice(Money.Rial(0)).Error);
+        Assert.Equal(CatalogErrors.PriceNotPositive, product.SetPrice(Money.Rial(-1)).Error);
+        Assert.Equal(CatalogErrors.PriceTooLarge, product.SetPrice(Money.Rial(Product.MaxPrice + 1)).Error);
+
+        Assert.Equal(Money.Rial(Product.MaxPrice), product.Price);
+    }
+
+    [Fact]
+    public void A_price_in_another_currency_is_a_bug()
+    {
+        Assert.Throws<ArgumentException>(() => WithoutSizes().SetPrice(new Money(100, Currency.FromCode("USD").Value)));
     }
 
     [Fact]

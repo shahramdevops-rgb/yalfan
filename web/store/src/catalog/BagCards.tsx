@@ -10,6 +10,7 @@ import { LocalText } from './LocalText';
 import { NoPhoto } from './NoPhoto';
 import { PatternName } from './PatternName';
 import { cardSizes, rowSizes } from './photos';
+import { Price } from './Price';
 import { growsWhenOpened, photoName, type CardsOn } from './transitions';
 
 interface BagCardsProps {
@@ -36,8 +37,8 @@ const clothsShown = 3;
 /**
  * The bags in an even grid, one card per bag of a model, as drawn in the second look (11.0c, ADR 0068): the
  * photo in its 4:5 frame, its second under the pointer, then the model, its fabric when the workshop has
- * said it (task 11.4i), and the model's other bags as small circles. The first page's, the list's and
- * those beside a bag.
+ * said it (task 11.4i), its price (task 11.5), and the model's other bags as small circles. The first
+ * page's, the list's and those beside a bag.
  */
 export function BagCards({ cards, locale, words, heading: Heading, few = false, eager = 0, on }: BagCardsProps) {
   const sizes = few ? rowSizes : cardSizes;
@@ -101,7 +102,11 @@ export function BagCards({ cards, locale, words, heading: Heading, few = false, 
                   </span>
                 </Link>
               </Heading>
-              <Cloths cloths={card.cloths} locale={locale} />
+              {/* As drawn: at the two ends of one line, and on a phone the price on a line of its own. */}
+              <div className="flex flex-col items-start justify-between gap-x-2 gap-y-[0.35rem] wide:flex-row wide:items-center">
+                {card.price !== null && <Price price={card.price} locale={locale} words={words.price} />}
+                <Cloths cloths={card.cloths} locale={locale} />
+              </div>
             </div>
           </li>
         );

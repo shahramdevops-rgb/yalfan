@@ -80,6 +80,22 @@ test('a bag is named by its fabric and every colour guessed, and two alike by th
   });
 });
 
+test('a bag says its price in Rial, the same whichever is chosen, or to ask the workshop', async ({ page }) => {
+  phoneOnly();
+  await onPage(page, links.bag('fa', 109, 2), { status: 200, heading: 'الوند کتان کرم' }, async () => {
+    await expect(main(page).getByText('۳۸٬۰۰۰٬۰۰۰ ریال', { exact: true })).toBeVisible();
+    await choice(page, fa.bag.size, 'بزرگ').click();
+    await expect(page).toHaveURL(links.bag('fa', 109, 2, 2));
+    await expect(main(page).getByText('۳۸٬۰۰۰٬۰۰۰ ریال', { exact: true })).toBeVisible();
+  });
+  // One the workshop has not priced, and one whose price is not shown in English.
+  await page.goto('/fa/bags/107');
+  await expect(main(page).getByText(fa.price.ask, { exact: true }).first()).toBeVisible();
+  await page.goto('/en/bags/109');
+  await expect(main(page).getByText(en.price.ask, { exact: true })).toBeVisible();
+  expect(await page.content()).not.toContain('38000000');
+});
+
 test('the code reads as on the label in every language', async ({ page }) => {
   phoneOnly();
   const codes = { fa: '۱۰۹-۲', ar: '١٠٩-٢', en: '109-2' };

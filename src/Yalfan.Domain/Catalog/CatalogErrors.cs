@@ -63,6 +63,18 @@ public static class CatalogErrors
     /// </summary>
     public static readonly Error SizeOrderOutdated = Error.Conflict("catalog.size_order_outdated");
 
+    /// <summary>A price of zero or less; no price at all is sent as nothing (ADR 0079).</summary>
+    public static readonly Error PriceNotPositive = Error.Validation("catalog.price_not_positive");
+
+    /// <summary>A price of more than <see cref="Product.MaxPrice"/>.</summary>
+    public static readonly Error PriceTooLarge = Error.Validation("catalog.price_too_large");
+
+    /// <summary>
+    /// The model's price is no longer the one the page was showing: someone else changed it meanwhile (Q.13,
+    /// ADR 0079). The panel reads the model again and shows it.
+    /// </summary>
+    public static readonly Error PriceChanged = Error.Conflict("catalog.price_changed");
+
     /// <summary>The model has no such bag in the store, or every photo of it has been taken off (task 11.4i).</summary>
     public static readonly Error PatternNotFound = Error.NotFound("catalog.pattern_not_found");
 

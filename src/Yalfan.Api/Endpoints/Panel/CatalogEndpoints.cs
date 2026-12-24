@@ -30,6 +30,7 @@ using Yalfan.Application.Catalog.SetColourActive;
 using Yalfan.Application.Catalog.SetFabricActive;
 using Yalfan.Application.Catalog.SetProductActive;
 using Yalfan.Application.Catalog.SetProductInStore;
+using Yalfan.Application.Catalog.SetProductPrice;
 using Yalfan.Application.Catalog.SetVariantActive;
 using Yalfan.Application.Catalog.UpdateProduct;
 using Yalfan.Application.Common.Handlers;
@@ -214,6 +215,14 @@ public sealed class CatalogEndpoints : IEndpointModule
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new SetProductInStoreCommand(id, IsInStore: false), cancellationToken)).ToOk());
 
+        // What the store sells it for (task 11.5, ADR 0079), beside the switch.
+        products.MapPut("/{id:guid}/price", async Task<Results<Ok<ProductDetails>, ProblemHttpResult>> (
+                Guid id,
+                SetProductPriceRequest request,
+                ICommandHandler<SetProductPriceCommand, ProductDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetProductPriceCommand(id, request.Amount, request.Shown), cancellationToken)).ToOk());
+
         MapVariants(products.MapGroup("/{id:guid}/variants"));
         MapSizes(products.MapGroup("/{id:guid}/sizes"));
         MapPatterns(products.MapGroup("/{id:guid}/patterns"));
@@ -383,6 +392,12 @@ public sealed class CatalogEndpoints : IEndpointModule
 
 /// <summary>The body of saving a model's name, description and category; its id is in the path.</summary>
 public sealed record UpdateProductRequest(string? Name, string? Description, Guid? CategoryId);
+
+/// <summary>
+/// The body of setting what the store sells a model for, in Rial, or null for no price; and the price the page
+/// was showing (ADR 0079). The model's id is in the path.
+/// </summary>
+public sealed record SetProductPriceRequest(long? Amount, long? Shown);
 
 /// <summary>The body of adding bags to a model; its id is in the path.</summary>
 public sealed record AddVariantsRequest(IReadOnlyList<VariantToAdd>? Variants);

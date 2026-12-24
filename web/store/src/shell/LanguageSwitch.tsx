@@ -16,7 +16,8 @@ interface LanguageSwitchProps {
  * script follow them too; the query is kept, so a filtered list stays filtered. Each language is
  * named in its own script and marked with its language, so a screen reader says «العربية» in Arabic
  * on a Persian page. A full load, not the router's: the page's language and direction are on <html>.
- * On a list searched or narrowed by colour, a search engine is told not to follow them (`relOf`).
+ * On a list searched, narrowed by colour or ordered by price, a search engine is told not to follow them
+ * (`relOf`).
  *
  * Every page of the store is drawn for each visit (src/catalog/catalog.ts), so the address is read on
  * the server; a page drawn once at build would need a <Suspense> around this, and the build says so.
@@ -24,7 +25,11 @@ interface LanguageSwitchProps {
 export function LanguageSwitch({ locale, label }: LanguageSwitchProps) {
   const pathname = usePathname();
   const query = useSearchParams();
-  const rel = relOf({ search: query.get(searchKey) ?? '', colours: query.getAll('colour') });
+  const rel = relOf({
+    search: query.get(searchKey) ?? '',
+    colours: query.getAll('colour'),
+    sort: query.get('sort') ?? undefined,
+  });
   return (
     <div role="group" aria-label={label} translate="no" className="flex items-center text-xs">
       {locales.map((each) => (

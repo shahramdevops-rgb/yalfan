@@ -127,7 +127,7 @@ phase's open list asked in it (points 15 to 18).
     abroad, a Rial price means little to a foreign buyer, and a proforma comes through the contact
     page (12.5). It may change later. There is no price in this task (11.5 brings it), so the rule is
     built with the price: the API sends no price in `ar` and `en`, rather than the store hiding one
-    it was sent, so it cannot show by mistake. With it, **the currency is dropped from this task**:
+    it was sent, so it cannot show by mistake (built in 11.5, ADR 0079). With it, **the currency is dropped from this task**:
     there is one, Rial, and only on Persian pages.
 16. **The retail price is shown to everyone; a wholesale price only to an approved wholesale buyer
     who has logged in** (13.1). Accepted as proposed.

@@ -37,6 +37,10 @@ export const en: Messages = {
   list: {
     groups: 'Bag type',
     colour: 'Colour',
+    order: 'Order',
+    newest: 'Newest',
+    cheap: 'Price: low to high',
+    dear: 'Price: high to low',
     none: 'No bag matches this choice.',
     clear: 'Clear the filters',
     searched: 'Search:',
@@ -52,6 +56,7 @@ export const en: Messages = {
     description: 'Every Yalfan fabric bag with Persian patterns, sewn in the Yalfan workshop in Hamedan.',
     groupDescription: '{group} from Yalfan: fabric, with Persian patterns, sewn in the Yalfan workshop in Hamedan.',
   },
+  price: { amount: '{n} Iranian rials', ask: 'Price on request' },
   colours: {
     black: 'black',
     white: 'white',

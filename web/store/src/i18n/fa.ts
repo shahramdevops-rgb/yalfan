@@ -37,6 +37,10 @@ export const fa: Messages = {
   list: {
     groups: 'نوع کیف',
     colour: 'رنگ',
+    order: 'ترتیب',
+    newest: 'تازه‌ترین',
+    cheap: 'ارزان‌ترین',
+    dear: 'گران‌ترین',
     none: 'کیفی با این انتخاب پیدا نشد.',
     clear: 'پاک کردن فیلترها',
     searched: 'جست‌وجو:',
@@ -52,6 +56,7 @@ export const fa: Messages = {
     description: 'همهٔ کیف‌های پارچه‌ای یلفان با نقش‌های ایرانی، دوخت کارگاه یلفان در همدان.',
     groupDescription: '{group} از یلفان: پارچه‌ای، با نقش‌های ایرانی، دوخت کارگاه یلفان در همدان.',
   },
+  price: { amount: '{n} ریال', ask: 'قیمت را از کارگاه بپرسید' },
   colours: {
     black: 'مشکی',
     white: 'سفید',

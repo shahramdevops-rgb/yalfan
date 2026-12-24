@@ -8,6 +8,7 @@ import type { StorePhoto } from './photos';
  * buyer sees every bag without opening one (11.0b, docs/design/store.md).
  */
 export interface BagCard {
+  price: CardPrice;
   /** The model's number, and the bag's in it: together its address and its code (ADR 0060 point 11). */
   number: number;
   key: number;
@@ -23,6 +24,14 @@ export interface BagCard {
   cloths: readonly Cloth[];
 }
 
+/**
+ * What a card says of its price (ADR 0079): the amount in Rial; `'ask'` for a model whose price the workshop
+ * has not typed, beside others that have one; or nothing where no bag has any, as in Arabic and English,
+ * whose catalog the API sends without prices (ADR 0060 point 15): the same line on every card would say
+ * nothing.
+ */
+export type CardPrice = number | 'ask' | null;
+
 /** One of a model's patterns as a card's small circle shows it: by its main photo, when it has one. */
 export interface Cloth {
   key: number;
@@ -33,10 +42,12 @@ export interface Cloth {
 export function cardsOf(catalog: StoreCatalog): BagCard[] {
   const groups = byId(catalog.groups);
   const fabrics = byId(catalog.fabrics);
+  const priced = hasPrices(catalog);
   return catalog.bags.flatMap((bag) => {
     const cloths = bag.patterns.map((pattern) => ({ key: pattern.key, photo: pattern.photos[0] ?? null }));
     const group = bag.groupId === null ? null : (groups.get(bag.groupId) ?? null);
     return bag.patterns.map((pattern) => ({
+      price: bag.price ?? (priced ? 'ask' : null),
       number: bag.number,
       key: pattern.key,
       name: bag.name,
@@ -48,6 +59,11 @@ export function cardsOf(catalog: StoreCatalog): BagCard[] {
       cloths,
     }));
   });
+}
+
+/** Whether the catalog has the price of any bag, and so something to order the list by. */
+export function hasPrices(catalog: StoreCatalog): boolean {
+  return catalog.bags.some((bag) => bag.price !== null);
 }
 
 /**

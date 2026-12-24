@@ -7,6 +7,7 @@ import {
   canonicalQuery,
   cardsIn,
   choiceIn,
+  inOrder,
   pageIn,
   relOf,
   withoutFilters,
@@ -40,7 +41,7 @@ async function listAt({ searchParams }: Props) {
         ...searchWords(locales.map((each) => messagesFor(each))),
       })
     : every;
-  const chosen = cardsIn(cards, choice);
+  const chosen = inOrder(cardsIn(cards, choice), choice.sort);
   return {
     locale,
     words: messagesFor(locale),

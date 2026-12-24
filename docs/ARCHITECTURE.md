@@ -126,7 +126,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | Module | Main entities | Notes |
 |---|---|---|
 | **Identity** | User, OtpCode, RefreshToken | Everyone logs in with mobile + SMS code, no passwords (ADR 0012). Two doors that never open for each other's people: the panel for staff, the app for contractors, whose account is linked to his profile and reads his mobile there (ADR 0046). Permissions come later |
-| **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductPhoto | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023). A model is shown in the store only once turned on, a switch of its own, off for a new one (ADR 0060). A photo is of a model in one fabric and colour (ADR 0067) |
+| **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductPhoto | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023). A model is shown in the store only once turned on, a switch of its own, off for a new one (ADR 0060). A photo is of a model in one fabric and colour (ADR 0067). A model has one price in the store for all its bags, until Phase 8's price lists (ADR 0079) |
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
 | **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, PieceRate | The heart of the system. See 7.1. A production order is one model with a line per bag, numbered from 1 (ADR 0034). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003). What comes back is a delivery checked as it arrives, three counts in one row; a wrong check is reversed by a row of its own, never edited (ADR 0035). Pieces still with a contractor are moved to another on a new work order, and a mistaken work order cancelled, by rows that take them back (ADR 0036). An order's progress is read with it from its work orders, with the pieces cut and the bags ready typed on it (ADR 0042) |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
@@ -328,7 +328,7 @@ ProductionOrder (one model, a line per bag with its pieces, optional due date; o
 - One `SalesOrder` with a **channel**: entered in the panel (in-person and phone sales, which are
   most sales today), store retail, store wholesale, custom production request.
 - Price comes from a **price list**: retail, wholesale tiers with minimum quantities, and a
-  currency. A foreign-language visitor sees "request a proforma" instead of "pay".
+  currency. Until Phase 8 brings the lists, the retail price is one amount on the model (ADR 0079). A foreign-language visitor sees "request a proforma" instead of "pay".
 - A wholesale or custom order can create a `ProductionOrder`; that link is how the cost and real
   profit of an order are known.
 
@@ -614,7 +614,10 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   own `revision`, raised by the Domain on every change and kept by EF as the concurrency token;
   its page sends back the revision it showed, and a different one is refused with
   `<module>.<record>_changed` (409). Its own number, not `xmin`, because a change of child rows
-  alone would not move the parent's `xmin`. The Phase 1 lists keep "the last save wins".
+  alone would not move the parent's `xmin`. The Phase 1 lists keep "the last save wins". One
+  exception: a model's price in the store has no revision; its page sends back the price it showed,
+  and two saves in the same instant are not told apart (ADR 0079 point 8, to be asked again when an
+  order copies it, Phase 12).
 - **Audit (decided in task 0.6, ADR 0013):** every create, change and reversal records user,
   time, trace id, old and new value. An EF interceptor writes the entry in the same save as the
   change; the table is append-only (a trigger refuses UPDATE, DELETE, TRUNCATE). Security
@@ -979,3 +982,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0076 | A photo's folder moved into place on Windows: a move refused because another program holds a new file in it for a moment (some part of Windows on drive C, under a millisecond) tried again for about a second, each move that waited logged as a warning, then thrown as before; Windows only, the server and CI unchanged | 11.4k (written) |
 | 0077 | The story and contact pages: the workshop's number, Instagram, address and hours in the store's own files; a number in public never a login number; dialled whole, shown as each visitor reads it; Telegram on the Arabic and English pages alone; no map and no form; the story's photo the newest bag's first, its words a draft until the workshop writes its own (task 11.3c) |
 | 0078 | The developer's personal site on Yalfan's server: its names in `PERSONAL_HOSTS`, HTTPS ended by Yalfan's Caddy, everything handed to one gateway of that project on an internal, isolated network of the two; Yalfan's services called by names no other project has (`yalfan-api`, `yalfan-store`); nothing else shared |
+| 0079 | A model's price in the store: one Rial amount for all its bags, none until typed («قیمت را از کارگاه بپرسید»); changed by every staff role, refused from a page showing another price; sent on Persian pages alone; the list's order by price; an absent optional value audited as null | 11.5 (written) |

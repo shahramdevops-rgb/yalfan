@@ -826,6 +826,46 @@
         }
       }
     },
+    "/panel/catalog/products/{id}/price": {
+      "put": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProductPriceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/catalog/products/{id}/variants": {
       "post": {
         "tags": [
@@ -5161,7 +5201,8 @@
           "stage",
           "inStore",
           "removed",
-          "colours"
+          "colours",
+          "price"
         ]
       },
       "HistoryPage": {
@@ -6277,6 +6318,7 @@
           "category",
           "isActive",
           "isInStore",
+          "price",
           "sizes",
           "variants"
         ],
@@ -6314,6 +6356,13 @@
           },
           "isInStore": {
             "type": "boolean"
+          },
+          "price": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
           },
           "sizes": {
             "type": "array",
@@ -6966,6 +7015,29 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "SetProductPriceRequest": {
+        "required": [
+          "amount",
+          "shown"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "shown": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
           }
         }
       },

@@ -9,12 +9,17 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 {
     public void Configure(EntityTypeBuilder<Product> builder)
     {
-        builder.ToTable(AuditedTables.Products);
+        builder.ToTable(AuditedTables.Products, table =>
+            table.HasCheckConstraint(
+                "ck_products_price", "(price IS NULL) = (price_currency IS NULL) AND (price IS NULL OR (price > 0 AND price_currency = 'IRR'))"));
         builder.HasKey(product => product.Id);
         builder.Property(product => product.Id).ValueGeneratedNever();
 
         // The number people read; taken from the sequence by the handler (ADR 0016).
         builder.HasIndex(product => product.Number).IsUnique();
+
+        // The store's price (ADR 0079), both columns empty until it is typed.
+        builder.ComplexProperty(product => product.Price, money => MoneyMapping.Map(money!, "price", "price_currency"));
 
         // Restrict everywhere in the catalog: nothing here is deleted, and a delete must never
         // cascade into the models that work orders and stock will point at.

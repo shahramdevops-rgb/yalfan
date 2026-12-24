@@ -146,7 +146,7 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, IClock clock) : S
         var isLinkRow = !entry.ComplexProperties.Any()
             && entry.Properties.All(property => property.Metadata.IsPrimaryKey() || property.Metadata.IsConcurrencyToken);
 
-        foreach (var (property, name) in FieldsOf(entry))
+        foreach (var (property, name, old, current) in FieldsOf(entry))
         {
             var metadata = property.Metadata;
 
@@ -157,7 +157,7 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, IClock clock) : S
             }
 
             if (action == AuditAction.Updated
-                && (!property.IsModified || Equals(property.OriginalValue, property.CurrentValue)))
+                && (!property.IsModified || Equals(old, current)))
             {
                 continue;
             }
@@ -167,12 +167,12 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, IClock clock) : S
 
             if (action != AuditAction.Created)
             {
-                field["old"] = redacted ? null : ToJson(property, property.OriginalValue);
+                field["old"] = redacted ? null : ToJson(property, old);
             }
 
             if (action != AuditAction.Deleted)
             {
-                field["new"] = redacted ? null : ToJson(property, property.CurrentValue);
+                field["new"] = redacted ? null : ToJson(property, current);
             }
 
             if (redacted)
@@ -183,12 +183,12 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, IClock clock) : S
                 // replaced or removed apart, and replacing one is the payout fraud (ADR 0027).
                 if (action != AuditAction.Created)
                 {
-                    field["oldSet"] = property.OriginalValue is not null;
+                    field["oldSet"] = old is not null;
                 }
 
                 if (action != AuditAction.Deleted)
                 {
-                    field["newSet"] = property.CurrentValue is not null;
+                    field["newSet"] = current is not null;
                 }
             }
 
@@ -205,11 +205,12 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, IClock clock) : S
     /// <c>Money</c>) are fields too, named after their columns, because their own names repeat
     /// ("amount" inside "Amount") and only the column name is unique in the row.
     /// </summary>
-    private static IEnumerable<(PropertyEntry Property, string Name)> FieldsOf(EntityEntry entry)
+    private static IEnumerable<AuditedField> FieldsOf(EntityEntry entry)
     {
         foreach (var property in entry.Properties)
         {
-            yield return (property, JsonNamingPolicy.CamelCase.ConvertName(property.Metadata.Name));
+            yield return new AuditedField(
+                property, JsonNamingPolicy.CamelCase.ConvertName(property.Metadata.Name), property.OriginalValue, property.CurrentValue);
         }
 
         foreach (var field in entry.ComplexProperties.SelectMany(FieldsOf))
@@ -218,11 +219,21 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, IClock clock) : S
         }
     }
 
-    private static IEnumerable<(PropertyEntry Property, string Name)> FieldsOf(ComplexPropertyEntry complex)
+    /// <summary>
+    /// A value object that may be missing (a model's price, ADR 0079) has every part missing with it. EF
+    /// answers a missing one's amount as 0, which would tell the owner of a price of nothing; it is known to
+    /// be missing by a part that is never empty in a real one (the currency).
+    /// </summary>
+    private static IEnumerable<AuditedField> FieldsOf(ComplexPropertyEntry complex)
     {
-        foreach (var property in complex.Properties)
+        var parts = complex.Properties.ToList();
+        var wasMissing = complex.Metadata.IsNullable && parts.Any(part => !part.Metadata.IsNullable && part.OriginalValue is null);
+        var isMissing = complex.Metadata.IsNullable && complex.CurrentValue is null;
+
+        foreach (var part in parts)
         {
-            yield return (property, CamelCase(property.Metadata.GetColumnName()));
+            yield return new AuditedField(
+                part, CamelCase(part.Metadata.GetColumnName()), wasMissing ? null : part.OriginalValue, isMissing ? null : part.CurrentValue);
         }
 
         foreach (var field in complex.ComplexProperties.SelectMany(FieldsOf))
@@ -267,4 +278,7 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, IClock clock) : S
 
         return value is null || converter is null ? value : converter.ConvertToProvider(value);
     }
+
+    /// <summary>A stored field, the name it is recorded under, and its values before the save and after.</summary>
+    private sealed record AuditedField(PropertyEntry Property, string Name, object? Old, object? Current);
 }

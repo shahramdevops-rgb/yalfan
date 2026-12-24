@@ -4721,3 +4721,60 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     - The first test let go of the file from the thread pool while the move blocked the test's thread, so a busy
       pool could let go too late: on a thread of its own now.
   - Not seen here: the Linux test, which runs in CI after the push.
+- **11.5 Store admin in the panel.** Which products show, order, translations, prices, and a new
+  model's place in the store (the workshop does all of it, decided 1405/09/24 under Phase 11).
+  *Done when:* the operator publishes a product without the developer.
+  The switch that shows a model is on its page since 11.4 (ADR 0067). From 11.1 (ADR 0060): the
+  translations are optional Arabic and English fields on the model's store page, never on the
+  production screens (point 17); the price is Rial and sent only on Persian pages (point 15).
+  From 11.3 (ADR 0064 point 13): the list's order by price; the collections among the bags, their
+  photo and words typed here; and **a bag's print** («پلنگی», «گلیم»), asked of the developer in 11.3's
+  plan: «میتونه خوب باشه که با طرح هم ببینه مثلا پلنگی مثلا گلیم … ولی این ها فقط برای سرچ کردن هستش»
+  (1405/09/28). A word for finding a bag, filtered by in the list and searched (11.3d), never part of
+  what a bag is, and never asked by production. To settle in the plan: one print or several for a
+  bag, whether from a shared list (the proposal, so «گلیم» is not typed two ways), and whether the
+  store calls it «طرح», his word, or the drawing's «نقش».
+  From 11.3b (ADR 0066): a model's measurements (per size) and its body's material and colour, for its
+  page (that its «توضیح» is public is said beside the store's switch since 11.4); and the store's care and delivery
+  texts, written once for every bag, if the workshop is to change them itself.
+  **Split 1405/10/03 in its plan** into 11.5 (the price alone), 11.5b, 11.5c and 11.5d, since it held five
+  things, each with a screen, a table and a place in the store; the price first, as the store's most missed
+  line. The developer: «باشه درسته», and on the one question of the workshop's practice, «همه رنگ های یک مدل یه
+  قیمت دارن». **Done 1405/10/03** (ADR 0079), in the worktree `D:\Yalfan-wt\11.5`.
+  - The API: `Product.Price` (columns `price`, `price_currency`, the check `ck_products_price`, migration
+    `ProductPrice`), `PUT /panel/catalog/products/{id}/price` with the price the page was showing, refused as
+    `catalog.price_changed` when it is another now; `StoreShelf.Price` gives it to `fa` alone; the history's
+    `HistoryFieldName.Price`.
+  - The panel: «قیمت فروش» in the store's part of a model's page, opened by a tap, a mistyped amount warned of,
+    emptied to take it off; the history's lines with the old price under the new.
+  - The store: the price on a card and on a bag's page, «قیمت را از کارگاه بپرسید» for a model with none, the
+    row «ترتیب» (`sort=cheap`, `sort=dear`), which a search engine does not follow.
+  - Found on the way, each put right here:
+    - The audit wrote an absent optional complex property's amount as 0, EF Core's default for it (ADR 0013's
+      update): the history would have said a first price was changed from 0.
+    - `ChipRow` brought the chosen chip into sight before the page's font had arrived: on a slow phone it ended
+      half out of sight (measured: 45 pixels off), and now and then one pixel off in the store's screenshots.
+      It waits for the font now, with a test whose font comes a second late.
+    - `SmsPageTests.A_group_with_no_row_…` was red once in a full run: it removed a switch and turned it at one
+      moment of the frozen clock, and PostgreSQL gives either of two equal times first, by the plan it takes
+      (shown on two rows). The test lets a second pass between them.
+  - Reviewed by `reviewer` on opus (money, the audit; the developer had agreed to it in the plan): no blocker;
+    five, each taken:
+    - A price removed in the same instant as another's save left an amount with no currency, refused by the
+      table and answered 500: caught now and answered `catalog.price_changed`; its test removes the price before
+      each command of the save in turn (3.9e's `CommandMoment`) and is red without the catch.
+    - The price has no revision, against ADR 0034's rule, and nothing said so: the exception and its reason are
+      in ADR 0079 point 8 and docs/ARCHITECTURE.md, to be asked again in Phase 12.
+    - The language switch's links to an ordered list were not `nofollow`.
+    - «ثبت قیمت» closed the form without saving when another's price had come up on the page meanwhile and the
+      form still held the old one: sent now, and refused as any stale save.
+    - The roadmap's entry was unfinished.
+  - The `web-design-guidelines` audit of the store's changed files: one, answered: the prices' figures are not
+    of equal width, since no column lines them up and a Persian zero made as wide stands apart (docs/design/store.md).
+  - Walked in Chrome against a throwaway database, panel and store: a price typed, a second page's save
+    refused, the history, the order in the store, no price in the English page's source.
+  - Looked at by the developer on a local copy before the commit: «فعلا اره خوبه», the price and that small and
+    large cost the same, for now (ADR 0079 point 1).
+  - The checks, on top of 3.10: `check.ps1` in its three parts, all passed: .NET 1,329 passed and 1 skipped (the
+    Linux test), web 494, screens 228, 51 and 144, the stack 102. A first stack run was void: another session
+    ran its own over it, both under the project `yalfan-check`.

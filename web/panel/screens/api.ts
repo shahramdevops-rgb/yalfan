@@ -140,6 +140,12 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       new RegExp(`^/panel/catalog/products/${uuid}/(show-in-store|hide-from-store)$`),
       ([, id, step]) => ofModel(id, () => (model = { ...model, isInStore: step === 'show-in-store' })),
     ],
+    [
+      'PUT',
+      new RegExp(`^/panel/catalog/products/${uuid}/price$`),
+      ([, id], _, body) =>
+        ofModel(id, () => (model = { ...model, price: (body as Schemas['SetProductPriceRequest']).amount })),
+    ],
     ['GET', new RegExp(`^/panel/catalog/products/${uuid}/patterns$`), ([, id]) => ofModel(id, () => patterns)],
     [
       'POST',

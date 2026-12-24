@@ -165,6 +165,12 @@ function Line({ line }: { line: HistoryLine }) {
     <div className="flex flex-col gap-1">
       <p className="text-ink">{line.text}</p>
       {line.amount && <Money amount={line.amount as `${number}`} />}
+      {line.oldAmount && (
+        <div className="flex items-start gap-2 text-sm text-muted">
+          <span className="shrink-0">{t('history.before')}</span>
+          <Money amount={line.oldAmount as `${number}`} muted />
+        </div>
+      )}
       {details}
     </div>
   );

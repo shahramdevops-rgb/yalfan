@@ -81,6 +81,8 @@ interface Model {
   made: Partial<Record<Fabric, readonly Colour[]>>;
   /** What the workshop wrote about it, on the model's own page. */
   about?: Names;
+  /** What the store sells it for, in Rial; none for one the workshop has not priced yet (ADR 0079). */
+  price?: number;
   /** Made in a small and a large size, every bag in each. */
   sized?: true;
   /** Its bags' fabric not said by the workshop yet: the store names none. */
@@ -100,46 +102,60 @@ const models: readonly Model[] = [
       ar: 'حقيبة واسعة لكل يوم.\nأعلى الحقيبة والمقابض من قماش سادة، مع ملصق يلفان.',
       en: 'A roomy everyday tote.\nA plain top and handles, with the Yalfan label.',
     },
+    price: 38_000_000,
     sized: true,
   },
   {
     names: { fa: 'گنجنامه', ar: 'كنجنامه', en: 'Ganjnameh' },
     group: 'shoulder',
+    price: 29_000_000,
     made: { suede: ['green', 'brown', 'navy', 'grey'], kilim: ['rust', 'brown', 'green'] },
   },
-  // A long name, with no Arabic or English yet.
+  // A long name, with no Arabic or English yet, and no price.
   {
     names: { fa: 'کولهٔ دانش‌آموزی بزرگ سه‌جیبه' },
     group: 'backpack',
     made: { linen: ['navy', 'grey'] },
     about: { fa: 'کوله‌ای با سه جیب (دو جیب کنار، یک جیب جلو)، برای مدرسه.' },
   },
-  { names: { fa: 'سیمین', ar: 'سيمين', en: 'Simin' }, group: 'shoulder', made: { linen: ['navy', 'cream', 'green'] } },
+  {
+    names: { fa: 'سیمین', ar: 'سيمين', en: 'Simin' },
+    group: 'shoulder',
+    price: 19_500_000,
+    made: { linen: ['navy', 'cream', 'green'] },
+  },
   {
     names: { fa: 'بوعلی', ar: 'بو علي', en: 'Bu Ali' },
     group: 'backpack',
+    price: 34_000_000,
     made: { linen: ['cream', 'navy', 'green', 'grey'], suede: ['brown', 'navy'] },
   },
   {
     names: { fa: 'اکباتان', ar: 'إكباتان', en: 'Ekbatan' },
     group: 'shoulder',
+    // The same as another's: the newer comes first.
+    price: 29_000_000,
     made: { suede: ['brown', 'navy', 'green', 'grey', 'rust'], linen: ['cream', 'grey'] },
   },
   // In no group: only among every bag. Its fabric not said: its cards name none.
   {
     names: { fa: 'علیصدر', ar: 'علي صدر', en: 'Alisadr' },
     group: null,
+    price: 32_000_000,
     made: { kilim: ['mustard', 'rust'] },
     unsaid: true,
   },
   {
     names: { fa: 'لالجین', ar: 'لالجين', en: 'Lalejin' },
     group: 'shoulder',
+    price: 24_500_000,
     made: { linen: ['cream', 'grey', 'mustard'], suede: ['brown', 'green'] },
   },
   {
     names: { fa: 'هگمتانه', ar: 'هكمتانه', en: 'Hegmataneh' },
     group: 'hand',
+    // The largest a price is likely to be, for the room it takes on a phone's card.
+    price: 124_500_000,
     made: { suede: ['navy', 'brown', 'grey'], kilim: ['rust', 'mustard'], linen: ['cream'] },
   },
 ];
@@ -209,6 +225,9 @@ export function drawingFor(id: string): Drawing | undefined {
   return drawings.get(id);
 }
 
+/** A model's price as the API sends it: on Persian pages alone (ADR 0060 point 15). */
+const priceIn = (locale: Locale, model: Model) => (locale === 'fa' ? (model.price ?? null) : null);
+
 function catalogIn(locale: Locale): StoreCatalog {
   const options = (list: Record<string, readonly [id: string, names: Names]>) =>
     Object.values(list).map(([id, names]) => ({ id, name: text(locale, names) }));
@@ -220,6 +239,7 @@ function catalogIn(locale: Locale): StoreCatalog {
       number: newest - index,
       name: text(locale, model.names),
       groupId: model.group === null ? null : groups[model.group][0],
+      price: priceIn(locale, model),
       patterns: patternsOf(model).map(({ key, fabric, guessed }, place) => ({
         key,
         fabricId: model.unsaid ? null : fabrics[fabric][0],
@@ -244,6 +264,7 @@ export function bagOf(locale: Locale, number: number): StoreBag | null {
     name: text(locale, model.names),
     description: model.about ? text(locale, model.about) : null,
     group: model.group === null ? null : option(groups[model.group]),
+    price: priceIn(locale, model),
     sizes: model.sized ? [option(sizes.small), option(sizes.large)] : [],
     patterns: patternsOf(model).map(({ key, fabric, guessed }, place) => ({
       key,

@@ -49,6 +49,12 @@ export const productsApi = {
         ? api.POST('/panel/catalog/products/{id}/show-in-store', at(id))
         : api.POST('/panel/catalog/products/{id}/hide-from-store', at(id)),
     ),
+  /**
+   * What the store sells it for, in Rial, or null for no price; with the price the page was showing, so a
+   * price someone else has just changed is never written over unseen (ADR 0079).
+   */
+  setPrice: (id: string, amount: number | null, shown: number | null) =>
+    unwrap(api.PUT('/panel/catalog/products/{id}/price', { ...at(id), body: { amount, shown } })),
   addVariants: (id: string, variants: BagToAdd[]) =>
     unwrap(api.POST('/panel/catalog/products/{id}/variants', { ...at(id), body: { variants } })),
   setVariantActive: (id: string, variantId: string, isActive: boolean) =>

@@ -146,6 +146,13 @@ internal static class StoreShelf
         return persian.Description is null ? null : new StoreText(persian.Description, Locale.Fa);
     }
 
+    /// <summary>
+    /// The model's price in Rial, on the Persian pages alone (ADR 0060 point 15): an Arabic or English
+    /// answer never carries it, rather than the store hiding one it was sent. Null too until the workshop
+    /// has typed one (ADR 0079).
+    /// </summary>
+    public static long? Price(Product model, Locale locale) => locale == Locale.Fa ? model.Price?.Amount : null;
+
     private static ProductTranslation Persian(Product model) => model.Translations.Single(t => t.Locale == Locale.Fa);
 
     /// <summary>

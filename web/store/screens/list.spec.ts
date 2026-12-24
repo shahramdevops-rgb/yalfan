@@ -121,6 +121,71 @@ test('on a phone, a colour chosen far along its row is in sight when the page op
   }
 });
 
+test('the list is put in order by price, kept as the choice goes on, and the unpriced come last', async ({ page }) => {
+  desktopOnly();
+  // Persian alone has prices: 38, 29, none, 19.5, 34, 29, 32, 24.5 and 124.5 million, newest first.
+  /** The models in the order shown, each once: a card's text begins with its model's name. */
+  const models = async () => {
+    const texts = await cards(page).getByRole('link').allTextContents();
+    const names = texts.map((text) => catalogs.fa.bags.find((bag) => text.trim().startsWith(bag.name.text))?.name.text);
+    return [...new Set(names)];
+  };
+  await onPage(page, '/fa/bags', { status: 200, heading: fa.shell.all }, async () => {
+    await expect(chip(page, fa.list.order, fa.list.newest)).toHaveAttribute('aria-current', 'true');
+    await expect(cards(page).first()).toContainText('۳۸٬۰۰۰٬۰۰۰ ریال');
+
+    await chip(page, fa.list.order, fa.list.cheap).click();
+    await expect(page).toHaveURL('/fa/bags?sort=cheap');
+    await expect(chip(page, fa.list.order, fa.list.cheap)).toBeFocused();
+    await expect(cards(page).first()).toContainText('۱۹٬۵۰۰٬۰۰۰ ریال');
+    // Of the two at 29 million, the newer first.
+    expect((await models()).slice(0, 4)).toEqual(['سیمین', 'لالجین', 'گنجنامه', 'اکباتان']);
+
+    // A group keeps the order; the filters taken off, it stays, since it hides nothing.
+    await chip(page, fa.list.groups, 'کیف دوشی').click();
+    await expect(page).toHaveURL(links.bags('fa', { group: ids.group('shoulder'), sort: 'cheap' }));
+    await expect(cards(page)).toHaveCount(22);
+    await main(page).getByRole('link', { name: fa.list.clear }).click();
+    await expect(page).toHaveURL('/fa/bags?sort=cheap');
+
+    await chip(page, fa.list.order, fa.list.dear).click();
+    await expect(cards(page).first()).toContainText('۱۲۴٬۵۰۰٬۰۰۰ ریال');
+    // The one with no price is last either way, and says to ask.
+    await main(page).getByRole('link', { name: fa.list.next }).click();
+    await expect(page).toHaveURL('/fa/bags?sort=dear&page=2');
+    await expect(cards(page).last()).toContainText(fa.price.ask);
+
+    await chip(page, fa.list.order, fa.list.newest).click();
+    await expect(page).toHaveURL('/fa/bags');
+  });
+  // No price is sent for Arabic or English, so nothing is said of prices and there is nothing to order.
+  await onPage(page, '/en/bags?sort=cheap', { status: 200, heading: en.shell.all }, async () => {
+    await expect(main(page).getByRole('group', { name: en.list.order })).toHaveCount(0);
+    await expect(main(page).getByText(en.price.ask)).toHaveCount(0);
+    await expect(cards(page).first()).toContainText('Alvand');
+  });
+});
+
+test('on a phone whose font comes late, the chosen one is still brought whole into sight', async ({ page }) => {
+  phoneOnly();
+  await page.route(/\.woff2/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  const path = links.bags('fa', { group: ids.group('shoulder') });
+  await onPage(page, path, { status: 200, heading: 'کیف دوشی' }, async () => {
+    // In the middle of its row, as with the font there from the start.
+    const middle = async (of: ReturnType<Page['locator']>) => {
+      const box = (await of.boundingBox())!;
+      return box.x + box.width / 2;
+    };
+    const chosen = chip(page, fa.list.groups, 'کیف دوشی');
+    await expect(chosen).toBeInViewport({ ratio: 1 });
+    const row = main(page).getByRole('group', { name: fa.list.groups });
+    await expect.poll(async () => Math.abs((await middle(chosen)) - (await middle(row)))).toBeLessThan(2);
+  });
+});
+
 test('a card is one stop of the keyboard, and opens its own bag of the model', async ({ page }) => {
   desktopOnly();
   await onPage(page, '/fa', { status: 200, heading: fa.home.headline }, async () => {
@@ -170,6 +235,21 @@ test.describe('what the server sends, before any script', () => {
     await expect(page).toHaveURL(links.bags('en', { group }));
     await expect(cards(page)).toHaveCount(22);
     await expect(chip(page, en.list.groups, 'Handbags')).not.toHaveAttribute('rel');
+  });
+
+  test('orders the list by its links, and points a search engine at the list itself', async ({ page }) => {
+    desktopOnly();
+    await page.goto('/fa/bags');
+    await expect(chip(page, fa.list.order, fa.list.dear)).toHaveAttribute('rel', 'nofollow');
+    await chip(page, fa.list.order, fa.list.dear).click();
+    await expect(page).toHaveURL('/fa/bags?sort=dear');
+    await expect(cards(page).first()).toContainText('۱۲۴٬۵۰۰٬۰۰۰ ریال');
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://yalfan.ir/fa/bags');
+    // The same list in another language too, whose address keeps the order.
+    const english = page.getByRole('banner').getByRole('link', { name: 'English' });
+    await expect(english).toHaveAttribute('href', '/en/bags?sort=dear');
+    await expect(english).toHaveAttribute('rel', 'nofollow');
+    await expect(chip(page, fa.list.order, fa.list.newest)).not.toHaveAttribute('rel');
   });
 
   test('numbers its further pages, each an address of its own', async ({ page }) => {

@@ -89,4 +89,7 @@ public enum HistoryFieldName
     /// <c>Navy,Pink</c>, an empty text for none, and nothing for the guess of its first photo.
     /// </summary>
     Colours,
+
+    /// <summary>What the store sells the model for, in Rial, or nothing (ADR 0079).</summary>
+    Price,
 }

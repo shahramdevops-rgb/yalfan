@@ -6,7 +6,18 @@ import { upperFirst, type BagCard } from './cards';
 import type { StoreCatalog } from './catalog';
 import { Chip, ChoiceLink } from './Chip';
 import { ChipRow } from './ChipRow';
-import { coloursToChoose, groupsToChoose, relOf, withColour, withGroup, withoutFilters, type Choice } from './choice';
+import {
+  coloursToChoose,
+  groupsToChoose,
+  offersOrder,
+  priceOrders,
+  relOf,
+  withColour,
+  withGroup,
+  withOrder,
+  withoutFilters,
+  type Choice,
+} from './choice';
 import { LocalText } from './LocalText';
 
 interface FiltersProps {
@@ -24,9 +35,10 @@ interface FiltersProps {
  * The list's filters, always in view, in one tinted box as drawn in the second look (11.0c): a row for
  * the groups, one at a time, and one for the colours, any number, each named at its start, and the way
  * to take every choice off once there is one. Colours by name and not as dots (the second look), the
- * thirteen guessed from the bags' photos in the page's words (ADR 0069). The drawing's row of prints (tile, kilim,
- * leopard) comes with the field that names them (11.5), its order by price with the price. How many bags
- * they leave stands beside the list's title.
+ * thirteen guessed from the bags' photos in the page's words (ADR 0069). Under them the order (task 11.5), a
+ * row like theirs rather than a menu, so its three choices are seen and are links as the rest are; none
+ * where there are no two prices to order by. The drawing's row of prints (tile, kilim, leopard) comes with
+ * the field that names them (11.5d). How many bags they leave stands beside the list's title.
  */
 export function Filters({ locale, words, catalog, cards, choice, count }: FiltersProps) {
   const groups = groupsToChoose(cards, choice, catalog);
@@ -34,8 +46,9 @@ export function Filters({ locale, words, catalog, cards, choice, count }: Filter
   const chosen = new Set(choice.colours);
   // One colour is no choice, unless it is the one chosen, which can be taken off.
   const colourRow = colours.length > 1 || chosen.size > 0;
+  const orderRow = offersOrder(cards, choice);
   const clearable = count > 0 && (choice.group !== null || chosen.size > 0);
-  if (groups.length === 0 && !colourRow) {
+  if (groups.length === 0 && !colourRow && !orderRow) {
     return null;
   }
   return (
@@ -69,6 +82,21 @@ export function Filters({ locale, words, catalog, cards, choice, count }: Filter
               stay
             >
               {upperFirst(words.colours[colour])}
+            </Chip>
+          ))}
+        </Row>
+      )}
+      {orderRow && (
+        <Row label={words.list.order}>
+          {[null, ...priceOrders].map((sort) => (
+            <Chip
+              key={sort ?? 'newest'}
+              to={withOrder(choice, sort)}
+              locale={locale}
+              chosen={sort === choice.sort}
+              stay
+            >
+              {words.list[sort ?? 'newest']}
             </Chip>
           ))}
         </Row>
