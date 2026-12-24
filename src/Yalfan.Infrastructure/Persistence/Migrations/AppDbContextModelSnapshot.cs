@@ -1107,10 +1107,6 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("cut_count");
 
-                    b.Property<DateOnly?>("DueOn")
-                        .HasColumnType("date")
-                        .HasColumnName("due_on");
-
                     b.Property<int>("Number")
                         .HasColumnType("integer")
                         .HasColumnName("number");
@@ -1174,19 +1170,21 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("quantity");
 
-                    b.Property<Guid>("VariantId")
+                    b.Property<Guid?>("SizeId")
                         .HasColumnType("uuid")
-                        .HasColumnName("variant_id");
+                        .HasColumnName("size_id");
 
                     b.HasKey("Id")
                         .HasName("pk_production_order_lines");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_production_order_lines_variant_id");
+                    b.HasIndex("SizeId")
+                        .HasDatabaseName("ix_production_order_lines_size_id");
 
-                    b.HasIndex("ProductionOrderId", "VariantId")
+                    b.HasIndex("ProductionOrderId", "SizeId")
                         .IsUnique()
-                        .HasDatabaseName("ix_production_order_lines_production_order_id_variant_id");
+                        .HasDatabaseName("ix_production_order_lines_production_order_id_size_id");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("ProductionOrderId", "SizeId"), false);
 
                     b.ToTable("production_order_lines", null, t =>
                         {
@@ -1894,12 +1892,11 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_production_order_lines_production_orders_production_order_id");
 
-                    b.HasOne("Yalfan.Domain.Catalog.Variant", null)
+                    b.HasOne("Yalfan.Domain.Catalog.ProductSize", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("SizeId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_production_order_lines_variant_variant_id");
+                        .HasConstraintName("fk_production_order_lines_product_size_size_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Production.WorkOrder", b =>

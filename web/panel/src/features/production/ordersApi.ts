@@ -12,10 +12,9 @@ export interface OrderCounts {
   ready: number | null;
 }
 
-/** What an order's form sends: its bags with their pieces, and the due day or none. */
+/** What an order's form sends: the pieces of each size, or of the model alone when it has none (ADR 0080). */
 export interface OrderContent {
-  lines: { variantId: string; quantity: number }[];
-  dueOn: string | null;
+  lines: { sizeId: string | null; quantity: number }[];
 }
 
 const at = (id: string) => ({ params: { path: { id } } });
@@ -48,6 +47,12 @@ export const ordersApi = {
 export const orderSearchesKey = ['production', 'orders'] as const;
 export const orderSearchKey = (search: string, page: number) => [...orderSearchesKey, search, page] as const;
 export const orderKey = (id: string) => ['production', 'order', id] as const;
+
+/** Whether a refusal belongs to the pieces typed: their number, or a size the model has not. */
+export const isAboutPieces = (code: string, errors: readonly { field: string }[] | undefined) =>
+  code.startsWith('production.order_') ||
+  code.startsWith('production.size_') ||
+  !!errors?.some((each) => each.field.startsWith('lines'));
 
 /** The code of a save refused because the order was changed since its page loaded it (Q.13). */
 export const orderChanged = 'production.order_changed';

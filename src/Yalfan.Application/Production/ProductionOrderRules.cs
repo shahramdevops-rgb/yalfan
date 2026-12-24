@@ -6,8 +6,11 @@ using Yalfan.Domain.Production;
 
 namespace Yalfan.Application.Production;
 
-/// <summary>One bag asked for in a request: the variant and how many pieces.</summary>
-public sealed record OrderLineRequest(Guid? VariantId, int? Quantity);
+/// <summary>
+/// The pieces of one size asked for in a request (ADR 0080); <paramref name="SizeId"/> is left out when
+/// the model has no sizes.
+/// </summary>
+public sealed record OrderLineRequest(Guid? SizeId, int? Quantity);
 
 /// <summary>
 /// The checks of an order's lines and revision that need no database, shared by opening and
@@ -17,20 +20,20 @@ internal static class ProductionOrderRules
 {
     public static void Lines<T>(this IRuleBuilder<T, IReadOnlyList<OrderLineRequest>?> rule) =>
         rule
-            .NotEmpty().WithErrorCode(ProductionErrors.OrderBagsRequired.Code)
+            .NotEmpty().WithErrorCode(ProductionErrors.OrderPiecesRequired.Code)
             .Must(lines => lines is null || lines.Count <= ProductionOrder.MaxLines)
-            .Must(lines => lines is null || EachBagOnce(lines)).WithErrorCode(ProductionErrors.OrderBagDuplicate.Code)
+            .Must(lines => lines is null || EachSizeOnce(lines)).WithErrorCode(ProductionErrors.OrderSizeDuplicate.Code)
             .ForEach(line => line.ChildRules(each =>
             {
-                each.RuleFor(l => l.VariantId).NotEmpty();
+                each.RuleFor(l => l.SizeId).NotEqual(Guid.Empty);
                 each.RuleFor(l => l.Quantity).NotNull().InclusiveBetween(1, ProductionOrder.MaxQuantity);
             }));
 
     public static void Revision<T>(this IRuleBuilder<T, int?> rule) => rule.NotNull().GreaterThan(0);
 
     /// <summary>The lines as the Domain takes them; the validator has made sure every value is there.</summary>
-    public static List<OrderedBag> Bags(IReadOnlyList<OrderLineRequest>? lines) =>
-        (lines ?? []).Select(line => new OrderedBag(line.VariantId!.Value, line.Quantity!.Value)).ToList();
+    public static List<OrderedPieces> Pieces(IReadOnlyList<OrderLineRequest>? lines) =>
+        (lines ?? []).Select(line => new OrderedPieces(line.SizeId, line.Quantity!.Value)).ToList();
 
     /// <summary>
     /// Saves a change to an order. Another save of the same order since it was loaded moved its
@@ -49,9 +52,7 @@ internal static class ProductionOrderRules
         }
     }
 
-    private static bool EachBagOnce(IReadOnlyList<OrderLineRequest> lines)
-    {
-        var ids = lines.Where(line => line.VariantId is not null).Select(line => line.VariantId).ToList();
-        return ids.Distinct().Count() == ids.Count;
-    }
+    /// <summary>Each size on one line, and at most one line with none.</summary>
+    private static bool EachSizeOnce(IReadOnlyList<OrderLineRequest> lines) =>
+        lines.Select(line => line.SizeId).Distinct().Count() == lines.Count;
 }

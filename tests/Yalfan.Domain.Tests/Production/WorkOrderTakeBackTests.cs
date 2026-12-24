@@ -27,7 +27,7 @@ public class WorkOrderTakeBackTests
     /// <summary>An open order of 250 bags, its outside part «تنه» with a rate, and 100 of them given to Ali.</summary>
     private static Job NewJob(int quantity = 100)
     {
-        var order = ProductionOrder.Open(3, Model, [new(Guid.CreateVersion7(), 250)], null, Today, Now).Value;
+        var order = ProductionOrder.Open(3, Model, [new(null, 250)], Now).Value;
         var part = ProductPart.Add([], Model, "تنه", PartPlace.Outside, Sewing).Value;
         var rate = PieceRate.Create(part, CardRate, new DateOnly(2026, 1, 1), Now.AddDays(-30)).Value;
         var workOrder = order.IssueWork(12, part, [], rate, Ali, quantity, AtModelRate, Due, Today, Now).Value;

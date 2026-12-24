@@ -6,7 +6,7 @@ using Yalfan.Domain.Production;
 
 namespace Yalfan.Infrastructure.Persistence.Configurations;
 
-/// <summary>One bag of a production order and its number of pieces (ADR 0034).</summary>
+/// <summary>The pieces of one size of a production order (ADR 0080).</summary>
 internal sealed class ProductionOrderLineConfiguration : IEntityTypeConfiguration<ProductionOrderLine>
 {
     public void Configure(EntityTypeBuilder<ProductionOrderLine> builder)
@@ -16,11 +16,11 @@ internal sealed class ProductionOrderLineConfiguration : IEntityTypeConfiguratio
         builder.HasKey(line => line.Id);
         builder.Property(line => line.Id).ValueGeneratedNever();
 
-        // Restrict: a bag on an order must never disappear under it; bags are only switched off
-        // (ADR 0023).
-        builder.HasOne<Variant>().WithMany().HasForeignKey(line => line.VariantId).OnDelete(DeleteBehavior.Restrict);
+        // Restrict: a size on an order must never disappear under it; sizes are never deleted (ADR 0023).
+        builder.HasOne<ProductSize>().WithMany().HasForeignKey(line => line.SizeId).OnDelete(DeleteBehavior.Restrict);
 
-        // A bag once per order, also in the database: its numbers belong on one line.
-        builder.HasIndex("ProductionOrderId", nameof(ProductionOrderLine.VariantId)).IsUnique();
+        // A size once per order, also in the database: its numbers belong on one line. NULLS NOT
+        // DISTINCT, so two lines with no size also count as the same.
+        builder.HasIndex("ProductionOrderId", nameof(ProductionOrderLine.SizeId)).IsUnique().AreNullsDistinct(false);
     }
 }

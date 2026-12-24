@@ -15,26 +15,20 @@ internal static class WorkOrderApi
     /// <summary>
     /// A work order of <paramref name="quantity"/> pieces of a new model's outside part «تنه»,
     /// whose rate card says <paramref name="cardRate"/> from 2026-01-01, issued at that rate or at
-    /// <paramref name="otherRate"/>, from an open order of 250 of its one bag, to a new contractor
+    /// <paramref name="otherRate"/>, from an open order of 250 of it, to a new contractor
     /// unless one is given, due on 2099-03-20 unless <paramref name="dueOn"/> says otherwise.
     /// Returns its id; its revision is 1.
     /// </summary>
     public static async Task<Guid> IssueWorkOrderAsync(
         this HttpClient client, int quantity, long cardRate, Guid? contractor = null, long? otherRate = null, DateOnly? dueOn = null)
     {
-        var (product, _) = await client.CreateProductAsync(new
-        {
-            name = CatalogApi.UniqueName("کوله"),
-            variants = new[] { new { fabricId = await client.CreateFabricAsync(), colourId = await client.CreateColourAsync() } },
-        });
-        var details = await (await client.GetAsync($"/panel/catalog/products/{product}", Cancel)).Body();
-        var bag = details.GetProperty("variants")[0].GetProperty("id").GetGuid();
+        var (product, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کوله") });
         var body = await client.AddOutsidePartAsync(product, "تنه");
         await client.AddRateAsync(product, body, cardRate, "2026-01-01");
 
         var opened = await client.PostAsJsonAsync(
             "/panel/production/orders",
-            new { productId = product, lines = new[] { new { variantId = bag, quantity = 250 } } },
+            new { productId = product, lines = new[] { new { quantity = 250 } } },
             Cancel);
         Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
 

@@ -157,7 +157,7 @@ public sealed class WorkOrderMoveTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
-    public async Task An_order_whose_every_work_order_is_cancelled_may_have_its_bags_fixed()
+    public async Task An_order_whose_every_work_order_is_cancelled_may_have_its_pieces_fixed()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
         var job = await NewJobAsync(client);
@@ -168,11 +168,11 @@ public sealed class WorkOrderMoveTests(ApiFactory factory) : IClassFixture<ApiFa
 
         var order = await GetOrderAsync(client, job.Order);
         Assert.False(order.GetProperty("isStarted").GetBoolean());
-        var fixedBags = await client.PutAsJsonAsync(
+        var corrected = await client.PutAsJsonAsync(
             $"{Orders}/{job.Order}",
-            new { revision = order.GetProperty("revision").GetInt32(), lines = new[] { new { variantId = job.Bag, quantity = 200 } }, dueOn = (string?)null },
+            new { revision = order.GetProperty("revision").GetInt32(), lines = new[] { new { quantity = 200 } } },
             Cancel);
-        Assert.Equal(HttpStatusCode.OK, fixedBags.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, corrected.StatusCode);
     }
 
     [Fact]
@@ -569,29 +569,23 @@ public sealed class WorkOrderMoveTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     /// <summary>
-    /// A model with one bag and an outside part «تنه» at <see cref="CardRate"/> from the start of
-    /// the year, and an open order of 250 of its bag.
+    /// A model with an outside part «تنه» at <see cref="CardRate"/> from the start of the year, and an
+    /// open order of 250 of it.
     /// </summary>
     private static async Task<Job> NewJobAsync(HttpClient client)
     {
-        var (product, _) = await client.CreateProductAsync(new
-        {
-            name = CatalogApi.UniqueName("کوله"),
-            variants = new[] { new { fabricId = await client.CreateFabricAsync(), colourId = await client.CreateColourAsync() } },
-        });
-        var details = await (await client.GetAsync($"/panel/catalog/products/{product}", Cancel)).Body();
-        var bag = details.GetProperty("variants")[0].GetProperty("id").GetGuid();
+        var (product, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کوله") });
         var body = await client.AddOutsidePartAsync(product, "تنه");
         await client.AddRateAsync(product, body, CardRate, "2026-01-01");
 
         var opened = await client.PostAsJsonAsync(
             Orders,
-            new { productId = product, lines = new[] { new { variantId = bag, quantity = 250 } } },
+            new { productId = product, lines = new[] { new { quantity = 250 } } },
             Cancel);
         Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
-        return new Job(Id(await opened.Body()), body, bag);
+        return new Job(Id(await opened.Body()), body);
     }
 
-    /// <summary>An open order of 250 of one bag, and the model's outside part to give out.</summary>
-    private sealed record Job(Guid Order, Guid Body, Guid Bag);
+    /// <summary>An open order of 250 of a model, and the model's outside part to give out.</summary>
+    private sealed record Job(Guid Order, Guid Body);
 }

@@ -18,7 +18,7 @@ public class WorkOrderDeliveryTests
     /// <summary>A work order of <paramref name="quantity"/> pieces, at revision 1.</summary>
     private static WorkOrder Issued(int quantity = 100)
     {
-        var order = ProductionOrder.Open(3, Model, [new(Guid.CreateVersion7(), 250)], null, Today, Now).Value;
+        var order = ProductionOrder.Open(3, Model, [new(null, 250)], Now).Value;
         var part = ProductPart.Add([], Model, "تنه", PartPlace.Outside, Guid.CreateVersion7()).Value;
         var rate = PieceRate.Create(part, CardRate, new DateOnly(2026, 1, 1), Now.AddDays(-30)).Value;
         return order.IssueWork(12, part, [], rate, Guid.CreateVersion7(), quantity, new(RateKind.Model, CardRate), Today.AddDays(7), Today, Now).Value;

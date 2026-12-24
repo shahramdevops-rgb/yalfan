@@ -30,6 +30,7 @@ Category, Fabric, Colour: shared lists, each with a unique Persian name
 - A **variant** is one bag that can be made and stocked: fabric × colour × size. Work orders and
   stock will point at variants, which is why the shape is fixed now: changing it later would
   move every one of those rows.
+  *Changed by ADR 0080 (2.12):* production points at the model and its sizes; an order names no variant.
 - **Sizes**: a model either has none, and then its variants have none, or it has one or more,
   and then every variant names one of them (`catalog.size_required`,
   `catalog.size_not_allowed`). Size names are unique within one model, checked in the Domain;

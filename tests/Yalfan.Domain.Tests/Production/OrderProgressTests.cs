@@ -26,7 +26,7 @@ public class OrderProgressTests
     /// </summary>
     private static Workshop NewWorkshop(params string[] outsideParts)
     {
-        var order = ProductionOrder.Open(4, Model, [new(Guid.CreateVersion7(), 200), new(Guid.CreateVersion7(), 100)], null, Today, Now).Value;
+        var order = ProductionOrder.Open(4, Model, [new(Guid.CreateVersion7(), 200), new(Guid.CreateVersion7(), 100)], Now).Value;
         var parts = ProductPart.WorkshopParts(Model).ToList();
         foreach (var name in outsideParts)
         {

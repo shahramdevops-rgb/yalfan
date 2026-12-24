@@ -58,18 +58,18 @@ describe('countText', () => {
 });
 
 describe('formRevision', () => {
-  it('draws the bags anew on every revision the counts did not raise', () => {
+  it('draws the pieces anew on every revision the counts did not raise', () => {
     expect(formRevision(new Map(), 4)).toBe(4);
   });
 
-  it("keeps the bags drawn at 2 across the page's own counts, saved twice", () => {
+  it("keeps the pieces drawn at 2 across the page's own counts, saved twice", () => {
     const kept = keepForm(keepForm(new Map(), 2, 3), 3, 4);
 
     expect(formRevision(kept, 3)).toBe(2);
     expect(formRevision(kept, 4)).toBe(2);
   });
 
-  it('draws them anew once anything else raised the revision: the bags saved, or someone else', () => {
+  it('draws them anew once anything else raised the revision: the pieces saved, or someone else', () => {
     const kept = keepForm(new Map(), 2, 3);
 
     expect(formRevision(kept, 5)).toBe(5);
@@ -89,7 +89,7 @@ describe('revisionToSend', () => {
     expect(revisionToSend(new Map(), 2)).toBe(2);
   });
 
-  it("follows the page's own saves: bag numbers typed at 2 go from 4 after two counts saved", () => {
+  it("follows the page's own saves: pieces typed at 2 go from 4 after two counts saved", () => {
     const raised = new Map<number, number>();
     recordRaised(raised, 2, 3);
     recordRaised(raised, 3, 4);

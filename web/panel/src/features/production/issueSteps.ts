@@ -177,7 +177,7 @@ export function refusalStep(code: string): Step {
   return refusedOn[code] ?? 'check';
 }
 
-/** The longest count of pieces typed: an order holds at most 100 bags of 100,000 pieces. */
+/** The longest count of pieces typed, up to 9,999,999: more than any order of the workshop holds. */
 export const countLength = 7;
 
 /** The pieces sent back for rework that are still with him, over his open work orders. */

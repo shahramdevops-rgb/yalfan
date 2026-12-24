@@ -21,8 +21,6 @@ public sealed record ProductionOrderListItem(
     int Number,
     OrderModel Product,
     int TotalQuantity,
-    int BagCount,
-    DateOnly? DueOn,
     ProductionOrderStatus Status);
 
 public sealed class SearchProductionOrdersValidator : AbstractValidator<SearchProductionOrdersQuery>
@@ -77,8 +75,6 @@ internal sealed class SearchProductionOrdersHandler(IAppDbContext db)
                 order.Number,
                 order.ProductId,
                 TotalQuantity = order.Lines.Sum(line => line.Quantity),
-                BagCount = order.Lines.Count,
-                order.DueOn,
                 order.Status,
             })
             .ToListAsync(cancellationToken);
@@ -99,8 +95,6 @@ internal sealed class SearchProductionOrdersHandler(IAppDbContext db)
                 row.Number,
                 products[row.ProductId],
                 row.TotalQuantity,
-                row.BagCount,
-                row.DueOn,
                 row.Status))
             .ToList();
 

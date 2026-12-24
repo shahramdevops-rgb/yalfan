@@ -134,7 +134,11 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       /^\/panel\/catalog\/products$/,
       (_, query) => ({ body: paged(activeOnly(matching(sample.modelList, query.get('search')), query), query) }),
     ],
-    ['GET', new RegExp(`^/panel/catalog/products/${uuid}$`), ([, id]) => ofModel(id, () => model)],
+    [
+      'GET',
+      new RegExp(`^/panel/catalog/products/${uuid}$`),
+      ([, id]) => (id === sample.plainModel.id ? { body: sample.plainModel } : ofModel(id, () => model)),
+    ],
     [
       'POST',
       new RegExp(`^/panel/catalog/products/${uuid}/(show-in-store|hide-from-store)$`),

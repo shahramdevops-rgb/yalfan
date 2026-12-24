@@ -3,44 +3,35 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { toProblem } from '@yalfan/shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
-import { dayInTehran, formatWeekdayDay } from '@yalfan/shared/format/dates';
-import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '@yalfan/shared/ui/Button';
 import { FormCard } from '@yalfan/shared/ui/Card';
 import { FormActions, FormFields } from '../../shared/ui/Form';
-import { TextLink } from '../../shared/ui/Links';
 import { Notice } from '@yalfan/shared/ui/Notice';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { SearchPicker, type PickerItem } from '../../shared/ui/SearchPicker';
 import { useSettled } from '../../shared/ui/useSettled';
 import { productInUseSearchKey, productKey, productsApi } from '../catalog/productsApi';
-import { DueDaysField, OrderBags } from './OrderFields';
-import { bagGroups, dueFromDays, modelTitle, orderLines, tooMany, type Pieces } from './orderForm';
-import { orderKey, orderSearchesKey, ordersApi } from './ordersApi';
-
-const digits = (value: number) => toPersianDigits(String(value));
-
-const noBagsOnOrder: ReadonlySet<string> = new Set();
+import { OrderPieces, OrderTotal } from './OrderFields';
+import { modelTitle, orderLines, sizeBoxes, tooMany, type Pieces } from './orderForm';
+import { isAboutPieces, orderKey, orderSearchesKey, ordersApi } from './ordersApi';
 
 interface Errors {
   model?: string;
-  bags?: string;
-  days?: string;
+  pieces?: string;
   form?: string;
 }
 
 /**
  * A new production order in one form, from the keyboard alone (ADR 0031): the model picked by
- * typing a few letters of its name or its number, the pieces of each of its bags in use, and the
- * due date typed as days (ADR 0034). The models are searched on the server, since the workshop has
- * many; the switched-off ones are not offered.
+ * typing a few letters of its name or its number, and how many of it, for each of its sizes when it
+ * has sizes (ADR 0034, ADR 0080). The models are searched on the server, since the workshop has many;
+ * the switched-off ones are not offered.
  */
 export function NewOrderPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const today = dayInTehran();
 
   const [query, setQuery] = useState('');
   const search = useSettled(query.trim());
@@ -63,39 +54,35 @@ export function NewOrderPage() {
   });
 
   const [pieces, setPieces] = useState<Pieces>({});
-  const [days, setDays] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
 
-  const groups = product.data && model ? bagGroups(product.data.variants, product.data.isActive, noBagsOnOrder) : [];
-  const bagIds = groups.flatMap((group) => group.bags.map((bag) => bag.id));
-  const lines = orderLines(pieces, bagIds);
+  const boxes = product.data && model ? sizeBoxes(product.data) : [];
+  const lines = orderLines(pieces, boxes);
   const over = new Set(tooMany(pieces));
-  const due = dueFromDays(days, today);
 
-  // Once a model is picked and its bags are drawn, the focus goes on to the first bag's box, so
-  // the next Enter does not land on «عوض کردن» (decided 1405/09/08 with 2.1b's plan).
-  const bagsBox = useRef<HTMLDivElement>(null);
-  const focusBags = useRef(false);
+  // Once a model is picked and its boxes are drawn, the focus goes on to the first, so the next
+  // Enter does not land on «عوض کردن» (decided 1405/09/08 with 2.1b's plan).
+  const piecesBox = useRef<HTMLDivElement>(null);
+  const focusPieces = useRef(false);
   useEffect(() => {
-    if (focusBags.current && product.data) {
-      focusBags.current = false;
-      bagsBox.current?.querySelector('input')?.focus();
+    if (focusPieces.current && product.data) {
+      focusPieces.current = false;
+      piecesBox.current?.querySelector('input')?.focus();
     }
   }, [product.data]);
 
   const items: PickerItem[] = (models.data?.items ?? []).map((item) => ({
     id: item.id,
     title: modelTitle(item),
-    detail: t('models.bagCount', { count: digits(item.variantCount) }),
   }));
 
   function pickModel(item: PickerItem | null) {
     setModel(item);
     setPieces({});
     setQuery('');
-    setErrors((before) => ({ ...before, model: undefined, bags: undefined }));
-    focusBags.current = item !== null;
+    setErrors((before) => ({ ...before, model: undefined, pieces: undefined }));
+    focusPieces.current = item !== null;
   }
 
   async function submit(event: FormEvent) {
@@ -104,11 +91,7 @@ export function NewOrderPage() {
     if (!model) {
       found.model = t('order.modelMissing');
     } else if (lines.length === 0) {
-      found.bags = t('order.bagsMissing');
-    }
-
-    if (due.kind === 'outOfRange') {
-      found.days = t('order.dueRange');
+      found.pieces = t('order.piecesMissing');
     }
 
     setErrors(found);
@@ -118,7 +101,7 @@ export function NewOrderPage() {
 
     setSaving(true);
     try {
-      const opened = await ordersApi.open(model.id, { lines, dueOn: due.kind === 'day' ? due.day : null });
+      const opened = await ordersApi.open(model.id, { lines });
       queryClient.setQueryData(orderKey(opened.id), opened);
       void queryClient.invalidateQueries({ queryKey: orderSearchesKey });
       void navigate(`/orders/${opened.id}`, { replace: true });
@@ -150,55 +133,26 @@ export function NewOrderPage() {
         </FormFields>
 
         {model && (
-          <div ref={bagsBox}>
+          <div ref={piecesBox}>
             {product.isPending && <ListSkeleton rows={3} />}
             {product.isError && <LoadError error={product.error} onRetry={() => void product.refetch()} />}
-            {product.data &&
-              (groups.length === 0 ? (
-                <div className="flex flex-col items-start gap-2">
-                  <Notice tone="warning">{t('order.noBagsInUse')}</Notice>
-                  <TextLink to={`/models/${model.id}`}>{t('order.toModel')}</TextLink>
-                </div>
-              ) : (
-                <OrderBags
-                  groups={groups}
-                  modelIsActive={product.data.isActive}
-                  pieces={pieces}
-                  onChange={(next) => {
-                    setPieces(next);
-                    setErrors((before) => ({ ...before, bags: undefined }));
-                  }}
-                  tooMany={over}
-                  error={errors.bags}
-                />
-              ))}
+            {product.data && (
+              <OrderPieces
+                boxes={boxes}
+                pieces={pieces}
+                onChange={(next) => {
+                  setPieces(next);
+                  setErrors((before) => ({ ...before, pieces: undefined }));
+                }}
+                tooMany={over}
+                error={errors.pieces}
+              />
+            )}
           </div>
         )}
 
-        <FormFields>
-          <DueDaysField
-            days={days}
-            onChange={setDays}
-            hint={
-              due.kind === 'day'
-                ? t('order.dueOn', { date: formatWeekdayDay(due.day) })
-                : due.kind === 'none'
-                  ? t('order.dueOptional')
-                  : t('order.dueRange')
-            }
-            error={errors.days}
-          />
-        </FormFields>
-
         <FormActions>
-          <p className="text-sm text-body" aria-live="polite">
-            {lines.length === 0
-              ? t('order.noneYet')
-              : t('order.total', {
-                  pieces: digits(lines.reduce((sum, line) => sum + line.quantity, 0)),
-                  bags: digits(lines.length),
-                })}
-          </p>
+          {boxes.length > 1 && <OrderTotal lines={lines} />}
           {errors.form && <Notice tone="danger">{errors.form}</Notice>}
           <Button type="submit" busy={saving} className="self-start">
             {t('order.open')}
@@ -209,19 +163,15 @@ export function NewOrderPage() {
   );
 }
 
-/** Where the API's refusal of a new order belongs: the model, the bags, the days, or the whole form. */
+/** Where the API's refusal of a new order belongs: the model, the pieces, or the whole form. */
 function refusedFields(error: unknown): Errors {
   const { code, errors } = toProblem(error);
   if (code.startsWith('production.product_') || errors?.some((each) => each.field === 'productId')) {
     return { model: refusalMessage(error, 'productId') };
   }
 
-  if (code === 'production.due_date_past') {
-    return { days: refusalMessage(error) };
-  }
-
-  if (code.startsWith('production.order_') || errors?.some((each) => each.field.startsWith('lines'))) {
-    return { bags: refusalMessage(error, errors?.find((each) => each.field.startsWith('lines'))?.field) };
+  if (isAboutPieces(code, errors)) {
+    return { pieces: refusalMessage(error, errors?.find((each) => each.field.startsWith('lines'))?.field) };
   }
 
   return { form: refusalMessage(error) };

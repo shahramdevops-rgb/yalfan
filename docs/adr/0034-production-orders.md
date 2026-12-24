@@ -46,6 +46,7 @@ production_order_lines  id, production_order_id, variant_id, quantity (> 0),
    order this way («برزنت · مشکی: ۱۵۰»). A model without sizes has a bag per fabric and colour, so
    "colours and quantities" is the same thing there. Pieces are a plain integer, not a
    `Quantity`, which is for materials in a unit.
+   *Changed by ADR 0080 (2.12):* a line per size of the model, or one with no size; no fabric or colour.
 2. **The model never changes** on an order: every line is one of its bags. An order opened for the
    wrong model is closed and another one opened.
 3. **Numbers from 1**, from their own PostgreSQL sequence, taken after every check that reads the
@@ -56,19 +57,23 @@ production_order_lines  id, production_order_id, variant_id, quantity (> 0),
    workshop's today (`production.due_date_past`), because typed as days from today, an earlier day
    is a mistake. A due date kept by a change may have passed: a late order's numbers can still be
    corrected.
+   *Changed by ADR 0080:* an order has no due date; a work order has its own.
 5. **A new bag must be usable**: one of the model's bags, switched on, with its fabric, its colour
    and its model switched on (ADR 0023). A bag already on the order stays when it is switched off
    later, so saving the due date never fails on it (as a model's category, ADR 0022).
+   *Changed by ADR 0080:* the same rule for a size: one of the model's, the model switched on.
 6. **Changing an order sends its whole list of bags**: a bag left out is taken off, a bag kept keeps
    its line row (so the audit shows only its number changed), a new bag gets a new line. Taking a
    line off an open order deletes the row; the order is a plan, not a ledger, and the audit keeps
    the deletion.
+   *Changed by ADR 0080:* its whole list of sizes, the same way.
 7. **Two states, open and closed.** Closing ends changes (and, from 2.2, new work orders);
    reopening undoes it. Any staff role may do both, so a mistake is put right by the person who
    made it, and closing needs no question first (ADR 0030). No «لغو»: an order closed without any
    work is visible as such, because reports count work, not orders. No delete.
 8. **"Started" is not a state.** It is read from the order's work orders when they exist (2.2), so
-   it can never disagree with them; 2.2 refuses a change to the bags of a started order.
+   it can never disagree with them; 2.2 refuses a change to the bags of a started order (to its pieces
+   since ADR 0080).
 
 ### A save from a stale page (Q.13)
 
@@ -102,6 +107,9 @@ POST /panel/production/orders/{id}/close                { revision }
 POST /panel/production/orders/{id}/reopen               { revision }
 ```
 
+*Changed by ADR 0080:* a line is `{ sizeId, quantity }`, the size null when the model has none, and no `dueOn`
+is sent or answered.
+
 Every change answers the whole order with its new revision. The search finds an order by its
 number, or by its model's number or name, Persian digits included. Every staff role may use them,
 like the rest of Production, because the operator enters the orders from the paper.
@@ -115,6 +123,7 @@ Built 1405/09/08 on the plan of 2.1b, whose five proposals the developer accepte
     a closed order is greyed and marked «بسته» (the data table took an `inactiveLabel` for it,
     since «غیرفعال» is not the word for an order); **an open order past its due date is marked
     «دیرکرد»**, so the manager sees it without a report. Display only; no rule changes.
+    *Changed by ADR 0080:* the number, the model and the pieces; no due date, so no «دیرکرد» on an order.
 17. **The shared searchable picker** (`SearchPicker`, `docs/design/UI.md`): a box with its list
     open under it, the arrows move, Enter picks, Escape empties the box; once picked, the item in
     a box with «عوض کردن». A combobox with its listbox, the focus staying in the box. **After a
@@ -132,11 +141,13 @@ Built 1405/09/08 on the plan of 2.1b, whose five proposals the developer accepte
     number of sizes. A box left empty (or 0) leaves the bag off. Each box is named by its fabric
     as well (`aria-labelledby`), since two fabrics may both have «مشکی · کوچک»: found by the
     browser walk of 2.1b.
+    *Changed by ADR 0080:* a row per size, or one number box alone for a model without sizes.
 19. **The due date is typed as 1 to 365 days**, with «موعد تحویل: <weekday and date>» under it
     (decided 1405/09/08); more than a year is a slip of the finger. On the order's page the box
     starts with the days left (empty once the date has passed), and **a due date not touched is
     sent as it was saved**, not counted again from today, so a page left open overnight does not
     move it by a day.
+    *Changed by ADR 0080:* gone with the due date. A work order's return day is typed the same way.
 20. **A switch «سفارش باز است» closes and reopens**, not a button: undone by switching back, so
     nothing is asked first (ADR 0030), as the model's own switch. A closed order shows its bags
     read only, in a data table. Numbers typed and not saved are dropped when the order is closed,
@@ -152,7 +163,7 @@ Built 1405/09/08 on the plan of 2.1b, whose five proposals the developer accepte
 - Each page that changes an order keeps the revision it loaded and sends it back; after a 409 it
   loads the order again (built on the order's page in 2.1b, point 21).
 - The open orders are the day's work and lead the list with no filter control.
-- A refused open may use up an order number (a past due date is checked after the number is
+- A refused open may use up an order number (a past due date, gone since ADR 0080, was checked after the number is
   taken); harmless for a label, as for models.
 - Not yet: the change history of an order for the owner (the audit already records it, ADR 0027
   reads it when a screen asks); the link from a sales order (8.6). The cut count was added by

@@ -7,10 +7,10 @@ using Yalfan.Domain.Production;
 namespace Yalfan.Application.Production.OpenProductionOrder;
 
 /// <summary>
-/// A new production order: one model, the bags to make with their numbers of pieces, and an
-/// optional due date (ADR 0034). The panel types the due date as days from today and sends the day.
+/// A new production order: one model and how many pieces to make of it, a number for each of its sizes
+/// when it has sizes (ADR 0034, ADR 0080).
 /// </summary>
-public sealed record OpenProductionOrderCommand(Guid? ProductId, IReadOnlyList<OrderLineRequest>? Lines, DateOnly? DueOn);
+public sealed record OpenProductionOrderCommand(Guid? ProductId, IReadOnlyList<OrderLineRequest>? Lines);
 
 public sealed class OpenProductionOrderValidator : AbstractValidator<OpenProductionOrderCommand>
 {
@@ -27,7 +27,7 @@ internal sealed class OpenProductionOrderHandler(IAppDbContext db, IProductionOr
     public async Task<Result<ProductionOrderDetails>> Handle(OpenProductionOrderCommand command, CancellationToken cancellationToken)
     {
         var productId = command.ProductId!.Value;
-        var bags = ProductionOrderRules.Bags(command.Lines);
+        var pieces = ProductionOrderRules.Pieces(command.Lines);
 
         var productIsActive = await ProductionOrderRecords.ProductIsActiveAsync(db, productId, cancellationToken);
         if (productIsActive is null)
@@ -41,18 +41,18 @@ internal sealed class OpenProductionOrderHandler(IAppDbContext db, IProductionOr
             return ProductionErrors.ProductInactive;
         }
 
-        var checkedBags = await ProductionOrderRecords.CheckNewBagsAsync(
-            db, productId, bags.Select(bag => bag.VariantId).ToList(), cancellationToken);
-        if (checkedBags.IsFailure)
+        var checkedSizes = await ProductionOrderRecords.CheckNewSizesAsync(
+            db, productId, pieces.Select(each => each.SizeId).ToList(), cancellationToken);
+        if (checkedSizes.IsFailure)
         {
-            return checkedBags.Error;
+            return checkedSizes.Error;
         }
 
         // Taken after every check that reads the database, so a refused request rarely uses up a
         // number (as for models, ADR 0016).
         var number = await numbers.NextAsync(cancellationToken);
 
-        var opened = ProductionOrder.Open(number, productId, bags, command.DueOn, clock.Today, clock.UtcNow);
+        var opened = ProductionOrder.Open(number, productId, pieces, clock.UtcNow);
         if (opened.IsFailure)
         {
             return opened.Error;

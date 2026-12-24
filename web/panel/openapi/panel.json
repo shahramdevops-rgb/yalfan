@@ -4317,8 +4317,7 @@
       "ChangeProductionOrderRequest": {
         "required": [
           "revision",
-          "lines",
-          "dueOn"
+          "lines"
         ],
         "type": "object",
         "properties": {
@@ -4337,13 +4336,6 @@
             "items": {
               "$ref": "#/components/schemas/OrderLineRequest"
             }
-          },
-          "dueOn": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
           }
         }
       },
@@ -5377,8 +5369,7 @@
       "JobOrder": {
         "required": [
           "id",
-          "number",
-          "dueOn"
+          "number"
         ],
         "type": "object",
         "properties": {
@@ -5389,13 +5380,6 @@
           "number": {
             "type": "integer",
             "format": "int32"
-          },
-          "dueOn": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
           }
         }
       },
@@ -5653,8 +5637,7 @@
       "OpenProductionOrderCommand": {
         "required": [
           "productId",
-          "lines",
-          "dueOn"
+          "lines"
         ],
         "type": "object",
         "properties": {
@@ -5673,13 +5656,6 @@
             "items": {
               "$ref": "#/components/schemas/OrderLineRequest"
             }
-          },
-          "dueOn": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
           }
         }
       },
@@ -5789,12 +5765,12 @@
       },
       "OrderLineRequest": {
         "required": [
-          "variantId",
+          "sizeId",
           "quantity"
         ],
         "type": "object",
         "properties": {
-          "variantId": {
+          "sizeId": {
             "type": [
               "null",
               "string"
@@ -6417,7 +6393,6 @@
           "status",
           "isStarted",
           "product",
-          "dueOn",
           "openedAt",
           "closedAt",
           "totalQuantity",
@@ -6447,13 +6422,6 @@
           "product": {
             "$ref": "#/components/schemas/OrderModel"
           },
-          "dueOn": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
-          },
           "openedAt": {
             "type": "string",
             "format": "date-time"
@@ -6482,29 +6450,11 @@
       },
       "ProductionOrderLineDetails": {
         "required": [
-          "variantId",
-          "sku",
-          "fabric",
-          "colour",
           "size",
-          "isActive",
           "quantity"
         ],
         "type": "object",
         "properties": {
-          "variantId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "sku": {
-            "type": "string"
-          },
-          "fabric": {
-            "$ref": "#/components/schemas/CatalogListItem"
-          },
-          "colour": {
-            "$ref": "#/components/schemas/CatalogListItem"
-          },
           "size": {
             "oneOf": [
               {
@@ -6514,9 +6464,6 @@
                 "$ref": "#/components/schemas/CatalogOptionSummary"
               }
             ]
-          },
-          "isActive": {
-            "type": "boolean"
           },
           "quantity": {
             "type": "integer",
@@ -6530,8 +6477,6 @@
           "number",
           "product",
           "totalQuantity",
-          "bagCount",
-          "dueOn",
           "status"
         ],
         "type": "object",
@@ -6550,17 +6495,6 @@
           "totalQuantity": {
             "type": "integer",
             "format": "int32"
-          },
-          "bagCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "dueOn": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
           },
           "status": {
             "$ref": "#/components/schemas/ProductionOrderStatus"

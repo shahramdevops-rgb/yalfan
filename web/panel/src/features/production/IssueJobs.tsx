@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { formatDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
@@ -28,11 +27,6 @@ function jobColumns(): Column<ContractorJob>[] {
       header: t('issue.columnLeft'),
       place: 'detail',
       cell: (job) => t('issue.left', { count: digits(job.piecesLeft) }),
-    },
-    {
-      header: t('issue.columnDue'),
-      place: 'detail',
-      cell: (job) => (job.order.dueOn ? t('orders.due', { date: formatDay(job.order.dueOn) }) : t('orders.noDue')),
     },
     {
       header: t('issue.noRate'),

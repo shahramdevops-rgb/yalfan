@@ -19,7 +19,7 @@ public class WorkOrderPayTests
     /// <summary>A work order of <paramref name="quantity"/> pieces at <paramref name="rate"/> (the model's rate when null), at revision 1.</summary>
     private static WorkOrder Issued(int quantity = 100, Money? rate = null)
     {
-        var order = ProductionOrder.Open(3, Model, [new(Guid.CreateVersion7(), 250)], null, Today, Now).Value;
+        var order = ProductionOrder.Open(3, Model, [new(null, 250)], Now).Value;
         var part = ProductPart.Add([], Model, "تنه", PartPlace.Outside, Guid.CreateVersion7()).Value;
         var card = PieceRate.Create(part, CardRate, new DateOnly(2026, 1, 1), Now.AddDays(-30)).Value;
         var agreed = rate is null ? new AgreedRate(RateKind.Model, CardRate) : new AgreedRate(RateKind.Other, rate);

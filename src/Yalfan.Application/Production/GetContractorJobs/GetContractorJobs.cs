@@ -15,7 +15,7 @@ public sealed record GetContractorJobsQuery(Guid ContractorId);
 /// <summary>
 /// The contractor, with his active flag (a switched-off one is given nothing, ADR 0003 point 8),
 /// and his jobs, oldest order first and each order's parts in the model's order (decided on the
-/// plan of 2.9: the oldest order is most often the most pressing, and its due date is optional).
+/// plan of 2.9: the oldest order is most often the most pressing).
 /// </summary>
 public sealed record ContractorJobs(WorkOrderContractor Contractor, IReadOnlyList<ContractorJob> Jobs);
 
@@ -27,8 +27,8 @@ public sealed record ContractorJobs(WorkOrderContractor Contractor, IReadOnlyLis
 /// </summary>
 public sealed record ContractorJob(JobOrder Order, OrderModel Product, PartSummary Part, int PiecesLeft, bool HasRate);
 
-/// <summary>The production order a job is on: its number and its due date, if any.</summary>
-public sealed record JobOrder(Guid Id, int Number, DateOnly? DueOn);
+/// <summary>The production order a job is on.</summary>
+public sealed record JobOrder(Guid Id, int Number);
 
 /// <summary>
 /// Reads what issuing would accept, so the page offers nothing it then refuses: an open order, an
@@ -107,7 +107,7 @@ internal sealed class GetContractorJobsHandler(IAppDbContext db, IClock clock) :
                 }
 
                 jobs.Add(new ContractorJob(
-                    new JobOrder(order.Id, order.Number, order.DueOn),
+                    new JobOrder(order.Id, order.Number),
                     products[order.ProductId],
                     new PartSummary(part.Id, part.Name, part.Place, stages[part.StageId!.Value], part.IsActive),
                     left,

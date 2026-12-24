@@ -4,7 +4,7 @@ namespace Yalfan.Domain.Production;
 
 /// <summary>
 /// A work order (برگهٔ کار): one outside part of a production order's model, given to one contractor,
-/// so many pieces for all the order's colours counted as one number, at a rate copied onto it on
+/// so many pieces for all the order's sizes counted as one number, at a rate copied onto it on
 /// the day it is issued, due back on a day (ADR 0003). Issued only through
 /// <see cref="ProductionOrder.IssueWork"/>, whose rules (an open order, no more pieces than
 /// ordered) it serves.
@@ -75,8 +75,8 @@ public sealed class WorkOrder : Entity
     public Guid ContractorId { get; private init; }
 
     /// <summary>
-    /// The pieces given out, for all the order's colours together (decided 1405/09/08): if he
-    /// takes 100 of mixed colours, he must bring 100 back. Never changed; pieces taken back are
+    /// The pieces given out, colours and sizes not counted apart (decided 1405/09/08, ADR 0080): if
+    /// he takes 100 of them mixed, he must bring 100 back. Never changed; pieces taken back are
     /// recorded on their own rows (<see cref="TakenBack"/>, ADR 0036).
     /// </summary>
     public int Quantity { get; private init; }

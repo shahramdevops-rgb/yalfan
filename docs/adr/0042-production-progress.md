@@ -112,6 +112,7 @@ The plan of 2.8b made five proposals; the developer took them all as written («
     «دیرکرد» as a badge, never by colour alone), good and rejected; a switched-off part greyed and
     marked. A sentence says what "sewn" is and that inside work is not counted. A closed order shows
     the same card read only.
+    *Changed by ADR 0080 (2.12):* the pieces per size stand in the place of the bags under it.
 11. **The cut and ready counts are typed by tapping them**, as a name is: a tap or Enter opens a box,
     Enter or leaving it saves, Escape puts the number back, an emptied box clears the count; the focus
     comes back to the number after Enter or Escape. No button and no form, because the developer

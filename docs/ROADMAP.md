@@ -93,7 +93,7 @@ word. **3.0b done 1405/09/27**, taken before 11.3 when
 Kavenegar's key came (a real login code reached the developer's phone from his machine; no message
 names a site until Kavenegar allows links, `SMS_LINKS`, ADR 0044 point 17; on the server: with the
 next release). **2.12 added 1405/09/27** from the developer's own try of the panel (the production
-order without colours; reason under 2.12), not started. **3.8d added 1405/09/27**: `vite`'s critical
+order without colours; reason under 2.12). **3.8d added 1405/09/27**: `vite`'s critical
 flaw, development tools only, found by 3.0b's checks (reason under 3.8d), not started.
 **11.3 done 1405/09/29**, the store's home and lists (ADR 0064), its search split off in its plan
 into 11.3d; **11.3d done 1405/09/29**, the store's search (ADR 0065); **11.3b done 1405/09/29**, a
@@ -151,7 +151,10 @@ alone, not Yalfan's unreleased tasks, on the server as `51bf67484e27`; the site 
 **11.5 split 1405/10/03 in its plan** into 11.5 (the price), 11.5b (measurements and the body), 11.5c (Arabic
 and English texts) and 11.5d (the prints, the collections, care and delivery), reason under 11.5b; **11.5 done
 the same day** in a worktree beside 3.10: a model's price, from the panel to the store (ADR 0079).
-**Next:** the developer chooses: 11.5b, 11.5c or 11.5d; 2.12 (the order) is under way in a session of its own.
+**2.12 split 1405/10/03 in its plan** into 2.12 (the order), 2.12b (giving work out from its page) and 2.12c (a
+model without fabrics and colours), reason under 2.12b and 2.12c; **2.12 done the same day** in a worktree beside
+them: an order is a model and a count, per size when it has sizes (ADR 0080).
+**Next:** the developer chooses: 2.12b, 2.12c, 11.5b, 11.5c or 11.5d.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -790,36 +793,28 @@ reasons in `docs/design/flows.md`):
     page. Decided on the plan (all nine proposals); two more while building (a switched-off contractor
     marked, not greyed; a report drawn only from a read made on opening it); the review on sonnet.
     Left open: the owner has not seen the reports.
-- **2.12 The production order as the workshop gives it.** Added 1405/09/27 from the developer's
-  own try of the panel; not started, its plan in a session of its own. He did not know how to
-  bring an order in and give its work to the contractors («هنوز نمیدونم چجوری باید یه کار رو سفارش
-  بدم و تحویل کنترات کار ها بدم … خیلی به نظرم جالب طراحی نشده»), and «سفارش تازه» asks for
-  colours the workshop does not have («اصلا ما رنگ نداریم و کلا باید غیر فعال بشه»). An order, in
-  his words: a model, its number of pieces, its size if it has sizes, and the sewing parts given to
-  the contractors; the days to bring work back are set when it is given out, per work order
-  («موعد تحویل رو هم توی دادن کار به کنترات کار ها مشخص میکنیم»). Not to be changed now («نمیگم
-  الان بشینیم تغییرش بدیم»). Today an order is a line per bag, fabric × colour × size (ADR 0016,
-  ADR 0034), with a due date of its own, optional.
-  **Answered the same day** («این ها رو بذار توی یه برنامه که بعدا انجامش بدی»):
-  - **No fabric on an order** («پارچه هم نمیخاد بمونه روی سفارش، اگه تعیین شد که هیچ، اگه نشد
-    نمیخاد بمونه»): an order does not ask for it; whether it may still be noted when it is known is
-    asked in the plan, the proposal being no.
-  - **The days to bring work back only on the work order** («سفارش که میدیم به کنترات کار موعد
-    تحویل داشته باشه و جای دیگه ای نیاز نیست»): the order's own due date goes, and with it
-    «دیرکرد» on an order; a work order keeps its days, its late messages and its place in the
-    reports (ADR 0043, ADR 0057).
-  - **Colours stay, for the store only** («رنگ هم برای فروشگاه بمونه»): a bag per colour with its
-    photo stays in the catalog (ADR 0016, Phase 11); production no longer asks for one.
-    **Changed 1405/10/01** (11.4g's plan): the store's colour comes from its photos too, so neither
-    production nor the store may need the colour list; settled in 11.4g's plan, and here in 2.12's.
-  The plan's outline, to be checked against the code in its session: an order is a model and its
-  pieces, a number per size when the model has sizes, else one number; work is given out of it by
-  its outside parts as today (ADR 0033, ADR 0003); a new model needs no fabric or colour to be
-  ordered, while the store's bags keep theirs. To settle in the plan: what an order line points at
-  once it is no longer a bag (ADR 0034 point 1, and what 2.2 to 2.11 read from it, the contractor's
-  app included); stock (Phase 6), which counts bags; a new ADR superseding ADR 0034's lines and due
-  date; the orders already entered, test data only (on the server and here). Probably split before
-  building (the API, then the screens), as 2.1 was.
+- **2.12 The production order as the workshop gives it.** Done 1405/10/03 (ADR 0080): an order is a model and
+  a count, per size when the model has sizes; no fabric, no colour, and no due date or «دیرکرد» of its own,
+  which a work order keeps. The orders already entered keep their totals, their lines of one size added
+  together. Answered on the plan (accepted as written, «موافقم شروع کن»): a work order still says one number,
+  not one per size; colours are deleted, not hidden (2.12c). Split there into three, each reviewed on its own.
+  Left open: the owner has not seen it. Whole entry and report in docs/roadmap-done.md.
+- **2.12b Giving work out from the order's page.** Split from 2.12 on its plan, 1405/10/03, because this is what
+  the developer could not find («هنوز نمیدونم چجوری باید یه کار رو سفارش بدم و تحویل کنترات کار ها بدم»): the
+  order's page only shows the pieces left, and work is given out from another page that starts from the
+  contractor. Beside each outside part with pieces left, «دادن به کنتراتی»: the order and the part are known, so
+  only the contractor (those who do the part's kind of work), the count and days, and the rate are asked. A part
+  with no rate shows «نوشتن نرخ» in its place. «صدور کار» stays as it is, since the owner chose it (ADR 0003);
+  this is a second way in, to the same steps. The contractors' search already takes a stage, so it likely needs
+  no new API. *Done when:* an order is opened and its parts given out without leaving its page's path.
+- **2.12c A model without fabrics and colours.** Split from 2.12 on its plan, 1405/10/03: production asks for
+  neither (ADR 0080) and the store's bags come from their photos (ADR 0070), so «کیف‌ها» on a model's page and on
+  the new model's, and the colour list, are read by nothing that matters. Both go, code and rows (test data
+  only), not hidden, because a list nobody uses is one more thing to ask about. The fabric list stays: the
+  store's bags name one. To settle in its plan: whether the note «رنگ‌ها جدا شمرده نمی‌شوند» on the slip, on giving
+  out and receiving, and in the contractors' app names the sizes too (found by 2.12's review); what still reads `product_variants`; the audit's and the
+  history's words for the rows already written; ADR 0016 and ADR 0023 superseded in part. *Done when:* a new
+  model is its name, its sizes if it has any, and its parts.
 
 ## Phase 3 — First release
 
@@ -1138,12 +1133,15 @@ finished bags go (6.6) are asked in their tasks' plans.
   supplier's ledger with a cost snapshot. *Done when:* one purchase moves stock and money together
   or not at all.
 - **6.4 Recipes (BOM).** Materials per product and per colour. *Done when:* the material need of
-  a production order is calculated.
+  a production order is calculated. An order names no colour or fabric since 2.12 (ADR 0080), so where the
+  colour of a material comes from is asked in its plan.
 - **6.5 Issue to contractors.** A contractor is a warehouse; material handed over with a work
   order, returned, or written off as waste. *Done when:* each contractor's material in hand and
   shortfall are reported.
 - **6.6 Finished goods.** Accepted final-stage pieces enter finished stock per SKU. *Done when:*
-  finished stock equals accepted minus sold in tests.
+  finished stock equals accepted minus sold in tests. A SKU was a fabric × colour × size, which an order no
+  longer names (2.12, ADR 0080): the proposal for its plan is to count by the store's bag (made by its photos,
+  ADR 0070) and its size, typed when the pieces are ready.
 - **6.7 Stock count.** Count sheet, differences posted as adjustments. *Done when:* a count
   corrects on-hand and leaves an audit trail.
 - **6.8 Panel screens and reports.** Stock on hand, low stock, material flow, waste per

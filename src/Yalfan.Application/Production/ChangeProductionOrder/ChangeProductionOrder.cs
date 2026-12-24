@@ -7,11 +7,11 @@ using Yalfan.Domain.Production;
 namespace Yalfan.Application.Production.ChangeProductionOrder;
 
 /// <summary>
-/// The bags, their numbers and the due date of an open order, saved from its page as a whole,
-/// with the <see cref="Revision"/> the page was showing (ADR 0034). The model never changes, and
-/// the bags no longer change once work orders were issued from it (ADR 0003).
+/// The pieces of an open order, saved from its page as a whole, with the <see cref="Revision"/> the
+/// page was showing (ADR 0034, ADR 0080). The model never changes, and the pieces no longer change once
+/// work orders were issued from it (ADR 0003).
 /// </summary>
-public sealed record ChangeProductionOrderCommand(Guid Id, int? Revision, IReadOnlyList<OrderLineRequest>? Lines, DateOnly? DueOn);
+public sealed record ChangeProductionOrderCommand(Guid Id, int? Revision, IReadOnlyList<OrderLineRequest>? Lines);
 
 public sealed class ChangeProductionOrderValidator : AbstractValidator<ChangeProductionOrderCommand>
 {
@@ -33,39 +33,39 @@ internal sealed class ChangeProductionOrderHandler(IAppDbContext db, IClock cloc
             return ProductionErrors.OrderNotFound;
         }
 
-        var bags = ProductionOrderRules.Bags(command.Lines);
+        var pieces = ProductionOrderRules.Pieces(command.Lines);
 
-        // Only a bag new to the order must be usable: one switched off after it was put on the
-        // order stays, so saving the due date never fails on it (as a model's category, ADR 0022).
-        var newBags = bags
-            .Where(bag => order.Lines.All(line => line.VariantId != bag.VariantId))
-            .Select(bag => bag.VariantId)
+        // Only a size new to the order is checked: a line made before the model had any size stays, and
+        // its number may be corrected (ADR 0080).
+        var newSizes = pieces
+            .Where(each => order.Lines.All(line => line.SizeId != each.SizeId))
+            .Select(each => each.SizeId)
             .ToList();
 
         // "Started" is read from the work orders, never stored (ADR 0034 point 8): once any was
-        // issued, only the due date may change. An issue at the same moment raises the order's
+        // issued, the pieces no longer change. An issue at the same moment raises the order's
         // revision, so this save then changes nothing (ADR 0003).
         var started = await ProductionOrderRecords.IsStartedAsync(db, order.Id, cancellationToken);
 
-        // The Domain first: a stale page or a closed order is the answer, whatever the bags are.
-        var changed = order.Change(command.Revision!.Value, bags, command.DueOn, clock.Today, started);
+        // The Domain first: a stale page or a closed order is the answer, whatever the sizes are.
+        var changed = order.Change(command.Revision!.Value, pieces, started);
         if (changed.IsFailure)
         {
             return changed.Error;
         }
 
-        if (newBags.Count > 0)
+        if (newSizes.Count > 0)
         {
-            // A new bag is new work, and nothing new is made of a deactivated model (ADR 0023).
+            // A new size is new work, and nothing new is made of a deactivated model (ADR 0023).
             if (await ProductionOrderRecords.ProductIsActiveAsync(db, order.ProductId, cancellationToken) is false)
             {
                 return ProductionErrors.ProductInactive;
             }
 
-            var checkedBags = await ProductionOrderRecords.CheckNewBagsAsync(db, order.ProductId, newBags, cancellationToken);
-            if (checkedBags.IsFailure)
+            var checkedSizes = await ProductionOrderRecords.CheckNewSizesAsync(db, order.ProductId, newSizes, cancellationToken);
+            if (checkedSizes.IsFailure)
             {
-                return checkedBags.Error;
+                return checkedSizes.Error;
             }
         }
 

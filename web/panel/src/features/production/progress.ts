@@ -51,22 +51,22 @@ export const countText = (count: number | null) =>
   count === null ? t('progress.none') : toPersianDigits(String(count));
 
 /**
- * The revisions the page's own counts raised, each with the revision the bags' form was drawn at
+ * The revisions the page's own counts raised, each with the revision the pieces' form was drawn at
  * before it. Why: the form is drawn anew whenever the order comes with another revision (its own
  * save, or a stale page loaded again), so what is typed starts from the order as saved; but a
- * count saved on the page changes nothing of the bags, and drawing the form anew then would drop
- * bag numbers typed and not saved (ADR 0042, "The screen"). Read from the order itself, not set
+ * count saved on the page changes nothing of the pieces, and drawing the form anew then would drop
+ * the numbers typed and not saved (ADR 0042, "The screen"). Read from the order itself, not set
  * after a save: the query tells the page of a new answer a moment later, and a form drawn anew
  * before then would be drawn from the order as it was.
  */
 export type FormRevisions = ReadonlyMap<number, number>;
 
-/** The revision the bags' form is drawn at while the order is at `revision`. */
+/** The revision the pieces' form is drawn at while the order is at `revision`. */
 export function formRevision(kept: FormRevisions, revision: number): number {
   return kept.get(revision) ?? revision;
 }
 
-/** The page's own counts took the order from `from` to `to`: the bags' form drawn before `from` stays. */
+/** The page's own counts took the order from `from` to `to`: the pieces' form drawn before `from` stays. */
 export function keepForm(kept: FormRevisions, from: number, to: number): FormRevisions {
   return to > from ? new Map(kept).set(to, formRevision(kept, from)) : kept;
 }
@@ -86,9 +86,9 @@ export function recordRaised(raised: RaisedRevisions, from: number, to: number) 
 
 /**
  * The revision to send a change made on the page from `from`: moved on by every save the page
- * made itself since, and by nothing else. Why: the counts, the bags and the switch are saved by
- * three routes, and each raises the order's revision (ADR 0034 point 10, ADR 0042 point 6). Bag
- * numbers typed from revision 2 are still typed from what the page shows once its own count took it
+ * made itself since, and by nothing else. Why: the counts, the pieces and the switch are saved by
+ * three routes, and each raises the order's revision (ADR 0034 point 10, ADR 0042 point 6).
+ * Pieces typed from revision 2 are still typed from what the page shows once its own count took it
  * to 3, so they are sent from 3 and kept; a revision raised by anyone else is not followed, so that
  * save is refused as from a stale page (Q.13) and nobody's change is written over.
  */

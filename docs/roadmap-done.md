@@ -2094,6 +2094,69 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     Review: run on `sonnet` (accepted with the plan: nothing is written and no access rule is new). No
     finding; it did not read the specs or run the tests.
     Left open: the owner has not seen the reports; the developer's look at them on his machine.
+- **2.12 The production order as the workshop gives it.** Added 1405/09/27 from the developer's
+  own try of the panel; not started, its plan in a session of its own. He did not know how to
+  bring an order in and give its work to the contractors («هنوز نمیدونم چجوری باید یه کار رو سفارش
+  بدم و تحویل کنترات کار ها بدم … خیلی به نظرم جالب طراحی نشده»), and «سفارش تازه» asks for
+  colours the workshop does not have («اصلا ما رنگ نداریم و کلا باید غیر فعال بشه»). An order, in
+  his words: a model, its number of pieces, its size if it has sizes, and the sewing parts given to
+  the contractors; the days to bring work back are set when it is given out, per work order
+  («موعد تحویل رو هم توی دادن کار به کنترات کار ها مشخص میکنیم»). Not to be changed now («نمیگم
+  الان بشینیم تغییرش بدیم»). Today an order is a line per bag, fabric × colour × size (ADR 0016,
+  ADR 0034), with a due date of its own, optional.
+  **Answered the same day** («این ها رو بذار توی یه برنامه که بعدا انجامش بدی»):
+  - **No fabric on an order** («پارچه هم نمیخاد بمونه روی سفارش، اگه تعیین شد که هیچ، اگه نشد
+    نمیخاد بمونه»): an order does not ask for it; whether it may still be noted when it is known is
+    asked in the plan, the proposal being no.
+  - **The days to bring work back only on the work order** («سفارش که میدیم به کنترات کار موعد
+    تحویل داشته باشه و جای دیگه ای نیاز نیست»): the order's own due date goes, and with it
+    «دیرکرد» on an order; a work order keeps its days, its late messages and its place in the
+    reports (ADR 0043, ADR 0057).
+  - **Colours stay, for the store only** («رنگ هم برای فروشگاه بمونه»): a bag per colour with its
+    photo stays in the catalog (ADR 0016, Phase 11); production no longer asks for one.
+    **Changed 1405/10/01** (11.4g's plan): the store's colour comes from its photos too, so neither
+    production nor the store may need the colour list; settled in 11.4g's plan, and here in 2.12's.
+  The plan's outline, to be checked against the code in its session: an order is a model and its
+  pieces, a number per size when the model has sizes, else one number; work is given out of it by
+  its outside parts as today (ADR 0033, ADR 0003); a new model needs no fabric or colour to be
+  ordered, while the store's bags keep theirs. To settle in the plan: what an order line points at
+  once it is no longer a bag (ADR 0034 point 1, and what 2.2 to 2.11 read from it, the contractor's
+  app included); stock (Phase 6), which counts bags; a new ADR superseding ADR 0034's lines and due
+  date; the orders already entered, test data only (on the server and here). Probably split before
+  building (the API, then the screens), as 2.1 was.
+  **Its plan, 1405/10/03**, accepted as written («موافقم شروع کن»). Found first, in the code: nothing outside the
+  order reads its lines except as a total, so taking fabric and colour off touches no count, pay or report; and
+  the order's page has no way to give work out, only a link to the model, which is why he could not find it.
+  Split into **2.12** (the order), **2.12b** (giving work out from its page) and **2.12c** (the model's fabrics and
+  colours). The two questions, answered with their proposals: a work order says one number, not one per size,
+  because the rate is the same in every size; the colour list is deleted, not hidden.
+  **Done 1405/10/03** (ADR 0080), in a worktree beside 11.5, whose migration it follows.
+  - The data: `production_order_lines` names a size or none, once each per order (nulls not distinct);
+    `production_orders.due_on` gone. The migration adds up an order's lines of one size, so no total changes; it
+    refuses to be rolled back while any order has a line, rather than make up a fabric and colour.
+  - The API: `lines: [{ sizeId, quantity }]`, no `dueOn`, no `bagCount`; the jobs of a contractor show no due date.
+    New codes `production.order_pieces_required`, `order_size_duplicate`, `size_not_found`, `size_required`; the
+    three of the bags gone. A number with no size on an order whose model got sizes later stays, and can be
+    lowered or moved to the sizes.
+  - The panel: «سفارش تازه» asks the model and «چند تا؟», or a box per size with their sum; a started or closed
+    order's pieces read only with nothing to save; the list without «موعد» and «دیرکرد».
+  - The checks, `check.ps1` whole on top of 11.5, 12 of 12: .NET 1,331 passed and 1 skipped (Linux only), web 493,
+    screens 231, 51 and 144, the stack 102 checks. New: the migration's two tests (lines of one size added up,
+    the way back refused while an order has a line), an order of a model without sizes from the keyboard, its page
+    in pictures. After the review's fixes, words in comments and docs alone, `-Only dotnet` and `-Only web` again.
+  - Seen by eye: a local copy with sample data walked in the installed Chrome (both kinds of order opened from
+    the keyboard alone, 0 refused, a change saved, the jobs), then the developer's own look and his yes.
+  - Docs: ADR 0080; ADR 0003, 0016 and 0034 marked where it changes them; docs/ARCHITECTURE.md; the notes under
+    6.4 and 6.6.
+  - Reviewed by `reviewer` on sonnet (named before it ran, the developer agreeing; no money, access or login):
+    no blocker; three, each taken:
+    - ADR 0080 said the note about colours names the sizes too, which it does not: the sentence put right, and the
+      note's own words left for 2.12c, since the contractors read it.
+    - ADR 0034 still showed the old lines and due date in its point 8, its API and its consequences: marked.
+    - Comments and test names in the work order, the progress and its page still spoke of an order's bags.
+    Said by it, nothing done: the migration's merge writes no audit entry, being SQL over test data; and a merged
+    line could pass 100,000 pieces, which no order of the workshop comes near.
+  - Not seen here: the migration on the server's own test orders, which comes with the next release.
 
 ## Phase 3 — First release
 

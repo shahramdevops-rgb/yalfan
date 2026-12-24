@@ -9,8 +9,8 @@ namespace Yalfan.Application.Production;
 /// <summary>
 /// A production order as the panel shows it (ADR 0034). <see cref="Revision"/> goes back with
 /// every change, so a save from a stale page is refused. <see cref="IsStarted"/> is true once any
-/// work order was issued from it, read from the work orders: its bags then no longer change, only
-/// its due date (ADR 0003). <see cref="Progress"/> is how far it has come (task 2.8, ADR 0042),
+/// work order was issued from it, read from the work orders: its pieces then no longer change
+/// (ADR 0003). <see cref="Progress"/> is how far it has come (task 2.8, ADR 0042),
 /// in the same answer, so the order's page reads it with the revision its counts are saved with.
 /// </summary>
 public sealed record ProductionOrderDetails(
@@ -20,7 +20,6 @@ public sealed record ProductionOrderDetails(
     ProductionOrderStatus Status,
     bool IsStarted,
     OrderModel Product,
-    DateOnly? DueOn,
     DateTimeOffset OpenedAt,
     DateTimeOffset? ClosedAt,
     int TotalQuantity,
@@ -53,19 +52,13 @@ public sealed record PartProgressDetails(
 public sealed record OrderModel(Guid Id, int Number, string Name, bool IsActive);
 
 /// <summary>
-/// One bag of the order and its number of pieces, in the order of the bags' SKUs. The bag, its
-/// fabric and its colour carry their active flags, as on the model's page (ADR 0022).
+/// The pieces of one size of the order, in the order of the model's sizes (ADR 0080);
+/// <paramref name="Size"/> is null when the model had none as the line was made, and such a line comes
+/// first.
 /// </summary>
-public sealed record ProductionOrderLineDetails(
-    Guid VariantId,
-    string Sku,
-    CatalogListItem Fabric,
-    CatalogListItem Colour,
-    CatalogOptionSummary? Size,
-    bool IsActive,
-    int Quantity);
+public sealed record ProductionOrderLineDetails(CatalogOptionSummary? Size, int Quantity);
 
-/// <summary>Loads an order to change it, checks the bags put on it, and answers it as the panel shows it.</summary>
+/// <summary>Loads an order to change it, checks the sizes put on it, and answers it as the panel shows it.</summary>
 internal static class ProductionOrderRecords
 {
     /// <summary>The order with its lines, tracked, to be changed and saved.</summary>
@@ -77,7 +70,7 @@ internal static class ProductionOrderRecords
     /// <summary>
     /// Whether any work order was issued from the order and not cancelled. Not stored, so it can
     /// never disagree with the work orders (ADR 0034 point 8). A cancelled work order holds none of
-    /// the order's pieces, so an order whose every work order is cancelled may have its bags fixed
+    /// the order's pieces, so an order whose every work order is cancelled may have its pieces fixed
     /// again: a cancellation is mostly a mistake seen right after issuing (decided on the plan of
     /// 2.3b, ADR 0036). An order has a handful of work orders, so they are read whole and the
     /// Domain says which is cancelled.
@@ -105,44 +98,28 @@ internal static class ProductionOrderRecords
             .SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>
-    /// Bags newly put on an order of this model: each must be one of the model's bags, and usable,
-    /// which is it, its fabric and its colour all switched on (ADR 0023). A bag already on the
-    /// order is not given here, so one switched off since stays.
+    /// Sizes newly put on an order of this model, null for pieces that name none: each must be one of
+    /// the model's sizes, and a model that has sizes asks for one on every new line (ADR 0080). A line
+    /// already on the order is not given here, so one made before the model had any size stays.
     /// </summary>
-    public static async Task<Result> CheckNewBagsAsync(
+    public static async Task<Result> CheckNewSizesAsync(
         IAppDbContext db,
         Guid productId,
-        IReadOnlyCollection<Guid> variantIds,
+        IReadOnlyCollection<Guid?> sizeIds,
         CancellationToken cancellationToken)
     {
-        if (variantIds.Count == 0)
-        {
-            return Result.Success();
-        }
-
-        var bags = await db.Products.AsNoTracking()
+        var modelSizes = await db.Products.AsNoTracking()
             .Where(product => product.Id == productId)
-            .SelectMany(product => product.Variants)
-            .Where(variant => variantIds.Contains(variant.Id))
-            .Select(variant => new
-            {
-                variant.IsActive,
-                FabricIsActive = db.Fabrics.Single(fabric => fabric.Id == variant.FabricId).IsActive,
-                ColourIsActive = db.Colours.Single(colour => colour.Id == variant.ColourId).IsActive,
-            })
+            .SelectMany(product => product.Sizes)
+            .Select(size => size.Id)
             .ToListAsync(cancellationToken);
 
-        if (bags.Count != variantIds.Distinct().Count())
+        if (sizeIds.Any(sizeId => sizeId is { } id && !modelSizes.Contains(id)))
         {
-            return ProductionErrors.VariantNotFound;
+            return ProductionErrors.SizeNotFound;
         }
 
-        if (bags.Any(bag => !bag.IsActive || !bag.FabricIsActive || !bag.ColourIsActive))
-        {
-            return ProductionErrors.VariantInactive;
-        }
-
-        return Result.Success();
+        return modelSizes.Count > 0 && sizeIds.Contains(null) ? ProductionErrors.SizeRequired : Result.Success();
     }
 
     /// <summary>
@@ -157,35 +134,17 @@ internal static class ProductionOrderRecords
     {
         var product = await db.Products.AsNoTracking()
             .Include(p => p.Sizes)
-            .Include(p => p.Variants)
             .SingleAsync(p => p.Id == order.ProductId, cancellationToken);
 
-        var variants = product.Variants.ToDictionary(variant => variant.Id);
-        var onOrder = order.Lines.Select(line => variants[line.VariantId]).ToList();
-
-        var fabricIds = onOrder.Select(variant => variant.FabricId).Distinct().ToList();
-        var fabrics = await db.Fabrics.AsNoTracking()
-            .Where(fabric => fabricIds.Contains(fabric.Id))
-            .ToDictionaryAsync(fabric => fabric.Id, fabric => new CatalogListItem(fabric.Id, fabric.PersianName, fabric.IsActive), cancellationToken);
-
-        var colourIds = onOrder.Select(variant => variant.ColourId).Distinct().ToList();
-        var colours = await db.Colours.AsNoTracking()
-            .Where(colour => colourIds.Contains(colour.Id))
-            .ToDictionaryAsync(colour => colour.Id, colour => new CatalogListItem(colour.Id, colour.PersianName, colour.IsActive), cancellationToken);
-
-        var sizes = product.Sizes.ToDictionary(size => size.Id, size => new CatalogOptionSummary(size.Id, size.PersianName));
-
+        // Sizes are never deleted, so every line's is there.
+        var sizes = product.Sizes.ToDictionary(size => size.Id);
         var lines = order.Lines
-            .Select(line => (Line: line, Variant: variants[line.VariantId]))
-            .OrderBy(pair => pair.Variant.Number)
-            .Select(pair => new ProductionOrderLineDetails(
-                pair.Variant.Id,
-                pair.Variant.Sku,
-                fabrics[pair.Variant.FabricId],
-                colours[pair.Variant.ColourId],
-                pair.Variant.SizeId is { } sizeId ? sizes[sizeId] : null,
-                pair.Variant.IsActive,
-                pair.Line.Quantity))
+            .Select(line => (Size: line.SizeId is { } sizeId ? sizes[sizeId] : null, line.Quantity))
+            .OrderBy(line => line.Size?.Position ?? 0)
+            .ThenBy(line => line.Size?.Id)
+            .Select(line => new ProductionOrderLineDetails(
+                line.Size is null ? null : new CatalogOptionSummary(line.Size.Id, line.Size.PersianName),
+                line.Quantity))
             .ToList();
 
         // "Started" and the progress read the same work orders, so they cannot disagree.
@@ -198,7 +157,6 @@ internal static class ProductionOrderRecords
             order.Status,
             IsStarted(workOrders),
             new OrderModel(product.Id, product.Number, product.PersianName, product.IsActive),
-            order.DueOn,
             order.OpenedAt,
             order.ClosedAt,
             order.TotalQuantity,

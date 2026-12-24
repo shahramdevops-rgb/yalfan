@@ -76,33 +76,33 @@ public static class ProductionErrors
     /// <summary>A closed order is not changed; it is reopened first.</summary>
     public static readonly Error OrderClosed = Error.Rule("production.order_closed");
 
-    /// <summary>An order asks for at least one bag.</summary>
-    public static readonly Error OrderBagsRequired = Error.Validation("production.order_bags_required");
+    /// <summary>An order asks for at least one piece: it has at least one line.</summary>
+    public static readonly Error OrderPiecesRequired = Error.Validation("production.order_pieces_required");
 
-    /// <summary>A bag's number of pieces is a whole number from 1 to <c>ProductionOrder.MaxQuantity</c>.</summary>
+    /// <summary>A line's number of pieces is a whole number from 1 to <c>ProductionOrder.MaxQuantity</c>.</summary>
     public static readonly Error OrderQuantityInvalid = Error.Validation("production.order_quantity_invalid");
 
-    /// <summary>The same bag twice in one order; its numbers belong on one line.</summary>
-    public static readonly Error OrderBagDuplicate = Error.Validation("production.order_bag_duplicate");
+    /// <summary>The same size twice in one order, or two lines with none; its numbers belong on one line.</summary>
+    public static readonly Error OrderSizeDuplicate = Error.Validation("production.order_size_duplicate");
 
     /// <summary>
-    /// A new due date before the workshop's today. The panel types it as days from today, so one
-    /// in the past is a mistake, not a choice (ADR 0034).
+    /// A work order's return day before the workshop's today. The panel types it as days from today, so
+    /// one in the past is a mistake, not a choice (ADR 0003).
     /// </summary>
     public static readonly Error DueDatePast = Error.Validation("production.due_date_past");
 
-    /// <summary>The bag is not one of the order's model's bags.</summary>
-    public static readonly Error VariantNotFound = Error.NotFound("production.variant_not_found");
+    /// <summary>The size is not one of the order's model's; a model with no sizes has none to name.</summary>
+    public static readonly Error SizeNotFound = Error.NotFound("production.size_not_found");
 
     /// <summary>
-    /// A bag newly put on an order is switched off, or its fabric or colour is (ADR 0022, ADR 0023):
-    /// it is not made any more. A bag already on the order stays when it is switched off later.
+    /// The model has sizes, and pieces newly put on the order do not say which (ADR 0080). A line made
+    /// before the model had any stays as it is.
     /// </summary>
-    public static readonly Error VariantInactive = Error.Rule("production.variant_inactive");
+    public static readonly Error SizeRequired = Error.Validation("production.size_required");
 
     /// <summary>
-    /// The bags of an order that work orders were issued from no longer change, only its due date:
-    /// the pieces given out were counted against them (ADR 0034, ADR 0003).
+    /// The pieces of an order that work orders were issued from no longer change: the pieces given out
+    /// were counted against them (ADR 0034, ADR 0003).
     /// </summary>
     public static readonly Error OrderStarted = Error.Rule("production.order_started");
 

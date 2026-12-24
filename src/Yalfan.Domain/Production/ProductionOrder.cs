@@ -2,13 +2,16 @@ using Yalfan.Domain.Common;
 
 namespace Yalfan.Domain.Production;
 
-/// <summary>One bag asked for when an order is opened or changed: the variant and how many.</summary>
-public sealed record OrderedBag(Guid VariantId, int Quantity);
+/// <summary>
+/// The pieces of one size asked for when an order is opened or changed; the size is null when the model
+/// has none.
+/// </summary>
+public sealed record OrderedPieces(Guid? SizeId, int Quantity);
 
 /// <summary>
-/// An order to make one model in some of its bags, each with its own number of pieces, by an
-/// optional due date (ADR 0034). Work orders give its outside parts to contractors (task 2.2); the
-/// order itself holds only what is to be made.
+/// An order to make so many of one model, a number for each of its sizes when it has sizes (ADR 0034,
+/// ADR 0080). Work orders give its outside parts to contractors (task 2.2), each with its own return
+/// day; the order itself holds only what is to be made.
 /// <para>
 /// It holds counts, so a save from a stale page is refused (Q.13): every change names the
 /// <see cref="Revision"/> it was made on, and is refused when the order has moved on since. The
@@ -16,8 +19,8 @@ public sealed record OrderedBag(Guid VariantId, int Quantity);
 /// too; the database checks it again on the save, for two saves at the same moment.
 /// </para>
 /// <para>
-/// The rules that need other rows (the bags are the model's and may be used) are the caller's,
-/// as for a model's parts: the order keeps only the variants' ids.
+/// The rules that need other rows (the sizes are the model's, and it is still made) are the caller's,
+/// as for a model's parts: the order keeps only the sizes' ids.
 /// </para>
 /// </summary>
 public sealed class ProductionOrder : Entity
@@ -28,10 +31,10 @@ public sealed class ProductionOrder : Entity
     /// </summary>
     public const int FirstNumber = 1;
 
-    /// <summary>More pieces of one bag than any order asks for; stops a runaway request, not the workshop.</summary>
+    /// <summary>More pieces of one size than any order asks for; stops a runaway request, not the workshop.</summary>
     public const int MaxQuantity = 100_000;
 
-    /// <summary>More bags than any model has; stops a runaway request, not the workshop.</summary>
+    /// <summary>More lines than any model has sizes; stops a runaway request, not the workshop.</summary>
     public const int MaxLines = 500;
 
     /// <summary>
@@ -46,11 +49,10 @@ public sealed class ProductionOrder : Entity
     {
     }
 
-    private ProductionOrder(int number, Guid productId, DateOnly? dueOn, DateTimeOffset openedAt)
+    private ProductionOrder(int number, Guid productId, DateTimeOffset openedAt)
     {
         Number = number;
         ProductId = productId;
-        DueOn = dueOn;
         Status = ProductionOrderStatus.Open;
         Revision = 1;
         OpenedAt = openedAt;
@@ -60,17 +62,10 @@ public sealed class ProductionOrder : Entity
     public int Number { get; private init; }
 
     /// <summary>
-    /// The model; never changes, because every line is one of its bags. An order opened for the
-    /// wrong model is closed and another one opened.
+    /// The model; never changes, because every line is of one of its sizes and every work order of one
+    /// of its parts. An order opened for the wrong model is closed and another one opened.
     /// </summary>
     public Guid ProductId { get; private init; }
-
-    /// <summary>
-    /// The workshop's day by which the order should be made, or none: an order for the workshop's
-    /// own stock may have no real deadline, and a made-up one would make the late list lie
-    /// (decided 1405/09/08). The panel types it as a number of days from today (ADR 0034).
-    /// </summary>
-    public DateOnly? DueOn { get; private set; }
 
     public ProductionOrderStatus Status { get; private set; }
 
@@ -109,15 +104,13 @@ public sealed class ProductionOrder : Entity
     public bool IsOpen => Status == ProductionOrderStatus.Open;
 
     /// <summary>
-    /// A new order. The caller checks that the model is active and that every bag is one of its
-    /// usable bags, because those are other rows.
+    /// A new order. The caller checks that the model is active and that the sizes are its own, because
+    /// those are other rows.
     /// </summary>
     public static Result<ProductionOrder> Open(
         int number,
         Guid productId,
-        IReadOnlyCollection<OrderedBag> bags,
-        DateOnly? dueOn,
-        DateOnly today,
+        IReadOnlyCollection<OrderedPieces> pieces,
         DateTimeOffset openedAt)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(number, FirstNumber);
@@ -126,38 +119,32 @@ public sealed class ProductionOrder : Entity
             throw new ArgumentException("An order is for a model.", nameof(productId));
         }
 
-        var checkedBags = CheckBags(bags);
-        if (checkedBags.IsFailure)
+        var checkedPieces = CheckPieces(pieces);
+        if (checkedPieces.IsFailure)
         {
-            return checkedBags.Error;
+            return checkedPieces.Error;
         }
 
-        if (dueOn < today)
+        var order = new ProductionOrder(number, productId, openedAt);
+        foreach (var each in pieces)
         {
-            return ProductionErrors.DueDatePast;
-        }
-
-        var order = new ProductionOrder(number, productId, dueOn, openedAt);
-        foreach (var bag in bags)
-        {
-            order._lines.Add(new ProductionOrderLine(bag.VariantId, bag.Quantity));
+            order._lines.Add(new ProductionOrderLine(each.SizeId, each.Quantity));
         }
 
         return order;
     }
 
     /// <summary>
-    /// The bags, their numbers and the due date, as saved from the order's page: the whole list,
-    /// so a bag left out is taken off the order. A bag kept keeps its line, so the audit shows
-    /// only a changed number. Refused on a closed order. A due date that is not changed may have
-    /// passed; a new one may not. The caller checks the bags that are new to the order.
+    /// The pieces of each size, as saved from the order's page: the whole list, so a size left out is
+    /// taken off the order. A size kept keeps its line, so the audit shows only a changed number.
+    /// Refused on a closed order. The caller checks the sizes that are new to the order.
     /// <para>
     /// Once <paramref name="started"/> (any work order issued from it, read by the caller from the
-    /// work orders, never stored), only the due date may change: the pieces given out were counted
-    /// against these bags, while a moved deadline changes no count (ADR 0034, ADR 0003).
+    /// work orders, never stored), nothing here changes any more: the pieces given out were counted
+    /// against these numbers (ADR 0034, ADR 0003).
     /// </para>
     /// </summary>
-    public Result Change(int revision, IReadOnlyCollection<OrderedBag> bags, DateOnly? dueOn, DateOnly today, bool started)
+    public Result Change(int revision, IReadOnlyCollection<OrderedPieces> pieces, bool started)
     {
         var current = CheckRevision(revision);
         if (current.IsFailure)
@@ -170,43 +157,32 @@ public sealed class ProductionOrder : Entity
             return ProductionErrors.OrderClosed;
         }
 
-        var checkedBags = CheckBags(bags);
-        if (checkedBags.IsFailure)
+        var checkedPieces = CheckPieces(pieces);
+        if (checkedPieces.IsFailure)
         {
-            return checkedBags;
+            return checkedPieces;
         }
 
-        if (started && !HasTheseBags(bags))
+        if (started && !HasThesePieces(pieces))
         {
             return ProductionErrors.OrderStarted;
         }
 
-        if (dueOn != DueOn && dueOn < today)
-        {
-            return ProductionErrors.DueDatePast;
-        }
+        var changed = _lines.RemoveAll(line => pieces.All(each => each.SizeId != line.SizeId)) > 0;
 
-        var changed = _lines.RemoveAll(line => bags.All(bag => bag.VariantId != line.VariantId)) > 0;
-
-        foreach (var bag in bags)
+        foreach (var each in pieces)
         {
-            var line = _lines.SingleOrDefault(l => l.VariantId == bag.VariantId);
+            var line = _lines.SingleOrDefault(l => l.SizeId == each.SizeId);
             if (line is null)
             {
-                _lines.Add(new ProductionOrderLine(bag.VariantId, bag.Quantity));
+                _lines.Add(new ProductionOrderLine(each.SizeId, each.Quantity));
                 changed = true;
             }
-            else if (line.Quantity != bag.Quantity)
+            else if (line.Quantity != each.Quantity)
             {
-                line.ChangeQuantity(bag.Quantity);
+                line.ChangeQuantity(each.Quantity);
                 changed = true;
             }
-        }
-
-        if (dueOn != DueOn)
-        {
-            DueOn = dueOn;
-            changed = true;
         }
 
         // A save that changes nothing leaves the revision, so another open page is not made stale.
@@ -331,8 +307,8 @@ public sealed class ProductionOrder : Entity
     /// </para>
     /// <para>
     /// Issuing raises the order's revision: the rules that span the order and its work orders (no
-    /// more pieces given out than ordered, a started order's bags unchanged) are kept by the
-    /// order's row, so two issues, or an issue and a change of the bags, at the same moment do not
+    /// more pieces given out than ordered, a started order's pieces unchanged) are kept by the
+    /// order's row, so two issues, or an issue and a change of the pieces, at the same moment do not
     /// both pass (ADR 0003).
     /// </para>
     /// </summary>
@@ -508,39 +484,39 @@ public sealed class ProductionOrder : Entity
         return rate.Amount.IsPositive ? Result.Success() : ProductionErrors.RateNotPositive;
     }
 
-    /// <summary>The same bags as the order's lines, each with the same number of pieces.</summary>
-    private bool HasTheseBags(IReadOnlyCollection<OrderedBag> bags) =>
-        bags.Count == _lines.Count
-        && bags.All(bag => _lines.Any(line => line.VariantId == bag.VariantId && line.Quantity == bag.Quantity));
+    /// <summary>The same sizes as the order's lines, each with the same number of pieces.</summary>
+    private bool HasThesePieces(IReadOnlyCollection<OrderedPieces> pieces) =>
+        pieces.Count == _lines.Count
+        && pieces.All(each => _lines.Any(line => line.SizeId == each.SizeId && line.Quantity == each.Quantity));
 
-    /// <summary>At least one bag, each once, each with a number of pieces in range.</summary>
-    private static Result CheckBags(IReadOnlyCollection<OrderedBag> bags)
+    /// <summary>At least one line, each size once, each with a number of pieces in range.</summary>
+    private static Result CheckPieces(IReadOnlyCollection<OrderedPieces> pieces)
     {
-        ArgumentNullException.ThrowIfNull(bags);
+        ArgumentNullException.ThrowIfNull(pieces);
 
-        if (bags.Count > MaxLines)
+        if (pieces.Count > MaxLines)
         {
-            throw new ArgumentOutOfRangeException(nameof(bags), $"An order has at most {MaxLines} bags.");
+            throw new ArgumentOutOfRangeException(nameof(pieces), $"An order has at most {MaxLines} lines.");
         }
 
-        if (bags.Count == 0)
+        if (pieces.Count == 0)
         {
-            return ProductionErrors.OrderBagsRequired;
+            return ProductionErrors.OrderPiecesRequired;
         }
 
-        if (bags.Any(bag => bag.VariantId == Guid.Empty))
+        if (pieces.Any(each => each.SizeId == Guid.Empty))
         {
-            throw new ArgumentException("A bag is a variant.", nameof(bags));
+            throw new ArgumentException("A size is one of the model's, or null for none.", nameof(pieces));
         }
 
-        if (bags.Any(bag => bag.Quantity is < 1 or > MaxQuantity))
+        if (pieces.Any(each => each.Quantity is < 1 or > MaxQuantity))
         {
             return ProductionErrors.OrderQuantityInvalid;
         }
 
-        if (bags.Select(bag => bag.VariantId).Distinct().Count() != bags.Count)
+        if (pieces.Select(each => each.SizeId).Distinct().Count() != pieces.Count)
         {
-            return ProductionErrors.OrderBagDuplicate;
+            return ProductionErrors.OrderSizeDuplicate;
         }
 
         return Result.Success();

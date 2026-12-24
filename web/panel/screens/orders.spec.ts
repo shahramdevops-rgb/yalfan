@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 import { modelTitle } from '../src/features/production/orderForm';
-import { formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { t } from '../src/shared/i18n/fa';
 import { onPage } from './open';
 import * as sample from './sample';
@@ -8,24 +7,21 @@ import * as sample from './sample';
 // Behaviour tests of the production orders (task 2.1b, ADR 0034): a new order from the keyboard
 // alone through the shared searchable picker, the picker's own keys, a save from a stale page, and
 // the switch that closes an order; the progress card's counts (task 2.8b, ADR 0042): typed by
-// tapping them, never dropping the bag numbers typed below; and a started order's bags read only,
-// its due date still saved (task 2.9, ADR 0003 point 11). The bags are typed on order 15, not yet
-// started. One width is enough; the names are one word each, which is how scripts/check.ps1 names a
-// failed one.
+// tapping them, never dropping the pieces typed below; and a started order's pieces read only (task
+// 2.9, ADR 0003 point 11). The pieces are typed per size, or as one number for a model without sizes
+// (task 2.12, ADR 0080), on order 15, not yet started. One width is enough; the names are one word
+// each, which is how scripts/check.ps1 names a failed one.
 
 test.skip(({ isMobile }) => isMobile, 'behaviour without a picture: one width is enough');
 
-const bags = sample.model.variants;
+const sizes = sample.model.sizes;
 const firstModel = modelTitle(sample.modelList[0]!);
 
-/** A bag's box is named by its fabric, then its colour and size as its row reads. */
-const bagBox = (page: Page, index: number) => {
-  const bag = bags[index]!;
-  return page.getByRole('textbox', {
-    name: `${bag.fabric.name} ${bag.colour.name}${t('list.separator')}${bag.size!.name}`,
-    exact: true,
-  });
-};
+/** The box of one of the model's sizes, named by it. */
+const sizeBox = (page: Page, index: number) => page.getByRole('textbox', { name: sizes[index]!.name, exact: true });
+
+/** The one box of a model without sizes. */
+const countBox = (page: Page) => page.getByRole('textbox', { name: t('order.count'), exact: true });
 
 /** A typed count on the progress card, read by its word and its number: «بریده ۲۵۰». */
 const countButton = (page: Page, name: 'cut' | 'ready', shows: string) =>
@@ -65,28 +61,15 @@ test('order-keyboard', async ({ page }) => {
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Enter');
 
-    // Picked: the model in its box, and the focus on its first bag, not on «عوض کردن», where the
+    // Picked: the model in its box, and the focus on its first size, not on «عوض کردن», where the
     // next Enter would undo the pick.
     await expect(page.getByText(firstModel, { exact: true })).toBeVisible();
-    await expect(bagBox(page, 0)).toBeFocused();
-    await page.keyboard.type('100');
+    await expect(sizeBox(page, 0)).toBeFocused();
+    await page.keyboard.type('150');
     await page.keyboard.press('Enter');
-    await expect(bagBox(page, 1)).toBeFocused();
-    await page.keyboard.type('۸۰');
-    await page.keyboard.press('Enter');
-    // Two bags left empty: they are not on the order. The switched-off sixth is not shown.
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Enter');
-    await expect(bagBox(page, 4)).toBeFocused();
-    await page.keyboard.type('70');
-    await expect(page.getByText(t('order.total', { pieces: '۲۵۰', bags: '۳' }))).toBeVisible();
-    await page.keyboard.press('Enter');
-
-    // The due date as days, with the day it falls on under it (decided 1405/09/08).
-    const days = page.getByLabel(t('order.dueDays'));
-    await expect(days).toBeFocused();
-    await page.keyboard.type('12');
-    await expect(page.getByText(t('order.dueOn', { date: formatWeekdayDay('2026-12-07') }))).toBeVisible();
+    await expect(sizeBox(page, 1)).toBeFocused();
+    await page.keyboard.type('۱۰۰');
+    await expect(page.getByText(t('order.total', { pieces: '۲۵۰' }))).toBeVisible();
     await page.keyboard.press('Enter');
 
     // Nothing is sent before the Enter on the button.
@@ -99,13 +82,38 @@ test('order-keyboard', async ({ page }) => {
       {
         productId: sample.model.id,
         lines: [
-          { variantId: bags[0]!.id, quantity: 100 },
-          { variantId: bags[1]!.id, quantity: 80 },
-          { variantId: bags[4]!.id, quantity: 70 },
+          { sizeId: sizes[0]!.id, quantity: 150 },
+          { sizeId: sizes[1]!.id, quantity: 100 },
         ],
-        dueOn: '2026-12-07',
       },
     ]);
+  });
+});
+
+test('order-plain-new', async ({ page }) => {
+  const sent = recordBodies(page, 'POST', '/panel/production/orders');
+
+  await onPage(page, '/orders/new', firstModel, async () => {
+    // A model without sizes: the pick goes on to its one number, and Enter from there to the button.
+    await page.keyboard.type('ساک ورزشی');
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+    await expect(countBox(page)).toBeFocused();
+
+    // Nothing typed, or 0, is refused beside the box, and nothing is sent.
+    await page.getByRole('button', { name: t('order.open') }).click();
+    await expect(page.getByText(t('order.piecesMissing'))).toBeVisible();
+    await expect(countBox(page)).toBeFocused();
+    expect(sent).toEqual([]);
+
+    await page.keyboard.type('۳۰۰');
+    await expect(page.getByText(t('order.piecesMissing'))).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: t('order.open') })).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page).toHaveURL(`/orders/${unstarted.id}`);
+    expect(sent).toEqual([{ productId: sample.plainModel.id, lines: [{ sizeId: null, quantity: 300 }] }]);
   });
 });
 
@@ -156,7 +164,7 @@ test('order-picker', async ({ page }) => {
 test('order-stale', async ({ page }) => {
   await onPage(page, `/orders/${unstarted.id}`, unstartedTitle, async () => {
     // Someone else saved first: the save is refused, and the order as it is now has another
-    // revision and another number of the first bag. Routed after the sample API, so this wins.
+    // revision and another number of the first size. Routed after the sample API, so this wins.
     await page.route(`**/panel/production/orders/${unstarted.id}`, async (route) => {
       if (route.request().method() === 'PUT') {
         await route.fulfill({ status: 409, json: { code: 'production.order_changed' } });
@@ -164,11 +172,11 @@ test('order-stale', async ({ page }) => {
       }
 
       const lines = unstarted.lines.map((line, index) => (index === 0 ? { ...line, quantity: 90 } : line));
-      await route.fulfill({ json: { ...unstarted, revision: 3, lines, totalQuantity: 240 } });
+      await route.fulfill({ json: { ...unstarted, revision: 3, lines, totalQuantity: 190 } });
     });
 
-    const first = bagBox(page, 0);
-    await expect(first).toHaveValue('۱۰۰');
+    const first = sizeBox(page, 0);
+    await expect(first).toHaveValue('۱۵۰');
     await first.fill('120');
     await page.getByRole('button', { name: t('order.save') }).click();
 
@@ -189,7 +197,7 @@ test('order-close', async ({ page }) => {
     await expect(open).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByText(t('order.closedNote'))).toBeVisible();
     await expect(page.getByRole('button', { name: t('order.save') })).toHaveCount(0);
-    await expect(page.getByRole('table', { name: t('order.lines') })).toBeVisible();
+    await expect(page.getByRole('table', { name: t('order.contents') })).toBeVisible();
     // The progress stays, read only: its counts are no longer typed.
     await expect(page.getByRole('table', { name: t('progress.parts') })).toBeVisible();
     await expect(countButton(page, 'cut', '۲۵۰')).toHaveCount(0);
@@ -241,11 +249,11 @@ test('order-counts', async ({ page }) => {
 
 test('order-counts-keep', async ({ page }) => {
   const counts = recordBodies(page, 'PUT', `/panel/production/orders/${unstarted.id}/counts`);
-  const bagSaves = recordBodies(page, 'PUT', `/panel/production/orders/${unstarted.id}`);
+  const saves = recordBodies(page, 'PUT', `/panel/production/orders/${unstarted.id}`);
 
   await onPage(page, `/orders/${unstarted.id}`, unstartedTitle, async () => {
-    // A bag number typed and not saved, then a count saved: the bag number stays.
-    const first = bagBox(page, 0);
+    // A size's number typed and not saved, then a count saved: the size's number stays.
+    const first = sizeBox(page, 0);
     await first.fill('120');
     await countButton(page, 'cut', '۲۵۰').click();
     await page.getByRole('textbox', { name: t('progress.cutField') }).fill('260');
@@ -253,8 +261,8 @@ test('order-counts-keep', async ({ page }) => {
     await expect(countButton(page, 'cut', '۲۶۰')).toBeVisible();
     await expect(first).toHaveValue('۱۲۰');
 
-    // A count typed, then the bags saved straight away: leaving the box saves the count first, and
-    // the bags go from the revision it answered, not refused as a stale page.
+    // A count typed, then the pieces saved straight away: leaving the box saves the count first, and
+    // the pieces go from the revision it answered, not refused as a stale page.
     await countButton(page, 'ready', t('progress.notTyped')).click();
     await page.getByRole('textbox', { name: t('progress.readyField') }).fill('110');
     await page.getByRole('button', { name: t('order.save') }).click();
@@ -265,8 +273,15 @@ test('order-counts-keep', async ({ page }) => {
       { revision: 2, cut: 260, ready: null },
       { revision: 3, cut: 260, ready: 110 },
     ]);
-    expect(bagSaves).toHaveLength(1);
-    expect(bagSaves[0]).toMatchObject({ revision: 4, lines: [{ variantId: bags[0]!.id, quantity: 120 }, {}, {}] });
+    expect(saves).toEqual([
+      {
+        revision: 4,
+        lines: [
+          { sizeId: sizes[0]!.id, quantity: 120 },
+          { sizeId: sizes[1]!.id, quantity: 100 },
+        ],
+      },
+    ]);
   });
 });
 
@@ -292,27 +307,12 @@ test('order-counts-stale', async ({ page }) => {
 });
 
 test('order-started', async ({ page }) => {
-  const saves = recordBodies(page, 'PUT', `/panel/production/orders/${sample.order.id}`);
-
   await onPage(page, `/orders/${sample.order.id}`, t('order.title', { number: '۱۴' }), async () => {
-    // Work was issued from it: its bags are a table, not boxes, and say why (ADR 0003 point 11).
+    // Work was issued from it: its pieces are a table, not boxes, and say why (ADR 0003 point 11), and
+    // there is nothing left to save.
     await expect(page.getByText(t('order.startedNote'))).toBeVisible();
-    await expect(page.getByRole('table', { name: t('order.lines') })).toBeVisible();
-    await expect(bagBox(page, 0)).toHaveCount(0);
-
-    // Only the due date is typed; the bags go back as they are, from the order's revision.
-    const days = page.getByLabel(t('order.dueDays'));
-    await days.fill('20');
-    await expect(page.getByText(t('order.dueOn', { date: formatWeekdayDay('2026-12-15') }))).toBeVisible();
-    await page.getByRole('button', { name: t('order.saveDue') }).click();
-    await expect(page.getByText(t('order.saved', { number: '۱۴' }))).toBeVisible();
-
-    expect(saves).toEqual([
-      {
-        revision: sample.order.revision,
-        lines: sample.order.lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
-        dueOn: '2026-12-15',
-      },
-    ]);
+    await expect(page.getByRole('table', { name: t('order.contents') })).toBeVisible();
+    await expect(sizeBox(page, 0)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: t('order.save') })).toHaveCount(0);
   });
 });

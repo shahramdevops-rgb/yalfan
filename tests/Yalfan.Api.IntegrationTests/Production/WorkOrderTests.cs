@@ -35,6 +35,8 @@ public sealed class WorkOrderTests(ApiFactory factory) : IClassFixture<ApiFactor
     /// </summary>
     private static readonly string[] RefusedAtTheSameMoment = ["production.order_changed", "production.quantity_over_remaining"];
 
+    private static readonly string[] TwoSizes = ["کوچک", "بزرگ"];
+
     [Fact]
     public async Task A_work_order_is_issued_at_the_models_rate_and_read_back()
     {
@@ -176,7 +178,7 @@ public sealed class WorkOrderTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     [Fact]
-    public async Task A_started_order_keeps_its_bags_but_its_due_date_may_change()
+    public async Task A_started_order_keeps_its_pieces()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
         var job = await NewJobAsync(client);
@@ -189,17 +191,18 @@ public sealed class WorkOrderTests(ApiFactory factory) : IClassFixture<ApiFactor
         var order = await GetOrderAsync(client, job.Order);
         Assert.True(order.GetProperty("isStarted").GetBoolean());
         Assert.Equal(2, order.GetProperty("revision").GetInt32());
-        var stale = await client.PutAsJsonAsync($"{Orders}/{job.Order}", new { revision = 1, lines = job.Lines(150, 100), dueOn = Due }, Cancel);
+        var stale = await client.PutAsJsonAsync($"{Orders}/{job.Order}", new { revision = 1, lines = job.Lines(150, 100) }, Cancel);
         Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
         Assert.Equal("production.order_changed", await stale.ErrorCode());
 
-        var fewer = await client.PutAsJsonAsync($"{Orders}/{job.Order}", new { revision = 2, lines = job.Lines(140, 100), dueOn = (string?)null }, Cancel);
+        var fewer = await client.PutAsJsonAsync($"{Orders}/{job.Order}", new { revision = 2, lines = job.Lines(140, 100) }, Cancel);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, fewer.StatusCode);
         Assert.Equal("production.order_started", await fewer.ErrorCode());
 
-        var moved = await client.PutAsJsonAsync($"{Orders}/{job.Order}", new { revision = 2, lines = job.Lines(150, 100), dueOn = Due }, Cancel);
-        Assert.Equal(HttpStatusCode.OK, moved.StatusCode);
-        Assert.Equal(Due, (await moved.Body()).GetProperty("dueOn").GetString());
+        // The pieces as they are change nothing, so the save is not refused and keeps the revision.
+        var same = await client.PutAsJsonAsync($"{Orders}/{job.Order}", new { revision = 2, lines = job.Lines(150, 100) }, Cancel);
+        Assert.Equal(HttpStatusCode.OK, same.StatusCode);
+        Assert.Equal(2, (await same.Body()).GetProperty("revision").GetInt32());
     }
 
     [Fact]
@@ -313,7 +316,7 @@ public sealed class WorkOrderTests(ApiFactory factory) : IClassFixture<ApiFactor
         var aliAgain = await IssueAsync(client, job, ali, 10, "other", 1_050_000);
 
         // Another order of the same model counts too: the rate belongs to the part.
-        var secondOrder = await OpenOrderAsync(client, job.Product, job.Bags);
+        var secondOrder = await OpenOrderAsync(client, job.Product, job.Sizes);
         var forAli = await IssuingAsync(client, job with { Order = secondOrder.Id }, ali);
         Assert.Equal(250, forAli.GetProperty("piecesLeft").GetInt32());
         var his = forAli.GetProperty("lastToContractor");
@@ -493,43 +496,37 @@ public sealed class WorkOrderTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     /// <summary>
-    /// A model in one fabric and two colours with an outside part «تنه» at <see cref="CardRate"/>
-    /// from the start of the year, and an open order of 150 + 100 of its bags.
+    /// A model in two sizes with an outside part «تنه» at <see cref="CardRate"/> from the start of the
+    /// year, and an open order of 150 + 100 of its sizes.
     /// </summary>
     private static async Task<Job> NewJobAsync(HttpClient client)
     {
-        var fabric = await client.CreateFabricAsync();
-        var colours = new[] { await client.CreateColourAsync(), await client.CreateColourAsync() };
-        var (product, _) = await client.CreateProductAsync(new
-        {
-            name = CatalogApi.UniqueName("کوله"),
-            variants = colours.Select(colour => new { fabricId = fabric, colourId = colour }).ToArray(),
-        });
+        var (product, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کوله"), sizes = TwoSizes });
         var details = await (await client.GetAsync($"/panel/catalog/products/{product}", Cancel)).Body();
-        var bags = details.GetProperty("variants").EnumerateArray().Select(variant => variant.GetProperty("id").GetGuid()).ToList();
+        var sizes = details.GetProperty("sizes").EnumerateArray().Select(Id).ToList();
 
         var body = await client.AddOutsidePartAsync(product, "تنه");
         await client.AddRateAsync(product, body, CardRate, "2026-01-01");
 
-        var (order, number) = await OpenOrderAsync(client, product, bags);
-        return new Job(product, body, order, number, bags);
+        var (order, number) = await OpenOrderAsync(client, product, sizes);
+        return new Job(product, body, order, number, sizes);
     }
 
-    private static async Task<(Guid Id, int Number)> OpenOrderAsync(HttpClient client, Guid product, IReadOnlyList<Guid> bags)
+    private static async Task<(Guid Id, int Number)> OpenOrderAsync(HttpClient client, Guid product, IReadOnlyList<Guid> sizes)
     {
         var response = await client.PostAsJsonAsync(
             Orders,
-            new { productId = product, lines = new[] { new { variantId = bags[0], quantity = 150 }, new { variantId = bags[1], quantity = 100 } } },
+            new { productId = product, lines = new[] { new { sizeId = sizes[0], quantity = 150 }, new { sizeId = sizes[1], quantity = 100 } } },
             Cancel);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var order = await response.Body();
         return (Id(order), order.GetProperty("number").GetInt32());
     }
 
-    /// <summary>A model, its outside part to give out, an open order of it and the order's two bags.</summary>
-    private sealed record Job(Guid Product, Guid Body, Guid Order, int OrderNumber, IReadOnlyList<Guid> Bags)
+    /// <summary>A model, its outside part to give out, an open order of it and the order's two sizes.</summary>
+    private sealed record Job(Guid Product, Guid Body, Guid Order, int OrderNumber, IReadOnlyList<Guid> Sizes)
     {
         public object[] Lines(int first, int second) =>
-            [new { variantId = Bags[0], quantity = first }, new { variantId = Bags[1], quantity = second }];
+            [new { sizeId = Sizes[0], quantity = first }, new { sizeId = Sizes[1], quantity = second }];
     }
 }

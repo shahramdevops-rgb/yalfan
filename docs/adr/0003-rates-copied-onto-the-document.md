@@ -105,6 +105,7 @@ work_orders  id, number (unique, sequence work_order_numbers, from 1),
 11. **A started order keeps its bags** (`production.order_started`); only its due date may change,
     because a moved deadline changes no count. "Started" is any work order issued from it, read
     each time (`isStarted` in the order's details), never stored.
+    *Changed by ADR 0080 (2.12):* an order has no due date, so nothing of a started order's pieces changes.
 
 ### The rates given before
 
@@ -162,6 +163,7 @@ printer takes A4 and A5, no receipt roll.
     its model's page, as drawn, so the operator learns why it cannot be given instead of not seeing
     it. Under the jobs, his work still out, late and rework said in words, and the rework he owes
     above them (as drawn). The focus goes to the first job, so Enter picks it.
+    *Changed by ADR 0080:* an order has no due date, so a job shows none.
 17. **Step 3: the count is typed and starts empty**, with «همه‌ی … تکه» beside it, because the
     operator types from the paper on the numpad and a count filled in for him would be issued by an
     Enter pressed from habit. The days are required (1 to 365), the day they fall on said under
@@ -187,6 +189,7 @@ printer takes A4 and A5, no receipt roll.
 22. **A started order's bags are read only on its page** (point 11), as a closed order's, and only
     its due date is typed, sent with the bags as they are through the page's one line of saves
     (ADR 0042 points 12 and 13).
+    *Changed by ADR 0080:* read only whole, with nothing to save.
 
 ### On paper (task 2.9d, 1405/09/12)
 

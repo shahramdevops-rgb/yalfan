@@ -92,7 +92,6 @@ public sealed class ContractorWorkTests(ApiFactory factory) : IClassFixture<ApiF
         Assert.Equal(200, job.GetProperty("piecesLeft").GetInt32());
         Assert.Equal(model.Name, job.GetProperty("product").GetProperty("name").GetString());
         Assert.Equal("دوخت", job.GetProperty("part").GetProperty("stage").GetProperty("name").GetString());
-        Assert.Equal(Due, job.GetProperty("order").GetProperty("dueOn").GetString());
     }
 
     [Fact]
@@ -261,13 +260,8 @@ public sealed class ContractorWorkTests(ApiFactory factory) : IClassFixture<ApiF
     private static async Task<Model> NewModelAsync(HttpClient client)
     {
         var name = CatalogApi.UniqueName("کوله");
-        var (product, _) = await client.CreateProductAsync(new
-        {
-            name,
-            variants = new[] { new { fabricId = await client.CreateFabricAsync(), colourId = await client.CreateColourAsync() } },
-        });
-        var details = await GetBodyAsync(client, $"/panel/catalog/products/{product}");
-        return new Model(product, name, details.GetProperty("variants")[0].GetProperty("id").GetGuid());
+        var (product, _) = await client.CreateProductAsync(new { name });
+        return new Model(product, name);
     }
 
     private static async Task<Guid> AddPartAsync(HttpClient client, Guid product, string name, string place, Guid stageId)
@@ -279,7 +273,7 @@ public sealed class ContractorWorkTests(ApiFactory factory) : IClassFixture<ApiF
     private static async Task<Guid> OpenOrderAsync(HttpClient client, Model model, int pieces)
     {
         var opened = await client.PostAsJsonAsync(
-            Orders, new { productId = model.Product, lines = new[] { new { variantId = model.Bag, quantity = pieces } }, dueOn = Due }, Cancel);
+            Orders, new { productId = model.Product, lines = new[] { new { quantity = pieces } } }, Cancel);
         Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
         return (await opened.Body()).GetProperty("id").GetGuid();
     }
@@ -329,7 +323,7 @@ public sealed class ContractorWorkTests(ApiFactory factory) : IClassFixture<ApiF
 
     private static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
-    private sealed record Model(Guid Product, string Name, Guid Bag);
+    private sealed record Model(Guid Product, string Name);
 
     private sealed record Job(Guid Order, string? Part, int PiecesLeft, bool HasRate);
 }

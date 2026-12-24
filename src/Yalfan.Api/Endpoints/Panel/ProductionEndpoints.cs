@@ -223,7 +223,7 @@ public sealed class ProductionEndpoints : IEndpointModule
                 ChangeProductionOrderRequest request,
                 ICommandHandler<ChangeProductionOrderCommand, ProductionOrderDetails> handler,
                 CancellationToken cancellationToken) =>
-                (await handler.Handle(new ChangeProductionOrderCommand(id, request.Revision, request.Lines, request.DueOn), cancellationToken)).ToOk());
+                (await handler.Handle(new ChangeProductionOrderCommand(id, request.Revision, request.Lines), cancellationToken)).ToOk());
 
         orders.MapPost("/{id:guid}/close", async Task<Results<Ok<ProductionOrderDetails>, ProblemHttpResult>> (
                 Guid id,
@@ -240,7 +240,7 @@ public sealed class ProductionEndpoints : IEndpointModule
                 (await handler.Handle(new SetProductionOrderClosedCommand(id, request.Revision, Closed: false), cancellationToken)).ToOk());
 
         // The counts typed from the floor, the pieces cut and the bags ready (ADR 0042), apart from
-        // the bags' change: that one sends the whole list of bags, and a page saving its bags would
+        // the pieces' change: that one sends the whole list of sizes, and a page saving it would
         // otherwise clear the counts it does not show.
         orders.MapPut("/{id:guid}/counts", async Task<Results<Ok<ProductionOrderDetails>, ProblemHttpResult>> (
                 Guid id,
@@ -343,8 +343,8 @@ public sealed class ProductionEndpoints : IEndpointModule
     }
 }
 
-/// <summary>An open order's bags, their numbers and its due date, with the revision its page was showing.</summary>
-public sealed record ChangeProductionOrderRequest(int? Revision, IReadOnlyList<OrderLineRequest>? Lines, DateOnly? DueOn);
+/// <summary>An open order's pieces of each size, with the revision its page was showing.</summary>
+public sealed record ChangeProductionOrderRequest(int? Revision, IReadOnlyList<OrderLineRequest>? Lines);
 
 /// <summary>
 /// The pieces cut and the bags ready, as the page shows them (null for not typed yet; a count left

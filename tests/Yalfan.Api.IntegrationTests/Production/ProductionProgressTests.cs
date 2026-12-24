@@ -108,7 +108,7 @@ public sealed class ProductionProgressTests(ApiFactory factory) : IClassFixture<
     }
 
     [Fact]
-    public async Task The_counts_are_typed_again_and_emptied_and_saving_the_bags_keeps_them()
+    public async Task The_counts_are_typed_again_and_emptied_and_saving_the_pieces_keeps_them()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
         var job = await NewJobAsync(client, "تنه");
@@ -126,13 +126,13 @@ public sealed class ProductionProgressTests(ApiFactory factory) : IClassFixture<
         // The same numbers again keep the revision, so another open page is not made stale.
         Assert.Equal(3, (await RecordCountsAsync(client, job.Order, 3, cut: 310, ready: 0)).Revision());
 
-        // The bags' change sends no counts and keeps them.
-        var bags = await client.PutAsJsonAsync(
-            $"{Orders}/{job.Order}", new { revision = 3, lines = new[] { new { variantId = job.Bag, quantity = 290 } }, dueOn = Due }, Cancel);
-        Assert.Equal(HttpStatusCode.OK, bags.StatusCode);
-        var afterBags = await bags.Body();
-        Assert.Equal(4, afterBags.Revision());
-        Assert.Equal(310, afterBags.GetProperty("progress").GetProperty("cut").GetInt32());
+        // The pieces' change sends no counts and keeps them.
+        var pieces = await client.PutAsJsonAsync(
+            $"{Orders}/{job.Order}", new { revision = 3, lines = new[] { new { quantity = 290 } } }, Cancel);
+        Assert.Equal(HttpStatusCode.OK, pieces.StatusCode);
+        var afterPieces = await pieces.Body();
+        Assert.Equal(4, afterPieces.Revision());
+        Assert.Equal(310, afterPieces.GetProperty("progress").GetProperty("cut").GetInt32());
 
         var emptied = await RecordCountsAsync(client, job.Order, 4, cut: null, ready: null);
         Assert.Equal(JsonValueKind.Null, emptied.GetProperty("progress").GetProperty("cut").ValueKind);
@@ -238,18 +238,12 @@ public sealed class ProductionProgressTests(ApiFactory factory) : IClassFixture<
     }
 
     /// <summary>
-    /// A new model with one bag, the three inside parts every model starts with and the outside
-    /// parts named, each with a rate, and an open order of 300 of its bag.
+    /// A new model with the three inside parts every model starts with and the outside parts named,
+    /// each with a rate, and an open order of 300 of it.
     /// </summary>
     private static async Task<Job> NewJobAsync(HttpClient client, params string[] outsideParts)
     {
-        var (product, _) = await client.CreateProductAsync(new
-        {
-            name = CatalogApi.UniqueName("کوله"),
-            variants = new[] { new { fabricId = await client.CreateFabricAsync(), colourId = await client.CreateColourAsync() } },
-        });
-        var details = await (await client.GetAsync($"/panel/catalog/products/{product}", Cancel)).Body();
-        var bag = details.GetProperty("variants")[0].GetProperty("id").GetGuid();
+        var (product, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کوله") });
 
         var parts = new Dictionary<string, Guid>();
         foreach (var name in outsideParts)
@@ -259,9 +253,9 @@ public sealed class ProductionProgressTests(ApiFactory factory) : IClassFixture<
         }
 
         var opened = await client.PostAsJsonAsync(
-            Orders, new { productId = product, lines = new[] { new { variantId = bag, quantity = 300 } }, dueOn = Due }, Cancel);
+            Orders, new { productId = product, lines = new[] { new { quantity = 300 } } }, Cancel);
         Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
-        return new Job((await opened.Body()).GetProperty("id").GetGuid(), bag, parts);
+        return new Job((await opened.Body()).GetProperty("id").GetGuid(), parts);
     }
 
     private static async Task<Guid> IssueAsync(HttpClient client, Job job, Guid part, int quantity, string dueOn = Due)
@@ -309,7 +303,7 @@ public sealed class ProductionProgressTests(ApiFactory factory) : IClassFixture<
 
     private static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
-    private sealed record Job(Guid Order, Guid Bag, Dictionary<string, Guid> Parts);
+    private sealed record Job(Guid Order, Dictionary<string, Guid> Parts);
 
     /// <summary>One outside part's numbers as the answer gives them.</summary>
     private sealed record PartNumbers(int Given, int Left, int Out, int Rework, int Late, int Accepted, int Rejected)

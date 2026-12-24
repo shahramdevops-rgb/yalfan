@@ -19,7 +19,7 @@ const digits = (value: number) => toPersianDigits(String(value));
  * four numbers, and each outside part's pieces under them. The cut and ready counts are typed by
  * tapping them, as a name is (no needless buttons); a closed order shows them read only. Each save
  * sends both counts, since one left out is cleared, through the page's line of saves, and says
- * which revisions it raised, so a count saved never drops the bag numbers typed below it.
+ * which revisions it raised, so a count saved never drops the pieces typed below it.
  */
 export function OrderProgress({
   order,

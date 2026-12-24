@@ -33,7 +33,7 @@ public sealed record PartProgress(
 /// the hardware and its fitting, packing) gets no work order, so it is counted only by the ready
 /// count typed on the order; in-house sewing is not counted (decided 1405/09/08).
 /// </summary>
-/// <param name="Ordered">The order's pieces, all its bags together.</param>
+/// <param name="Ordered">The order's pieces, all its sizes together.</param>
 /// <param name="Cut">The pieces cut, as typed, or null while not typed.</param>
 /// <param name="Sewn">
 /// The bags whose every outside part came back good: the fewest good pieces over the model's

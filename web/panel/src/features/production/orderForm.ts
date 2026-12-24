@@ -1,5 +1,6 @@
-// What a production order's form works out (ADR 0034), kept apart from the components so it is
-// tested without a browser: the due date typed as days, the pieces typed per bag, the bags shown.
+// What a production order's form works out (ADR 0034, ADR 0080), kept apart from the components so it
+// is tested without a browser: the pieces typed per size and the boxes shown; and what other forms
+// share with it: a model's title, typed digits, and a return day typed as days.
 import { digitsOnly, toLatinDigits, toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 
@@ -7,10 +8,10 @@ import { t } from '../../shared/i18n/fa';
 export const modelTitle = (model: { number: number; name: string }) =>
   t('orders.modelTitle', { number: toPersianDigits(String(model.number)), name: model.name });
 
-/** The due date is typed as days from today (decided 1405/09/08); more than a year is a slip of the finger. */
+/** A return day is typed as days from today (decided 1405/09/08); more than a year is a slip of the finger. */
 export const maxDueDays = 365;
 
-/** The pieces of one bag, as the API caps them: more is a runaway number, not an order. */
+/** The pieces of one size, as the API caps them: more is a runaway number, not an order. */
 export const maxPieces = 100_000;
 
 const msPerDay = 86_400_000;
@@ -25,17 +26,12 @@ export function addDays(day: string, days: number): string {
   return new Date(dayToUtc(day) + days * msPerDay).toISOString().slice(0, 10);
 }
 
-/** How many days from one calendar day to another; negative when the second is earlier. */
-export function daysBetween(from: string, to: string): number {
-  return Math.round((dayToUtc(to) - dayToUtc(from)) / msPerDay);
-}
-
 /** What is kept of a typed number: its digits only, Persian or Latin typed, as Latin digits. */
 export function typedDigits(text: string, maxLength = 6): string {
   return digitsOnly(toLatinDigits(text)).slice(0, maxLength);
 }
 
-/** The due date the days box says: none when empty, the day when 1 to `maxDueDays`, or out of range. */
+/** The day the days box says: none when empty, the day when 1 to `maxDueDays`, or out of range. */
 export type DueFromDays = { kind: 'none' } | { kind: 'day'; day: string } | { kind: 'outOfRange' };
 
 export function dueFromDays(days: string, today: string): DueFromDays {
@@ -48,89 +44,60 @@ export function dueFromDays(days: string, today: string): DueFromDays {
 }
 
 /**
- * The days box of an order already saved: the days left to its due date, or empty when it has none
- * or the date has passed, since a number of days cannot say "before today".
+ * The box of pieces that name no size: a model's without sizes, and those ordered before it had any. A
+ * size's id is never empty, so it is no size's box.
  */
-export function daysLeft(dueOn: string | null | undefined, today: string): string {
-  if (!dueOn) {
-    return '';
-  }
+export const noSize = '';
 
-  const left = daysBetween(today, dueOn);
-  return left >= 0 ? String(left) : '';
-}
-
-/** An open order whose due date has passed: the list and the order's page mark it «دیرکرد». */
-export function isLate(order: { status: string; dueOn?: string | null }, today: string): boolean {
-  return order.status === 'open' && !!order.dueOn && order.dueOn < today;
-}
-
-/** The pieces typed per bag, by the bag's id, as Latin digits; a bag with nothing typed is not ordered. */
+/** The pieces typed per box, by its size's id or `noSize`, as Latin digits; a box left empty is not ordered. */
 export type Pieces = Readonly<Record<string, string>>;
 
-/** The lines to send: each bag with pieces, in the order the bags are shown; empty and zero are left out. */
-export function orderLines(pieces: Pieces, bagIds: readonly string[]): { variantId: string; quantity: number }[] {
-  return bagIds
-    .map((variantId) => ({ variantId, quantity: Number(pieces[variantId] ?? '') }))
+interface Line {
+  size?: { id: string; name: string } | null;
+  quantity: number;
+}
+
+/** The lines to send: each box with pieces, in the order they are shown; empty and zero are left out. */
+export function orderLines(pieces: Pieces, boxes: readonly SizeBox[]): { sizeId: string | null; quantity: number }[] {
+  return boxes
+    .map((box) => ({ sizeId: box.id === noSize ? null : box.id, quantity: Number(pieces[box.id] ?? '') }))
     .filter((line) => line.quantity > 0);
 }
 
-/** The bags whose pieces are more than an order may ask for. */
+/** The boxes with more pieces than an order may ask for. */
 export function tooMany(pieces: Pieces): string[] {
   return Object.entries(pieces)
     .filter(([, count]) => Number(count) > maxPieces)
-    .map(([variantId]) => variantId);
+    .map(([box]) => box);
 }
 
 /** The pieces of the lines an order has, for its form. */
-export function piecesOf(lines: readonly { variantId: string; quantity: number }[]): Record<string, string> {
-  return Object.fromEntries(lines.map((line) => [line.variantId, String(line.quantity)]));
+export function piecesOf(lines: readonly Line[]): Record<string, string> {
+  return Object.fromEntries(lines.map((line) => [line.size?.id ?? noSize, String(line.quantity)]));
 }
 
-interface Named {
+/** A box for the pieces of one size, or of none (`noSize`, its name then null). */
+export interface SizeBox {
   id: string;
-  name: string;
-  isActive: boolean;
-}
-
-/** A model's bag as the catalog answers it. */
-export interface Bag {
-  id: string;
-  sku: string;
-  fabric: Named;
-  colour: Named;
-  size?: { id: string; name: string } | null;
-  isActive: boolean;
-}
-
-/** A bag is put on an order only while it, its fabric, its colour and its model are in use (ADR 0023). */
-export const inUse = (bag: Bag, modelIsActive: boolean) =>
-  modelIsActive && bag.isActive && bag.fabric.isActive && bag.colour.isActive;
-
-/** The bags of one fabric, in the order of their codes. */
-export interface BagGroup {
-  fabric: Named;
-  bags: Bag[];
+  name: string | null;
 }
 
 /**
- * The bags the form shows, grouped by fabric in the order of their codes: every bag in use, and a
- * bag already on the order even if it is no longer, so its pieces can still be lowered or taken off.
+ * The boxes the form shows: one alone when the model has no sizes, else one for each of its sizes in
+ * their order. Pieces ordered before the model had any size keep a box of their own, first, so they can
+ * be lowered or taken off. A model switched off takes no new size, so only those on the order are shown.
  */
-export function bagGroups(bags: readonly Bag[], modelIsActive: boolean, onOrder: ReadonlySet<string>): BagGroup[] {
-  const groups: BagGroup[] = [];
-  for (const bag of bags) {
-    if (!inUse(bag, modelIsActive) && !onOrder.has(bag.id)) {
-      continue;
-    }
-
-    const group = groups.find((each) => each.fabric.id === bag.fabric.id);
-    if (group) {
-      group.bags.push(bag);
-    } else {
-      groups.push({ fabric: bag.fabric, bags: [bag] });
-    }
+export function sizeBoxes(
+  model: { isActive: boolean; sizes: readonly { id: string; name: string }[] },
+  onOrder: readonly Line[] = [],
+): SizeBox[] {
+  if (model.sizes.length === 0) {
+    return [{ id: noSize, name: null }];
   }
 
-  return groups;
+  const ordered = new Set(onOrder.map((line) => line.size?.id ?? noSize));
+  return [
+    ...(ordered.has(noSize) ? [{ id: noSize, name: null }] : []),
+    ...model.sizes.filter((size) => model.isActive || ordered.has(size.id)).map(({ id, name }) => ({ id, name })),
+  ];
 }

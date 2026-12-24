@@ -6,7 +6,7 @@ using Yalfan.Domain.Production;
 
 namespace Yalfan.Infrastructure.Persistence.Configurations;
 
-/// <summary>Production orders and their lines, one per bag (ADR 0034).</summary>
+/// <summary>Production orders and their lines, one per size (ADR 0034, ADR 0080).</summary>
 internal sealed class ProductionOrderConfiguration : IEntityTypeConfiguration<ProductionOrder>
 {
     public void Configure(EntityTypeBuilder<ProductionOrder> builder)
@@ -33,9 +33,6 @@ internal sealed class ProductionOrderConfiguration : IEntityTypeConfiguration<Pr
 
         // Stored by name ("Open"), as a part's side is, so a query and the audit read it.
         builder.Property(order => order.Status).HasConversion<string>().HasMaxLength(10);
-
-        // A calendar day with no time: PostgreSQL date (ADR 0005).
-        builder.Property(order => order.DueOn);
 
         // The order's own version (ADR 0034): the UPDATE names the revision the order was loaded
         // with, so a second save from the same old copy changes no row and is refused. Every

@@ -212,40 +212,26 @@ const listedOrder = (
   number: number,
   listed: Schemas['ProductListItem'],
   totalQuantity: number,
-  bagCount: number,
-  dueOn: string | null,
   status: Schemas['ProductionOrderStatus'] = 'open',
 ): Schemas['ProductionOrderListItem'] => ({
   id: id(9000 + number),
   number,
   product: orderModel(listed),
   totalQuantity,
-  bagCount,
-  dueOn,
   status,
 });
 
 /**
- * The production orders as the API lists them (ADR 0034): the open ones first, one of them past its
- * due date (today is 2026-11-25) and one with none, then two closed ones, each newest first.
+ * The production orders as the API lists them (ADR 0034): the open ones first, then two closed ones,
+ * each newest first.
  */
 export const orderList: Schemas['ProductionOrderListItem'][] = [
-  listedOrder(14, modelList[0]!, 250, 3, '2026-12-07'),
-  listedOrder(13, modelList[1]!, 120, 2, '2026-11-20'),
-  listedOrder(12, modelList[3]!, 60, 1, null),
-  listedOrder(11, modelList[0]!, 300, 4, '2026-11-10', 'closed'),
-  listedOrder(10, modelList[4]!, 40, 1, null, 'closed'),
+  listedOrder(14, modelList[0]!, 250),
+  listedOrder(13, modelList[1]!, 120),
+  listedOrder(12, modelList[3]!, 60),
+  listedOrder(11, modelList[0]!, 300, 'closed'),
+  listedOrder(10, modelList[4]!, 40, 'closed'),
 ];
-
-const orderLine = (variant: Schemas['VariantDetails'], quantity: number): Schemas['ProductionOrderLineDetails'] => ({
-  variantId: variant.id,
-  sku: variant.sku,
-  fabric: variant.fabric,
-  colour: variant.colour,
-  size: variant.size,
-  isActive: variant.isActive,
-  quantity,
-});
 
 // The model's own parts (ADR 0033): outside first, each with its kind of work, one with no rate
 // yet and one switched off; then the three inside parts every model starts with.
@@ -301,8 +287,7 @@ const partProgress = (
 });
 
 /**
- * Order 14, open, of model 101: three of its bags, due in twelve days, saved once since it was
- * opened, and under way: cut, part of it given out and back.
+ * Order 14, open, of model 101: both its sizes, saved once since it was opened, and under way: cut, part of it given out and back.
  */
 export const order: Schemas['ProductionOrderDetails'] = {
   id: orderList[0]!.id,
@@ -311,11 +296,13 @@ export const order: Schemas['ProductionOrderDetails'] = {
   status: 'open',
   isStarted: true,
   product: orderModel(modelList[0]!),
-  dueOn: '2026-12-07',
   openedAt: '2026-11-22T07:00:00Z',
   closedAt: null,
   totalQuantity: 250,
-  lines: [orderLine(model.variants[0]!, 100), orderLine(model.variants[1]!, 80), orderLine(model.variants[4]!, 70)],
+  lines: [
+    { size: small, quantity: 150 },
+    { size: large, quantity: 100 },
+  ],
   // "Sewn" is the fewest good pieces over the outside parts switched on: the front pocket's 120. The
   // body has pieces back for rework, the handle's are late, the front pocket is not all given out,
   // and the back pocket, switched off since, keeps its numbers but no longer holds "sewn" back.
@@ -573,7 +560,7 @@ export const contractorHistory: Schemas['HistoryPage'] = {
 };
 
 /**
- * Order 15, open, of model 101, not yet started: no work order issued from it, so its bags are still
+ * Order 15, open, of model 101, not yet started: no work order issued from it, so its pieces are still
  * typed on its page (ADR 0003 point 11). Not on the orders list: the tests open it by its address.
  */
 export const unstartedOrder: Schemas['ProductionOrderDetails'] = {
@@ -590,8 +577,39 @@ export const unstartedOrder: Schemas['ProductionOrderDetails'] = {
   },
 };
 
+/** Model 105, with no sizes and nothing more than its name: ordered as one number (ADR 0080). */
+export const plainModel: Schemas['ProductDetails'] = {
+  ...model,
+  id: id(105),
+  number: 105,
+  name: 'ساک ورزشی',
+  description: null,
+  category: null,
+  isInStore: false,
+  sizes: [],
+  variants: [],
+};
+
+/** Order 16, open, of model 105, not yet started: one number, not a row per size. */
+export const plainOrder: Schemas['ProductionOrderDetails'] = {
+  ...unstartedOrder,
+  id: id(9016),
+  number: 16,
+  revision: 1,
+  product: orderModel(modelList[4]!),
+  totalQuantity: 300,
+  lines: [{ size: null, quantity: 300 }],
+  progress: {
+    ordered: 300,
+    cut: null,
+    sewn: 0,
+    ready: null,
+    parts: [partProgress(part(24, 'تنه', sewing), { given: 0, left: 300 })],
+  },
+};
+
 /** The detailed orders the sample API answers, by id. */
-export const orders: Schemas['ProductionOrderDetails'][] = [order, unstartedOrder];
+export const orders: Schemas['ProductionOrderDetails'][] = [order, unstartedOrder, plainOrder];
 
 // Issuing work (task 2.9), to contractor 2, «علی رضایی», who sews and fits. The orders and parts
 // agree with the list and with order 14: its body and handle are all given out, its front pocket
@@ -600,7 +618,6 @@ export const orders: Schemas['ProductionOrderDetails'][] = [order, unstartedOrde
 const orderOf = (listed: Schemas['ProductionOrderListItem']): Schemas['JobOrder'] => ({
   id: listed.id,
   number: listed.number,
-  dueOn: listed.dueOn,
 });
 const bodyOf104 = part(21, 'تنه', sewing);
 const bodyOf102 = part(22, 'تنه', sewing);

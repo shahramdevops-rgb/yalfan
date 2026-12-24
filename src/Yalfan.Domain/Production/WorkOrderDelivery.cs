@@ -11,7 +11,7 @@ public sealed record DeliveryCounts(int Accepted, int Rework, int Rejected)
 {
     /// <summary>
     /// More pieces than any work order can have: no order has more than
-    /// <see cref="ProductionOrder.MaxLines"/> bags of <see cref="ProductionOrder.MaxQuantity"/>
+    /// <see cref="ProductionOrder.MaxLines"/> sizes of <see cref="ProductionOrder.MaxQuantity"/>
     /// pieces. Stops a runaway request, and keeps the sum of the three far from overflowing.
     /// </summary>
     public const int MaxCount = ProductionOrder.MaxQuantity * ProductionOrder.MaxLines;

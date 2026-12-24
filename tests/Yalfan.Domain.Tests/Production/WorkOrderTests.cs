@@ -9,8 +9,8 @@ public class WorkOrderTests
     private static readonly Guid Model = Guid.CreateVersion7();
     private static readonly Guid Sewing = Guid.CreateVersion7();
     private static readonly Guid Ali = Guid.CreateVersion7();
-    private static readonly Guid Black = Guid.CreateVersion7();
-    private static readonly Guid Navy = Guid.CreateVersion7();
+    private static readonly Guid Small = Guid.CreateVersion7();
+    private static readonly Guid Large = Guid.CreateVersion7();
     private static readonly DateOnly Today = new(2026, 11, 29);
     private static readonly DateOnly Due = Today.AddDays(7);
     private static readonly DateTimeOffset Now = new(2026, 11, 29, 9, 30, 0, TimeSpan.Zero);
@@ -18,9 +18,9 @@ public class WorkOrderTests
 
     private static readonly AgreedRate AtModelRate = new(RateKind.Model, CardRate);
 
-    /// <summary>An open order of 150 black and 100 navy bags of the model.</summary>
+    /// <summary>An open order of 150 small and 100 large pieces of the model.</summary>
     private static ProductionOrder OpenOrder() =>
-        ProductionOrder.Open(3, Model, [new(Black, 150), new(Navy, 100)], null, Today, Now).Value;
+        ProductionOrder.Open(3, Model, [new(Small, 150), new(Large, 100)], Now).Value;
 
     private static ProductPart Outside(string name = "تنه", Guid? model = null) =>
         ProductPart.Add([], model ?? Model, name, PartPlace.Outside, Sewing).Value;
@@ -177,22 +177,21 @@ public class WorkOrderTests
     }
 
     [Fact]
-    public void A_started_order_keeps_its_bags_but_its_due_date_may_change()
+    public void A_started_order_keeps_its_pieces()
     {
         var order = OpenOrder();
 
         Assert.Equal(
             ProductionErrors.OrderStarted,
-            order.Change(1, [new(Black, 140), new(Navy, 100)], null, Today, started: true).Error);
+            order.Change(1, [new(Small, 140), new(Large, 100)], started: true).Error);
         Assert.Equal(
             ProductionErrors.OrderStarted,
-            order.Change(1, [new(Black, 150)], null, Today, started: true).Error);
+            order.Change(1, [new(Small, 150)], started: true).Error);
         Assert.Equal(1, order.Revision);
 
-        // The same bags, in another order, with a new due date.
-        Assert.True(order.Change(1, [new(Navy, 100), new(Black, 150)], Due, Today, started: true).IsSuccess);
-        Assert.Equal(Due, order.DueOn);
-        Assert.Equal(2, order.Revision);
+        // The same pieces, in another order, change nothing and are not refused.
+        Assert.True(order.Change(1, [new(Large, 100), new(Small, 150)], started: true).IsSuccess);
+        Assert.Equal(1, order.Revision);
     }
 
     [Fact]

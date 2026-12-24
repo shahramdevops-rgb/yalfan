@@ -31,6 +31,8 @@ const screens: Screen[] = [
   { name: 'order', path: `/orders/${sample.order.id}`, shows: t('order.title', { number: '۱۴' }) },
   // Not yet started: its bags are still typed (ADR 0003 point 11).
   { name: 'order-open', path: `/orders/${sample.unstartedOrder.id}`, shows: t('order.title', { number: '۱۵' }) },
+  // The same of a model with no sizes: one number (2.12).
+  { name: 'order-plain', path: `/orders/${sample.plainOrder.id}`, shows: t('order.title', { number: '۱۶' }) },
   // Issuing work (2.9): a contractor to pick, his jobs and his work out, the count of the first job.
   { name: 'issue', path: '/work-orders/new', shows: sample.contractorList[0]!.fullName },
   {
