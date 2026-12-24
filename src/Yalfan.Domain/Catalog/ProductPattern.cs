@@ -15,6 +15,14 @@ namespace Yalfan.Domain.Catalog;
 /// </summary>
 public sealed class ProductPattern : Entity
 {
+    /// <summary>
+    /// The most prints of one bag (the developer, 1405/10/03), the same as its colours: more would put it before
+    /// buyers looking for something else.
+    /// </summary>
+    public const int MostPrints = 3;
+
+    private readonly List<PatternPrint> _prints = [];
+
     private ProductPattern()
     {
     }
@@ -52,6 +60,15 @@ public sealed class ProductPattern : Entity
     public IReadOnlyList<ColourFamily>? ChosenColours { get; private set; }
 
     /// <summary>
+    /// What is drawn on its cloth, by which a buyer finds it in the store, or none (task 11.5d, ADR 0085). More
+    /// than one where a cloth is both, flowers and paisley.
+    /// </summary>
+    public IReadOnlyCollection<PatternPrint> Prints => _prints.AsReadOnly();
+
+    /// <summary>The ids of <see cref="Prints"/>, in a stable order: which was chosen first says nothing.</summary>
+    public IReadOnlyList<Guid> PrintIds => _prints.Select(print => print.PrintId).Order().ToList();
+
+    /// <summary>
     /// A new bag of the model, after the others. <paramref name="modelPatterns"/> are all the model's
     /// bags, those gone included, so a number is never given twice.
     /// </summary>
@@ -72,6 +89,30 @@ public sealed class ProductPattern : Entity
     /// switched on (ADR 0022); the one it already has may have been switched off since, and stays.
     /// </summary>
     public void SetFabric(Guid? fabricId) => FabricId = fabricId;
+
+    /// <summary>
+    /// Its prints as the operator left them, at most <see cref="MostPrints"/>, those kept staying as they are. The
+    /// caller checks that one chosen anew is on the list and switched on, as for <see cref="SetFabric"/>. Two saves
+    /// in one instant may have left it more (ADR 0085); taking some off is never refused, or it would stay so.
+    /// </summary>
+    public Result SetPrints(IReadOnlyCollection<Guid> printIds)
+    {
+        ArgumentNullException.ThrowIfNull(printIds);
+
+        var chosen = printIds.ToHashSet();
+        if (chosen.Count > MostPrints && !chosen.IsSubsetOf(PrintIds))
+        {
+            return CatalogErrors.TooManyPrints;
+        }
+
+        _prints.RemoveAll(print => !chosen.Contains(print.PrintId));
+        foreach (var printId in chosen.Where(id => _prints.TrueForAll(print => print.PrintId != id)))
+        {
+            _prints.Add(new PatternPrint(printId));
+        }
+
+        return Result.Success();
+    }
 
     /// <summary>
     /// The colours the store shows it under: the operator's, or else <paramref name="guessed"/>, its first

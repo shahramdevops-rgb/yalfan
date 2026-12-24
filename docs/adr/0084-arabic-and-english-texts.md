@@ -82,6 +82,7 @@ with its one question, whether a size's name should be offered on the next model
 
 ## Not decided here
 
-- The prints' and the collections' names in the three languages: with them, in 11.5d.
+- The prints' and the collections' names in the three languages: with them. The prints' are built the same way
+  (11.5d, ADR 0085); the collections are 11.4h's.
 - A list of what is still in Persian over all the models: not asked for.
 - Translating by a machine: not asked for, and the workshop writes its own words (roadmap Phase 11).

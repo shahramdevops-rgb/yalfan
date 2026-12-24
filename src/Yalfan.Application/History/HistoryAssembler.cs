@@ -10,7 +10,7 @@ internal sealed record PartName(string Label, int Order);
 
 /// <summary>
 /// The names a history shows instead of ids: of each part, by the part's key, and of each id a
-/// field holds (a category, fabric or stage). Today's names: when a name itself changed,
+/// field holds (a category, fabric, print or stage). Today's names: when a name itself changed,
 /// the history shows that change with the old name (ADR 0027).
 /// </summary>
 internal sealed class HistoryNames
@@ -31,6 +31,7 @@ internal static class HistoryAssembler
     [
         HistoryFieldName.Category,
         HistoryFieldName.Fabric,
+        HistoryFieldName.Print,
         HistoryFieldName.Stage,
     ];
 

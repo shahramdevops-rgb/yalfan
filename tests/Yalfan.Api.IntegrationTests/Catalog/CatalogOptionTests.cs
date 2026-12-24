@@ -5,12 +5,13 @@ using static Yalfan.Api.IntegrationTests.Auth.AuthTestHelpers;
 
 namespace Yalfan.Api.IntegrationTests.Catalog;
 
-/// <summary>Categories and fabrics: the lists a model's group and the store's bags are picked from.</summary>
+/// <summary>Categories, fabrics and prints: the lists a model's group and the store's bags are picked from.</summary>
 public sealed class CatalogOptionTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Theory]
     [InlineData("categories")]
     [InlineData("fabrics")]
+    [InlineData("prints")]
     public async Task An_operator_adds_renames_and_lists_an_option(string kind)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
@@ -30,65 +31,75 @@ public sealed class CatalogOptionTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Equal(newName, listed.GetProperty("name").GetString());
     }
 
-    [Fact]
-    public async Task A_fabric_name_is_used_once_even_when_typed_on_an_arabic_keyboard()
+    [Theory]
+    [InlineData("fabrics")]
+    [InlineData("prints")]
+    public async Task A_name_is_used_once_even_when_typed_on_an_arabic_keyboard(string kind)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
         var suffix = CatalogApi.UniqueName(string.Empty).Trim();
-        await client.CreateFabricAsync($"مشمع کوبیده {suffix}");
+        Assert.True((await client.PostAsJsonAsync($"/panel/catalog/{kind}", new { name = $"مشمع کوبیده {suffix}" }, Cancel)).IsSuccessStatusCode);
 
-        var response = await client.PostAsJsonAsync("/panel/catalog/fabrics", new { name = $"مشمع كوبيده {suffix}" }, Cancel);
+        var response = await client.PostAsJsonAsync($"/panel/catalog/{kind}", new { name = $"مشمع كوبيده {suffix}" }, Cancel);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal("catalog.name_taken", await response.ErrorCode());
     }
 
-    [Fact]
-    public async Task A_rename_to_another_options_name_is_refused_but_keeping_the_own_name_is_not()
+    [Theory]
+    [InlineData("fabrics")]
+    [InlineData("prints")]
+    public async Task A_rename_to_another_options_name_is_refused_but_keeping_the_own_name_is_not(string kind)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
         var taken = CatalogApi.UniqueName("چرم");
         var own = CatalogApi.UniqueName("چرم");
-        await client.CreateFabricAsync(taken);
-        var id = await client.CreateFabricAsync(own);
+        await client.PostAsJsonAsync($"/panel/catalog/{kind}", new { name = taken }, Cancel);
+        var id = (await (await client.PostAsJsonAsync($"/panel/catalog/{kind}", new { name = own }, Cancel)).Body()).GetProperty("id").GetGuid();
 
-        var toTaken = await client.PutAsJsonAsync($"/panel/catalog/fabrics/{id}", new { name = taken }, Cancel);
-        var toOwn = await client.PutAsJsonAsync($"/panel/catalog/fabrics/{id}", new { name = own }, Cancel);
+        var toTaken = await client.PutAsJsonAsync($"/panel/catalog/{kind}/{id}", new { name = taken }, Cancel);
+        var toOwn = await client.PutAsJsonAsync($"/panel/catalog/{kind}/{id}", new { name = own }, Cancel);
 
         Assert.Equal(HttpStatusCode.Conflict, toTaken.StatusCode);
         Assert.Equal("catalog.name_taken", await toTaken.ErrorCode());
         Assert.Equal(HttpStatusCode.OK, toOwn.StatusCode);
     }
 
-    [Fact]
-    public async Task Renaming_a_missing_option_is_not_found()
+    [Theory]
+    [InlineData("fabrics", "catalog.fabric_not_found")]
+    [InlineData("prints", "catalog.print_not_found")]
+    public async Task Renaming_a_missing_option_is_not_found(string kind, string code)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
 
-        var response = await client.PutAsJsonAsync($"/panel/catalog/fabrics/{Guid.CreateVersion7()}", new { name = "مخمل" }, Cancel);
+        var response = await client.PutAsJsonAsync($"/panel/catalog/{kind}/{Guid.CreateVersion7()}", new { name = "مخمل" }, Cancel);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("catalog.fabric_not_found", await response.ErrorCode());
+        Assert.Equal(code, await response.ErrorCode());
     }
 
-    [Fact]
-    public async Task An_empty_name_is_a_validation_error_on_the_name_field()
+    [Theory]
+    [InlineData("categories")]
+    [InlineData("prints")]
+    public async Task An_empty_name_is_a_validation_error_on_the_name_field(string kind)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
 
-        var response = await client.PostAsJsonAsync("/panel/catalog/categories", new { name = "  " }, Cancel);
+        var response = await client.PostAsJsonAsync($"/panel/catalog/{kind}", new { name = "  " }, Cancel);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = Assert.Single((await response.Body()).GetProperty("errors").EnumerateArray());
         Assert.Equal("name", error.GetProperty("field").GetString());
     }
 
-    [Fact]
-    public async Task An_anonymous_caller_cannot_read_the_catalog()
+    [Theory]
+    [InlineData("fabrics")]
+    [InlineData("prints")]
+    public async Task An_anonymous_caller_cannot_read_the_catalog(string kind)
     {
         using var client = factory.CreateBrowserClient();
 
-        var response = await client.GetAsync("/panel/catalog/fabrics", Cancel);
+        var response = await client.GetAsync($"/panel/catalog/{kind}", Cancel);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -96,6 +107,7 @@ public sealed class CatalogOptionTests(ApiFactory factory) : IClassFixture<ApiFa
     [Theory]
     [InlineData("categories")]
     [InlineData("fabrics")]
+    [InlineData("prints")]
     public async Task An_operator_deactivates_an_option_and_activates_it_again(string kind)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
@@ -116,6 +128,7 @@ public sealed class CatalogOptionTests(ApiFactory factory) : IClassFixture<ApiFa
     [Theory]
     [InlineData("categories", "catalog.category_not_found")]
     [InlineData("fabrics", "catalog.fabric_not_found")]
+    [InlineData("prints", "catalog.print_not_found")]
     public async Task Deactivating_a_missing_option_is_not_found(string kind, string code)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);

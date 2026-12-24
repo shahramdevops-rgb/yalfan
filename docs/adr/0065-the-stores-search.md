@@ -47,7 +47,7 @@ letter, as the drawing had it.
 
 8. **Every word typed must be in the bag**: in its model's name, its group, its fabric or its colour, or
    be the model's whole number, since the workshop says «مدل ۱۰۳» on the phone (ADR 0060 point 7). A
-   print is added to the same list when 11.5 brings it. The order stays the catalog's, the newest first.
+   print is in the same list since 11.5d (ADR 0085). The order stays the catalog's, the newest first.
 9. **In the store's three languages at once**, whatever the page's. Why: a visitor types in the language
    he thinks in, and the language switch keeps the address, so the search must find the same there. When
    another language's catalog cannot be read, the search looks without it rather than fail.

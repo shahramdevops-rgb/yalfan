@@ -51,6 +51,7 @@ const fieldLabels: Record<HistoryFieldName, MessageKey> = {
   arabicDescription: 'history.field.arabicDescription',
   englishName: 'history.field.englishName',
   englishDescription: 'history.field.englishDescription',
+  print: 'patterns.prints',
 };
 
 type RecordPart = 'model' | 'contractor' | 'worker';
@@ -166,7 +167,7 @@ function describeSize(change: HistoryChange): Drafted[] {
   });
 }
 
-/** A bag of the store (task 11.4i), named by its number in the model: made by its first photo, or said to be of a fabric. */
+/** A bag of the store (task 11.4i), named by its number in the model: made by its first photo, said to be of a fabric, or given a print. */
 function describePattern(change: HistoryChange): Drafted[] {
   const name = toPersianDigits(change.label ?? '');
 
@@ -174,7 +175,17 @@ function describePattern(change: HistoryChange): Drafted[] {
     return [{ text: t('history.patternAdded', { name }) }];
   }
 
-  return change.fields.map((field) => ({ text: t('history.ofPattern', { name, change: changed(field) }) }));
+  return change.fields.map((field) =>
+    // A bag may have several prints (ADR 0085), so one is added or taken off, never changed into another.
+    field.name === 'print'
+      ? {
+          text: t(field.new === null ? 'history.printRemoved' : 'history.printAdded', {
+            print: field.new ?? field.old ?? '',
+            name,
+          }),
+        }
+      : { text: t('history.ofPattern', { name, change: changed(field) }) },
+  );
 }
 
 /** A photo (ADR 0067), named by the number of its bag in the store: put in, taken off, or dragged with the others. */

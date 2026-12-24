@@ -35,7 +35,8 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
 - **A card:** the photo (4:5), the model, its fabric and colour, the price, and the cloths it is made in as small
   circles, three and then a number. The price has a line of its own on a phone.
 - **The list:** its title and count, then the filters in one tinted box (group, print, colour), then the same grid.
-  The print's row comes with its field (11.5d).
+  The print's row, «طرح پارچه», is built (11.5d, ADR 0085): only while a bag has a print, and never on a card. With
+  it «پاک کردن فیلترها» went to the last row's end on a computer, as drawn, so the first choice moves no bag.
 - **A bag's page:** the photo with its small photos under it; beside it the name, the price, a few words, **the
   cloths as squares, choosing one bringing that bag's photos**, the size, «خرید آنلاین، به زودی» with the bag's code
   and the way to call, and the measurements; four other bags.
@@ -120,14 +121,14 @@ drawing's, in `web/store/src/app/globals.css`, by role; a change of the look is 
 **The home and the list** (11.3, ADR 0064), in what the catalog has today. Different from the drawing,
 each until its data comes: a photo's frame carries the bag's own sewn label (11.4); no circles of
 prints in the band and no photo beside the workshop's steps, their heading standing there (11.4); no
-price and no order by it until 11.5, no collections, no filter by print (11.5d). Different for
+price and no order by it until 11.5, no collections (11.4h), no filter by print until 11.5d (ADR 0085). Different for
 good: colours are chips with their names, not dots; a card says the fabric and the colour, not a
 print's own name; the home stops at twenty cards and the list at forty a page, since the models are
 many; the steps' numbers have no leading zero in English.
 **The search** (11.3d, ADR 0065): the header's field on a computer and the sheet on a phone, as drawn.
 Different for good: it searches on Enter or by the sign in the field, not on each letter; what was
 searched for stands under the list's title, with the link that takes it off, since a phone's field is
-behind its sign. Until 11.5d it does not look by print, and its hint does not offer one.
+behind its sign. Since 11.5d it looks by print too, and its hint offers one (ADR 0085).
 **A bag's page** (11.3b, ADR 0066), in what the catalog has today. Different from the drawing, each
 until its data comes: the photo's frame carries the sewn label, with no small photos and no zoom, and
 the patterns are chips with their names, not circles of their prints (11.4c); no price, no

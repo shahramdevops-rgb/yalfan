@@ -71,6 +71,7 @@ describe('the bags beside a bag', () => {
     group,
     name: { text: String(number), lang: 'fa' },
     fabric: linen,
+    prints: [],
     colours: ['navy'],
     price: null,
     photos: [],

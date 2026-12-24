@@ -124,6 +124,22 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.ToTable("fabrics", (string)null);
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Catalog.Print", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.HasKey("Id")
+                        .HasName("pk_prints");
+
+                    b.ToTable("prints", (string)null);
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Catalog.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1438,6 +1454,42 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.Navigation("Names");
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Catalog.Print", b =>
+                {
+                    b.OwnsMany("Yalfan.Domain.Catalog.NameTranslation", "Names", b1 =>
+                        {
+                            b1.Property<Guid>("PrintId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("print_id");
+
+                            b1.Property<string>("Locale")
+                                .HasMaxLength(2)
+                                .HasColumnType("character varying(2)")
+                                .HasColumnName("locale");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("name");
+
+                            b1.HasKey("PrintId", "Locale")
+                                .HasName("pk_print_translations");
+
+                            b1.HasIndex("Locale", "Name")
+                                .IsUnique()
+                                .HasDatabaseName("ix_print_translations_locale_name");
+
+                            b1.ToTable("print_translations", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("PrintId")
+                                .HasConstraintName("fk_print_translations_prints_print_id");
+                        });
+
+                    b.Navigation("Names");
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Catalog.Product", b =>
                 {
                     b.HasOne("Yalfan.Domain.Catalog.Category", null)
@@ -1499,6 +1551,38 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_product_patterns_products_product_id");
+
+                    b.OwnsMany("Yalfan.Domain.Catalog.PatternPrint", "Prints", b1 =>
+                        {
+                            b1.Property<Guid>("PatternId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("pattern_id");
+
+                            b1.Property<Guid>("PrintId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("print_id");
+
+                            b1.HasKey("PatternId", "PrintId")
+                                .HasName("pk_product_pattern_prints");
+
+                            b1.HasIndex("PrintId")
+                                .HasDatabaseName("ix_product_pattern_prints_print_id");
+
+                            b1.ToTable("product_pattern_prints", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("PatternId")
+                                .HasConstraintName("fk_product_pattern_prints_product_patterns_pattern_id");
+
+                            b1.HasOne("Yalfan.Domain.Catalog.Print", null)
+                                .WithMany()
+                                .HasForeignKey("PrintId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_product_pattern_prints_prints_print_id");
+                        });
+
+                    b.Navigation("Prints");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Catalog.ProductPhoto", b =>

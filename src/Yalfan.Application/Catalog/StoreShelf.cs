@@ -13,7 +13,7 @@ namespace Yalfan.Application.Catalog;
 /// </summary>
 public sealed record StoreText(string Text, Locale Lang);
 
-/// <summary>A group, fabric, colour or size in the store, by its id and its name.</summary>
+/// <summary>A group, fabric, print or size in the store, by its id and its name.</summary>
 public sealed record StoreOption(Guid Id, StoreText Name);
 
 /// <summary>One of a model's sizes, and how large a bag of it is, or null when nobody has measured it (ADR 0081).</summary>
@@ -98,12 +98,19 @@ internal static class StoreShelf
             .Where(f => fabricIds.Contains(f.Id))
             .ToDictionaryAsync(f => f.Id, cancellationToken);
 
+        // A print switched off is not offered, as a group is not: it is nothing but a way to find a bag
+        // (ADR 0085), so off it says nothing, and back on its bags are found by it again.
+        var printIds = patterns.SelectMany(model => model).SelectMany(p => p.PrintIds).Distinct().ToList();
+        var prints = await db.Prints.AsNoTracking()
+            .Where(p => p.IsActive && printIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, cancellationToken);
+
         var shown = models
             .Select(model => new ShelfModel(
                 model,
                 model.CategoryId is { } categoryId ? categories.GetValueOrDefault(categoryId) : null,
                 sizes[model.Id].OrderBy(size => size.Position).ThenBy(size => size.Id).ToList(),
-                Patterns(patterns[model.Id], fabrics, photos)))
+                Patterns(patterns[model.Id], fabrics, prints, photos)))
             .Where(model => model.Patterns.Count > 0)
             .ToList();
 
@@ -172,6 +179,7 @@ internal static class StoreShelf
     private static List<ShelfPattern> Patterns(
         IEnumerable<ProductPattern> patterns,
         Dictionary<Guid, Fabric> fabrics,
+        Dictionary<Guid, Print> prints,
         ILookup<Guid, ProductPhoto> photos) =>
         patterns
             .OrderBy(pattern => pattern.Number)
@@ -181,6 +189,7 @@ internal static class StoreShelf
                 return new ShelfPattern(
                     pattern.Number,
                     pattern.FabricId is { } fabricId ? fabrics.GetValueOrDefault(fabricId) : null,
+                    pattern.PrintIds.Where(prints.ContainsKey).Select(id => prints[id]).ToList(),
                     pattern.ColoursShown(inOrder[0].Colours),
                     inOrder);
             })
@@ -198,6 +207,12 @@ internal sealed record ShelfModel(Product Model, Category? Group, IReadOnlyList<
 
 /// <summary>
 /// One of a model's bags in the store, sold in every size of its model: what it is made of or nothing,
-/// its colours, and its photos in the operator's order, the first being the main one, never none.
+/// the active prints it is found by, its colours, and its photos in the operator's order, the first being the
+/// main one, never none.
 /// </summary>
-internal sealed record ShelfPattern(int Key, Fabric? Fabric, IReadOnlyList<ColourFamily> Colours, IReadOnlyList<ProductPhoto> Photos);
+internal sealed record ShelfPattern(
+    int Key,
+    Fabric? Fabric,
+    IReadOnlyList<Print> Prints,
+    IReadOnlyList<ColourFamily> Colours,
+    IReadOnlyList<ProductPhoto> Photos);

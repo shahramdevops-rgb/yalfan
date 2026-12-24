@@ -53,8 +53,9 @@ that minute still answered from the old copy (ADR 0061).
    word beside them** (the developer, 1405/10/02: «رنگ ها رو نمیخاد اسم هاشون رو کنارشون بیاری»), the bag's
    ticked, in the store filter's order. Each circle's word is its accessible name and its tooltip, so a screen
    reader says it and a pointer held over it shows it, telling navy from blue. A tap is saved at once, as a
-   fabric is, and shown before the answer, so a second tap reads the first. At three, the others are faded
-   and cannot be pressed, a line saying why.
+   fabric is, and shown before the answer, so a second tap reads the first (*and is put on what the first's save
+   left, since 11.5d: on a slow line the page alone lost one of three, ADR 0085 point 6*). At three, the others
+   are faded and cannot be pressed, a line saying why.
 9. **A quiet line under them says whose colours they are**: guessed from the main photo, to be tapped where
    wrong; or the operator's, which a new main photo does not change.
 10. **The circles' shades are the panel's own theme colours, `swatch-*`**, in `web/panel/src/index.css`, not

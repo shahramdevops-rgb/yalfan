@@ -12,6 +12,9 @@ const groups = {
   backpack: { fa: 'کوله‌پشتی', ar: 'حقائب الظهر' },
 };
 const fabrics = { suede: { fa: 'جیر', ar: 'شمواه', en: 'suede' }, kilim: { fa: 'گلیم', ar: 'كليم', en: 'kilim' } };
+const prints = { leopard: { fa: 'پلنگی', ar: 'نقشة الفهد', en: 'Leopard' }, floral: { fa: 'گل‌دار' } };
+/** What the workshop has said is drawn on a bag's cloth (ADR 0085), by the bag; of most, nothing. */
+const said: Record<string, (keyof typeof prints)[]> = { '102-2': ['leopard'], '103-1': ['floral', 'leopard'] };
 // A bag's colours are named by the store's own words in each language (ADR 0069).
 const models: {
   number: number;
@@ -51,13 +54,20 @@ const catalogs = locales.map((locale): StoreCatalog => {
   return {
     groups: options(groups),
     fabrics: options(fabrics),
+    prints: options(prints),
     colours: ['cream', 'green', 'blue', 'navy'],
     bags: models.map(({ number, names, group, made }) => ({
       number,
       name: text(names),
       groupId: group,
       price: null,
-      patterns: made.map(([fabricId, ...colours], index) => ({ key: index + 1, fabricId, colours, photos: [] })),
+      patterns: made.map(([fabricId, ...colours], index) => ({
+        key: index + 1,
+        fabricId,
+        printIds: said[`${number}-${index + 1}`] ?? [],
+        colours,
+        photos: [],
+      })),
     })),
   };
 });
@@ -82,6 +92,29 @@ describe('the search', () => {
     expect(found('سبز')).toEqual(greens);
     expect(found('کرم')).toEqual(['101-1']);
     expect(found('آبی کرم')).toEqual(['101-1']);
+  });
+
+  it('finds a bag by any of its prints, in the three languages and beside its other names', () => {
+    for (const word of [
+      'پلنگی',
+      'پلنگ',
+      'طرح پلنگی',
+      'نقش پلنگی',
+      'الفهد',
+      'فهد',
+      'نقشة الفهد',
+      'leopard',
+      'Leopard print',
+    ]) {
+      expect(found(word), word).toEqual(['103-1', '102-2']);
+    }
+    expect(found('کوله پلنگی')).toEqual(['102-2']);
+    expect(found('leopard green')).toEqual(['103-1']);
+    for (const word of ['گل‌دار', 'گل دار', 'گلدار']) {
+      expect(found(word), word).toEqual(['103-1']);
+    }
+    // The word alone is true of every bag, as «پارچه» is.
+    expect(found('طرح')).toEqual(every);
   });
 
   it('finds a colour by its other names, in each language', () => {

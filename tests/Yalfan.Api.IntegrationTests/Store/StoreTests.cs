@@ -262,6 +262,43 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task A_bags_prints_are_in_the_catalog_while_switched_on_and_never_on_its_page()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var (id, number) = await office.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
+        await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
+        var (bag, _) = await office.NewBagAsync(id);
+        // In the order they are answered in, since two ids made in the same millisecond are in none.
+        Guid[] prints = [await office.CreatePrintAsync(), await office.CreatePrintAsync()];
+        Array.Sort(prints);
+        var (kilim, leopard) = (prints[0], prints[1]);
+        var unused = await office.CreatePrintAsync();
+        var english = CatalogApi.UniqueName("Leopard");
+
+        Assert.Empty(PrintsOf(PatternsOf(Summary(await ReadAsync("/store/fa/catalog"), number))[0]));
+
+        await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/prints", new { printIds = new[] { leopard, kilim } }, Cancel);
+        await office.PutAsJsonAsync($"/panel/catalog/prints/{leopard}/translations/en", new { name = english }, Cancel);
+
+        var catalog = await ReadAsync("/store/en/catalog");
+        Assert.Equal([kilim, leopard], PrintsOf(PatternsOf(Summary(catalog, number))[0]));
+        AssertText(Option(catalog, "prints", leopard).GetProperty("name"), english, "en");
+        Assert.Equal("fa", Option(catalog, "prints", kilim).GetProperty("name").GetProperty("lang").GetString());
+        Assert.DoesNotContain(unused, Ids(catalog, "prints"));
+
+        // Switched off, it is neither offered nor on the bag; back on, the bag has it again, told by nobody.
+        await office.DeactivateAsync($"/panel/catalog/prints/{kilim}");
+        catalog = await ReadAsync("/store/fa/catalog");
+        Assert.Equal([leopard], PrintsOf(PatternsOf(Summary(catalog, number))[0]));
+        Assert.DoesNotContain(kilim, Ids(catalog, "prints"));
+        await office.PostAsync($"/panel/catalog/prints/{kilim}/activate", null, Cancel);
+        Assert.Equal([kilim, leopard], PrintsOf(PatternsOf(Summary(await ReadAsync("/store/fa/catalog"), number))[0]));
+
+        // Only for finding a bag (the developer, 1405/09/28), so its page is not sent them.
+        Assert.DoesNotContain("print", string.Concat(PropertyNames(await ReadAsync($"/store/fa/bags/{number}"))), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task A_model_without_sizes_has_none()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
@@ -339,11 +376,14 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (id, _) = await office.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف"), categoryId = group });
         var (bag, _) = await office.NewBagAsync(id);
         await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/fabric", new { fabricId = fabric }, Cancel);
+        var print = await office.CreatePrintAsync();
+        await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/prints", new { printIds = new[] { print } }, Cancel);
 
         var catalog = await ReadAsync("/store/fa/catalog");
 
         Assert.DoesNotContain(group, Ids(catalog, "groups"));
         Assert.DoesNotContain(fabric, Ids(catalog, "fabrics"));
+        Assert.DoesNotContain(print, Ids(catalog, "prints"));
     }
 
     [Fact]
@@ -438,6 +478,7 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         });
         var (bag, _) = await office.NewBagAsync(id);
         await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/fabric", new { fabricId = await office.CreateFabricAsync() }, Cancel);
+        await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/prints", new { printIds = new[] { await office.CreatePrintAsync() } }, Cancel);
         await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
 
         // A size with its measures, whose names are then in the answer too (ADR 0081).
@@ -454,7 +495,7 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         [
             "number", "name", "description", "group", "groupId", "sizes", "patterns", "key", "fabric", "fabricId", "colours",
             "id", "text", "lang", "groups", "fabrics", "bags", "photos", "width", "height", "widths", "price",
-            "measures", "depth", "strap",
+            "measures", "depth", "strap", "prints", "printIds",
         ];
         Assert.Empty(names.Except(allowed));
 
@@ -530,6 +571,9 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         catalog.GetProperty(list).EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).ToList();
 
     private static List<JsonElement> PatternsOf(JsonElement bag) => bag.GetProperty("patterns").EnumerateArray().ToList();
+
+    private static List<Guid> PrintsOf(JsonElement pattern) =>
+        pattern.GetProperty("printIds").EnumerateArray().Select(print => print.GetGuid()).ToList();
 
     private static List<string> ColoursOf(JsonElement pattern) =>
         pattern.GetProperty("colours").EnumerateArray().Select(colour => colour.GetString()!).ToList();

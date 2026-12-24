@@ -259,7 +259,7 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/statement.spec.ts`, the printed statement and a settlement's receipt, ADR 0040;
   `screens/reports.spec.ts`, the reports' tabs and the late work orders on the home page, ADR 0043;
   `screens/sms.spec.ts`, the owner's SMS switches and the messages sent, ADR 0055;
-  `screens/photos.spec.ts`, a model's store switch, its store bags and their photos, ADR 0067 and 0070;
+  `screens/photos.spec.ts`, a model's store switch, its store bags with their photos and prints, ADR 0067, 0070 and 0085;
   `screens/price.spec.ts`, its price in the store, ADR 0079; `screens/measures.spec.ts`, how large its bags are, ADR 0081;
   `screens/translations.spec.ts`, its texts in Arabic and English and a fabric's, ADR 0084; the sample's photos are
   drawings, which show a page's layout as well; the workshop's own photos may be committed since 1405/10/01,

@@ -46,9 +46,14 @@ export type ColourFamily = (typeof colourFamilies)[number];
 /** As many colours as the guess names, and the API takes: more would put a bag under every colour of its print. */
 export const mostColours = 3;
 
+/** As many prints as the API takes on a bag (ADR 0085), the same as its colours. */
+export const mostPrints = 3;
+
 /**
- * A bag's colours with one tapped (task 11.4j): taken off if it had it, else added after the others, so the ones
- * it keeps stay in their order, the largest first, as the store names the bag by them.
+ * A bag's colours or prints with one put on or taken off (tasks 11.4j, 11.5d), as they were when it already is:
+ * put on after the others, so the ones it keeps stay in their order, its colours the largest first, as the store
+ * names the bag by them. Told on or off, not turned over, so a press can be made again on the list the save before
+ * it left.
  */
-export const tapColour = (colours: readonly ColourFamily[], colour: ColourFamily): ColourFamily[] =>
-  colours.includes(colour) ? colours.filter((each) => each !== colour) : [...colours, colour];
+export const withOne = <T>(chosen: readonly T[], one: T, on: boolean): T[] =>
+  on && chosen.includes(one) ? [...chosen] : [...chosen.filter((each) => each !== one), ...(on ? [one] : [])];

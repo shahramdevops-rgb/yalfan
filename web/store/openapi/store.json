@@ -252,6 +252,7 @@
         "required": [
           "groups",
           "fabrics",
+          "prints",
           "colours",
           "bags"
         ],
@@ -264,6 +265,12 @@
             }
           },
           "fabrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreOption"
+            }
+          },
+          "prints": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StoreOption"
@@ -340,6 +347,7 @@
         "required": [
           "key",
           "fabricId",
+          "printIds",
           "colours",
           "photos"
         ],
@@ -355,6 +363,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "printIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           },
           "colours": {
             "type": "array",

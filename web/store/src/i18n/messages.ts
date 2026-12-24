@@ -57,6 +57,8 @@ export interface Messages {
   /** The list of bags. `{group}`, `{title}`, `{search}`, `{page}` and `{pages}` are filled in. */
   list: {
     groups: string;
+    /** What is drawn on the cloth, «گلیم» (ADR 0085), not the bag's own «طرح» of its page (`bag.pattern`). */
+    print: string;
     colour: string;
     /** The order of the list (task 11.5), and its three: the newest first, or by price. */
     order: string;

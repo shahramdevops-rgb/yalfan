@@ -36,6 +36,14 @@ const fabrics = {
   kilim: ['5a4c2b6d-9f7e-4b8d-8a6f-7e1c3d5b2f66', { fa: 'گلیم', ar: 'كليم', en: 'kilim' }],
 } as const satisfies Record<string, readonly [id: string, names: Names]>;
 
+/** What the workshop says is drawn on a cloth (ADR 0085): no Arabic for one, neither for another. */
+const prints = {
+  kilim: ['a1c5d9e3-1b7f-4a2c-8d6e-9f0b1c2d3e61', { fa: 'گلیم', ar: 'كليم', en: 'Kilim' }],
+  leopard: ['a2d6e0f4-2c80-4b3d-9e7f-0a1c2d3e4f72', { fa: 'پلنگی', ar: 'نقشة الفهد', en: 'Leopard' }],
+  floral: ['a3e7f1a5-3d91-4c4e-8f80-1b2d3e4f5a83', { fa: 'گل‌دار', en: 'Floral' }],
+  paisley: ['a4f8a2b6-4ea2-4d5f-9091-2c3e4f5a6b94', { fa: 'بته‌جقه' }],
+} as const satisfies Record<string, readonly [id: string, names: Names]>;
+
 /**
  * The cloths' own colours, as the drawings paint them, and the families the API would guess from such a
  * photo (ADR 0069): a kilim's cream diamonds are guessed too, after its ground.
@@ -169,6 +177,18 @@ const models: readonly Model[] = [
 
 const newest = 100 + models.length;
 
+/** A bag's prints by its cloth: every kilim, one or two on a few others, none said of the rest. */
+function printsOf(fabric: Fabric, colour: Colour): (keyof typeof prints)[] {
+  if (fabric === 'kilim') {
+    return ['kilim'];
+  }
+  return fabric === 'suede' && colour === 'brown'
+    ? ['leopard']
+    : fabric === 'linen' && colour === 'green'
+      ? ['floral', 'paisley']
+      : [];
+}
+
 interface Pattern {
   key: number;
   fabric: Fabric;
@@ -241,15 +261,17 @@ function catalogIn(locale: Locale): StoreCatalog {
   return {
     groups: options(groups),
     fabrics: options(fabrics),
+    prints: options(prints),
     colours: [...coloursUsed],
     bags: models.map((model, index) => ({
       number: newest - index,
       name: text(locale, model.names),
       groupId: model.group === null ? null : groups[model.group][0],
       price: priceIn(locale, model),
-      patterns: patternsOf(model).map(({ key, fabric, guessed }, place) => ({
+      patterns: patternsOf(model).map(({ key, fabric, colour, guessed }, place) => ({
         key,
         fabricId: model.unsaid ? null : fabrics[fabric][0],
+        printIds: printsOf(fabric, colour).map((print) => prints[print][0]),
         colours: guessed,
         // The card's two, as the API sends them.
         photos: photos(index, place).slice(0, 2),
@@ -298,6 +320,7 @@ export const catalogs: Record<Locale, StoreCatalog> = {
 /** The ids a test writes into an address, by the names above. */
 export const ids = {
   group: (name: keyof typeof groups) => groups[name][0],
+  print: (name: keyof typeof prints) => prints[name][0],
 };
 
 /** How many cards the store has of these bags, one per bag of a model. */

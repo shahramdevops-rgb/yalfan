@@ -10,7 +10,6 @@ import {
   type RefObject,
 } from 'react';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
-import { Button } from '@yalfan/shared/ui/Button';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
 import { FieldError } from '@yalfan/shared/ui/FieldError';
 import { Notice } from '@yalfan/shared/ui/Notice';
@@ -19,7 +18,6 @@ import { attempt, refusalMessage } from '../../shared/api/refusal';
 import { useSerialWrites, type Write } from '../../shared/api/serialWrites';
 import { byPersianName } from '../../shared/format/persianOrder';
 import { errorMessage, t } from '../../shared/i18n/fa';
-import { AddNameForm } from '../../shared/ui/AddNameForm';
 import { Chip } from '../../shared/ui/Chip';
 import { ConfirmDialog } from '../../shared/ui/Dialog';
 import { CheckIcon, CloseIcon, PlusIcon } from '../../shared/ui/icons';
@@ -36,10 +34,12 @@ import {
   patternCode,
   photoAddress,
   photoTypes,
-  tapColour,
+  withOne,
   type ColourFamily,
 } from './photos';
+import { NewListName } from './NewListName';
 import { patternsApi, patternsKey, type Pattern, type Photo } from './patternsApi';
+import { PrintChoice } from './PrintChoice';
 import { productsApi, type ProductDetails } from './productsApi';
 import { StoreMeasures } from './StoreMeasures';
 import { StorePrice } from './StorePrice';
@@ -55,8 +55,8 @@ const nameOf = (pattern: Pick<Pattern, 'number'>) => t('patterns.name', { number
 /**
  * What the store shows of a model, put in by the workshop itself (ADR 0067): the switch that puts it there
  * (ADR 0060), its price (ADR 0079), how large it is (ADR 0081), and its bags (task 11.4i), each made by its photos, chosen or dropped,
- * dragged into order, the first being the one on the bag's card, said to be of a fabric or of none, and its
- * colours put right where the guess of its first photo was wrong (11.4j).
+ * dragged into order, the first being the one on the bag's card, said to be of a fabric or of none, given the
+ * prints a buyer finds it by (ADR 0085), and its colours put right where the guess of its first photo was wrong (11.4j).
  */
 export function StoreSection({ product, write }: { product: ProductDetails; write: Write<ProductDetails> }) {
   const headingId = useId();
@@ -65,6 +65,7 @@ export function StoreSection({ product, write }: { product: ProductDetails; writ
   const [error, setError] = useState<string>();
   const patterns = useQuery({ queryKey: patternsKey(product.id), queryFn: () => patternsApi.list(product.id) });
   const fabrics = useQuery({ queryKey: catalogListKey('fabrics'), queryFn: catalogLists.fabrics.list });
+  const prints = useQuery({ queryKey: catalogListKey('prints'), queryFn: catalogLists.prints.list });
   // One after another, whichever bag each is for: every answer is the whole list.
   const writePatterns = useSerialWrites<Pattern[]>(patternsKey(product.id));
 
@@ -112,31 +113,36 @@ export function StoreSection({ product, write }: { product: ProductDetails; writ
       <StoreMeasures product={product} write={write} />
       <StoreTranslations product={product} write={write} />
 
-      {patterns.isPending || fabrics.isPending ? (
+      {patterns.isPending || fabrics.isPending || prints.isPending ? (
         <ListSkeleton rows={2} />
-      ) : patterns.isError || fabrics.isError ? (
+      ) : patterns.isError || fabrics.isError || prints.isError ? (
         <LoadError
-          error={patterns.error ?? fabrics.error}
-          onRetry={() => void Promise.all([patterns.refetch(), fabrics.refetch()])}
+          error={patterns.error ?? fabrics.error ?? prints.error}
+          onRetry={() => void Promise.all([patterns.refetch(), fabrics.refetch(), prints.refetch()])}
         />
       ) : (
         <div className="flex flex-col gap-5">
           {patterns.data.length === 0 ? (
             <p className="text-muted">{t('patterns.none')}</p>
           ) : (
-            <ul className="divide-y divide-line-soft">
-              {patterns.data.map((pattern) => (
-                <li key={pattern.id} className="py-5 first:pt-0 last:pb-0">
-                  <PatternStrip
-                    product={product}
-                    pattern={pattern}
-                    fabrics={fabrics.data}
-                    write={writePatterns}
-                    afterLast={() => newBag.current?.focus()}
-                  />
-                </li>
-              ))}
-            </ul>
+            <>
+              {/* Once, not on each bag: the two are easily taken for one another. */}
+              <p className="text-sm text-muted">{t('patterns.fabricOrPrint')}</p>
+              <ul className="divide-y divide-line-soft">
+                {patterns.data.map((pattern) => (
+                  <li key={pattern.id} className="py-5 first:pt-0 last:pb-0">
+                    <PatternStrip
+                      product={product}
+                      pattern={pattern}
+                      fabrics={fabrics.data}
+                      prints={prints.data}
+                      write={writePatterns}
+                      afterLast={() => newBag.current?.focus()}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           <NewPattern productId={product.id} write={writePatterns} input={newBag} />
         </div>
@@ -320,12 +326,13 @@ interface PatternStripProps {
   product: ProductDetails;
   pattern: Pattern;
   fabrics: readonly CatalogListItem[];
+  prints: readonly CatalogListItem[];
   write: Write<Pattern[]>;
   /** Where the focus goes once the bag's last photo is taken off, and the bag with it. */
   afterLast: () => void;
 }
 
-function PatternStrip({ product, pattern, fabrics, write, afterLast }: PatternStripProps) {
+function PatternStrip({ product, pattern, fabrics, prints, write, afterLast }: PatternStripProps) {
   const queryClient = useQueryClient();
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -411,6 +418,7 @@ function PatternStrip({ product, pattern, fabrics, write, afterLast }: PatternSt
       </div>
 
       <FabricChoice productId={product.id} pattern={pattern} name={name} fabrics={fabrics} write={write} />
+      <PrintChoice productId={product.id} pattern={pattern} name={name} prints={prints} write={write} />
       <ColourChoice productId={product.id} pattern={pattern} name={name} write={write} />
 
       <SortableGrid
@@ -494,7 +502,6 @@ function FabricChoice({ productId, pattern, name, fabrics, write }: FabricChoice
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  const [adding, setAdding] = useState(false);
   const shown = byPersianName(fabrics.filter((fabric) => fabric.isActive || fabric.id === pattern.fabricId));
 
   async function choose(fabricId: string | null) {
@@ -504,7 +511,6 @@ function FabricChoice({ productId, pattern, name, fabrics, write }: FabricChoice
   }
 
   async function added(fabric: CatalogListItem) {
-    setAdding(false);
     await queryClient.invalidateQueries({ queryKey: catalogListKey('fabrics') });
     await choose(fabric.id);
   }
@@ -525,18 +531,13 @@ function FabricChoice({ productId, pattern, name, fabrics, write }: FabricChoice
             onToggle={() => void choose(fabric.id === pattern.fabricId ? null : fabric.id)}
           />
         ))}
-        {!adding && (
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-dashed border-line-strong px-3.5 text-sm text-brand-strong hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          >
-            <PlusIcon className="size-4" />
-            {t('patterns.addFabric')}
-          </button>
-        )}
+        <NewListName
+          kind="fabrics"
+          button={t('patterns.addFabric')}
+          label={t('patterns.newFabricLabel')}
+          onAdded={(fabric) => void added(fabric)}
+        />
       </div>
-      {adding && <NewFabric onAdded={(fabric) => void added(fabric)} onCancel={() => setAdding(false)} />}
       {error && <FieldError>{error}</FieldError>}
     </div>
   );
@@ -587,19 +588,23 @@ function ColourChoice({
 
   async function tap(colour: ColourFamily) {
     await queryClient.cancelQueries({ queryKey: key });
-    // From the bag as the page has it now, the last tap included, though its answer may not be back.
-    const all = queryClient.getQueryData<Pattern[]>(key);
-    const current = all?.find((each) => each.id === pattern.id)?.colours ?? pattern.colours;
-    const colours = tapColour(current, colour);
+    const of = (patterns?: readonly Pattern[]) =>
+      patterns?.find((each) => each.id === pattern.id)?.colours ?? pattern.colours;
+    // On or off as the page has it now, the last tap included, though its answer may not be back.
+    const on = !of(queryClient.getQueryData<Pattern[]>(key)).includes(colour);
     queryClient.setQueryData<Pattern[]>(
       key,
       (patterns) =>
-        patterns && patterns.map((each) => (each.id === pattern.id ? { ...each, colours, coloursChosen: true } : each)),
+        patterns &&
+        patterns.map((each) =>
+          each.id === pattern.id ? { ...each, colours: withOne(each.colours, colour, on), coloursChosen: true } : each,
+        ),
     );
     setError(undefined);
 
     try {
-      await write(() => patternsApi.setColours(productId, pattern.id, colours));
+      // Put on what the save before it left, as a print is (PrintChoice).
+      await write((saved) => patternsApi.setColours(productId, pattern.id, withOne(of(saved), colour, on)));
     } catch (refusal) {
       setError(refusalMessage(refusal));
       await queryClient.invalidateQueries({ queryKey: key });
@@ -649,37 +654,6 @@ function ColourChoice({
         {full && <> {t('patterns.coloursFull')}</>}
       </p>
       {error && <FieldError>{error}</FieldError>}
-    </div>
-  );
-}
-
-/**
- * A fabric's name typed once, added to the list for every bag and chosen for this one: the lists' own
- * field (AddNameForm), opened by its button and closed by Escape or by adding.
- */
-function NewFabric({ onAdded, onCancel }: { onAdded: (fabric: CatalogListItem) => void; onCancel: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
-
-  // Opened by its own button, to be typed in at once.
-  useEffect(() => box.current?.querySelector('input')?.focus(), []);
-
-  return (
-    <div
-      ref={box}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          onCancel();
-        }
-      }}
-      className="flex flex-col items-start gap-1"
-    >
-      <AddNameForm
-        label={t('patterns.newFabricLabel')}
-        onAdd={(name) => attempt(() => catalogLists.fabrics.create(name), onAdded)}
-      />
-      <Button variant="link" onClick={onCancel}>
-        {t('dialog.cancel')}
-      </Button>
     </div>
   );
 }

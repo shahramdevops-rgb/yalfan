@@ -24,6 +24,17 @@ internal sealed class ProductPatternConfiguration : IEntityTypeConfiguration<Pro
         builder.PrimitiveCollection(pattern => pattern.ChosenColours)
             .ElementType(colour => colour.HasConversion<string>());
 
+        builder.Ignore(pattern => pattern.PrintIds);
+
+        // Its prints (task 11.5d), as a contractor's stages are kept: each once, and none ever deleted under it.
+        builder.OwnsMany(pattern => pattern.Prints, print =>
+        {
+            print.ToTable(AuditedTables.ProductPatternPrints);
+            print.WithOwner().HasForeignKey("PatternId");
+            print.HasKey("PatternId", nameof(PatternPrint.PrintId));
+            print.HasOne<Print>().WithMany().HasForeignKey(x => x.PrintId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         // Restrict, as everywhere in the catalog: nothing it points at is ever deleted.
         builder.HasOne<Product>().WithMany().HasForeignKey(pattern => pattern.ProductId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Fabric>().WithMany().HasForeignKey(pattern => pattern.FabricId).OnDelete(DeleteBehavior.Restrict);

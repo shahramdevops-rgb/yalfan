@@ -5037,3 +5037,45 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     one typed last (point 10); two saves in one instant may meet the unique index and its general error, or leave
     two sizes of one model the same word (point 6), as the Persian names always could.
   - The checks: .NET 1,366 passed and 1 skipped (the Linux test), web 507, screens 254, 51 and 145, the stack 102.
+- **11.5d The prints, the collections, care and delivery.** Split from 11.5. **A bag's print** («پلنگی»,
+  «گلیم»), asked of the developer in 11.3's plan: «میتونه خوب باشه که با طرح هم ببینه مثلا پلنگی مثلا گلیم …
+  ولی این ها فقط برای سرچ کردن هستش» (1405/09/28). A word for finding a bag, filtered by in the list and
+  searched (11.3d), never part of what a bag is, and never asked by production. To settle in the plan: one
+  print or several for a bag, whether from a shared list (the proposal, so «گلیم» is not typed two ways), and
+  whether the store calls it «طرح», his word, or the drawing's «نقش». The collections among the bags, their
+  photo and words typed here (ADR 0064 point 13). The store's care and delivery texts, written once for every
+  bag, and the story's and contact page's words (ADR 0077 point 1), if the workshop is to change them itself.
+  *Done when:* the operator publishes a product, its print included, without the developer.
+  **Its plan** (1405/10/03: «اره خوبه همین روشروع کن») cut it to **the prints** and settled what was open: up to three
+  for a bag, from one shared list, the store's row named «طرح پارچه» (his word in the second look; «طرح» alone heads
+  the bags of a model on a bag's page). The collections went to 11.4h, since the look he chose has none; the care and
+  delivery texts, and the story's and contact page's, to 11.5e, since the workshop has not written them.
+  **Done 1405/10/03** (ADR 0085), in `D:\Yalfan` beside 3.9f.
+  - The API: `Print` with its three names and its switch, `product_pattern_prints` with foreign keys (migration
+    `StoreBagPrints`, three new tables, nothing changed in the others); `/panel/catalog/prints` as the fabrics' routes
+    are, and `PUT /panel/catalog/products/{id}/patterns/{patternId}/prints` with the whole choice;
+    `catalog.too_many_prints`, `catalog.print_not_found`, `catalog.print_inactive`; each print put on or taken off a
+    line of the model's history; `prints` and each bag's `printIds` in the store's catalog, and none in a bag's page.
+  - The panel: the row «طرح» on each bag's strip, a tap saved at once, «طرح تازه» at its end, the rest faded at three;
+    one line above the bags telling the fabric from the print; the tab «طرح‌ها» in «فهرست‌ها». The dashed button that
+    adds a name to a list (`NewListName`) is shared by fabrics and prints.
+  - The store: the row «طرح پارچه» between the groups and the colours, any number chosen (`print=`), the colours
+    narrowed by it, no choice offered empty; a word of the search in the three languages; its hint names the print.
+  - Found on the way: the language switch's links to a list narrowed by a print were followed by a search engine, since
+    it reads the address by itself: put right, with a test. With one row more the bags stood lower, and «پاک کردن
+    فیلترها» on a line of its own moved them all at the first choice: on a computer it stands at the last row's end now,
+    where the drawing has it, with a test that no bag moves.
+    A bag that two saves in one instant had left with more than three prints could not be put right, taking one off
+    being refused as too many: never refused now, with a test. The migration test of 2.12c read the database at its own
+    migration with today's model, which has the prints' table: it goes on to the last migration before it reads.
+  - Walked in Chrome against a throwaway database with the workshop's own photos: a print tapped, a new one added from
+    the bag, the third fading the rest, kept after a reload, in the history; then the store's filter, and the search in
+    English and Arabic.
+  - The `frontend-design` critique of the list gave the point about the bags moving; the `web-design-guidelines` audit
+    of the store's changed files: no finding.
+  - Looked at by the developer on a local copy before the commit: «بکن».
+  - Reviewed by `reviewer` on sonnet (no money, access or login): no blocker, one finding, taken. Of three quick taps on
+    a slow line the second was lost: the first's answer came back without it, and the third sent the whole list made
+    from the page. A tap is now put on what the save before it left; the colours of 11.4j had the same gap and are
+    saved the same way. A test for each holds the answers back, red on the code as it was.
+  - The checks: .NET 1,383 passed and 1 skipped (the Linux test), web 518, screens 259, 51 and 150, the stack 102.

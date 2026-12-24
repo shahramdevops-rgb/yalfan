@@ -68,7 +68,7 @@ interface ChipProps extends Pick<ChoiceLinkProps, 'chosen' | 'onBand' | 'stay' |
   locale: Locale;
 }
 
-/** A group or a colour to choose, leading to the list of its bags. */
+/** A group, a print or a colour to choose, leading to the list of its bags. */
 export function Chip({ to, locale, ...rest }: ChipProps) {
   return <ChoiceLink href={links.bags(locale, to)} rel={relOf(to)} {...rest} />;
 }

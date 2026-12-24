@@ -16,6 +16,8 @@ export interface BagCard {
   group: StoreOption | null;
   /** What it is made of, or nothing when the workshop has not said. */
   fabric: StoreOption | null;
+  /** What is drawn on its cloth, or nothing said (ADR 0085): found and filtered by, never written on the card. */
+  prints: readonly StoreOption[];
   /** Guessed from its main photo (ADR 0069), most first: found and filtered by, never written on the card. */
   colours: readonly ColourCode[];
   /** Its main photo and the one under the pointer, or fewer (ADR 0068). */
@@ -42,6 +44,7 @@ export interface Cloth {
 export function cardsOf(catalog: StoreCatalog): BagCard[] {
   const groups = byId(catalog.groups);
   const fabrics = byId(catalog.fabrics);
+  const prints = byId(catalog.prints);
   const priced = hasPrices(catalog);
   return catalog.bags.flatMap((bag) => {
     const cloths = bag.patterns.map((pattern) => ({ key: pattern.key, photo: pattern.photos[0] ?? null }));
@@ -54,6 +57,7 @@ export function cardsOf(catalog: StoreCatalog): BagCard[] {
       group,
       // The API lists every fabric its bags name (ADR 0060 point 9).
       fabric: pattern.fabricId === null ? null : (fabrics.get(pattern.fabricId) ?? null),
+      prints: pattern.printIds.flatMap((id) => prints.get(id) ?? []),
       colours: pattern.colours,
       photos: pattern.photos,
       cloths,

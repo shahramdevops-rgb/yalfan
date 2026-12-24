@@ -22,7 +22,7 @@ workshop's details and three choices; he gave the details and kept the three pro
    page once, in `web/store/src/shell/contact.ts`, being the same in every language; the address, the hours
    and the story's words in each language's message file. Why: they change perhaps once a year, and a page
    in the panel would need an API, a table and a screen for four lines. If the workshop wants to change them
-   itself, they move to the panel with 11.5.
+   itself, they move to the panel with 11.5e.
 2. **The repository is public, so they are public there too**: only what the store shows every visitor anyway.
 3. **A number in public is never one the panel logs in with** (ADR 0026). A login number in public invites a
    call or a message asking for the code the caller has just had sent to it, and the store's number is

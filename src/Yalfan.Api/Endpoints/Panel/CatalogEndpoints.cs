@@ -7,29 +7,35 @@ using Yalfan.Application.Catalog.AddPhoto;
 using Yalfan.Application.Catalog.AddSize;
 using Yalfan.Application.Catalog.CreateCategory;
 using Yalfan.Application.Catalog.CreateFabric;
+using Yalfan.Application.Catalog.CreatePrint;
 using Yalfan.Application.Catalog.CreateProduct;
 using Yalfan.Application.Catalog.GetProduct;
 using Yalfan.Application.Catalog.ListCategories;
 using Yalfan.Application.Catalog.ListFabrics;
 using Yalfan.Application.Catalog.ListPatterns;
+using Yalfan.Application.Catalog.ListPrints;
 using Yalfan.Application.Catalog.ListSizeTranslations;
 using Yalfan.Application.Catalog.RemovePhoto;
 using Yalfan.Application.Catalog.RenameCategory;
 using Yalfan.Application.Catalog.RenameFabric;
+using Yalfan.Application.Catalog.RenamePrint;
 using Yalfan.Application.Catalog.RenameSize;
 using Yalfan.Application.Catalog.ReorderPhotos;
 using Yalfan.Application.Catalog.SetPatternColours;
 using Yalfan.Application.Catalog.SetPatternFabric;
+using Yalfan.Application.Catalog.SetPatternPrints;
 using Yalfan.Application.Catalog.ReorderSizes;
 using Yalfan.Application.Catalog.SearchProducts;
 using Yalfan.Application.Catalog.SetCategoryActive;
 using Yalfan.Application.Catalog.SetFabricActive;
 using Yalfan.Application.Catalog.SetMeasures;
+using Yalfan.Application.Catalog.SetPrintActive;
 using Yalfan.Application.Catalog.SetProductActive;
 using Yalfan.Application.Catalog.SetProductInStore;
 using Yalfan.Application.Catalog.SetProductPrice;
 using Yalfan.Application.Catalog.TranslateCategory;
 using Yalfan.Application.Catalog.TranslateFabric;
+using Yalfan.Application.Catalog.TranslatePrint;
 using Yalfan.Application.Catalog.TranslateProduct;
 using Yalfan.Application.Catalog.UpdateProduct;
 using Yalfan.Application.Common.Handlers;
@@ -40,7 +46,7 @@ using Yalfan.Domain.Common;
 namespace Yalfan.Api.Endpoints.Panel;
 
 /// <summary>
-/// Models, and the lists of their categories and of the store's fabrics. Every staff role may use them,
+/// Models, and the lists of their categories and of the store's fabrics and prints. Every staff role may use them,
 /// because the operator enters the models (roadmap 1.6).
 /// </summary>
 public sealed class CatalogEndpoints : IEndpointModule
@@ -51,6 +57,7 @@ public sealed class CatalogEndpoints : IEndpointModule
 
         MapCategories(catalog.MapGroup("/categories"));
         MapFabrics(catalog.MapGroup("/fabrics"));
+        MapPrints(catalog.MapGroup("/prints"));
         MapProducts(catalog.MapGroup("/products"));
 
         // What sizes were already called in Arabic or English, offered on the next model (task 11.5c, ADR 0084).
@@ -145,6 +152,50 @@ public sealed class CatalogEndpoints : IEndpointModule
                 ICommandHandler<SetFabricActiveCommand, CatalogListItem> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new SetFabricActiveCommand(id, IsActive: true), cancellationToken)).ToOk());
+    }
+
+    /// <summary>What a buyer finds the store's bags by, «پلنگی», «گلیم» (task 11.5d, ADR 0085).</summary>
+    private static void MapPrints(RouteGroupBuilder prints)
+    {
+        prints.MapGet("/", async Task<Results<Ok<IReadOnlyList<CatalogListItem>>, ProblemHttpResult>> (
+                IQueryHandler<ListPrintsQuery, IReadOnlyList<CatalogListItem>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new ListPrintsQuery(), cancellationToken)).ToOk());
+
+        prints.MapPost("/", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
+                CreatePrintCommand command,
+                ICommandHandler<CreatePrintCommand, CatalogListItem> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(command, cancellationToken)).ToOk());
+
+        prints.MapPut("/{id:guid}", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
+                Guid id,
+                RenameRequest request,
+                ICommandHandler<RenamePrintCommand, CatalogListItem> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new RenamePrintCommand(id, request.Name), cancellationToken)).ToOk());
+
+        // Its name on the store's Arabic or English pages (ADR 0084).
+        prints.MapPut("/{id:guid}/translations/{locale}", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
+                Guid id,
+                string locale,
+                RenameRequest request,
+                ICommandHandler<TranslatePrintCommand, CatalogListItem> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new TranslatePrintCommand(id, locale, request.Name), cancellationToken)).ToOk());
+
+        // Not a delete: an inactive one is left out of the pickers and of the store (ADR 0085).
+        prints.MapPost("/{id:guid}/deactivate", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
+                Guid id,
+                ICommandHandler<SetPrintActiveCommand, CatalogListItem> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetPrintActiveCommand(id, IsActive: false), cancellationToken)).ToOk());
+
+        prints.MapPost("/{id:guid}/activate", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
+                Guid id,
+                ICommandHandler<SetPrintActiveCommand, CatalogListItem> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetPrintActiveCommand(id, IsActive: true), cancellationToken)).ToOk());
     }
 
     private static void MapProducts(RouteGroupBuilder products)
@@ -284,6 +335,15 @@ public sealed class CatalogEndpoints : IEndpointModule
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new SetPatternFabricCommand(id, patternId, request.FabricId), cancellationToken)).ToOk());
 
+        // What a buyer finds it by (task 11.5d, ADR 0085): the whole list, as the operator left it.
+        patterns.MapPut("/{patternId:guid}/prints", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
+                Guid id,
+                Guid patternId,
+                SetPatternPrintsRequest request,
+                ICommandHandler<SetPatternPrintsCommand, IReadOnlyList<PatternDetails>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetPatternPrintsCommand(id, patternId, request.PrintIds), cancellationToken)).ToOk());
+
         // Its colours where the guess was wrong (task 11.4j, ADR 0071): the whole list, as the operator left it.
         patterns.MapPut("/{patternId:guid}/colours", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
                 Guid id,
@@ -413,6 +473,9 @@ public sealed record ReorderPhotosRequest(IReadOnlyList<Guid>? PhotoIds);
 
 /// <summary>The body of saying what a bag in the store is made of: a fabric of the list, or null for nothing.</summary>
 public sealed record SetPatternFabricRequest(Guid? FabricId);
+
+/// <summary>The body of saying a bag's prints: every one it has, of the list, at most three; empty for none.</summary>
+public sealed record SetPatternPrintsRequest(IReadOnlyList<Guid>? PrintIds);
 
 /// <summary>
 /// The body of putting a bag's colours right: every colour it has, most first, at most three; empty for none

@@ -25,6 +25,9 @@ public interface IAppDbContext
 
     DbSet<Fabric> Fabrics { get; }
 
+    /// <summary>What a buyer finds the store's bags by, «پلنگی», «گلیم» (ADR 0085).</summary>
+    DbSet<Print> Prints { get; }
+
     /// <summary>Models; their sizes are reached through the model.</summary>
     DbSet<Product> Products { get; }
 

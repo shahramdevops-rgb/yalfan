@@ -79,6 +79,13 @@ screens.push(
     status: 200,
     heading: 'کوله‌پشتی',
   },
+  // Two of the workshop's prints chosen (task 11.5d), in two groups, and only their bags' colours to choose from.
+  {
+    name: 'list-prints-fa',
+    path: links.bags('fa', { prints: [ids.print('leopard'), ids.print('floral')] }),
+    status: 200,
+    heading: fa.shell.all,
+  },
   { name: 'list-last-fa', path: '/fa/bags?page=2', status: 200, heading: fa.shell.all },
   {
     name: 'list-none-fa',

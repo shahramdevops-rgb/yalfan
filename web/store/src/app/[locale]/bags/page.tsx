@@ -34,7 +34,7 @@ async function listAt({ searchParams }: Props) {
   const catalog = await catalogIn(locale);
   const every = cardsOf(catalog);
   const choice = choiceIn(query, catalog);
-  // The search first: the groups and colours offered are then only those of the bags it found.
+  // The search first: the groups, prints and colours offered are then only those of the bags it found.
   const cards = choice.search
     ? cardsFound(every, choice.search, {
         catalogs: await catalogsToSearch(catalog, locale),
@@ -72,9 +72,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 /**
- * Every bag, or those a visitor searched for (11.3d) and chose by group and colour (11.3), as drawn in
- * the second look (11.0c): the way back, the title with how many bags the choice leaves, the filters in
- * their tinted box, then the cards. The words searched for stand under the title, since a phone's search
+ * Every bag, or those a visitor searched for (11.3d) and chose by group, colour (11.3) and print (11.5d),
+ * as drawn in the second look (11.0c): the way back, the title with how many bags the choice leaves, the
+ * filters in their tinted box, then the cards. The words searched for stand under the title, since a phone's search
  * is behind its sign and the visitor would wonder at so few bags. Drawn whole by the server for each
  * address.
  */

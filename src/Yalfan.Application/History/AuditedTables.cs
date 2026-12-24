@@ -17,6 +17,8 @@ public static class AuditedTables
 
     public const string ProductPatterns = "product_patterns";
 
+    public const string ProductPatternPrints = "product_pattern_prints";
+
     public const string ProductPhotos = "product_photos";
 
     public const string PieceRates = "piece_rates";

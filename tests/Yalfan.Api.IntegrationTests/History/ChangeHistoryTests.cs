@@ -394,6 +394,35 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
+    public async Task A_bags_prints_are_told_by_name_as_they_come_and_go_and_never_as_the_bag_made_or_deleted()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var (kilim, leopard) = (CatalogApi.UniqueName("گلیم"), CatalogApi.UniqueName("پلنگی"));
+        var ids = new[] { await client.CreatePrintAsync(kilim), await client.CreatePrintAsync(leopard) };
+        var (id, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        var (bag, _) = await client.NewBagAsync(id);
+        var prints = $"/panel/catalog/products/{id}/patterns/{bag}/prints";
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        await Step(client.PutAsJsonAsync(prints, new { printIds = ids[..1] }, Cancel));
+
+        // The same print sent again, a retry: nothing changed, so no save is told.
+        await Step(client.PutAsJsonAsync(prints, new { printIds = ids[..1] }, Cancel));
+        await Step(client.PutAsJsonAsync(prints, new { printIds = ids }, Cancel));
+        await Step(client.PutAsJsonAsync(prints, new { printIds = ids[1..] }, Cancel));
+
+        using var owner = await OwnerAsync();
+        var saves = (await (await owner.GetAsync($"{History}/models/{id}", Cancel)).Body()).GetProperty("saves").EnumerateArray().ToList();
+
+        var changes = saves.Take(3).Select(save => Assert.Single(Changes(save))).ToList();
+        Assert.All(changes, change => Assert.Equal(new Head("pattern", "updated", "1"), HeadOf(change)));
+        Assert.Equal(
+            [new Field("print", kilim, null), new Field("print", null, leopard), new Field("print", null, kilim)],
+            changes.Select(change => Assert.Single(Fields(change))));
+        Assert.Equal(new Head("pattern", "created", "1"), HeadOf(Changes(saves[3])[0]));
+    }
+
+    [Fact]
     public async Task A_bags_colours_put_right_are_told_by_their_codes_and_the_guess_again_by_nothing()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
@@ -470,6 +499,7 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
         });
         var (bag, _) = await client.NewBagAsync(product);
         await client.PutAsJsonAsync($"/panel/catalog/products/{product}/patterns/{bag}/fabric", new { fabricId = fabric }, Cancel);
+        await client.PutAsJsonAsync($"/panel/catalog/products/{product}/patterns/{bag}/prints", new { printIds = new[] { await client.CreatePrintAsync() } }, Cancel);
         await client.PutAsJsonAsync($"/panel/catalog/products/{product}/price", new { amount = 38_000_000 }, Cancel);
         await client.AddRateAsync(product, await client.AddOutsidePartAsync(product, "تنه"), 10_000, "2026-01-01");
         await client.CreateContractorAsync(iban: Iban);

@@ -3,10 +3,11 @@ import type { Locale } from '../i18n/locales';
 // The store's addresses, in one place, so every part of it leads to the same pages. The store is not
 // public before 11.7.
 
-/** What the address of the list of bags holds: a search, the choice of a group and colours, its order, and the page. */
+/** What the address of the list of bags holds: a search, the choice of a group, prints and colours, its order, the page. */
 export interface ListQuery {
   search?: string;
   group?: string;
+  prints?: readonly string[];
   colours?: readonly string[];
   /** The order the list is in, when it is not the newest first. */
   sort?: string;
@@ -21,10 +22,11 @@ export const searchKey = 'q';
  * own, the same in every language, so the language switch keeps the choice. The first page has no
  * number, so it has one address.
  */
-export function bagsPath({ search, group, colours = [], sort, page = 1 }: ListQuery = {}): string {
+export function bagsPath({ search, group, prints = [], colours = [], sort, page = 1 }: ListQuery = {}): string {
   const query = [
     search && `${searchKey}=${encodeURIComponent(search)}`,
     group && `group=${encodeURIComponent(group)}`,
+    prints.length > 0 && `print=${prints.map(encodeURIComponent).join(',')}`,
     colours.length > 0 && `colour=${colours.map(encodeURIComponent).join(',')}`,
     sort && `sort=${encodeURIComponent(sort)}`,
     page > 1 && `page=${page}`,
@@ -65,7 +67,7 @@ export const links = {
 
 /**
  * Whether a link of the header leads to the page that is open: the same path and, in the list, the
- * same group, whatever is searched for in it and whatever colours and page are chosen.
+ * same group, whatever is searched for in it and whatever prints, colours and page are chosen.
  */
 export function leadsHere(href: string, pathname: string, query: URLSearchParams): boolean {
   const [path, search] = href.split('?');

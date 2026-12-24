@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { components } from '../../shared/api/schema';
-import { colourFamilies, newestPattern, patternCode, photoAddress, tapColour, type ColourFamily } from './photos';
+import { colourFamilies, newestPattern, patternCode, photoAddress, withOne, type ColourFamily } from './photos';
 
 describe('newestPattern', () => {
   it('finds the bag a new photo has just made, the one with the highest number', () => {
@@ -35,13 +35,18 @@ describe('colourFamilies', () => {
   });
 });
 
-describe('tapColour', () => {
+describe('withOne', () => {
   it('takes off a colour the bag has and keeps the others in their order', () => {
-    expect(tapColour(['navy', 'pink', 'cream'], 'pink')).toEqual(['navy', 'cream']);
+    expect(withOne(['navy', 'pink', 'cream'], 'pink', false)).toEqual(['navy', 'cream']);
   });
 
   it('adds a colour it has not after the others', () => {
-    expect(tapColour(['navy'], 'yellow')).toEqual(['navy', 'yellow']);
-    expect(tapColour([], 'red')).toEqual(['red']);
+    expect(withOne(['navy'], 'yellow', true)).toEqual(['navy', 'yellow']);
+    expect(withOne([], 'red', true)).toEqual(['red']);
+  });
+
+  it('leaves one already on, or already off, as it is', () => {
+    expect(withOne(['navy', 'pink'], 'navy', true)).toEqual(['navy', 'pink']);
+    expect(withOne(['navy'], 'pink', false)).toEqual(['navy']);
   });
 });

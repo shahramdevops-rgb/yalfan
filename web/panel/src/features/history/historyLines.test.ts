@@ -115,6 +115,17 @@ describe('describeSave', () => {
     ]);
   });
 
+  it('says a print given to a bag and one taken off it, never one changed into another (11.5d)', () => {
+    expect(
+      texts([
+        change('pattern', 'updated', '2', [
+          { name: 'print', old: null, new: 'پلنگی' },
+          { name: 'print', old: 'گلیم', new: null },
+        ]),
+      ]),
+    ).toEqual(['طرح «پلنگی» به کیف ۲ فروشگاه اضافه شد', 'طرح «گلیم» از کیف ۲ فروشگاه برداشته شد']);
+  });
+
   it("says a bag's colours put right by their words, none of them, and the guess again (11.4j)", () => {
     const coloursChanged = (old: string, now: string) =>
       `کیف ۲ فروشگاه، ${t('history.changed', { field: 'رنگ‌ها', old, new: now })}`;

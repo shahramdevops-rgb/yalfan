@@ -162,7 +162,10 @@ parts are all built.
 photo uses, removed by the API once a day (ADR 0083).
 **11.5c done the same day** in a worktree beside the server's work: the bags', fabrics' and categories' names in
 Arabic and English, typed in the panel (ADR 0084).
-**Next:** the developer chooses: 2.12d or 11.5d.
+**11.5d cut in its plan to the prints** (the collections to 11.4h, the care and delivery texts to 11.5e) and **done
+the same day** beside 3.9f: the words a buyer finds a bag by, «پلنگی», «گلیم», from the panel to the store's filters
+and search (ADR 0085).
+**Next:** the developer chooses: 2.12d, 11.5e (once the workshop has its words) or 11.4h.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1554,7 +1557,10 @@ is applied for with (O.13), which is slow. Decided with it:
   may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group
   and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall
   photo; the three groups, each a wide photo; the eight newest bags; the workshop's steps on the tint with a
-  photo beside them; the prints as squares (ADR 0064 point 12). *Done when:* it matches the drawing chosen
+  photo beside them; the prints as squares, each opening its list (ADR 0064 point 12; the
+  list by print is there since 11.5d, ADR 0085). **The collections** came here from 11.5d (1405/10/03), since the
+  look he chose has none and this page is where one would be seen: to ask in its plan whether he wants them at all;
+  if so, their photo and words typed in the panel (ADR 0064 point 13). *Done when:* it matches the drawing chosen
   then, in fa, ar and en at both widths.
 - **11.5 A model's price in the store.** Done 1405/10/03 (ADR 0079): one Rial price for all a model's bags,
   typed in the store's part of its page by every staff role, each change in its history, a save from a page
@@ -1571,15 +1577,17 @@ is applied for with (O.13), which is slow. Decided with it:
   each optional, the Persian showing until then; no two alike in a language, a Persian letter refused in English;
   every change in the model's history. No change in the store, which had its part since 11.1. Whole entry and
   report in docs/roadmap-done.md.
-- **11.5d The prints, the collections, care and delivery.** Split from 11.5. **A bag's print** («پلنگی»,
-  «گلیم»), asked of the developer in 11.3's plan: «میتونه خوب باشه که با طرح هم ببینه مثلا پلنگی مثلا گلیم …
-  ولی این ها فقط برای سرچ کردن هستش» (1405/09/28). A word for finding a bag, filtered by in the list and
-  searched (11.3d), never part of what a bag is, and never asked by production. To settle in the plan: one
-  print or several for a bag, whether from a shared list (the proposal, so «گلیم» is not typed two ways), and
-  whether the store calls it «طرح», his word, or the drawing's «نقش». The collections among the bags, their
-  photo and words typed here (ADR 0064 point 13). The store's care and delivery texts, written once for every
-  bag, and the story's and contact page's words (ADR 0077 point 1), if the workshop is to change them itself.
-  *Done when:* the operator publishes a product, its print included, without the developer.
+- **11.5d A bag's prints.** Done 1405/10/03 (ADR 0085): «پلنگی», «گلیم», none to three words a buyer finds a bag by,
+  from one shared list with its Arabic and English names; tapped on the bag's strip under its fabric, every change
+  in the model's history; in the store the row «طرح پارچه» of the list's filters and a word of the search in the
+  three languages, written on no card and no bag's page; never asked by production. Whole entry and report in
+  docs/roadmap-done.md.
+- **11.5e Care and delivery, and the workshop's own pages.** Split from 11.5d in its plan (1405/10/03), since it
+  waits for words and not for code: the store's care and delivery texts, written once for every bag and shown on
+  each bag's page (ADR 0066), and the story's and contact page's words (ADR 0077 point 1), if the workshop is to
+  change them itself. The words are the workshop's, never made up: asked of them before its plan. *Done when:* the
+  care and delivery texts the workshop wrote stand on a bag's page in fa, ar and en, and it can change them without
+  the developer.
 - **11.6 SEO foundation (asked by the developer 1405/08/24).** Structured product data, titles
   and descriptions per locale, clean URLs, sitemap per language, page-speed budget, Google Search
   Console and analytics set up. *Done when:* every product page passes Google's rich-results

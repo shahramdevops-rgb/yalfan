@@ -3,7 +3,7 @@ using Yalfan.Domain.Common;
 
 namespace Yalfan.Domain.Tests.Catalog;
 
-/// <summary>Category and fabric share one shape.</summary>
+/// <summary>Category, fabric and print share one shape.</summary>
 public class CatalogOptionTests
 {
     [Fact]
@@ -22,6 +22,7 @@ public class CatalogOptionTests
     {
         Assert.Equal(CatalogErrors.NameRequired, Fabric.Create(name).Error);
         Assert.Equal(CatalogErrors.NameRequired, Category.Create(name).Error);
+        Assert.Equal(CatalogErrors.NameRequired, Print.Create(name).Error);
     }
 
     [Fact]
@@ -80,5 +81,23 @@ public class CatalogOptionTests
         category.Deactivate();
 
         Assert.False(category.IsActive);
+    }
+
+    [Fact]
+    public void A_print_is_named_normalized_renamed_and_switched_off_and_on_the_same_way()
+    {
+        var print = Print.Create("  پلنگي ").Value;
+        Assert.True(print.IsActive);
+        Assert.Equal("پلنگی", print.PersianName);
+        Assert.Equal(CatalogErrors.NameTooLong, print.Rename(new string('ر', Print.NameMaxLength + 1)).Error);
+
+        Assert.True(print.Rename("گلیم").IsSuccess);
+        Assert.True(print.Translate(Locale.En, "Kilim").IsSuccess);
+        print.Deactivate();
+        Assert.False(print.IsActive);
+        print.Activate();
+
+        Assert.True(print.IsActive);
+        Assert.Equal(("گلیم", "Kilim", null), (print.PersianName, print.NameIn(Locale.En), print.NameIn(Locale.Ar)));
     }
 }

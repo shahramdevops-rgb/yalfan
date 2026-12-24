@@ -12,11 +12,13 @@ import {
   inOrder,
   offersOrder,
   pageIn,
+  printsToChoose,
   queryOf,
   relOf,
   withColour,
   withGroup,
   withOrder,
+  withPrint,
   withoutFilters,
   withoutSearch,
 } from './choice';
@@ -41,12 +43,19 @@ const bag = (
   name: { text: `مدل ${number}`, lang: 'fa' as const },
   groupId,
   price,
-  patterns: patterns.map(([fabricId, ...colours], index) => ({ key: index + 1, fabricId, colours, photos: [] })),
+  patterns: patterns.map(([fabricId, ...colours], index) => ({
+    key: index + 1,
+    fabricId,
+    printIds: [],
+    colours,
+    photos: [],
+  })),
 });
 
 const catalog: StoreCatalog = {
   groups: [hand, backpack],
   fabrics: [suede, linen],
+  prints: [],
   // In the thirteen's own order, as the API lists them (ADR 0069), not the alphabet's.
   colours: [cream, red, navy],
   bags: [
@@ -83,9 +92,9 @@ describe('the cards', () => {
         {
           ...bag(104, null, []),
           patterns: [
-            { key: 1, fabricId: 'linen', colours: [navy], photos: [main, second] },
-            { key: 2, fabricId: 'linen', colours: [red], photos: [] },
-            { key: 3, fabricId: 'suede', colours: [navy], photos: [other] },
+            { key: 1, fabricId: 'linen', printIds: [], colours: [navy], photos: [main, second] },
+            { key: 2, fabricId: 'linen', printIds: [], colours: [red], photos: [] },
+            { key: 3, fabricId: 'suede', printIds: [], colours: [navy], photos: [other] },
           ],
         },
       ],
@@ -110,7 +119,7 @@ describe('the cards', () => {
 describe('the choice in an address', () => {
   it('is the group and the colours the address names, in one order however it has them', () => {
     const choice = choiceIn({ group: 'hand', colour: 'red,CREAM' }, catalog);
-    expect(choice).toEqual({ search: '', group: hand, colours: [cream, red], sort: null });
+    expect(choice).toEqual({ search: '', group: hand, prints: [], colours: [cream, red], sort: null });
     expect(keys(cardsIn(cards, choice))).toEqual(['101-1', '101-2', '101-3']);
   });
 
@@ -123,12 +132,14 @@ describe('the choice in an address', () => {
     expect(choiceIn({ group: 'gone', colour: 'cream,<script>,,purple' }, catalog)).toEqual({
       search: '',
       group: null,
+      prints: [],
       colours: [cream],
       sort: null,
     });
     expect(choiceIn({ group: ['hand', 'backpack'], colour: undefined }, catalog)).toEqual({
       search: '',
       group: hand,
+      prints: [],
       colours: [],
       sort: null,
     });
@@ -145,20 +156,117 @@ describe('the choice in an address', () => {
 
   it('never leads to an empty list: another group keeps only the colours of its bags', () => {
     const choice = choiceIn({ colour: 'red,cream' }, catalog);
-    expect(withGroup(cards, choice, backpack)).toEqual({ group: 'backpack', colours: ['cream'], page: 1 });
-    expect(withGroup(cards, choice, null)).toEqual({ group: undefined, colours: ['cream', 'red'], page: 1 });
+    expect(withGroup(cards, choice, backpack)).toEqual({ group: 'backpack', prints: [], colours: ['cream'], page: 1 });
+    expect(withGroup(cards, choice, null)).toEqual({
+      group: undefined,
+      prints: [],
+      colours: ['cream', 'red'],
+      page: 1,
+    });
   });
 
   it('adds a colour and takes it off', () => {
     const choice = choiceIn({ group: 'hand', colour: 'cream' }, catalog);
-    expect(withColour(catalog, choice, red)).toEqual({ group: 'hand', colours: ['cream', 'red'], page: 1 });
-    expect(withColour(catalog, choice, cream)).toEqual({ group: 'hand', colours: [], page: 1 });
+    expect(withColour(catalog, choice, red)).toEqual({ group: 'hand', prints: [], colours: ['cream', 'red'], page: 1 });
+    expect(withColour(catalog, choice, cream)).toEqual({ group: 'hand', prints: [], colours: [], page: 1 });
   });
 
   it('is one page for search engines: its group’s, whatever the colours', () => {
     const group = choiceIn({ group: 'hand' }, catalog);
     expect(bagsPath(canonicalQuery(group, 2))).toBe('/bags?group=hand&page=2');
     expect(bagsPath(canonicalQuery(choiceIn({ group: 'hand', colour: 'red' }, catalog), 2))).toBe('/bags?group=hand');
+  });
+});
+
+describe('the prints and the choice of them (task 11.5d)', () => {
+  // Added to the workshop's list in this order. Bag 103-1 is both a kilim and floral; 101-2 has none said.
+  const kilim = option('kilim', 'گلیم');
+  const leopard = option('leopard', 'پلنگی');
+  const floral = option('floral', 'گل‌دار');
+  const said: Record<string, string[]> = {
+    '103-1': ['kilim', 'floral'],
+    '103-2': ['kilim'],
+    '102-1': ['leopard'],
+    '101-1': ['kilim'],
+    '101-3': ['leopard'],
+  };
+  const printed: StoreCatalog = {
+    ...catalog,
+    prints: [kilim, leopard, floral],
+    bags: catalog.bags.map((model) => ({
+      ...model,
+      patterns: model.patterns.map((each) => ({ ...each, printIds: said[`${model.number}-${each.key}`] ?? [] })),
+    })),
+  };
+  const printedCards = cardsOf(printed);
+  const chosen = (query: Record<string, string>) => choiceIn(query, printed);
+  const offered = (query: Record<string, string>, among = printedCards) =>
+    printsToChoose(among, chosen(query), printed).map((print) => print.id);
+
+  it('stand on each card, none where the workshop has said none', () => {
+    expect(printedCards[0]?.prints).toEqual([kilim, floral]);
+    expect(printedCards[4]?.prints).toEqual([]);
+    // One switched off since the copy of a bag was made is on no card: the catalog no longer lists it.
+    expect(cardsOf({ ...printed, prints: [floral] })[0]?.prints).toEqual([floral]);
+  });
+
+  it('are read from the address in one order, and what the store does not have is left out', () => {
+    expect(chosen({ print: 'floral,KILIM,gone,<script>' }).prints).toEqual([kilim, floral]);
+    expect(chosen({ print: '' }).prints).toEqual([]);
+  });
+
+  it('find a bag with any of them, together with its group and colour', () => {
+    expect(keys(cardsIn(printedCards, chosen({ print: 'kilim' })))).toEqual(['103-1', '103-2', '101-1']);
+    expect(keys(cardsIn(printedCards, chosen({ print: 'floral,leopard' })))).toEqual(['103-1', '102-1', '101-3']);
+    expect(keys(cardsIn(printedCards, chosen({ print: 'kilim', group: 'hand', colour: 'red' })))).toEqual(['101-1']);
+  });
+
+  it('are offered as the group’s bags have them, and those chosen, whatever the colours', () => {
+    expect(offered({})).toEqual(['kilim', 'leopard', 'floral']);
+    expect(offered({ group: 'hand' })).toEqual(['kilim', 'leopard']);
+    expect(offered({ group: 'hand', colour: 'red' })).toEqual(['kilim', 'leopard']);
+    // An old link's print the group does not have: still there to be taken off.
+    expect(offered({ group: 'hand', print: 'floral' })).toEqual(['kilim', 'leopard', 'floral']);
+  });
+
+  it('are not offered where choosing one changes nothing', () => {
+    const [both, one] = printedCards.filter((card) => card.group?.id === 'backpack');
+    expect(offered({}, [one!])).toEqual([]);
+    expect(offered({ print: 'kilim' }, [one!])).toEqual(['kilim']);
+    // One print, but a bag without it: a choice, unlike a single colour.
+    expect(offered({}, [one!, printedCards[4]!])).toEqual(['kilim']);
+    expect(offered({}, [both!, one!])).toEqual(['kilim', 'floral']);
+    expect(printsToChoose(cards, choiceIn({}, catalog), catalog)).toEqual([]);
+  });
+
+  it('never lead to an empty list: only the colours and prints there still are stay chosen', () => {
+    const colours = (query: Record<string, string>) => coloursToChoose(printedCards, chosen(query), printed);
+    expect(colours({ print: 'leopard' })).toEqual(['cream', 'navy']);
+    const choice = chosen({ print: 'kilim,floral', colour: 'red,cream' });
+    // Taken off, added, and another group.
+    expect(withPrint(printedCards, printed, choice, kilim)).toMatchObject({ prints: ['floral'], colours: ['cream'] });
+    expect(withPrint(printedCards, printed, choice, leopard)).toMatchObject({
+      prints: ['kilim', 'leopard', 'floral'],
+      colours: ['cream', 'red'],
+    });
+    expect(withGroup(printedCards, choice, hand)).toMatchObject({ prints: ['kilim'], colours: ['red'] });
+  });
+
+  it('stay in every other link, and go with the filters taken off', () => {
+    const choice = chosen({ print: 'kilim', q: 'کیف', colour: 'cream' });
+    expect(withColour(printed, choice, cream)).toMatchObject({ prints: ['kilim'], colours: [] });
+    expect(withOrder(choice, 'cheap').prints).toEqual(['kilim']);
+    expect(withoutSearch(choice).prints).toEqual(['kilim']);
+    expect(queryOf(choice, 2).prints).toEqual(['kilim']);
+    expect(withoutFilters(choice)).toMatchObject({ search: 'کیف', prints: [], colours: [] });
+  });
+
+  it('are the same bags again for a search engine: the group’s list, and links it does not follow', () => {
+    const choice = chosen({ group: 'hand', print: 'kilim,leopard' });
+    expect(bagsPath(queryOf(choice, 2))).toBe('/bags?group=hand&print=kilim,leopard&page=2');
+    expect(bagsPath(canonicalQuery(choice, 2))).toBe('/bags?group=hand');
+    expect(relOf(queryOf(choice))).toBe('nofollow');
+    expect(relOf(withPrint(printedCards, printed, chosen({ print: 'kilim' }), kilim))).toBeUndefined();
   });
 });
 
@@ -170,7 +278,7 @@ describe('a link to a list', () => {
     expect(relOf(queryOf(choice, 2))).toBe('nofollow');
     // The one colour taken off: the group's own list.
     expect(relOf(withColour(catalog, choice, cream))).toBeUndefined();
-    expect(relOf(queryOf({ search: '', group: hand, colours: [], sort: null }, 2))).toBeUndefined();
+    expect(relOf(queryOf({ search: '', group: hand, prints: [], colours: [], sort: null }, 2))).toBeUndefined();
     expect(relOf({})).toBeUndefined();
   });
 });
@@ -179,30 +287,35 @@ describe('a search in an address', () => {
   const choice = choiceIn({ q: ' كيف  سبز ', group: 'hand', colour: 'cream' }, catalog);
 
   it('is what was typed, on one line, beside the group and the colours', () => {
-    expect(choice).toEqual({ search: 'كيف سبز', group: hand, colours: [cream], sort: null });
+    expect(choice).toEqual({ search: 'كيف سبز', group: hand, prints: [], colours: [cream], sort: null });
     expect(choiceIn({ q: ['کوله', 'کیف'] }, catalog).search).toBe('کوله');
     expect(choiceIn({ q: '؟!' }, catalog).search).toBe('');
   });
 
   it('stays in every link of the list, and is taken off alone', () => {
     const search = 'كيف سبز';
-    expect(withColour(catalog, choice, cream)).toEqual({ search, group: 'hand', colours: [], page: 1 });
-    expect(withGroup(cards, choice, null)).toEqual({ search, group: undefined, colours: ['cream'], page: 1 });
-    expect(queryOf(choice, 2)).toEqual({ search, group: 'hand', colours: ['cream'], page: 2 });
-    expect(withoutFilters(choice)).toEqual({ search, group: undefined, colours: [], page: 1 });
+    expect(withColour(catalog, choice, cream)).toEqual({ search, group: 'hand', prints: [], colours: [], page: 1 });
+    expect(withGroup(cards, choice, null)).toEqual({
+      search,
+      group: undefined,
+      prints: [],
+      colours: ['cream'],
+      page: 1,
+    });
+    expect(queryOf(choice, 2)).toEqual({ search, group: 'hand', prints: [], colours: ['cream'], page: 2 });
+    expect(withoutFilters(choice)).toEqual({ search, group: undefined, prints: [], colours: [], page: 1 });
     expect(bagsPath(withoutSearch(choice))).toBe('/bags?group=hand&colour=cream');
   });
 
   it('offers only the groups it found a bag in, and the one chosen', () => {
     const found = cards.filter((card) => card.group === backpack);
-    expect(groupsToChoose(found, { search: 'کوله', group: null, colours: [], sort: null }, catalog)).toEqual([
-      backpack,
-    ]);
-    expect(groupsToChoose(found, { search: 'کوله', group: hand, colours: [], sort: null }, catalog)).toEqual([
-      hand,
-      backpack,
-    ]);
-    expect(groupsToChoose(cards, { search: '', group: null, colours: [], sort: null }, catalog)).toEqual([
+    expect(
+      groupsToChoose(found, { search: 'کوله', group: null, prints: [], colours: [], sort: null }, catalog),
+    ).toEqual([backpack]);
+    expect(
+      groupsToChoose(found, { search: 'کوله', group: hand, prints: [], colours: [], sort: null }, catalog),
+    ).toEqual([hand, backpack]);
+    expect(groupsToChoose(cards, { search: '', group: null, prints: [], colours: [], sort: null }, catalog)).toEqual([
       hand,
       backpack,
     ]);

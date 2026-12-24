@@ -53,7 +53,7 @@ export function useSearchField({ locale, label, hint }: SearchProps, onSearch?: 
   };
 
   return {
-    /** A new search looks among every bag: the group and colours chosen before it are not sent. */
+    /** A new search looks among every bag: the group, prints and colours chosen before it are not sent. */
     form: { role: 'search', 'aria-label': label, 'aria-busy': pending, action: list, onSubmit: submit },
     field: {
       ref: field,

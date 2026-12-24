@@ -79,6 +79,25 @@ test('the filters narrow what a search found, and a new search looks among every
   });
 });
 
+test('a print is found by its name in any of the languages, beside the bags’ own names', async ({ page }) => {
+  desktopOnly();
+  await onPage(page, links.bags('fa', { search: 'پلنگی' }), { status: 200, heading: fa.shell.all }, async () => {
+    await expect(count(page)).toHaveText('۵ کیف');
+    // Every bag found has it, so there is no print to choose.
+    await expect(main(page).getByRole('group', { name: fa.list.print })).toHaveCount(0);
+    for (const [typed, found] of [
+      ['leopard', '۵ کیف'],
+      ['کوله پلنگی', '۱ کیف'],
+      ['طرح گلدار', '۲ کیف'],
+    ] as const) {
+      await field(page).fill(typed);
+      await field(page).press('Enter');
+      await expect(page).toHaveURL(links.bags('fa', { search: typed }));
+      await expect(count(page)).toHaveText(found);
+    }
+  });
+});
+
 test('the search stays when the language is switched, and finds the same bags', async ({ page }) => {
   desktopOnly();
   await onPage(page, links.bags('fa', { search: 'سبز' }), { status: 200, heading: fa.shell.all }, async () => {

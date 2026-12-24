@@ -95,6 +95,7 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
   // The model's switch and its bags in the store (ADR 0067, 11.4i), as this page's own changes left them.
   let model = sample.model;
   let fabrics = sample.fabrics;
+  let prints = sample.prints;
   let patterns = sample.patterns;
   let photosMade = 0;
   const ofPattern = (
@@ -125,6 +126,16 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       (_, __, body) => {
         const added = sample.newFabric((body as Schemas['CreateFabricCommand']).name ?? '');
         fabrics = [...fabrics, added];
+        return { body: added };
+      },
+    ],
+    ['GET', /^\/panel\/catalog\/prints$/, () => ({ body: prints })],
+    [
+      'POST',
+      /^\/panel\/catalog\/prints$/,
+      (_, __, body) => {
+        const added = sample.newPrint((body as Schemas['CreatePrintCommand']).name ?? '');
+        prints = [...prints, added];
         return { body: added };
       },
     ],
@@ -249,6 +260,17 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
           ofPattern(patternId, (pattern) => ({
             ...pattern,
             fabricId: (body as Schemas['SetPatternFabricRequest']).fabricId ?? null,
+          })),
+        ),
+    ],
+    [
+      'PUT',
+      new RegExp(`^/panel/catalog/products/${uuid}/patterns/${uuid}/prints$`),
+      ([, id, patternId], _, body) =>
+        ofModel(id, () =>
+          ofPattern(patternId, (pattern) => ({
+            ...pattern,
+            printIds: (body as Schemas['SetPatternPrintsRequest']).printIds ?? [],
           })),
         ),
     ],

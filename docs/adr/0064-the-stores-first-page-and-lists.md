@@ -65,9 +65,9 @@ pages. The search was split off in the same plan (11.3d).
     carries the small label sewn on every Yalfan bag, which is the product's own mark, not a grey box.
 12. **With the photos (11.4)**: the prints as circles in the first page's band, and the photo beside the
     workshop's steps, whose heading stands in its place.
-13. **With 11.5**: the price and the order by it (built, ADR 0079; the rest is 11.5d); the collections among
-    the bags, since their photo and words must be the workshop's own to change (Phase 11); and **a bag's print** («پلنگی», «گلیم»), a
-    filter beside the colours. The developer, 1405/09/28: «میتونه خوب باشه که با طرح هم ببینه … ولی
+13. **With 11.5**: the price and the order by it (built, ADR 0079); the collections among
+    the bags, since their photo and words must be the workshop's own to change (Phase 11; with the first page,
+    11.4h); and **a bag's print** («پلنگی», «گلیم»), a filter beside the colours (built, ADR 0085). The developer, 1405/09/28: «میتونه خوب باشه که با طرح هم ببینه … ولی
     این ها فقط برای سرچ کردن هستش». So a print is a word for finding a bag, not a part of it: it does
     not change what a bag is (fabric, colour, size; ADR 0016) and production never asks for it.
 

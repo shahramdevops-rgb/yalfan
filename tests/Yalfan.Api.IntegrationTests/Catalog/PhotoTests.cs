@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using NetVips;
 using Npgsql;
+using Yalfan.Api.IntegrationTests.App;
 using Yalfan.Api.IntegrationTests.Ledger;
 using Yalfan.Application.Catalog;
 using Yalfan.Domain.Catalog;
@@ -247,6 +248,7 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var refused = await office.SendPhotoAsync(model, gone, Jpeg(400, 500));
         Assert.Equal("catalog.pattern_not_found", await refused.ErrorCode());
         Assert.Equal("catalog.pattern_not_found", await (await SetFabricAsync(office, model, gone, null)).ErrorCode());
+        Assert.Equal("catalog.pattern_not_found", await (await SetPrintsAsync(office, model, gone)).ErrorCode());
 
         var (next, _) = await office.NewBagAsync(model);
         var bag = Assert.Single((await (await office.GetAsync($"/panel/catalog/products/{model}/patterns", Cancel)).Body()).EnumerateArray());
@@ -277,6 +279,91 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var none = await SetFabricAsync(office, model, bag, null);
         Assert.Equal(JsonValueKind.Null, Assert.Single((await none.Body()).EnumerateArray()).GetProperty("fabricId").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_bag_has_up_to_three_prints_of_the_list_or_none()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var model = await NewModelAsync(office);
+        var (bag, _) = await office.NewBagAsync(model);
+        // In the order they are answered in, since two ids made in the same millisecond are in none.
+        Guid[] prints = [await office.CreatePrintAsync(), await office.CreatePrintAsync(), await office.CreatePrintAsync(), await office.CreatePrintAsync()];
+        Array.Sort(prints);
+        var (kilim, leopard, tile, paisley) = (prints[0], prints[1], prints[2], prints[3]);
+
+        var made = Assert.Single((await (await office.GetAsync($"/panel/catalog/products/{model}/patterns", Cancel)).Body()).EnumerateArray());
+        Assert.Empty(PrintsOf(made));
+
+        // One named twice is that print once.
+        var set = await SetPrintsAsync(office, model, bag, leopard, kilim, kilim);
+        Assert.Equal(HttpStatusCode.OK, set.StatusCode);
+        Assert.Equal([kilim, leopard], PrintsOf(Assert.Single((await set.Body()).EnumerateArray())));
+
+        var four = await SetPrintsAsync(office, model, bag, kilim, leopard, tile, paisley);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, four.StatusCode);
+        Assert.Equal("catalog.too_many_prints", await four.ErrorCode());
+
+        // One switched off since stays, but is not chosen anew; one not on the list never is, and a refusal
+        // changes nothing.
+        Assert.True((await office.PostAsync($"/panel/catalog/prints/{kilim}/deactivate", null, Cancel)).IsSuccessStatusCode);
+        Assert.Equal("catalog.print_not_found", await (await SetPrintsAsync(office, model, bag, kilim, Guid.NewGuid())).ErrorCode());
+        var three = await SetPrintsAsync(office, model, bag, kilim, leopard, tile);
+        Assert.Equal([kilim, leopard, tile], PrintsOf(Assert.Single((await three.Body()).EnumerateArray())));
+        Assert.Equal([leopard], PrintsOf(Assert.Single((await (await SetPrintsAsync(office, model, bag, leopard)).Body()).EnumerateArray())));
+        Assert.Equal("catalog.print_inactive", await (await SetPrintsAsync(office, model, bag, leopard, kilim)).ErrorCode());
+
+        // Empty is none; missing is a request made wrong.
+        var missing = await office.PutAsJsonAsync($"/panel/catalog/products/{model}/patterns/{bag}/prints", new { }, Cancel);
+        Assert.Equal("validation.required", await missing.FieldCodeAsync("printIds"));
+        Assert.Empty(PrintsOf(Assert.Single((await (await SetPrintsAsync(office, model, bag)).Body()).EnumerateArray())));
+    }
+
+    [Fact]
+    public async Task A_bag_left_with_more_prints_by_two_saves_at_once_is_put_right_by_taking_them_off()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var model = await NewModelAsync(office);
+        var (bag, _) = await office.NewBagAsync(model);
+        Guid[] prints = [await office.CreatePrintAsync(), await office.CreatePrintAsync(), await office.CreatePrintAsync(), await office.CreatePrintAsync(), await office.CreatePrintAsync()];
+        Array.Sort(prints);
+        Assert.True((await SetPrintsAsync(office, model, bag, prints[0], prints[1], prints[2])).IsSuccessStatusCode);
+
+        // What another's save in the same instant leaves: its own print beside the three.
+        await using (var connection = new NpgsqlConnection(factory.ConnectionString))
+        {
+            await connection.OpenAsync(Cancel);
+            await using var command = new NpgsqlCommand("INSERT INTO product_pattern_prints (pattern_id, print_id) SELECT @bag, unnest(@others)", connection);
+            command.Parameters.AddWithValue("bag", bag);
+            command.Parameters.AddWithValue("others", prints[3..]);
+            Assert.Equal(2, await command.ExecuteNonQueryAsync(Cancel));
+        }
+
+        // One off still leaves four, and is not refused; one put on in its place is.
+        Assert.Equal(prints[1..], PrintsOf(Assert.Single((await (await SetPrintsAsync(office, model, bag, prints[1..])).Body()).EnumerateArray())));
+        Assert.Equal("catalog.too_many_prints", await (await SetPrintsAsync(office, model, bag, prints[..4])).ErrorCode());
+        Assert.Equal(prints[2..], PrintsOf(Assert.Single((await (await SetPrintsAsync(office, model, bag, prints[2..])).Body()).EnumerateArray())));
+    }
+
+    [Fact]
+    public async Task Only_staff_say_a_bags_prints_and_only_of_a_bag_of_that_model()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var model = await NewModelAsync(office);
+        var (bag, _) = await office.NewBagAsync(model);
+        var kilim = await office.CreatePrintAsync();
+        using var contractor = await factory.NewAppContractorAsync(office);
+        using var visitor = factory.CreateBrowserClient();
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await SetPrintsAsync(contractor.App, model, bag, kilim)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SetPrintsAsync(visitor, model, bag, kilim)).StatusCode);
+
+        var other = await NewModelAsync(office);
+        Assert.Equal("catalog.pattern_not_found", await (await SetPrintsAsync(office, other, bag, kilim)).ErrorCode());
+        Assert.Equal("catalog.product_not_found", await (await SetPrintsAsync(office, Guid.NewGuid(), bag, kilim)).ErrorCode());
+
+        var bags = await (await office.GetAsync($"/panel/catalog/products/{model}/patterns", Cancel)).Body();
+        Assert.Empty(PrintsOf(Assert.Single(bags.EnumerateArray())));
     }
 
     [Fact]
@@ -542,6 +629,13 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private static Task<HttpResponseMessage> SetFabricAsync(HttpClient office, Guid model, Guid bag, Guid? fabricId) =>
         office.PutAsJsonAsync($"/panel/catalog/products/{model}/patterns/{bag}/fabric", new { fabricId }, Cancel);
+
+    private static Task<HttpResponseMessage> SetPrintsAsync(HttpClient office, Guid model, Guid bag, params Guid[] printIds) =>
+        office.PutAsJsonAsync($"/panel/catalog/products/{model}/patterns/{bag}/prints", new { printIds }, Cancel);
+
+    /// <summary>A bag's prints, in the order answered: by id.</summary>
+    private static List<Guid> PrintsOf(JsonElement bag) =>
+        bag.GetProperty("printIds").EnumerateArray().Select(print => print.GetGuid()).ToList();
 
     private static Task<HttpResponseMessage> SetColoursAsync(HttpClient office, Guid model, Guid bag, params string[] colours) =>
         office.PutAsJsonAsync($"/panel/catalog/products/{model}/patterns/{bag}/colours", new { colours }, Cancel);

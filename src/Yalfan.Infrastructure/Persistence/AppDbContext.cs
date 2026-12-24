@@ -26,6 +26,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
 
     public DbSet<Fabric> Fabrics => Set<Fabric>();
 
+    public DbSet<Print> Prints => Set<Print>();
+
     public DbSet<Product> Products => Set<Product>();
 
     public DbSet<ProductPattern> ProductPatterns => Set<ProductPattern>();

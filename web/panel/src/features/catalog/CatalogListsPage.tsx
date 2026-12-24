@@ -22,7 +22,7 @@ import {
 import { languageNames, languages, type Language } from './translations';
 
 /**
- * Fabrics and categories on one page with a tab each, because the two work exactly
+ * Fabrics, prints and categories on one page with a tab each, because the three work exactly
  * alike and the sidebar stays short for the operator (decided 1405/09/03). The tab is in the
  * address, so a reload or a bookmark opens the same list.
  */
@@ -61,6 +61,7 @@ function CatalogList({ kind }: { kind: CatalogKind }) {
     <div className="flex flex-col gap-6">
       <AddNameForm
         label={t(`lists.add.${kind}`)}
+        hint={t(`lists.about.${kind}`)}
         onAdd={(name) => attempt(() => endpoints.create(name), put, 'name')}
       />
 

@@ -75,6 +75,7 @@ const screens: Screen[] = [
   // The category's own box: its list has loaded.
   { name: 'model-new', path: '/models/new', shows: t('model.category') },
   { name: 'lists', path: '/lists/fabrics', shows: sample.fabrics[0]!.name },
+  { name: 'lists-prints', path: '/lists/prints', shows: sample.prints[0]!.name },
   { name: 'stages', path: '/stages', shows: sample.stages[0]!.name },
   { name: 'contractors', path: '/contractors', shows: sample.contractorList[0]!.fullName },
   { name: 'contractor', path: `/contractors/${sample.contractorDetails.id}`, shows: sample.contractorDetails.fullName },

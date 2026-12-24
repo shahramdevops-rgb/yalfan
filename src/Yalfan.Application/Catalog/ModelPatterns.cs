@@ -12,14 +12,15 @@ public sealed record PhotoDetails(Guid Id, int Width, int Height, IReadOnlyList<
 
 /// <summary>
 /// One of a model's bags in the store as the panel shows it (task 11.4i): its number, the second half of
-/// the code a buyer says on the telephone, what it is made of or nothing, the colours the store shows it
-/// under and whether the operator chose them (11.4j; else they are its first photo's guess), and its photos
-/// in the operator's order, the first being the main one.
+/// the code a buyer says on the telephone, what it is made of or nothing, the prints it is found by or none
+/// (11.5d), the colours the store shows it under and whether the operator chose them (11.4j; else they are its
+/// first photo's guess), and its photos in the operator's order, the first being the main one.
 /// </summary>
 public sealed record PatternDetails(
     Guid Id,
     int Number,
     Guid? FabricId,
+    IReadOnlyList<Guid> PrintIds,
     IReadOnlyList<ColourFamily> Colours,
     bool ColoursChosen,
     IReadOnlyList<PhotoDetails> Photos);
@@ -66,6 +67,7 @@ internal static class ModelPatterns
                     pattern.Id,
                     pattern.Number,
                     pattern.FabricId,
+                    pattern.PrintIds,
                     pattern.ColoursShown(inOrder[0].Colours),
                     pattern.ChosenColours is not null,
                     inOrder

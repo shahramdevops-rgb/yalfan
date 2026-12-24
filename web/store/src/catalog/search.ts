@@ -92,7 +92,7 @@ export function searchWords(languages: readonly Messages[]): Omit<SearchedIn, 'c
 
 /**
  * The cards a search finds, in the order they came. Every word typed must be in a card: in its model's
- * name, its group, its fabric or one of its colours, or be its model's number, as the workshop says it on
+ * name, its group, its fabric, one of its prints or one of its colours, or be its model's number, as the workshop says it on
  * the phone («مدل ۱۰۳»). Words typed apart may stand together in a name, and the other way round.
  */
 export function cardsFound(
@@ -111,7 +111,7 @@ export function cardsFound(
     for (const bag of catalog.bags) {
       add(models, bag.number, bag.name.text);
     }
-    for (const option of [...catalog.groups, ...catalog.fabrics]) {
+    for (const option of [...catalog.groups, ...catalog.fabrics, ...catalog.prints]) {
       add(options, option.id, option.name.text);
     }
   }
@@ -129,6 +129,7 @@ export function cardsFound(
       ...(models.get(card.number) ?? []),
       ...of(card.group),
       ...of(card.fabric),
+      ...card.prints.flatMap(of),
       ...card.colours.flatMap((colour) => colours.get(colour) ?? []),
     ];
     const number = String(card.number);

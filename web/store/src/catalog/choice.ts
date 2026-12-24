@@ -24,6 +24,8 @@ export interface Choice {
   search: string;
   /** One group, or every bag. */
   group: StoreOption | null;
+  /** Any of these prints (ADR 0085), or every bag, those with none said among them, when none is chosen. */
+  prints: StoreOption[];
   /** Any of these colours, or every one when none is chosen. */
   colours: ColourCode[];
   /** By price, or `null` for the newest first. */
@@ -33,31 +35,37 @@ export interface Choice {
 /**
  * The choice an address names. What the catalog does not have (a mistyped id or colour, a group switched
  * off since the link was sent, an order by price in a language with none) is left out, so an old link still
- * opens the bags there are. The colours
- * come in the catalog's order, the thirteen's own (ADR 0069), however the address has them, so a choice
- * has one address.
+ * opens the bags there are. The prints and the colours come in the catalog's order, the colours' being the
+ * thirteen's own (ADR 0069), however the address has them, so a choice has one address.
  */
 export function choiceIn(query: AddressQuery, catalog: StoreCatalog): Choice {
   const groupId = first(query.group).toLowerCase();
+  const askedPrints = new Set(first(query.print).toLowerCase().split(','));
   const asked = new Set(first(query.colour).toLowerCase().split(','));
   const sort = priceOrders.find((order) => order === first(query.sort)) ?? null;
   return {
     search: searchText(first(query[searchKey])),
     group: catalog.groups.find((group) => group.id === groupId) ?? null,
+    prints: catalog.prints.filter((print) => askedPrints.has(print.id)),
     colours: catalog.colours.filter((colour) => asked.has(colour)),
     sort: hasPrices(catalog) ? sort : null,
   };
 }
 
 /**
- * The cards of the chosen group and colours, among those a search has found (or every one): a bag of
- * any colour chosen, among the up to three guessed from its photo.
+ * The cards of the chosen group, prints and colours, among those a search has found (or every one): a bag
+ * with any print chosen, and of any colour chosen, among the up to three guessed from its photo.
  */
-export function cardsIn(cards: readonly BagCard[], { group, colours }: Pick<Choice, 'group' | 'colours'>): BagCard[] {
+export function cardsIn(
+  cards: readonly BagCard[],
+  { group, prints, colours }: Pick<Choice, 'group' | 'prints' | 'colours'>,
+): BagCard[] {
+  const printIds = new Set(prints.map((print) => print.id));
   const chosen = new Set(colours);
   return cards.filter(
     (card) =>
       (!group || card.group?.id === group.id) &&
+      (printIds.size === 0 || card.prints.some((print) => printIds.has(print.id))) &&
       (chosen.size === 0 || card.colours.some((colour) => chosen.has(colour))),
   );
 }
@@ -82,7 +90,7 @@ export function inOrder(cards: readonly BagCard[], sort: PriceOrder | null): Bag
 }
 
 /**
- * Whether an order by price is offered: when the cards, whatever group and colours are chosen, have two
+ * Whether an order by price is offered: when the cards, whatever group, prints and colours are chosen, have two
  * prices to put in order, or one is chosen already, so it can be taken off.
  */
 export function offersOrder(cards: readonly BagCard[], { sort }: Pick<Choice, 'sort'>): boolean {
@@ -101,22 +109,70 @@ export function groupsToChoose(cards: readonly BagCard[], choice: Choice, catalo
 }
 
 /**
- * The colours to choose from: those of the chosen group's bags, so no colour offered leads to an empty
- * list, and those already chosen, so each can be taken off again. In the thirteen's own order, black to
- * purple (ADR 0069), the same in every language.
+ * The prints to choose from: those of the chosen group's bags, whatever colours are chosen, and those already
+ * chosen, so each can be taken off again. None where every bag of the group has each of them, since choosing
+ * would change nothing; one print alone is a choice when some bags are without it, as most have none said.
+ */
+export function printsToChoose(cards: readonly BagCard[], choice: Choice, catalog: StoreCatalog): StoreOption[] {
+  const ofGroup = cardsIn(cards, { group: choice.group, prints: [], colours: [] }).map(
+    (card) => new Set(card.prints.map((print) => print.id)),
+  );
+  const chosen = new Set(choice.prints.map((print) => print.id));
+  const offered = catalog.prints.filter((print) => chosen.has(print.id) || ofGroup.some((has) => has.has(print.id)));
+  const narrows = offered.some((print) => chosen.has(print.id) || ofGroup.some((has) => !has.has(print.id)));
+  return narrows ? offered : [];
+}
+
+/**
+ * The colours to choose from: those of the chosen group's bags with the chosen prints, so no colour offered
+ * leads to an empty list, and those already chosen, so each can be taken off again. In the thirteen's own
+ * order, black to purple (ADR 0069), the same in every language.
  */
 export function coloursToChoose(cards: readonly BagCard[], choice: Choice, catalog: StoreCatalog): ColourCode[] {
   const offered = new Set([
-    ...cardsIn(cards, { group: choice.group, colours: [] }).flatMap((card) => card.colours),
+    ...cardsIn(cards, { ...choice, colours: [] }).flatMap((card) => card.colours),
     ...choice.colours,
   ]);
   return catalog.colours.filter((colour) => offered.has(colour));
 }
 
-/** The list's address with another group, keeping of the chosen colours those of that group's bags. */
+/** The list's address with another group, keeping of the chosen prints and colours those of that group's bags. */
 export function withGroup(cards: readonly BagCard[], choice: Choice, group: StoreOption | null): ListQuery {
-  const made = new Set(cardsIn(cards, { group, colours: [] }).flatMap((card) => card.colours));
-  return queryOf({ ...choice, group, colours: choice.colours.filter((colour) => made.has(colour)) });
+  const made = new Set(
+    cardsIn(cards, { group, prints: [], colours: [] }).flatMap((card) => card.prints.map((print) => print.id)),
+  );
+  return withPrints(
+    cards,
+    { ...choice, group },
+    choice.prints.filter((print) => made.has(print.id)),
+  );
+}
+
+/**
+ * The list's address with a print added to the choice, or taken off it, keeping of the chosen colours those the
+ * bags it leaves have.
+ */
+export function withPrint(
+  cards: readonly BagCard[],
+  catalog: StoreCatalog,
+  choice: Choice,
+  print: StoreOption,
+): ListQuery {
+  const chosen = new Set(choice.prints.map((each) => each.id));
+  if (!chosen.delete(print.id)) {
+    chosen.add(print.id);
+  }
+  return withPrints(
+    cards,
+    choice,
+    catalog.prints.filter((each) => chosen.has(each.id)),
+  );
+}
+
+/** With these prints, and of the chosen colours those their bags have: a list is never left empty by a choice. */
+function withPrints(cards: readonly BagCard[], choice: Choice, prints: StoreOption[]): ListQuery {
+  const made = new Set(cardsIn(cards, { group: choice.group, prints, colours: [] }).flatMap((card) => card.colours));
+  return queryOf({ ...choice, prints, colours: choice.colours.filter((colour) => made.has(colour)) });
 }
 
 /** The list's address with a colour added to the choice, or taken off it. */
@@ -138,32 +194,40 @@ export function withoutSearch(choice: Choice): ListQuery {
   return queryOf({ ...choice, search: '' });
 }
 
-/** The list's address with the group and colours taken off, the search and the order kept. */
+/** The list's address with the group, prints and colours taken off, the search and the order kept. */
 export function withoutFilters({ search, sort }: Choice): ListQuery {
-  return queryOf({ search, group: null, colours: [], sort });
+  return queryOf({ search, group: null, prints: [], colours: [], sort });
 }
 
-export function queryOf({ search, group, colours, sort }: Choice, page = 1): ListQuery {
-  return { search: search || undefined, group: group?.id, colours, sort: sort ?? undefined, page };
+export function queryOf({ search, group, prints, colours, sort }: Choice, page = 1): ListQuery {
+  return {
+    search: search || undefined,
+    group: group?.id,
+    prints: prints.map((print) => print.id),
+    colours,
+    sort: sort ?? undefined,
+    page,
+  };
 }
 
 /**
- * The list's address for search engines: the group and the page. A choice of colours is the same
+ * The list's address for search engines: the group and the page. A choice of prints or colours is the same
  * bags again, fewer of them, and an order by price the same bags moved about, so each points to its
  * group's list rather than being a page of its own. A search has none: its page asks not to be kept at
  * all (the list's metadata).
  */
-export function canonicalQuery({ group, colours, sort }: Choice, page: number): ListQuery {
-  return queryOf({ search: '', group, colours: [], sort: null }, colours.length > 0 || sort !== null ? 1 : page);
+export function canonicalQuery({ group, prints, colours, sort }: Choice, page: number): ListQuery {
+  const narrowed = prints.length > 0 || colours.length > 0;
+  return queryOf({ search: '', group, prints: [], colours: [], sort: null }, narrowed || sort !== null ? 1 : page);
 }
 
 /**
- * What a link to a list tells a search engine: not to follow one that has colours chosen, an order by
+ * What a link to a list tells a search engine: not to follow one that has prints or colours chosen, an order by
  * price or a search, whichever link it is (a colour, a group that keeps the colours, the next page, another language),
- * since every mix of colours and every word would be an address to crawl for the same bags.
+ * since every mix of them and every word would be an address to crawl for the same bags.
  */
-export function relOf({ search, colours = [], sort }: ListQuery): 'nofollow' | undefined {
-  return search || sort || colours.length > 0 ? 'nofollow' : undefined;
+export function relOf({ search, prints = [], colours = [], sort }: ListQuery): 'nofollow' | undefined {
+  return search || sort || prints.length > 0 || colours.length > 0 ? 'nofollow' : undefined;
 }
 
 export interface ListPage {

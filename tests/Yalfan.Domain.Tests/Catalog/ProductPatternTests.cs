@@ -52,6 +52,30 @@ public class ProductPatternTests
     }
 
     [Fact]
+    public void Its_prints_are_each_once_at_most_three_and_a_refusal_changes_nothing()
+    {
+        var bag = ProductPattern.Create(Guid.CreateVersion7(), [], Model, Now);
+        // In order, since two ids made in the same millisecond are in none.
+        var prints = Enumerable.Range(0, 4).Select(_ => Guid.CreateVersion7()).Order().ToList();
+        Assert.Empty(bag.PrintIds);
+
+        Assert.True(bag.SetPrints([prints[1], prints[0], prints[1]]).IsSuccess);
+        Assert.Equal([prints[0], prints[1]], bag.PrintIds);
+
+        Assert.Equal(CatalogErrors.TooManyPrints, bag.SetPrints(prints).Error);
+        Assert.Equal([prints[0], prints[1]], bag.PrintIds);
+
+        // One kept is the same row still, so the history says only what came and what went.
+        var kept = bag.Prints.Single(print => print.PrintId == prints[1]);
+        Assert.True(bag.SetPrints([prints[1], prints[2], prints[3]]).IsSuccess);
+        Assert.Equal(prints[1..], bag.PrintIds);
+        Assert.Same(kept, bag.Prints.Single(print => print.PrintId == prints[1]));
+
+        Assert.True(bag.SetPrints([]).IsSuccess);
+        Assert.Empty(bag.Prints);
+    }
+
+    [Fact]
     public void Its_colours_are_the_guess_until_the_operator_puts_them_right_and_a_new_guess_never_undoes_him()
     {
         var bag = ProductPattern.Create(Guid.CreateVersion7(), [], Model, Now);

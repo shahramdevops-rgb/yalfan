@@ -43,6 +43,10 @@ internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<G
         var patterns = await db.ProductPatterns.AsNoTracking().Where(pattern => pattern.ProductId == product.Id).ToListAsync(cancellationToken);
         var photos = await db.ProductPhotos.AsNoTracking().Where(photo => photo.ProductId == product.Id).ToListAsync(cancellationToken);
 
+        // A print may be taken off a bag, so every print is asked for, as a contractor's stages are (ADR 0085).
+        var prints = await db.Prints.AsNoTracking().ToListAsync(cancellationToken);
+        var printKeys = patterns.SelectMany(pattern => prints.Select(print => Key(pattern.Id, print.Id))).ToList();
+
         // Sizes, the store's bags, photos, parts and rates are never deleted (a photo taken off keeps its row), so today's rows are every row the model
         // ever had. A text in the store's other languages may be taken off, so its rows are named by the
         // language and not by what is there today (ADR 0084).
@@ -55,6 +59,7 @@ internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<G
                 new AuditedRows(AuditedTables.ProductSizes, sizeKeys),
                 new AuditedRows(AuditedTables.ProductSizeTranslations, product.Sizes.SelectMany(size => Translations(size.Id)).ToList()),
                 new AuditedRows(AuditedTables.ProductPatterns, patterns.Select(pattern => Key(pattern.Id)).ToList()),
+                new AuditedRows(AuditedTables.ProductPatternPrints, printKeys),
                 new AuditedRows(AuditedTables.ProductPhotos, photos.Select(photo => Key(photo.Id)).ToList()),
                 new AuditedRows(AuditedTables.ProductParts, parts.Select(part => Key(part.Id)).ToList()),
                 new AuditedRows(AuditedTables.PieceRates, rates.Select(rate => Key(rate.Id)).ToList()),
@@ -102,6 +107,11 @@ internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<G
         foreach (var fabric in await db.Fabrics.AsNoTracking().Where(f => fabricIds.Contains(f.Id)).ToListAsync(cancellationToken))
         {
             names.Ids[Key(fabric.Id)] = fabric.PersianName;
+        }
+
+        foreach (var print in prints)
+        {
+            names.Ids[Key(print.Id)] = print.PersianName;
         }
 
         // A bag of the store is named by its number in the model, as the panel heads it, and a photo by its bag's.

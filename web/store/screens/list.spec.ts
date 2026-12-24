@@ -70,6 +70,52 @@ test('another group keeps only the colours it is made in, so no choice offered i
   });
 });
 
+test('the workshop’s prints narrow the list, several at once, and are named nowhere else', async ({ page }) => {
+  desktopOnly();
+  const [leopard, floral] = [ids.print('leopard'), ids.print('floral')];
+  await onPage(page, '/fa/bags', { status: 200, heading: fa.shell.all }, async () => {
+    const count = main(page).getByRole('status');
+    const top = async () => (await cards(page).first().boundingBox())!.y + (await page.evaluate(() => window.scrollY));
+    const before = await top();
+    await chip(page, fa.list.groups, 'کیف دستی').click();
+    await expect(main(page).getByRole('link', { name: fa.list.clear })).toBeVisible();
+    // The way to clear stands at the end of the last row, so the first choice moves no bag.
+    expect(await top()).toBe(before);
+    await main(page).getByRole('link', { name: fa.list.clear }).click();
+    await expect(page).toHaveURL('/fa/bags');
+
+    await chip(page, fa.list.print, 'پلنگی').click();
+    await expect(page).toHaveURL(links.bags('fa', { prints: [leopard] }));
+    await expect(count).toHaveText('۵ کیف');
+    await expect(chip(page, fa.list.print, 'پلنگی')).toBeFocused();
+    await expect(chip(page, fa.list.print, 'پلنگی')).toHaveAttribute('aria-current', 'true');
+    // All five are brown, so there is no colour to choose; a bag of either print is found, and then there is.
+    await expect(main(page).getByRole('group', { name: fa.list.colour })).toHaveCount(0);
+    await chip(page, fa.list.print, 'گل‌دار').click();
+    await expect(page).toHaveURL(links.bags('fa', { prints: [leopard, floral] }));
+    await expect(count).toHaveText('۷ کیف');
+    await chip(page, fa.list.colour, 'سبز').click();
+    await expect(count).toHaveText('۲ کیف');
+    // The green ones are the floral ones: with that print goes its colour, never an empty list.
+    await chip(page, fa.list.print, 'گل‌دار').click();
+    await expect(page).toHaveURL(links.bags('fa', { prints: [leopard] }));
+    await expect(count).toHaveText('۵ کیف');
+    await expect(cards(page).filter({ hasText: 'پلنگی' })).toHaveCount(0);
+
+    // Another group keeps a print its bags have, and the choice is taken off at once.
+    await chip(page, fa.list.groups, 'کیف دستی').click();
+    await expect(page).toHaveURL(links.bags('fa', { group: ids.group('hand'), prints: [leopard] }));
+    await expect(chip(page, fa.list.print, 'گل‌دار')).toHaveCount(0);
+    await cards(page).getByRole('link').click();
+    await expect(page.getByRole('heading', { level: 1, name: 'هگمتانه جیر قهوه‌ای' })).toBeVisible();
+    await expect(main(page).getByText('پلنگی')).toHaveCount(0);
+    await page.goBack();
+    await main(page).getByRole('link', { name: fa.list.clear }).click();
+    await expect(page).toHaveURL('/fa/bags');
+    await expect(count).toHaveText('۴۵ کیف');
+  });
+});
+
 test('an address with a choice that has no bag says so and clears it', async ({ page }) => {
   phoneOnly();
   const none = { group: ids.group('hand'), colours: ['green'] };
@@ -85,7 +131,7 @@ test('what the store does not have is left out of an address, and a page past th
   page,
 }) => {
   phoneOnly();
-  const path = '/fa/bags?group=gone&colour=%3Cscript%3E,x&page=99&other=1';
+  const path = '/fa/bags?group=gone&print=gone,x&colour=%3Cscript%3E,x&page=99&other=1';
   await onPage(page, path, { status: 200, heading: fa.shell.all }, async () => {
     await expect(main(page).getByRole('status')).toHaveText('۴۵ کیف');
     await expect(main(page).getByText('صفحهٔ ۲ از ۲')).toBeVisible();
@@ -235,6 +281,25 @@ test.describe('what the server sends, before any script', () => {
     await expect(page).toHaveURL(links.bags('en', { group }));
     await expect(cards(page)).toHaveCount(22);
     await expect(chip(page, en.list.groups, 'Handbags')).not.toHaveAttribute('rel');
+  });
+
+  test('narrows by print with its links, which a search engine does not follow', async ({ page }) => {
+    desktopOnly();
+    await page.goto('/en/bags');
+    // A print the workshop has not named in English shows in Persian, marked as such.
+    await expect(chip(page, en.list.print, 'بته‌جقه').locator('[lang=fa]')).toHaveCount(1);
+    await expect(chip(page, en.list.print, 'Leopard')).toHaveAttribute('rel', 'nofollow');
+    await chip(page, en.list.print, 'Leopard').click();
+    await expect(page).toHaveURL(links.bags('en', { prints: [ids.print('leopard')] }));
+    await expect(cards(page)).toHaveCount(5);
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://yalfan.ir/en/bags');
+    await expect(chip(page, en.list.groups, 'Handbags')).toHaveAttribute('rel', 'nofollow');
+    // The same choice in another language.
+    const persian = page.getByRole('banner').getByRole('link', { name: 'فارسی' });
+    await expect(persian).toHaveAttribute('rel', 'nofollow');
+    await persian.click();
+    await expect(page).toHaveURL(links.bags('fa', { prints: [ids.print('leopard')] }));
+    await expect(cards(page)).toHaveCount(5);
   });
 
   test('orders the list by its links, and points a search engine at the list itself', async ({ page }) => {

@@ -20,7 +20,7 @@ public static class CatalogErrors
     public static readonly Error SizeNameDuplicate = Error.Validation("catalog.size_name_duplicate");
 
     /// <summary>
-    /// Another model, category or fabric already has this name, in Persian or in the language it was
+    /// Another model, category, fabric or print already has this name, in Persian or in the language it was
     /// typed in (ADR 0084). The screen the request came from says which one.
     /// </summary>
     public static readonly Error NameTaken = Error.Conflict("catalog.name_taken");
@@ -31,11 +31,16 @@ public static class CatalogErrors
 
     public static readonly Error FabricNotFound = Error.NotFound("catalog.fabric_not_found");
 
+    public static readonly Error PrintNotFound = Error.NotFound("catalog.print_not_found");
+
     /// <summary>A new model in a deactivated category (ADR 0022).</summary>
     public static readonly Error CategoryInactive = Error.Rule("catalog.category_inactive");
 
     /// <summary>A bag of the store put in a deactivated fabric; the bags already in it stay (ADR 0022).</summary>
     public static readonly Error FabricInactive = Error.Rule("catalog.fabric_inactive");
+
+    /// <summary>A bag of the store given a deactivated print; the bags already with it keep it (ADR 0085).</summary>
+    public static readonly Error PrintInactive = Error.Rule("catalog.print_inactive");
 
     /// <summary>The size is not one of this model's sizes.</summary>
     public static readonly Error SizeNotFound = Error.NotFound("catalog.size_not_found");
@@ -87,6 +92,12 @@ public static class CatalogErrors
     /// under every colour of its print. The panel never offers a fourth.
     /// </summary>
     public static readonly Error TooManyColours = Error.Rule("catalog.too_many_colours");
+
+    /// <summary>
+    /// A bag was given more prints than <see cref="ProductPattern.MostPrints"/> (task 11.5d). The panel never
+    /// offers a fourth.
+    /// </summary>
+    public static readonly Error TooManyPrints = Error.Rule("catalog.too_many_prints");
 
     /// <summary>A bag's colours name one of them twice: a request the panel never makes.</summary>
     public static readonly Error ColoursRepeated = Error.Validation("catalog.colours_repeated");

@@ -43,6 +43,14 @@ const denim = { id: id(304), name: 'جین', isActive: true, translations: { ar:
 const velvet = { id: id(305), name: 'مخمل', isActive: false, translations: untranslated };
 export const fabrics: Schemas['CatalogListItem'][] = [canvas, denim, leatherette, cotton, velvet];
 
+// What a buyer finds a bag by in the store (ADR 0085); one switched off.
+const leopard = { id: id(311), name: 'پلنگی', isActive: true, translations: { ar: 'نقشة الفهد', en: 'Leopard' } };
+const kilim = { id: id(312), name: 'گلیم', isActive: true, translations: { ar: null, en: 'Kilim' } };
+const floral = { id: id(313), name: 'گل‌دار', isActive: true, translations: untranslated };
+const tile = { id: id(314), name: 'کاشی', isActive: true, translations: untranslated };
+const striped = { id: id(315), name: 'راه‌راه', isActive: false, translations: untranslated };
+export const prints: Schemas['CatalogListItem'][] = [leopard, kilim, floral, tile, striped];
+
 const backpacks = { id: id(501), name: 'کوله‌پشتی', isActive: true, translations: untranslated };
 const handbags = { id: id(502), name: 'کیف دستی', isActive: true, translations: untranslated };
 const schoolBags = { id: id(503), name: 'کیف مدرسه', isActive: true, translations: untranslated };
@@ -90,18 +98,28 @@ const photo = (n: number): Schemas['PhotoDetails'] => ({
 
 /**
  * Its bags in the store (task 11.4i), each made by its photos: the first of canvas with three, its colours its
- * first photo's guess; the second with one, no fabric said and its colour put right by the operator (11.4j).
+ * first photo's guess, found by one print; the second with one, no fabric or print said and its colour put
+ * right by the operator (11.4j).
  */
 export const patterns: Schemas['PatternDetails'][] = [
   {
     id: id(7301),
     number: 1,
     fabricId: canvas.id,
+    printIds: [kilim.id],
     colours: ['navy', 'pink'],
     coloursChosen: false,
     photos: [photo(1), photo(2), photo(3)],
   },
-  { id: id(7302), number: 2, fabricId: null, colours: ['cream'], coloursChosen: true, photos: [photo(4)] },
+  {
+    id: id(7302),
+    number: 2,
+    fabricId: null,
+    printIds: [],
+    colours: ['cream'],
+    coloursChosen: true,
+    photos: [photo(4)],
+  },
 ];
 
 /** Every photo of the model, bag after bag. */
@@ -118,11 +136,15 @@ export const newFabric = (name: string): Schemas['CatalogListItem'] => ({
   translations: untranslated,
 });
 
+/** A print as the API adds one, the same way. */
+export const newPrint = (name: string): Schemas['CatalogListItem'] => ({ ...newFabric(name), id: id(391) });
+
 /** A bag of the store as the API makes one, by its first photo. */
 export const newPattern = (n: number, first: Schemas['PhotoDetails']): Schemas['PatternDetails'] => ({
   id: id(7310 + n),
   number: n,
   fabricId: null,
+  printIds: [],
   colours: ['grey'],
   coloursChosen: false,
   photos: [first],

@@ -94,12 +94,18 @@ public sealed class TranslationTests(ApiFactory factory) : IClassFixture<ApiFact
 
     [Theory]
     [InlineData("fabrics")]
+    [InlineData("prints")]
     [InlineData("categories")]
-    public async Task A_fabric_or_category_is_named_in_its_list_and_unnamed_when_emptied(string kind)
+    public async Task A_fabric_print_or_category_is_named_in_its_list_and_unnamed_when_emptied(string kind)
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
         var persian = CatalogApi.UniqueName("برزنت");
-        var id = kind == "fabrics" ? await office.CreateFabricAsync(persian) : await office.CreateCategoryAsync(persian);
+        var id = kind switch
+        {
+            "fabrics" => await office.CreateFabricAsync(persian),
+            "prints" => await office.CreatePrintAsync(persian),
+            _ => await office.CreateCategoryAsync(persian),
+        };
         var english = CatalogApi.UniqueName("Canvas");
 
         await PutAsync(office, $"{Catalog}/{kind}/{id}", "en", new { name = english });
@@ -117,6 +123,7 @@ public sealed class TranslationTests(ApiFactory factory) : IClassFixture<ApiFact
     [Theory]
     [InlineData("products")]
     [InlineData("fabrics")]
+    [InlineData("prints")]
     [InlineData("categories")]
     public async Task A_name_another_has_in_the_language_is_refused_whatever_its_capitals(string kind)
     {
@@ -187,7 +194,7 @@ public sealed class TranslationTests(ApiFactory factory) : IClassFixture<ApiFact
         using var office = await factory.CreateClientAsAsync(Role.Operator);
         using var contractor = await factory.NewAppContractorAsync(office);
 
-        foreach (var kind in new[] { "products", "fabrics", "categories" })
+        foreach (var kind in new[] { "products", "fabrics", "prints", "categories" })
         {
             var path = $"{Catalog}/{kind}/{await NewAsync(office, kind)}";
             foreach (var role in new[] { Role.Operator, Role.Manager, Role.Owner })
@@ -222,6 +229,7 @@ public sealed class TranslationTests(ApiFactory factory) : IClassFixture<ApiFact
     {
         "products" => (await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") })).Id,
         "fabrics" => await client.CreateFabricAsync(),
+        "prints" => await client.CreatePrintAsync(),
         _ => await client.CreateCategoryAsync(),
     };
 

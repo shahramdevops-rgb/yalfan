@@ -58,6 +58,10 @@ public sealed class ModelsWithoutFabricsAndColoursMigrationTests
         await migrator.MigrateAsync(This, Cancel);
 
         Assert.Equal(["fabrics"], await TablesAsync(connectionString));
+
+        // Read by the model as it is today, so with every later migration too: at this one alone the
+        // database has no table a later task adds (11.5d's prints).
+        await migrator.MigrateAsync(cancellationToken: Cancel);
         var product = await db.Products.AsNoTracking().Include(p => p.Sizes).SingleAsync(Cancel);
         Assert.Equal((101, "کوله مدرسه", true, 38_000_000L), (product.Number, product.PersianName, product.IsInStore, product.Price!.Amount));
         Assert.Equal([("کوچک", (int?)30), ("بزرگ", null)], product.Sizes.Select(size => (size.PersianName, size.Measures.Width)));
@@ -72,6 +76,7 @@ public sealed class ModelsWithoutFabricsAndColoursMigrationTests
         Assert.Equal(["colour_translations", "colours", "fabrics", "product_variants"], await TablesAsync(connectionString));
         await migrator.MigrateAsync(This, Cancel);
         Assert.Equal(["fabrics"], await TablesAsync(connectionString));
+        await migrator.MigrateAsync(cancellationToken: Cancel);
         Assert.Equal(1, await db.Products.CountAsync(Cancel));
     }
 

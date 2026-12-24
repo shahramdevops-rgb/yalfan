@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { maxPhotoBytes } from '../src/features/catalog/photos';
 import { errorMessage, t } from '../src/shared/i18n/fa';
@@ -9,11 +9,12 @@ import * as sample from './sample';
 // its photos, several at once, a wrong one refused by its name without stopping the others; photos added
 // to a bag, chosen or dropped from the computer; dragged into order with the mouse, a finger and the
 // keyboard, and put back when the API refuses; the bag's fabric, one of the list, a new one or none; its
-// colours put right, three at most (11.4j); the photos said to be on their way, then saved, the browser asking
+// prints, three at most (11.5d); its colours put right, three at most (11.4j); the photos said to be on their way, then saved, the browser asking
 // before the page is left meanwhile; and photos taken off after a question, the last taking its bag with it.
 
 const address = `/models/${sample.model.id}`;
 const route = `/panel/catalog/products/${sample.model.id}`;
+type Item = (typeof sample.prints)[0];
 const [firstBag, secondBag] = sample.patterns as [(typeof sample.patterns)[0], (typeof sample.patterns)[0]];
 const [first, second, third] = firstBag.photos.map((photo) => photo.id) as [string, string, string];
 
@@ -28,6 +29,10 @@ const handle = (page: Page, number: number) =>
 const fabricChip = (page: Page, bag: number, name: string) =>
   page
     .getByRole('group', { name: t('patterns.fabricLabel', { name: bagName(bag) }), exact: true })
+    .getByRole('button', { name, exact: true });
+const printChip = (page: Page, bag: number, name: string) =>
+  page
+    .getByRole('group', { name: t('patterns.printsLabel', { name: bagName(bag) }), exact: true })
     .getByRole('button', { name, exact: true });
 const colour = (page: Page, bag: number, code: string) =>
   page
@@ -60,6 +65,17 @@ function recordColours(page: Page): string[][] {
   page.on('request', (request) => {
     if (request.method() === 'PUT' && request.url().endsWith('/colours')) {
       sent.push((request.postDataJSON() as { colours: string[] }).colours);
+    }
+  });
+  return sent;
+}
+
+/** The prints sent for a bag, in turn. */
+function recordPrints(page: Page): string[][] {
+  const sent: string[][] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PUT' && request.url().endsWith('/prints')) {
+      sent.push((request.postDataJSON() as { printIds: string[] }).printIds);
     }
   });
   return sent;
@@ -304,6 +320,73 @@ test.describe('with the mouse and the keyboard', () => {
   });
 });
 
+test.describe("a bag's prints", () => {
+  test.skip(({ isMobile }) => isMobile, 'behaviour without a picture: one width is enough');
+
+  test('pattern-prints', async ({ page }) => {
+    const sent = recordPrints(page);
+    const [leopard, kilim, floral] = sample.prints as [Item, Item, Item];
+    let refuse = false;
+
+    await onPage(
+      page,
+      address,
+      bagName(1),
+      async () => {
+        const bag = strip(page, 1);
+        await expect(printChip(page, 1, kilim.name)).toHaveAttribute('aria-pressed', 'true');
+        await expect(printChip(page, 1, leopard.name)).toHaveAttribute('aria-pressed', 'false');
+        // A switched-off one is not offered.
+        await expect(printChip(page, 1, 'راه‌راه')).toHaveCount(0);
+
+        // Any of them together, unlike the fabrics, two pressed one after the other both kept; one pressed
+        // again is taken off.
+        await printChip(page, 1, leopard.name).click();
+        await printChip(page, 1, floral.name).click();
+        await expect(printChip(page, 1, floral.name)).toHaveAttribute('aria-pressed', 'true');
+        await expect(printChip(page, 1, leopard.name)).toHaveAttribute('aria-pressed', 'true');
+
+        // Three: the fourth cannot be pressed, nor a new one added, and the bag says why.
+        await expect(printChip(page, 1, 'کاشی')).toBeDisabled();
+        await expect(printChip(page, 1, t('patterns.addPrint'))).toHaveCount(0);
+        await expect(bag.getByText(t('patterns.printsFull'), { exact: true })).toBeVisible();
+        await printChip(page, 1, kilim.name).click();
+        await expect(printChip(page, 1, 'کاشی')).toBeEnabled();
+        await expect(bag.getByText(t('patterns.printsFull'), { exact: true })).toHaveCount(0);
+        expect(sent).toEqual([
+          [kilim.id, leopard.id],
+          [kilim.id, leopard.id, floral.id],
+          [leopard.id, floral.id],
+        ]);
+
+        // One not on the list yet is added there, for every bag, and given to this one.
+        await printChip(page, 1, t('patterns.addPrint')).click();
+        const field = bag.getByLabel(t('patterns.newPrintLabel'), { exact: true });
+        await expect(field).toBeFocused();
+        await field.press('Escape');
+        await expect(field).toHaveCount(0);
+        await printChip(page, 1, t('patterns.addPrint')).click();
+        await field.fill('بته‌جقه');
+        await field.press('Enter');
+        await expect(printChip(page, 1, 'بته‌جقه')).toHaveAttribute('aria-pressed', 'true');
+        await expect(printChip(page, 2, 'بته‌جقه')).toHaveAttribute('aria-pressed', 'false');
+        expect(sent.at(-1)).toEqual([leopard.id, floral.id, sample.newPrint('بته‌جقه').id]);
+
+        // Refused by the API: said, and what the API has shown again.
+        refuse = true;
+        await printChip(page, 1, leopard.name).click();
+        await expect(bag.getByText(errorMessage('catalog.print_inactive'), { exact: true })).toBeVisible();
+        await expect(printChip(page, 1, leopard.name)).toHaveAttribute('aria-pressed', 'true');
+      },
+      async () => {
+        await page.route(new RegExp(`${route}/patterns/[^/]+/prints$`), async (each) => {
+          await (refuse ? each.fulfill({ status: 422, json: { code: 'catalog.print_inactive' } }) : each.fallback());
+        });
+      },
+    );
+  });
+});
+
 test.describe("a bag's colours", () => {
   test.skip(({ isMobile }) => isMobile, 'behaviour without a picture: one width is enough');
 
@@ -350,6 +433,57 @@ test.describe("a bag's colours", () => {
     );
   });
 });
+
+// A slow line: the first answer comes back after the second press, and shows the bag without it. The third press,
+// made then, must not drop the second (found in 11.5d's review).
+const [leopard, kilim, floral] = sample.prints as [Item, Item, Item];
+for (const { what, chips, saved } of [
+  {
+    what: 'prints',
+    // The bag is a kilim: leopard on, kilim off, floral on.
+    chips: (page: Page) => [leopard, kilim, floral].map((print) => printChip(page, 1, print.name)),
+    saved: [[kilim.id, leopard.id], [leopard.id], [leopard.id, floral.id]],
+  },
+  {
+    what: 'colours',
+    // Navy and pink: navy off, yellow and red on.
+    chips: (page: Page) => ['navy', 'yellow', 'red'].map((code) => colour(page, 1, code)),
+    saved: [['pink'], ['pink', 'yellow'], ['pink', 'yellow', 'red']],
+  },
+]) {
+  test(`pattern-${what}-slow`, async ({ page }) => {
+    test.skip(test.info().project.name !== 'desktop', 'behaviour without a picture: one width is enough');
+    const sent = what === 'prints' ? recordPrints(page) : recordColours(page);
+    const waiting: (() => void)[] = [];
+
+    await onPage(
+      page,
+      address,
+      bagName(1),
+      async () => {
+        const [one, two, three] = chips(page) as [Locator, Locator, Locator];
+        await one.click();
+        await two.click();
+        await expect.poll(() => waiting.length).toBe(1);
+        waiting[0]!();
+        // The second is sent once the first's answer is in the page.
+        await expect.poll(() => waiting.length).toBe(2);
+        await three.click();
+        waiting[1]!();
+        await expect.poll(() => waiting.length).toBe(3);
+        waiting[2]!();
+        await expect(three).toHaveAttribute('aria-pressed', 'true');
+        expect(sent).toEqual(saved);
+      },
+      async () => {
+        await page.route(new RegExp(`${route}/patterns/[^/]+/${what}$`), async (each) => {
+          await new Promise<void>((resolve) => waiting.push(resolve));
+          await each.fallback();
+        });
+      },
+    );
+  });
+}
 
 test('photos-remove', async ({ page }) => {
   const sent = recordRequests(page);

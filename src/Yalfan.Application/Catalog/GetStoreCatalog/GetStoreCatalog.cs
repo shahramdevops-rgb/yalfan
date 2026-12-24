@@ -13,20 +13,21 @@ namespace Yalfan.Application.Catalog.GetStoreCatalog;
 public sealed record GetStoreCatalogQuery(string? Locale);
 
 /// <summary>
-/// The shown bags, newest first, and the groups, fabrics and colours they use, for the filters: the
-/// groups and fabrics in the order they were added (their ids are time-ordered), the store sorting them
+/// The shown bags, newest first, and the groups, fabrics, prints and colours they use, for the filters: the
+/// groups, fabrics and prints in the order they were added (their ids are time-ordered), the store sorting them
 /// in its own language; the colours by their code (ADR 0069), in the fixed order of the thirteen, each
 /// frontend having its own words for them.
 /// </summary>
 public sealed record StoreCatalog(
     IReadOnlyList<StoreOption> Groups,
     IReadOnlyList<StoreOption> Fabrics,
+    IReadOnlyList<StoreOption> Prints,
     IReadOnlyList<ColourFamily> Colours,
     IReadOnlyList<StoreBagSummary> Bags);
 
 /// <summary>
 /// A model as a list shows it: one card per pattern (11.0b). <paramref name="GroupId"/> and each
-/// pattern's fabric name an item of the catalog's lists. <paramref name="Price"/> is in Rial, the same for
+/// pattern's fabric and prints name an item of the catalog's lists. <paramref name="Price"/> is in Rial, the same for
 /// all its patterns; null until the workshop has typed it, and always in Arabic and English (ADR 0079).
 /// </summary>
 public sealed record StoreBagSummary(
@@ -40,11 +41,17 @@ public sealed record StoreBagSummary(
 /// One of a model's bags in the store (task 11.4i). <paramref name="Key"/> is its number in the model,
 /// which names it in the store's address and in the code said on the telephone: short, and never given to
 /// another. <paramref name="FabricId"/> is null when the workshop has not said what it is made of;
+/// <paramref name="PrintIds"/> are the prints a buyer finds it by, none to three, on no page's words (ADR 0085);
 /// <paramref name="Colours"/> are guessed from its main photo (ADR 0069), up to three, most first.
 /// <paramref name="Photos"/> are its first two, or one: the card's, and the one shown under the pointer
 /// (ADR 0068); its page answers them all.
 /// </summary>
-public sealed record StorePatternSummary(int Key, Guid? FabricId, IReadOnlyList<ColourFamily> Colours, IReadOnlyList<StorePhoto> Photos);
+public sealed record StorePatternSummary(
+    int Key,
+    Guid? FabricId,
+    IReadOnlyList<Guid> PrintIds,
+    IReadOnlyList<ColourFamily> Colours,
+    IReadOnlyList<StorePhoto> Photos);
 
 internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<GetStoreCatalogQuery, StoreCatalog>
 {
@@ -80,6 +87,13 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
             .Select(fabric => StoreShelf.Option(fabric.Id, fabric.Names, locale.Value))
             .ToList();
 
+        var prints = patterns
+            .SelectMany(p => p.Prints)
+            .DistinctBy(print => print.Id)
+            .OrderBy(print => print.Id)
+            .Select(print => StoreShelf.Option(print.Id, print.Names, locale.Value))
+            .ToList();
+
         var colours = patterns.SelectMany(p => p.Colours).Distinct().Order().ToList();
 
         var bags = models
@@ -90,10 +104,14 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
                 StoreShelf.Price(m.Model, locale.Value),
                 m.Patterns
                     .Select(p => new StorePatternSummary(
-                        p.Key, p.Fabric?.Id, p.Colours, p.Photos.Take(CardPhotos).Select(StoreShelf.Photo).ToList()))
+                        p.Key,
+                        p.Fabric?.Id,
+                        p.Prints.Select(print => print.Id).ToList(),
+                        p.Colours,
+                        p.Photos.Take(CardPhotos).Select(StoreShelf.Photo).ToList()))
                     .ToList()))
             .ToList();
 
-        return new StoreCatalog(groups, fabrics, colours, bags);
+        return new StoreCatalog(groups, fabrics, prints, colours, bags);
     }
 }

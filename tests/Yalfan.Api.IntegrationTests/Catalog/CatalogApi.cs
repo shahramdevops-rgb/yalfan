@@ -20,6 +20,9 @@ internal static class CatalogApi
     public static Task<Guid> CreateFabricAsync(this HttpClient client, string? name = null) =>
         client.CreateOptionAsync("fabrics", name ?? UniqueName("برزنت"));
 
+    public static Task<Guid> CreatePrintAsync(this HttpClient client, string? name = null) =>
+        client.CreateOptionAsync("prints", name ?? UniqueName("گلیم"));
+
     public static Task<Guid> CreateCategoryAsync(this HttpClient client, string? name = null) =>
         client.CreateOptionAsync("categories", name ?? UniqueName("کوله"));
 

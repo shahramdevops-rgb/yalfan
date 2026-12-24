@@ -104,4 +104,10 @@ public enum HistoryFieldName
     ArabicDescription,
     EnglishName,
     EnglishDescription,
+
+    /// <summary>
+    /// A print of a bag in the store, by its name (ADR 0085): given to it, only <c>New</c>, or taken off it, only
+    /// <c>Old</c>. A save that did both, or several, has a line for each.
+    /// </summary>
+    Print,
 }

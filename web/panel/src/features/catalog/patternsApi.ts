@@ -49,6 +49,14 @@ export const patternsApi = {
         body: { fabricId },
       }),
     ),
+  /** What a buyer finds it by (ADR 0085): all of its prints, as the operator left them, at most three. */
+  setPrints: (id: string, patternId: string, printIds: readonly string[]) =>
+    unwrap(
+      api.PUT('/panel/catalog/products/{id}/patterns/{patternId}/prints', {
+        ...ofPattern(id, patternId),
+        body: { printIds: [...printIds] },
+      }),
+    ),
   /** Its colours where the guess was wrong: all of them, as the operator left them, at most three. */
   setColours: (id: string, patternId: string, colours: readonly ColourFamily[]) =>
     unwrap(

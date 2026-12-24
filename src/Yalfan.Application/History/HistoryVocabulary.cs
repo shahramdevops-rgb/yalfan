@@ -23,8 +23,8 @@ internal enum OwnerKey
 internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IReadOnlyDictionary<string, HistoryFieldName?> Fields)
 {
     /// <summary>
-    /// A row that comes and goes while its part stays: a text in Arabic or English (ADR 0084). Its making is a
-    /// change of the part, never the part's own making, nor its deletion the part's.
+    /// A row that comes and goes while its part stays: a text in Arabic or English (ADR 0084), a print of a bag
+    /// (ADR 0085). Its making is a change of the part, never the part's own making, nor its deletion the part's.
     /// </summary>
     public bool IsOptional { get; private init; }
 
@@ -72,6 +72,14 @@ internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IRead
             ["chosenColours"] = HistoryFieldName.Colours,
             ["createdAt"] = null,
         }),
+        [AuditedTables.ProductPatternPrints] = new(HistoryPart.Pattern, OwnerKey.First, new Dictionary<string, HistoryFieldName?>
+        {
+            ["patternId"] = null,
+            ["printId"] = HistoryFieldName.Print,
+        })
+        {
+            IsOptional = true,
+        },
         [AuditedTables.ProductPhotos] = new(HistoryPart.Photo, OwnerKey.Whole, new Dictionary<string, HistoryFieldName?>
         {
             // Its bag is the photo's label; its size, and the colours guessed from it, say nothing to the

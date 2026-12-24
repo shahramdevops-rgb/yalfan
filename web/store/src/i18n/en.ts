@@ -21,7 +21,7 @@ export const en: Messages = {
     close: 'Close',
     language: 'Language',
     search: 'Search',
-    searchHint: 'Bag, fabric or colour…',
+    searchHint: 'Bag, print or colour…',
     shop: 'Shop',
     brandLine: 'Fabric bags with Persian patterns, from the Yalfan workshop in Hamedan.',
     copyright: '© Yalfan, Hamedan',
@@ -36,6 +36,7 @@ export const en: Messages = {
   },
   list: {
     groups: 'Bag type',
+    print: 'Print',
     colour: 'Colour',
     order: 'Order',
     newest: 'Newest',
@@ -45,7 +46,7 @@ export const en: Messages = {
     clear: 'Clear the filters',
     searched: 'Search:',
     clearSearch: 'Clear',
-    noneFound: 'No bag was found for this search. Try a bag’s name, its fabric or its colour.',
+    noneFound: 'No bag was found for this search. Try a bag’s name, its print, its fabric or its colour.',
     searchTitle: 'Search for “{search}”',
     nothingYet: 'The bags will be here soon.',
     pages: 'Pages of the list',
@@ -135,7 +136,7 @@ export const en: Messages = {
     wholesaleText: 'Shops and wholesale buyers call the same number.',
   },
   search: {
-    everyBag: 'bag، bags، fabric، colour، color، model، Yalfan، a، the، in، of، with، and',
+    everyBag: 'bag، bags، fabric، colour، color، model، print، prints، Yalfan، a، the، in، of، with، and',
   },
   alsoColours: {
     grey: 'gray',
