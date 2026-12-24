@@ -158,6 +158,8 @@ from the order's page, beside the part it is for (ADR 0003 points 28 to 34).
 **11.5b done 1405/10/03** in a worktree beside 2.12b: how large a bag is, from the panel to the store (ADR 0081).
 **2.12c done the same day**: a model without fabrics and colours, the colour list deleted (ADR 0082), so 2.12's three
 parts are all built.
+**11.4m done the same day** in a worktree beside 2.12c, chosen since the two share no code: the photos' folders no
+photo uses, removed by the API once a day (ADR 0083).
 **Next:** the developer chooses: 2.12d, 11.5c or 11.5d.
 Read `docs/ARCHITECTURE.md` first.
 
@@ -1515,15 +1517,11 @@ is applied for with (O.13), which is slow. Decided with it:
   while the database is whole, or the rest the next day); a photo still missing named, and the run failed. On the
   server with the next release, with 11.4e. Left open: a restore on the server with real photos, its upload timed.
   Whole entry and report in docs/roadmap-done.md.
-- **11.4m The files with no row.** Split from 11.4e in its plan (1405/10/03, ADR 0074 point 1). A server that
-  stops dead while a photo is being made may leave a finished folder whose row was never saved, or a
-  `<id>.making` one (ADR 0067): no page names them, and the backup keeps them like any photo. Removed when they
-  are old enough that no request can still be making them, and a row whose files are missing said in the log
-  (the night's backup says it already, ADR 0074 point 13).
-  To settle in its plan: where it runs (the proposal, a daily job in the API, which owns the files and reads
-  the rows) and how old is old enough. *Done when:* a folder with no row older than that is removed, a newer
-  one is not, and its backup follows by ADR 0074 point 12. Whenever; it waits for nothing and nothing waits for
-  it.
+- **11.4m The photos' folders no photo uses.** Done 1405/10/03 (ADR 0083): as it starts and once a day, the API
+  removes the folders a stopped server left, with no row or half made, once a day old; none of the finished ones
+  when more there are not in use than are, or more than ten, since the database may not be theirs; a photo in
+  use whose folder is missing said in the log. On the server with the next release. Whole entry and report in
+  docs/roadmap-done.md.
 - **11.4c A bag's zoom.** Done 1405/10/03 (ADR 0073): the large photo opens it, the browser's own dialog; closer
   by a click, a tap, two fingers or a trackpad, moved by the mouse, a finger or the keys, from photo to photo by a
   swipe, the arrows or the bar; a photo's largest file only once it is taken closer. Left open: Android's Back and

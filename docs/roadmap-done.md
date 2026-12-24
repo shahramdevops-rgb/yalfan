@@ -4866,6 +4866,40 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     - The first test let go of the file from the thread pool while the move blocked the test's thread, so a busy
       pool could let go too late: on a thread of its own now.
   - Not seen here: the Linux test, which runs in CI after the push.
+- **11.4m The files with no row.** Split from 11.4e in its plan (1405/10/03, ADR 0074 point 1). A server that
+  stops dead while a photo is being made may leave a finished folder whose row was never saved, or a
+  `<id>.making` one (ADR 0067): no page names them, and the backup keeps them like any photo. Removed when they
+  are old enough that no request can still be making them, and a row whose files are missing said in the log
+  (the night's backup says it already, ADR 0074 point 13). *Done when:* a folder with no row older than that is
+  removed, a newer one is not, and its backup follows by ADR 0074 point 12.
+  **Its plan** (1405/10/03: «اره انجام بده») settled the two questions left to it: a worker in the API, as it
+  starts and every 24 hours; a day old, by the folder's own time. It added a brake: no finished photo goes when
+  the database may not be the one of these photos. **Done 1405/10/03** (ADR 0083), in the worktree
+  `D:\Yalfan-wt\11.4m` beside 2.12c. Chosen because the developer asked for a task that does not meet the other
+  session's: 11.5c and 11.5d change the same catalog files, 2.12d the same screens' folder.
+  - `PhotoSweep` and its worker `PhotoSweeper` (Infrastructure), no migration, no setting, no route.
+  - The brake, from asking what happens to an API started on an empty database: every photo there would have been
+    a folder with no row. None goes when more there are not in use than are, or more than ten; it
+    warns each day, and docs/server.md, part 2, says what a person does then.
+  - A photo taken off whose folder came back goes too, since it may show a person who asked for it to be gone.
+  - Its backup needed no change: `backup.sh` takes a folder gone with no row for one taken off (ADR 0074 point
+    12), which the stack's check already walks.
+  - Each protection taken out in turn turned its tests red. The API itself was started over a throwaway database
+    and folder: empty, it kept the photos and warned; with one known, it removed the old one alone.
+  - Reviewed by `reviewer` on sonnet (no money, access, login or audit; it deletes files, so its brief asked first
+    for any way a photo in use could go): no blocker, five, each taken:
+    - The brake's first case was «the database knows none of the photos there», so with ten photos or fewer one
+      put in on an empty database would have lifted it: now more not in use than in use.
+    - The runbook covered only the case that warns: a backup older than some photos, once restored, loses their
+      folders as the API starts, and restoring the right one gives them back. Said now in docs/server.md, part 2.
+    - The question asked again just before a photo is deleted had no test: one now, its row put back in use
+      between the two commands (3.9e's `CommandMoment`).
+    - Two docs said none is removed where the ones left half made still are.
+    - The runbook's list would have named what is no photo's folder in the photos' directory.
+  - The checks, on top of 2.12c: .NET 1,345 passed and 1 skipped (the Linux test), web 501, screens 246, 51 and
+    145, the stack 102. A first stack run had its three checks in Chrome red, since the worktree had no `npm ci` in
+    `web` yet; its log, kept since it failed, shows the API on Linux looking through the photos' folders as it
+    started.
 - **11.5 Store admin in the panel.** Which products show, order, translations, prices, and a new
   model's place in the store (the workshop does all of it, decided 1405/09/24 under Phase 11).
   *Done when:* the operator publishes a product without the developer.

@@ -743,7 +743,9 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   0070); where the guess is wrong, the operator taps the right ones on the bag, kept apart from the guess so
   a new one never undoes him (task 11.4j, ADR 0071). A bag's page shows them in a strip swiped by CSS alone,
   each drawn only one ahead of the one in view, since the browser's lazy loading asks for a strip's photos all at
-  once; a card's photo grows into it (task 11.4f, ADR 0072).
+  once; a card's photo grows into it (task 11.4f, ADR 0072). A folder no photo in use has, left by a server that
+  stopped while a photo was made, is removed by the API once a day old, and none of the finished ones when the
+  database may not be the one of these photos; a photo in use with no folder is said in the log (task 11.4m, ADR 0083).
 - **Encrypted columns (decided in task 1.3, ADR 0019):** IBANs are stored with AES-256-GCM and
   a key from configuration, applied to every `Iban` property of the model by type, together with
   the audit's redaction. The API never returns a whole IBAN except to the owner on request.
@@ -985,3 +987,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0080 | A production order is a model and a count, per size when it has sizes: no fabric, no colour, no due date (a work order has its own); the lines already entered added up per size; a work order still one number for every size; no way back once an order has lines | 2.12 (written) |
 | 0081 | How large a bag is, in the store: width, height, depth and strap in whole centimetres (1 to 300), each optional, of each size or of a model with none, moved to a model's first size; typed under the price by every staff role, the last save standing; named in the store, never «۴۰ × ۳۲ × ۱۲», in all three languages; no field for the body's material or colour | 11.5b (written) |
 | 0082 | A model without fabrics and colours: its name, its sizes and its parts; its bags of each fabric, colour and size, their codes and the colour list deleted, code and rows; the fabric list stays for the store's bags; the count's note names the sizes too; the audit keeps the old bags' entries and no history reads them | 2.12c (written) |
+| 0083 | The photos' folders no photo in use has: removed by the API as it starts and once a day, only when a day old by the folder's own time; none of the finished ones when more there are not in use than are, or more than ten, since the database may not be theirs; a photo in use with no folder said in the log, given back by a person | 11.4m (written) |

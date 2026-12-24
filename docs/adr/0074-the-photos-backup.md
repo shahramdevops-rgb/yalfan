@@ -158,4 +158,5 @@ taken off stays in the developer's encrypted copies, and the server keeps a seco
   table's `id` or `removed_at` fails the run by name, and must change the run with it.
 - A full local check takes a backup more, a few seconds.
 - The files with no row, which a server stopped while a photo was made may leave, are backed up like any
-  photo until 11.4m removes them; with no row, their folder deleted reads as taken off.
+  photo until 11.4m removes them; with no row, their folder deleted reads as taken off. *Since 11.4m (ADR 0083)*
+  the API removes such a folder once it is a day old, and its backup here goes by point 12.

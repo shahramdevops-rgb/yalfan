@@ -105,6 +105,11 @@ public static class DependencyInjection
                 "Photos:Directory is not set: the bags' photos have nowhere to be kept (ADR 0067).")
             .ValidateOnStart();
         services.AddSingleton<IPhotoFiles, PhotoFiles>();
+
+        // The folders a stopped server left with no row, removed once a day (ADR 0083); started after
+        // the migrator, so the photos' table is there.
+        services.AddScoped<PhotoSweep>();
+        services.AddHostedService<PhotoSweeper>();
     }
 
     private static void AddIdentity(this IServiceCollection services, IConfiguration configuration)

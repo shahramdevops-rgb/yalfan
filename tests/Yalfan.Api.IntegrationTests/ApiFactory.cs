@@ -23,6 +23,7 @@ using Yalfan.Application.Notifications;
 using Yalfan.Domain.Common;
 using Yalfan.Domain.Identity;
 using Yalfan.Infrastructure;
+using Yalfan.Infrastructure.Catalog;
 using Yalfan.Infrastructure.Persistence;
 using Yalfan.Infrastructure.Sms;
 
@@ -310,6 +311,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             // the day's run themselves (RunLateNoticesAsync).
             services.Remove(services.Single(service =>
                 service.ServiceType == typeof(IHostedService) && service.ImplementationType == typeof(LateNoticeDispatcher)));
+
+            // The photos' sweep would run as each class's API starts, over the folder a test is just
+            // filling; PhotoSweepTests runs it, and its worker, itself.
+            services.Remove(services.Single(service =>
+                service.ServiceType == typeof(IHostedService) && service.ImplementationType == typeof(PhotoSweeper)));
 
             services.AddUseCases(typeof(ApiFactory).Assembly);
             services.AddSingleton<IEndpointModule, SampleEndpoints>();

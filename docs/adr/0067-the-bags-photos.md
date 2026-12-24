@@ -118,7 +118,8 @@ The store itself shows the photos in 11.4d.
   *Changed by ADR 0074 (task 11.4e):* the nightly run backs up each photo once, encrypted, and the pull
   copies them off the server; the restore gives them back from 11.4l.
 - A server that stops dead while a photo is being made may leave files with no row, which no page names.
-  11.4e, which reads the rows and the files side by side, removes them. *Moved to 11.4m by ADR 0074.*
+  11.4e, which reads the rows and the files side by side, removes them. *Moved to 11.4m by ADR 0074; done there, ADR 0083:
+  the API removes them itself, a day old, once a day.*
 - The restore of a backup onto an empty server brings the rows without the files, until 11.4e.
   *Until 11.4l, by ADR 0074.*
 - `check-photos` in the API's image makes a picture into a photo and removes it (with `--keep` it stays, for

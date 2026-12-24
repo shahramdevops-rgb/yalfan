@@ -197,7 +197,8 @@ Run from the repository root. Keep this section up to date when commands change.
 - The bags' photos (ADR 0067): files in `artifacts/dev-photos` in Development (git-ignored), in the
   volume `photos` in both stacks; `check-photos`, the API's own command, makes one and removes it (`--keep` leaves it, for the
   backup's check, ADR 0074)
-  (`stack-check.ps1` runs it)
+  (`stack-check.ps1` runs it). As it starts and once a day the API removes the folders no photo in use has, a day
+  old (ADR 0083), so run it over a throwaway database only with a `Photos__Directory` of its own
 - Logs: console; in Development also Seq at `http://localhost:5342` (compose service `seq`)
 - Run the API from the host: `docker compose up db seq --wait`, then
   `dotnet run --project src/Yalfan.Api` (`http://localhost:5080`; the connection string comes

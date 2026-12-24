@@ -582,7 +582,26 @@ and installing the backup's units.
     `/photos/<id>/...`): taking one off deletes its files before its row is saved, so one whose
     taking off failed half way looks lost; if so, take it off again in the panel instead. Otherwise
     here, `./scripts/backup-pull.ps1`, then `./scripts/restore.ps1 -Server yalfan -Photos`. No
-    database is touched.
+    database is touched. The API says such a photo too, as it starts and once a day
+    (`docker compose logs api | grep "folder is missing"`; ADR 0083).
+  - **Photos no page shows** (ADR 0083): as it starts and once a day the API removes the photos'
+    folders the database does not use, once they are a day old. **So a backup older than some photos,
+    once restored, loses their folders**, those a day old as soon as the API starts: pull the backups
+    before (above), and was it the wrong backup, restoring the right one gives them back from the
+    copies here. When more there are not in use than are, or more than ten, it removes none but those left half made, and warns,
+    `none removed, since this database may not be the one of these photos`. First find out why: after a
+    restore not finished, or of the wrong backup, finish it or restore the right one, and the warning
+    stops by itself. After an older backup restored on purpose they are the photos put in since it,
+    which the office puts in again; then remove them by hand, at an hour nobody is putting photos in,
+    on the server in `/opt/yalfan`:
+    ```
+    docker compose exec -T db psql -qAt -v ON_ERROR_STOP=1 -U yalfan -d yalfan -c "SELECT id FROM product_photos WHERE removed_at IS NULL" | LC_ALL=C sort > /tmp/photos-used
+    docker compose exec -T api ls /photos | grep -E '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' | LC_ALL=C sort > /tmp/photos-there
+    wc -l /tmp/photos-used /tmp/photos-there
+    LC_ALL=C comm -13 /tmp/photos-used /tmp/photos-there
+    ```
+    The last lists the ones not in use, photos' folders alone; were `photos-used` empty, it would list
+    every photo, so stop there. Each of them: `docker compose exec -T api rm -r /photos/<id>`.
   - **On a new server:** part 1 from step 1, keeping the old IBAN key as step 13 says before the
     first deploy; then empty its database and restore as above, naming the backup.
   - **After a break-in on the server**, restore only a backup this machine pulled before it: the
