@@ -54,16 +54,21 @@ internal sealed class ReverseEntryHandler(IAppDbContext db, ContractorNotices no
             return LedgerErrors.WorkEntryNotReversible;
         }
 
+        // Asked before the revision, never after it (ADR 0039 point 13): a reversal and its number are
+        // one row, so a reversal seen here has moved the revision read below, and a stale page is told
+        // so whichever moment the other save lands in. The other way round, one saved between the two
+        // questions was answered as reversed, and the page did not load the account again.
+        var isReversed = await LedgerRecords.IsReversedAsync(db, entry.Id, cancellationToken);
+
         var revision = command.Revision!.Value;
         if (await LedgerRecords.RevisionAsync(db, command.ContractorId, cancellationToken) != revision)
         {
             return LedgerErrors.AccountChanged;
         }
 
-        // A reversal moves the revision, so an entry taken back already was taken back before the
-        // page was loaded, and the page should not have offered it. Asked all the same; the unique
-        // index keeps it for two saves at the same moment.
-        if (await LedgerRecords.IsReversedAsync(db, entry.Id, cancellationToken))
+        // The page showed the account as it is, with the entry taken back already, so it should not
+        // have offered it. Asked all the same; the unique index keeps it for two saves at the same moment.
+        if (isReversed)
         {
             return LedgerErrors.EntryReversed;
         }

@@ -141,10 +141,11 @@ place waits out, on Windows alone, another program's moment on a new file, each 
 login (ADR 0008 points 57 to 60).
 **3.9d added the same day**, found after 11.4k's push: CI's `stack` job red since 3.9 on one check, the images'
 time misread under PowerShell 7; **3.9d done 1405/10/03**, the check put right, CI green again after the push
-(found in its review: a ledger test red now and then, 3.9e, added).
+(found in its review: a ledger test red now and then, 3.9e, added). **3.9e done the same day**: the reversal's two
+questions put in the order that always tells a stale page the account changed (ADR 0039 point 13).
 **11.3c done 1405/10/03**, built in a worktree beside them: the story and contact pages (ADR 0077); before its push,
 the number shown is switched off for login (under 11.3c).
-**Next:** the developer chooses: 3.9e (the ledger test), 11.5 (the store's admin in the panel) or 2.12 (the order).
+**Next:** the developer chooses: 11.5 (the store's admin in the panel) or 2.12 (the order).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1020,13 +1021,10 @@ on, on the day the developer names.
   image's label through `ConvertFrom-Json`, which in PowerShell 7, CI's, turns the time into a `DateTime`; it now
   asks Docker for the label itself, the same in both PowerShells, and names an image without one. CI green
   after the push, its `stack` job 96 of 96. Nothing open. Whole entry and report in docs/roadmap-done.md.
-- **3.9e A ledger test red now and then.** Added 1405/10/03, found in 3.9d's review: CI run 49388105571
-  (1405/09/23) failed `LedgerTests.Of_two_reversals_of_one_entry_at_the_same_moment_only_one_is_saved`, a refused
-  reversal answered `ledger.entry_reversed` where the test expects `ledger.account_changed`. The money was right:
-  one reversal saved, the others refused. The cause, read in the code, not made to happen: `ReverseEntry` asks the
-  account's revision and then whether the entry is reversed, in two queries, and another reversal saved between
-  the two gets the second answer. To settle in its plan: the test taking either code, since both are true, or the
-  handler giving one. *Done when:* the test passes whichever moment the other save lands in.
+- **3.9e A ledger test red now and then.** Done 1405/10/03 (ADR 0039 point 13): taking an entry back asks whether
+  it is reversed before it asks the account's revision, so a stale page is always told `ledger.account_changed`
+  and loads the account again; a test lands the other save before each command of the request in turn. Nothing
+  open. Whole entry and report in docs/roadmap-done.md.
 
 ## Phase 4 — Attendance, live
 

@@ -1,8 +1,13 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Yalfan.Api.IntegrationTests.Infrastructure;
 using Yalfan.Api.IntegrationTests.Parties;
 using Yalfan.Api.IntegrationTests.Production;
 using Yalfan.Application.Common;
@@ -212,6 +217,50 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var account = await client.GetAccountAsync(contractor);
         Assert.Equal(0, account.AssertBalanceAddsUp());
         Assert.Equal(2, account.GetProperty("entries").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task A_reversal_is_told_the_account_changed_whichever_moment_another_is_saved_in()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Manager);
+        var moment = new CommandMoment();
+
+        // The same API on the same database, its requests' commands watched; its background work is not.
+        using var watched = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Jwt:SigningKey", factory.Services.GetRequiredService<IConfiguration>()["Jwt:SigningKey"]);
+            builder.ConfigureTestServices(services => services.ConfigureDbContext<AppDbContext>((provider, options) =>
+            {
+                if (provider.GetRequiredService<IHttpContextAccessor>().HttpContext is not null)
+                {
+                    options.AddInterceptors(moment);
+                }
+            }));
+        });
+        using var late = watched.CreateClient();
+        late.DefaultRequestHeaders.Authorization = client.DefaultRequestHeaders.Authorization;
+
+        // The other reversal is saved before the first command of this one, then before the second,
+        // and so on to its own save, each time in an account of its own.
+        var answers = new List<(string Before, string? Code)>();
+        do
+        {
+            var contractor = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
+            var payment = (await client.RecordTransferAsync(contractor, "payment", 500_000, Today)).LastEntry();
+            moment.Before(answers.Count + 1, async () =>
+                Assert.Equal(HttpStatusCode.OK, (await client.PostReversalAsync(contractor, payment, 1, "دلیل")).StatusCode));
+
+            var refused = await late.PostReversalAsync(contractor, payment, 1, "دلیل");
+
+            Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+            answers.Add((Assert.IsType<string>(moment.Command), await refused.ErrorCode()));
+            var account = await client.GetAccountAsync(contractor);
+            Assert.Equal(0, account.AssertBalanceAddsUp());
+            Assert.Equal(2, account.GetProperty("entries").GetArrayLength());
+        }
+        while (!answers[^1].Before.Contains("INSERT INTO ledger_entries", StringComparison.Ordinal));
+
+        Assert.All(answers, answer => Assert.Equal("ledger.account_changed", answer.Code));
     }
 
     [Theory]

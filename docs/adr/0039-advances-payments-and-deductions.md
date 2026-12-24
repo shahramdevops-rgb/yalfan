@@ -128,6 +128,12 @@ ledger_entries   + bank_transfer_id (RESTRICT, unique where set)
     codes in Application). The price, as there: a real bug met at the same moment as another save
     reads once as a stale page; EF logs the failed command, and the reload meets the bug itself.
     The trigger also refuses a number that is not the last one + 1.
+    **Taking an entry back asks whether it is reversed first, and the revision after it** (added
+    1405/10/03, task 3.9e): a reversal and its number are one row, so a reversal seen by the first
+    question has moved the revision the second reads, and a stale page is always answered
+    `ledger.account_changed`. In the other order one saved between the two questions was answered
+    `ledger.entry_reversed`, on which the page does not load the account again, and a test was red
+    now and then. `ledger.entry_reversed` is left for a page that showed the entry reversed already.
 14. **Why work is not numbered**: a check arriving while the payment page is open does not make
     the payment typed on it wrong, and numbering work would make every delivery and correction
     depend on the account too, so a payment could make a check fail. The balance the page shows may

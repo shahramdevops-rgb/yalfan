@@ -3044,6 +3044,35 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
       red without this check's own line. Left so: `build-images.ps1` writes the label from the clock.
   - CI after the push (run 51578789287, commit `9328d37`): `stack` 96 of 96, this check `ok` in PowerShell 7 with the
     real docker; `dotnet` and `web` green: the first green run since 1405/09/21. Nothing open.
+- **3.9e A ledger test red now and then.** Added 1405/10/03, found in 3.9d's review: CI run 49388105571
+  (1405/09/23) failed `LedgerTests.Of_two_reversals_of_one_entry_at_the_same_moment_only_one_is_saved`, a refused
+  reversal answered `ledger.entry_reversed` where the test expects `ledger.account_changed`. The money was right:
+  one reversal saved, the others refused. The cause, read in the code, not made to happen: `ReverseEntry` asks the
+  account's revision and then whether the entry is reversed, in two queries, and another reversal saved between
+  the two gets the second answer. To settle in its plan: the test taking either code, since both are true, or the
+  handler giving one. *Done when:* the test passes whichever moment the other save lands in.
+  **Plan approved 1405/10/03** («بله انجام بده»), the review on opus with it, because the code holds money: the handler
+  giving one code, not the test taking either. Why: the panel loads the account again only on
+  `ledger.account_changed` (`TakeBackDialog.tsx`), so on the other code the manager was told the entry is reversed
+  over a page still showing it as standing; a test taking both would have hidden that. **Done 1405/10/03** (ADR 0039
+  point 13).
+  - The cause made to happen first: a new test,
+    `A_reversal_is_told_the_account_changed_whichever_moment_another_is_saved_in`, saves another reversal before each
+    database command of the request in turn, from the first to its INSERT, each in an account of its own. On the old
+    code one moment of the seven failed, the one before «is it reversed?», with CI's own two codes. The moment is
+    chosen by an EF command interceptor (`CommandMoment`, in the tests alone), on a second host whose requests only
+    are watched.
+  - The fix, in `ReverseEntry.cs` alone: the two questions swapped. A reversal and its number are one row, so a
+    reversal seen by the first question has moved the revision the second reads. `ledger.entry_reversed` is left for
+    a page that showed the entry reversed already, and for a reversal itself. No rule, guard, route or contract
+    changed; the price is one more query for a stale page.
+  - The same flaw looked for in the other writes and not found: a payment, a deduction and a credit ask one question
+    of the account's entries, a settlement reads its work orders and their revisions in one query, and a delivery's
+    correction already answers `ledger.entry_reversed` as its work order changed.
+  - Checked: the ledger's tests, 78 of 78; `check.ps1 -Only dotnet`: format, build, 1,313 tests, 1,312 passed and 1
+    skipped (11.4k's Linux test). Web and the stack not run, nothing of theirs changed.
+  - `reviewer` on opus: no findings. A limit it named: the moment between the INSERT and its COMMIT is reached only by
+    the older test, which sends four at once, by luck of timing.
 
 ## Phase 10 — Worker and contractor app, and SMS
 
