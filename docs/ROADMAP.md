@@ -136,7 +136,10 @@ in a worktree of its own, the first two tasks run side by side at the developer'
 how, in CLAUDE.md's Workflow): `vite` 8.3.8, its critical flaw closed, development tools only; `web audit` `PASS`
 again. **11.4k done 1405/10/03** at the developer's word («شروعش کن»; its plan «بکن»): a photo's folder moved into
 place waits out, on Windows alone, another program's moment on a new file, each wait logged (ADR 0076).
-**Next:** 11.3c, built beside it in a worktree (the story and contact pages, ADR 0077), merged by its own session.
+**3.9c done 1405/10/03**, in a worktree of its own beside 11.4k and 11.3c at the developer's word («کاری رو انجام بده
+که به اون یکی نشست ارتباطی نداشته باشه»): the server check no longer shuts its own machine out of the panel's
+login (ADR 0008 points 57 to 60).
+**Next:** 11.3c, built beside them in a worktree (the story and contact pages, ADR 0077), merged by its own session.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1003,17 +1006,11 @@ on, on the day the developer names.
   ssh cut a command past about 8191 characters without a word, so every script run on the server
   now travels on ssh's input (point 56). The server runs `ddaecbfe84e8-20261214`, holds three
   releases' images, its disk 12% used. Nothing open.
-- **3.9c The server check locks out its own machine.** Added 1405/10/02, found at the panel's release:
-  `stack-check.ps1 -Server` sends ten wrong codes to `/panel/auth/login` and an eleventh refused, from the
-  machine it runs on, so for ten minutes (the sliding window, ADR 0008) a real login from the same IP is
-  refused with «برای ورود بیش از اندازه تلاش شد». The developer's own code, sent and delivered, was refused
-  two minutes after the check. Today it costs him ten minutes; after the go-live a check run from the
-  workshop's connection would shut the office operator out. The proposal, to settle in its plan: the burst
-  and the forged `X-Forwarded-For` sent from the server itself, through Caddy on its public name, so only
-  the server's own address is counted and no person logs in from it; the check that the API logs this
-  machine's address kept with a single wrong code from here, which stays within the limit. *Done when:*
-  a login from this machine passes right after `stack-check.ps1 -Server yalfan`, and the burst is still
-  refused at the eleventh try.
+- **3.9c The server check locks out its own machine.** Done 1405/10/03 (ADR 0008 points 57 to 60): on the
+  server the burst of wrong codes is sent from inside, under a made-up address new at every run, so the
+  check shuts nobody out and runs again at once; from the machine that runs it goes one wrong code, which
+  must not be refused and must be logged with its own address. Nothing open. Whole entry and report in
+  docs/roadmap-done.md.
 
 ## Phase 4 — Attendance, live
 

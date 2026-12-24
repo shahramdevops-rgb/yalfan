@@ -340,14 +340,13 @@ are the repository's, the newest backup is under 26 hours old, matches its manif
 the expected key, and the modes are 700 and 600; and the photos: that backup took them too, every
 photo made before it has its own, for the same key, and no photo in use has lost its folder (ADR
 0074; its `photos/status` names the lost ones). A download of the panel's 667 kB script can time
-out (15 s) on a slow connection: run the check again after ten minutes rather than reading it as a
-fault. The burst of logins in it leaves
-this machine refused by the panel's login for ten minutes, so a second run within ten minutes
-fails that one check: wait the ten minutes, not less, since each run's tries start them again. A
-login to the panel from this machine in the ten minutes before, even one, takes a try from the
-burst, which then sees nine (seen 1405/09/19, after a test contractor was made through the API):
-the same wait. A login to the app counts apart, so a phone on the same connection is not locked
-out.
+out (15 s) on a slow connection: run the check again rather than reading it as a fault.
+
+The check shuts nobody out of the panel (3.9c, ADR 0008 points 57 to 60): its burst of wrong codes
+is sent on the server itself under a made-up address, new at every run, so a second run needs no
+wait. From this machine goes one wrong code, one of the ten its connection may try in ten minutes,
+and no code request, of which it has five; the check fails if that one try is refused: then ten codes were tried from this connection just
+before, by whoever logs in there, and ten minutes later it passes.
 
 What needs root is checked by hand on the server; the expected answers are in steps 5 to 8:
 
@@ -454,9 +453,6 @@ and installing the backup's units.
   `dotnet user-secrets list --project src/Yalfan.Api | sed -n 's/^Sms:Kavenegar:ApiKey = //p' | tr -d '\r' | ssh yalfan '...'`,
   the remote part reading one line and refusing an empty one; afterwards only the value's length is
   looked at. The login codes are no longer in the API's log, so the section above is history.
-- **The server check locks its own machine out of the panel's login for ten minutes:** its burst of
-  ten wrong codes fills the limit for the IP it runs from (3.9c, until fixed). Log in to the panel
-  before the check, or ten minutes after it; the app's login is counted apart and stays open.
 - **The late summary's numbers** (`LATE_SUMMARY_TO`, ADR 0057; the owner's one number for now):
   optional, so a deploy does not stop without it, but until the server's `.env` has it the day's
   summary of late work orders goes to nobody, and the API logs a warning each day one is late. It

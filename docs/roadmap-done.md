@@ -2962,6 +2962,51 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   and nothing removed. `stack-check.ps1 -Server yalfan`: 58 of 58 passed, the disk 6.4 of 57 GiB
   (12%), Docker's images 1.12 GB, the three releases only. Not a local look: no screen changed.
   Nothing open.
+- **3.9c The server check locks out its own machine.** Added 1405/10/02, found at the panel's release:
+  `stack-check.ps1 -Server` sends ten wrong codes to `/panel/auth/login` and an eleventh refused, from the
+  machine it runs on, so for ten minutes (the sliding window, ADR 0008) a real login from the same IP is
+  refused with «برای ورود بیش از اندازه تلاش شد». The developer's own code, sent and delivered, was refused
+  two minutes after the check. Today it costs him ten minutes; after the go-live a check run from the
+  workshop's connection would shut the office operator out. The proposal, to settle in its plan: the burst
+  and the forged `X-Forwarded-For` sent from the server itself, through Caddy on its public name, so only
+  the server's own address is counted and no person logs in from it; the check that the API logs this
+  machine's address kept with a single wrong code from here, which stays within the limit. *Done when:*
+  a login from this machine passes right after `stack-check.ps1 -Server yalfan`, and the burst is still
+  refused at the eleventh try.
+  **Plan approved 1405/10/03** («بساز»), a third task beside 11.4k and 11.3c at the developer's word («کاری رو
+  انجام بده که به اون یکی نشست ارتباطی نداشته باشه»), in a worktree (`D:\Yalfan-wt\3.9c`, branch `task/3.9c`);
+  its files are none of theirs.
+  **Done 1405/10/03** (ADR 0008 points 57 to 60). One thing decided against the proposal above: the burst goes
+  from the proxy's container straight to the API under a made-up client address (198.18.0.0/16, drawn at every
+  run), not from the server's own address through Caddy, because that one would be spent for a second run within
+  ten minutes, as this machine's was. Built, in `scripts/stack-check.ps1` alone: `Invoke-InsideLogins` (the
+  tries from inside, in one command); the burst from inside and the try under another client on both stacks; the
+  burst from outside, with the 429's code and `Retry-After`, kept on this machine's stack only; on the server one
+  wrong code from here after the burst, with a forged `X-Forwarded-For`, which must get the wrong-code answer and
+  be logged with this machine's address. `Get-LoginAddresses` reads the log for both stacks.
+  - Found on the way: the server check still looked in the log for «wrong login code was sent from», words that 10.2
+    changed (ADR 0046), and passed on the burst's 429 lines alone; one wrong code would never have been found. The
+    words are put right, and the stack check here now looks for its own try in the log the same way, so a change
+    of them fails on a push rather than going unseen.
+  - Found on the way: the check asked for this machine's address to be the only one logged, so with the words put
+    right an operator's typing mistake in the ten minutes before would have failed it. The address is now
+    looked for among those logged, in the last minute.
+  - The image's `wget` prints only the status line of a refusal, so on the server the 429's body and
+    `Retry-After` are not seen; the stack check here sees them, on images built from the same source.
+  Checked: the server's part in Windows PowerShell 5.1 on eight made-up answers (good; the operator's mistake
+  beside it; the burst's lines beside it; the gateway logged; the forged address logged; this connection spent;
+  nothing logged; no answer), each as it should be. Checks, on `main` with 11.4k in it: `check.ps1` `dotnet` 3 of 3
+  (1312 tests, one skipped, 11.4k's) and `web` 8 of 8 (479 tests, 216 panel, 51 contractor and 126 store screens),
+  `stack-check.ps1` 95 of 95, four of them new.
+  `stack-check.ps1 -Server yalfan` twice, the second started as the first ended: every login line `ok` both
+  times, so neither the machine nor a second run is refused; 64 of 66, the two that failed being the photos'
+  backup (11.4e, 11.4l), which waits for the next release and a backup by hand; the same once more after the review.
+  `reviewer` on opus («بکن») found no blocker and five things, all taken: each run also spent one of this
+  connection's five code requests at both doors, so on the server a renewal with no cookie is asked instead
+  (point 58); the images here are not the server's own, and what a monthly rebuild leaves unseen is said (point
+  60); a claim about other visitors' wrong codes that the stale words contradicted, put right; the log read whole
+  on this machine's stack, whose clock may lag; and its lines picked there with the server's own words.
+  Docs: ADR 0008, docs/server.md (the check's step; its warning about the lock gone).
 
 ## Phase 10 — Worker and contractor app, and SMS
 

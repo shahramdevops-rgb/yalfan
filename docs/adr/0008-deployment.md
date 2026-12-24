@@ -4,7 +4,9 @@
 - Date: 2026-12-08 (1405/09/17)
 - Written in: roadmap task 3.1 (points 1 to 15), 3.1b (points 16 to 23, the images, the stack and
   the proxy), 3.1c (points 24 to 31, the server), 3.1d (points 32 to 39, only the missing layers
-  shipped), 3.2 (points 40 to 44, the server's runbook), 3.9 (points 45 to 50, the monthly rebuild)
+  shipped), 3.2 (points 40 to 44, the server's runbook), 3.9 (points 45 to 50, the monthly rebuild),
+  3.9b (points 51 to 56, old releases and the disk), 3.9c (points 57 to 60, the login limit checked
+  without shutting anyone out)
 - Builds on: ADR 0011 (error responses, request logging), ADR 0012 (SMS login, the limits per
   number, the log provider refused outside Development), ADR 0013 (the append-only audit),
   ADR 0019 (the IBAN key), docs/ARCHITECTURE.md 13 and docs/server.md (the server as bought)
@@ -111,8 +113,9 @@ on 1405/09/17 («تأیید است، شروع کن»), changed the login limits 
     from one machine; the tests' API allows a million, because the test server gives a request no
     IP, and the limit's own tests set five and ten with an IP per request.
 12. **A refusal and a wrong code are warnings with the IP** («Too many login requests to … from …»,
-    «A wrong login code was sent from …»), not the number, which is personal data (ADR 0011); an
-    unknown number gets the same answer as a wrong code, so it is logged the same.
+    «A login code that does not work was sent at the … door from …», its words since ADR 0046), not
+    the number, which is personal data (ADR 0011); an unknown number gets the same answer as a wrong
+    code, so it is logged the same.
 13. **`AllowedHosts` must name the panel's domain outside Development and Testing**; `*` stops the
     start. A request with another `Host` gets a bare 400 from ASP.NET Core's host filtering, which
     runs before the error pipeline; nobody using the panel ever gets it. The compose sets the value,
@@ -361,8 +364,9 @@ for his password), and opened access through an ssh agent on his machine.
     where to read the rest. **The check that `yalfan_app` cannot drop `audit_entries` runs inside a
     transaction that is rolled back** (found by the review, its one blocker): on the server it
     meets the real database, and were the guard ever broken, the check must not be what deletes
-    the audit. The burst of logins leaves the checking
-    machine refused for ten minutes, harmless while nobody else logs in there.
+    the audit. The burst of logins left the checking
+    machine refused for ten minutes, harmless while nobody else logged in there; since 3.9c it does
+    not (points 57 to 60).
 31. **The certificate came from Let's Encrypt on the first start**, through the `tls-alpn-01`
     challenge on 443, validated from several places abroad within seconds (1405/09/18): the server
     is reachable from outside Iran, which point 23 left to prove. Caddy renews it 30 days ahead by
@@ -619,6 +623,44 @@ point 54 at 80%.
     The script now has no limit, and its exit code is the command's (a 20,000-character script
     with arguments checked on the server). A file left in `/tmp` by a connection that drops
     mid-run holds only the script, never a key.
+
+### The login limit checked without shutting anyone out (3.9c)
+
+57. **On the server the burst of logins is sent from inside, under a made-up client address**, not
+    from the machine that runs the check. Why: ten wrong codes spend the limit of the whole
+    connection (point 11), so at the panel's release (1405/10/02) the developer's own code, sent and
+    delivered, was refused two minutes after the check; run from the workshop's connection after the
+    go-live, it would shut the office operator out for ten minutes. The tries go from the proxy's
+    container straight to the API, with the address in `X-Forwarded-For`, which the API believes only
+    from the proxy's network (point 10): nobody outside can do the same. The address is drawn at
+    every run from 198.18.0.0/16, kept for measuring networks (RFC 2544) and so no visitor's.
+    Why not the server's own address through Caddy, as the roadmap proposed: a second run within
+    ten minutes would find it spent, as a second run from here did until now.
+58. **One wrong code goes from the checking machine, after the burst**, and must get the wrong-code
+    answer, not a 429: that the check leaves its own connection free to log in is itself checked, at
+    every run. It costs that connection one of its ten tries, and none of its five code requests:
+    until the review of 3.9c each run also asked for a code for a malformed number at both doors, to
+    see the headers on the API's 400, which spends one of the five though nothing is sent, so a
+    check run twice from the office left three for everyone there. On the server a renewal with no
+    cookie, a 401 with no limit on it, is asked instead; the stack check here asks both.
+59. **That one try carries a forged `X-Forwarded-For`**, and the API's log must hold the address the
+    server sees this machine's ssh connection come from, and not the forged one: with it, Caddy
+    replacing the header and the API believing Caddy are checked over the real connection. The
+    log's last minute is read, and the address looked for among those in it, not asked to be the
+    only one: after the go-live an operator's typing mistake in the same minute is logged beside it.
+    Found while building it: the check still looked for the log's words from before 10.2, and passed
+    on the burst's refusals alone; one wrong code would never have been found, nor would another
+    visitor's, which failed the check until those words changed. So the log is now read with the
+    same words for a try made from inside, on every push, and a change of them fails there.
+60. **What the server's check no longer sees, the stack check here does** (`check.ps1` and CI, on
+    images built from the same source): the burst through Caddy from outside, the 429's
+    `request.too_many` and its `Retry-After`, which the image's `wget` does not print for a refusal,
+    and a forged address refused once the limit is spent. The burst from inside runs there too, so
+    what checks the server is itself checked first. Not the same images: a monthly rebuild
+    (points 45 to 50) ships newer base images than a check here may have used, so were a new Caddy
+    to spoil a 429 on its way out, the server's check would not see it, and the next check here on
+    fresh bases would (CI starts without any). Accepted: the limit itself still refuses, and Caddy's
+    part in it, the client's address, is checked on the server by point 59.
 
 ## Consequences
 

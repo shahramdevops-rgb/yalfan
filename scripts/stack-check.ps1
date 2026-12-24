@@ -18,7 +18,7 @@
         each with its manifest and icons, each in Chrome under the policy and installable; the
         store's site (task 11.2b, ADR 0062), its pages each with a policy and a nonce of their own,
         in Chrome at a phone's width, and its server, which reaches the API and nothing else; then
-        the login limit per IP at the panel, and from inside, the database's guards;
+        the login limit per IP at the panel, from outside and from inside, and the database's guards;
       - checks that the image encrypts for the expected key, then takes two backups the way the
         server's timer does (task 3.3, ADR 0045), with a key pair made for the run, and opens the
         newest: its hashes, its tables and the rows it counted, rows that read like the dump's own
@@ -83,8 +83,9 @@
     and the application's directory, with Docker's images and volumes, "WARN" past -MaxDiskUse
     percent; and the releases whose images the server holds, "WARN" when one older than the last
     three of the deploy's history is still there. The burst of
-    logins leaves this machine's IP refused for ten minutes, which costs nothing while nobody
-    else logs in there; a second run within them fails that check.
+    logins is sent from inside, under a made-up address new at every run, so it shuts nobody out of
+    the panel and the check can be run again at once; from this machine goes one wrong code and
+    no code request, and that one must not be refused (task 3.9c, ADR 0008 points 57 to 60).
 
 .PARAMETER PanelHost
     With -Server: the panel's host name; panel.yalfan.ir by default.
@@ -310,9 +311,10 @@ function Invoke-SiteChecks($Site) {
 
     # The headers on every kind of response: the app, a built file, a client-side route, a missing
     # built file (an error Caddy writes itself), the API's refusal of a caller who is not logged
-    # in, and its validation error, both at the site's own door. The last asks for a code for a
-    # malformed number, so nothing is sent; it counts against the code requests' limit of that
-    # door, not the code tries' below.
+    # in, by GET and by POST, and its validation error, all at the site's own door. The last asks
+    # for a code for a malformed number, so nothing is sent, but it spends one of the five code
+    # requests the connection has at that door in ten minutes: only here, because on the server they
+    # are of whoever logs in from this connection (ADR 0008 point 58; found by 3.9c's review).
     $index = Test-SecurityHeaders $Site '/' 200
     $asset = [regex]::Match($index.Body, '/assets/[^"]+\.js').Value
     if ($asset) {
@@ -326,7 +328,10 @@ function Invoke-SiteChecks($Site) {
         $route.Body -match '<div id="root">' -and $route.Headers['cache-control'] -eq 'no-cache') ([string]$route.Headers['cache-control'])
     Test-SecurityHeaders $Site '/assets/missing-00000000.js' 404 | Out-Null
     Test-SecurityHeaders $Site "$($Site.Door)auth/me" 401 | Out-Null
-    Test-SecurityHeaders $Site "$($Site.Door)auth/otp" 400 -Method POST -Body '{"mobileNumber":"123"}' | Out-Null
+    Test-SecurityHeaders $Site "$($Site.Door)auth/refresh" 401 -Method POST | Out-Null
+    if (-not $remote) {
+        Test-SecurityHeaders $Site "$($Site.Door)auth/otp" 400 -Method POST -Body '{"mobileNumber":"123"}' | Out-Null
+    }
 
     # Only its own door reaches the API: here the other app's door is no more than a client-side
     # route, which gets this app's page, never an answer of the API (ADR 0052 point 8).
@@ -458,6 +463,43 @@ function Invoke-StoreChecks {
         $way -eq '' -and $lookup.Output.Trim() -match '^(ENOTFOUND|EAI_AGAIN)$') "default route via '$way'; db: $($lookup.Output)"
 }
 
+function Invoke-InsideLogins([string]$Client, [int[]]$Numbers) {
+    # Tries of a wrong code sent to the API from inside the proxy's network, as Caddy forwards them,
+    # under a client address of our choosing: the API believes the proxy's network, and nobody else
+    # can do this. Returns the status of each try, 0 for one with no answer, and all that was
+    # printed; the image's wget prints no more of a refusal than its status line. The bodies go in
+    # base64, because Windows PowerShell mangles a native argument's double quotes.
+    $bodies = @($Numbers | ForEach-Object {
+            [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes(('{{"mobileNumber":"0912000{0:D4}","code":"000000"}}' -f $_)))
+        })
+    $run = Invoke-Compose @('exec', '-T', 'proxy', 'sh', '-c', (
+            "for body in $($bodies -join ' '); do echo try; echo `$body | base64 -d > /tmp/login.json; " +
+            "wget -q -S -O /dev/null -T 5 --header 'Host: $panelHost' --header 'Content-Type: application/json' " +
+            "--header 'X-Forwarded-For: $Client' --post-file /tmp/login.json http://api:8080/panel/auth/login 2>&1; done; true"))
+    $statuses = @($run.Output -split '(?m)^try\s*$' | Select-Object -Skip 1 | ForEach-Object {
+            if ($_ -match 'HTTP/1\.1 (\d{3})') { [int]$Matches[1] } else { 0 }
+        })
+    [pscustomobject]@{ Statuses = $statuses; Output = $run.Output }
+}
+
+function Get-LoginAddresses {
+    # The client addresses in the API's log, from its two lines that carry one: a code that does
+    # not work (SessionEndpoints) and a refused try (LoginRateLimits). On the server only those lines
+    # of the last minute come back (codes stay there, as in Get-LoggedErrors); here the whole log is
+    # read, the stack being new, because Docker's clock may lag this machine's after a sleep, and its
+    # lines picked with the same words, so that the server's grep is itself checked on every push.
+    $refusal = 'login code that does not work was sent at the|Too many login requests to'
+    $logged = if ($remote) {
+        (Invoke-Server ("cd $Directory && docker compose logs --no-color --no-log-prefix --since 1m api | " +
+                "grep -E '$refusal' || true")).Output
+    }
+    else {
+        @((Invoke-Compose @('logs', '--no-color', '--no-log-prefix', 'api')).Output -split "`n" | Where-Object { $_ -cmatch $refusal }) -join "`n"
+    }
+    [regex]::Matches($logged, '(?:login code that does not work was sent at the \S+ door|Too many login requests to \S+) from "?([0-9A-Fa-f:.]+?)"?(?:;|\s|$)') |
+        ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
+}
+
 function Get-DefaultGateway([string]$Service) {
     # A service's way out: the gateway of its default route, from /proc/net/route, which every image
     # can print; '' when it has none. The kernel writes the address in hex, its bytes reversed.
@@ -539,33 +581,52 @@ function Invoke-Checks {
 
     # A burst of logins from one IP: ten code tries pass the limit (each one refused as a wrong
     # code), the eleventh is a 429; and a client cannot get counted under another IP by sending
-    # X-Forwarded-For itself, because Caddy replaces it.
-    $statuses = @(1..10 | ForEach-Object {
-            (Invoke-Http "$httpsBase/panel/auth/login" -Method POST `
-                -Body ('{{"mobileNumber":"0912000{0:D4}","code":"000000"}}' -f (100 + $_))).Status
-        })
-    $within = @($statuses | Where-Object { $_ -ge 400 -and $_ -lt 500 -and $_ -ne 429 }).Count -eq 10
-    $refused = Invoke-Http "$httpsBase/panel/auth/login" -Method POST -Body '{"mobileNumber":"09120000111","code":"000000"}'
-    Add-Result 'a burst of logins from one IP is refused after ten tries' (
-        $within -and $refused.Status -eq 429 -and $refused.Body -match '"request\.too_many"' -and $refused.Headers.ContainsKey('retry-after')) (
-        "tries: $($statuses -join ' '); then $($refused.Status) $($refused.Body)")
-    $spoofed = Invoke-Http "$httpsBase/panel/auth/login" -Method POST `
-        -Body '{"mobileNumber":"09120000112","code":"000000"}' -Headers @{ 'X-Forwarded-For' = '203.0.113.7' }
-    Add-Result 'a client cannot choose its IP with X-Forwarded-For' ($spoofed.Status -eq 429) "$($spoofed.Status) $($spoofed.Body)"
+    # X-Forwarded-For itself, because Caddy replaces it. From outside only here: on the server it
+    # would shut this machine's whole connection, the office's one day, out of the panel's login for
+    # ten minutes (ADR 0008 point 57), so there one try goes from outside (Invoke-ServerChecks).
+    if (-not $remote) {
+        $statuses = @(1..10 | ForEach-Object {
+                (Invoke-Http "$httpsBase/panel/auth/login" -Method POST `
+                    -Body ('{{"mobileNumber":"0912000{0:D4}","code":"000000"}}' -f (100 + $_))).Status
+            })
+        $within = @($statuses | Where-Object { $_ -ge 400 -and $_ -lt 500 -and $_ -ne 429 }).Count -eq 10
+        $refused = Invoke-Http "$httpsBase/panel/auth/login" -Method POST -Body '{"mobileNumber":"09120000111","code":"000000"}'
+        Add-Result 'a burst of logins from one IP is refused after ten tries' (
+            $within -and $refused.Status -eq 429 -and $refused.Body -match '"request\.too_many"' -and $refused.Headers.ContainsKey('retry-after')) (
+            "tries: $($statuses -join ' '); then $($refused.Status) $($refused.Body)")
+        $spoofed = Invoke-Http "$httpsBase/panel/auth/login" -Method POST `
+            -Body '{"mobileNumber":"09120000112","code":"000000"}' -Headers @{ 'X-Forwarded-For' = '203.0.113.7' }
+        Add-Result 'a client cannot choose its IP with X-Forwarded-For' ($spoofed.Status -eq 429) "$($spoofed.Status) $($spoofed.Body)"
+    }
 
-    # The two above pass just as well if the API does not believe Caddy at all, counting every
+    # The same burst from inside, under an address nobody has: from 198.18.0.0/15, kept for
+    # measuring networks (RFC 2544), and drawn anew at every run, so a run does not meet the tries of
+    # the one before. Run on this machine's stack too, not only on the server, so that what checks
+    # the server is itself run on every push.
+    $burst = Invoke-InsideLogins "198.18.$(Get-Random -Maximum 256).$(Get-Random -Maximum 256)" @(101..111)
+    $tries = @($burst.Statuses)
+    Add-Result 'a burst of logins under one client IP is refused after ten tries' (
+        $tries.Count -eq 11 -and $tries[10] -eq 429 -and
+        @($tries[0..9] | Where-Object { $_ -ge 400 -and $_ -lt 500 -and $_ -ne 429 }).Count -eq 10) (
+        "tries: $($tries -join ' ')$(if ($tries.Count -ne 11 -or $tries -contains 0) { "; $($burst.Output)" })")
+
+    # All of the above pass just as well if the API does not believe Caddy at all, counting every
     # visitor as the proxy, so that one stranger's ten tries lock the whole office out. So: a
-    # login sent to the API from inside the proxy's network, naming another client, is counted
-    # under that client and gets through to the wrong-code answer. Were Proxy:KnownNetworks wrong,
-    # it would be counted under the proxy's own address, spent above, and refused with a 429.
-    # The body goes in base64, because Windows PowerShell mangles a native argument's double quotes.
-    $login = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes('{"mobileNumber":"09120000113","code":"000000"}'))
-    $direct = Invoke-Compose @('exec', '-T', 'proxy', 'sh', '-c', (
-            "echo $login | base64 -d > /tmp/login.json && wget -q -S -O /dev/null -T 5 " +
-            "--header 'Host: $panelHost' --header 'Content-Type: application/json' --header 'X-Forwarded-For: 198.51.100.9' " +
-            "--post-file /tmp/login.json http://api:8080/panel/auth/login"))
+    # login from the same place, naming another client, is counted under that client and gets
+    # through to the wrong-code answer. Were Proxy:KnownNetworks wrong, it would be counted under
+    # the proxy's own address, spent just above, and refused with a 429.
+    $client = "198.19.$(Get-Random -Maximum 256).$(Get-Random -Maximum 256)"
+    $direct = Invoke-InsideLogins $client @(113)
+    $answer = @($direct.Statuses)
     Add-Result 'the API counts logins by the client IP Caddy forwards' (
-        $direct.Output -match 'HTTP/1\.1 4\d\d' -and $direct.Output -notmatch 'HTTP/1\.1 429') $direct.Output
+        $answer.Count -eq 1 -and $answer[0] -ge 400 -and $answer[0] -lt 500 -and $answer[0] -ne 429) $direct.Output
+
+    # And that try is in the log with that address, read the way the server's check reads this
+    # machine's own: the log's words changed once (10.2) and that check went on without them,
+    # passing on the burst's refusals alone (found in 3.9c).
+    $addresses = @(Get-LoginAddresses)
+    Add-Result 'a wrong login code is logged with the client IP Caddy forwards' ($addresses -contains $client) (
+        "sent as $client; logged: $($addresses -join ', ')")
 
     # The API's role owns nothing, so it cannot drop the audit (ADR 0008 point 4). Inside a
     # transaction that is rolled back, because on the server this runs against the real database:
@@ -1146,17 +1207,22 @@ function Invoke-ServerChecks {
         finally { $client.Dispose() }
     }
 
+    # One wrong code from this machine, the only one a run sends from outside: after the burst
+    # above it still gets the wrong-code answer, so whoever logs in from this connection, the
+    # office's one day, is not shut out by the check (ADR 0008 point 58).
+    $own = Invoke-Http "$httpsBase/panel/auth/login" -Method POST `
+        -Body '{"mobileNumber":"09120000112","code":"000000"}' -Headers @{ 'X-Forwarded-For' = '203.0.113.7' }
+    Add-Result 'the burst of logins leaves this machine free to log in' (
+        $own.Status -ge 400 -and $own.Status -lt 500 -and $own.Status -ne 429) (
+        "$($own.Status) $($own.Body) $($own.Error)$(if ($own.Status -eq 429) { ': were ten codes tried from this connection in the last ten minutes?' })")
+
     # The API logs each visitor's own address, not Docker's gateway or the proxy (ADR 0008 point
-    # 23): the burst's tries above were logged with the address they came from, which must be the
-    # one the server sees this machine's ssh connection come from. The inside check's made-up
-    # client, 198.51.100.9, is left out.
+    # 23), nor the one a client claims: that try, sent with a forged X-Forwarded-For, was logged
+    # with the address the server sees this machine's ssh connection come from. Someone else's
+    # wrong code in the same minute is logged beside it, so the address is looked for among them.
     $seen = (Invoke-Server 'echo "${SSH_CLIENT%% *}"').Output.Trim()
-    # Only the two lines that carry an address come back (codes stay on the server, as above).
-    $logged = (Invoke-Server ("cd $Directory && docker compose logs --no-color --no-log-prefix --since 10m api | " +
-            "grep -E 'wrong login code was sent from|Too many login requests to' || true")).Output
-    $addresses = @([regex]::Matches($logged, '(?:wrong login code was sent|Too many login requests to \S+) from "?([0-9A-Fa-f:.]+?)"?(?:;|\s|$)') |
-            ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -ne '198.51.100.9' } | Select-Object -Unique)
-    Add-Result "the API logs this machine's own IPv4 address" ($seen -and $addresses.Count -eq 1 -and $addresses[0] -eq $seen) (
+    $addresses = @(Get-LoginAddresses)
+    Add-Result "the API logs this machine's own IPv4 address" ($seen -and $addresses -contains $seen -and $addresses -notcontains '203.0.113.7') (
         "logged: $($addresses -join ', '); the server sees this machine as '$seen'")
 
     # IPv6 is checked once the panel has an AAAA record; until then no visitor reaches it over IPv6.
