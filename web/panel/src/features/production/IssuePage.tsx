@@ -183,11 +183,13 @@ export function IssuePage({ way }: { way: Way }) {
       void queryClient.invalidateQueries({ queryKey: issuingsKey });
       void queryClient.invalidateQueries({ queryKey: orderKey(order) });
       void queryClient.invalidateQueries({ queryKey: orderSearchesKey });
-      // Nothing typed is kept for a second issue by mistake from the back button; the days are.
+      // Nothing typed is kept for a second issue by mistake from the back button; the days are. The new
+      // address is drawn at once, with that: left to the router's own time, the count's step was drawn
+      // before it, empty and with the focus, as if nothing had been issued (2.12e).
       setTyped({ job: null, terms: { ...noTerms, days: terms.days } });
       void navigate(
         way === 'order' ? givenAddress(order, contractor, issued.id) : issuedAddress(contractor, issued.id),
-        { replace: true },
+        { replace: true, flushSync: true },
       );
     } catch (error) {
       const { code } = toProblem(error);

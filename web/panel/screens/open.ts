@@ -106,6 +106,27 @@ export async function focusAsDrawn(page: Page, selector: string): Promise<() => 
 }
 
 /**
+ * What the first `selector` on the page says in each drawing from now on, '' while there is none, written
+ * down when it changes: what is drawn on the way to a page, and gone again before a test that waits for
+ * that page could see it (task 2.12e).
+ */
+export async function recordDrawings(page: Page, selector: string): Promise<() => Promise<string[]>> {
+  await page.evaluate((wanted) => {
+    const read = () => document.querySelector(wanted)?.textContent ?? '';
+    const drawings = [read()];
+    (window as Window & { drawings?: string[] }).drawings = drawings;
+    new MutationObserver(() => {
+      const now = read();
+      if (now !== drawings[drawings.length - 1]) {
+        drawings.push(now);
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }, selector);
+
+  return () => page.evaluate(() => (window as Window & { drawings?: string[] }).drawings ?? []);
+}
+
+/**
  * Puts a dialog on a whole pixel before its picture is taken. A dialog is centred in the window, so one
  * whose height and the window's differ by an odd number stands on half a pixel, where its rounded
  * corners are drawn a little differently from run to run (the payment's summary, seen in 2.10b): one

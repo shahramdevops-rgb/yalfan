@@ -168,8 +168,9 @@ and search (ADR 0085).
 **3.9f done the same day** in a worktree beside 11.5c, chosen since the two share no code: the audit test red now
 and then, each host given a logger of its own (ADR 0011).
 **2.12d done 1405/10/04**: why two browser tests were red now and then, a focus that came late on the panel's steps and
-a store test that scrolled too early (ADR 0031, ADR 0063); 2.12e split from it.
-**Next:** the developer chooses: 2.12e (small), 11.5e (once the workshop has its words) or 11.4h.
+a store test that scrolled too early (ADR 0031, ADR 0063); 2.12e split from it. **2.12e done the same day**: the
+count's step no longer seen again for a moment after a work order is issued (ADR 0003 point 21).
+**Next:** the developer chooses: 11.5e (once the workshop has its words) or 11.4h.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -831,11 +832,9 @@ reasons in `docs/design/flows.md`):
   take itself back from a fast Tab, so the Enter after it issued nothing; it comes with the drawing now, on every
   page that gives one. The store's was the test alone, which scrolled before the page had gone to its top. Whole entry
   and report in docs/roadmap-done.md.
-- **2.12e A step seen again for a moment after issuing.** Added 1405/10/04, found in 2.12d's trials and there before
-  it: once a work order is issued, the count's step is drawn, empty and with the focus in its box, until the page that
-  says it was issued takes its place: 5 to 370 ms, on a computer kept busy. Read in the code, not yet tried: what was
-  typed is cleared at once (`setTyped`, `IssuePage.tsx`) while the router draws the new address a little later.
-  Nothing wrong is issued by it. *Done when:* after the issue button the next thing drawn is that page, with a test.
+- **2.12e A step seen again for a moment after issuing.** Done 1405/10/04 (ADR 0003 point 21): after the issue
+  button the next thing drawn is the page that says it was issued, no longer the count's step, empty, before it.
+  Whole entry and report in docs/roadmap-done.md.
 
 ## Phase 3 — First release
 

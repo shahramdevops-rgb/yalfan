@@ -186,7 +186,10 @@ printer takes A4 and A5, no receipt roll.
 21. **After the issue, a page that says so**: the work order's number, what went to whom and by
     when, «کار دیگر برای …» (his jobs, where the focus goes) and «نفر دیگر». It does not say that
     the manager is told of a late one, because the late list comes with 2.11; printing joined it in
-    2.9d (point 24).
+    2.9d (point 24). It is the next thing drawn after the issue button (1405/10/04, task 2.12e): the
+    address is changed with `flushSync`, as receiving does, in one drawing with the typed terms
+    dropped (point 14). Left to the router's own time, the count's step was drawn before it, empty
+    and with the focus, as if nothing had been issued.
 22. **A started order's bags are read only on its page** (point 11), as a closed order's, and only
     its due date is typed, sent with the bags as they are through the page's one line of saves
     (ADR 0042 points 12 and 13).

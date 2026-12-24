@@ -192,6 +192,10 @@ in the page:
 - **A focus the page gives by itself is given as the step is drawn**, in `useLayoutEffect`, never in
   `useEffect`, which runs some milliseconds later and takes the focus back from a Tab pressed in between
   (ADR 0031 point 2; `focusAsDrawn` in `screens/open.ts` tests it).
+- **A page that drops what was typed and goes on draws both at once**: `navigate(…, { flushSync: true })`
+  (issuing, receiving). The router draws a new address when it has time, so the emptied form is seen
+  before the next page (ADR 0003 point 21; `recordDrawings` in `screens/open.ts` tests it). A form that
+  stays as it is, its button busy, until the next page comes (a new model) needs none.
 - **A page whose numbers are acted on** (what he brought, a correction) waits for its read
   (`isReading`) and draws nothing from an earlier page's copy; when its record changes under it, it
   says so (`useOthersChanges`) and never that nothing was saved, since the change may be its own,

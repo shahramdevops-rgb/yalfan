@@ -2279,6 +2279,31 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     the order of the focuses, the picker's and then its page's, and found no other `useEffect` that gives one.
   - Not shown to the developer on a local copy, as said in the plan: nothing looks different. On the server with the
     next release.
+- **2.12e A step seen again for a moment after issuing.** Added 1405/10/04, found in 2.12d's trials and there before
+  it: once a work order is issued, the count's step is drawn, empty and with the focus in its box, until the page that
+  says it was issued takes its place: 5 to 370 ms, on a computer kept busy. Read in the code, not yet tried: what was
+  typed is cleared at once (`setTyped`, `IssuePage.tsx`) while the router draws the new address a little later.
+  Nothing wrong is issued by it. *Done when:* after the issue button the next thing drawn is that page, with a test.
+  **Done 1405/10/04** (ADR 0003 point 21), started on the developer's word («شروعش کن») with no plan of its own, since
+  the fix is one option on one call.
+  - The cause was the one read: the router draws a new address in React's `startTransition`, which waits behind the
+    cleared terms. `flushSync: true` on that `navigate` draws both in one, as receiving has done since 2.9b.
+  - Two tests, `issue-straight` and `give-straight` (from an order's page), write down every drawing after the issue
+    button (`recordDrawings`, `screens/open.ts`): both red on the old code, with the count's step in the list, and
+    80 of 80 green after it.
+  - Not done: leaving the terms uncleared until the page comes. The summary would stay with its button free to press,
+    and a second Enter could issue the same work twice.
+  - The same shape was looked for elsewhere: a new model, a new contractor or worker and a new order keep their form,
+    its button busy, until the next page comes, and need nothing.
+  - Found beside it, there before and not fixed: when an issue is refused because the job itself is gone (the order
+    closed, his kind of work unticked), «این کار دیگر برای او نمانده است» is drawn for a moment before the step that
+    says why. What it says is true, and the step after it says more.
+  - The checks, on top of 2.12d: .NET 1,384 passed and 1 skipped (the Linux test), web 518, screens 262, 51 and 150,
+    the stack 102.
+  - `reviewer` on sonnet (named before it ran, the developer agreeing; no money, access or login): no findings. Asked
+    above all whether the same work could now be issued twice, it read the router's own code and found no drawing with
+    a free issue button.
+  - Not shown to the developer on a local copy: nothing looks different. On the server with the next release.
 
 ## Phase 3 — First release
 

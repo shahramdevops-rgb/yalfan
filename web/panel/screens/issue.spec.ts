@@ -4,7 +4,7 @@ import { modelTitle } from '../src/features/production/orderForm';
 import { formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { formatRial } from '@yalfan/shared/format/money';
 import { errorMessage, t } from '../src/shared/i18n/fa';
-import { focusAsDrawn, onPage } from './open';
+import { focusAsDrawn, onPage, recordDrawings } from './open';
 import * as sample from './sample';
 
 // Behaviour tests of issuing work (task 2.9, ADR 0003 "The screens"): the five steps from the
@@ -172,6 +172,24 @@ test.describe('one width', () => {
       await onAnother();
     });
   });
+
+  for (const [name, address] of [
+    ['issue-straight', countAddress],
+    ['give-straight', giveAddress('count', { ...bodyOf12, contractor: him.id })],
+  ] as const) {
+    test(name, async ({ page }) => {
+      // From the issue button straight to the page that says it was issued. The count's step was drawn
+      // between them, empty and with the focus, as if nothing had been issued (2.12e).
+      await onPage(page, address, t('issue.countHint', { left: '۶۰' }), async () => {
+        await toCheck(page);
+        const drawings = await recordDrawings(page, 'main h2');
+        await issueButton(page).click();
+        const done = t('issue.doneTitle', { number: '۳۲' });
+        await expect(page.getByText(done)).toBeVisible();
+        expect(await drawings()).toEqual([t('issue.summary'), done]);
+      });
+    });
+  }
 
   test('issue-refused', async ({ page }) => {
     const sent = recordIssues(page);
