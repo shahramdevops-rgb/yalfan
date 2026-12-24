@@ -3,7 +3,7 @@ using Yalfan.Domain.Common;
 namespace Yalfan.Domain.Catalog;
 
 /// <summary>
-/// The name of a category, fabric, colour or size in one language. Names live in these rows,
+/// The name of a category, fabric or size in one language. Names live in these rows,
 /// never in a single Persian column, because the store shows them in three languages (ADR 0006).
 /// The panel fills only Persian.
 /// </summary>

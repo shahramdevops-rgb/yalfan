@@ -15,7 +15,6 @@ internal sealed class GetProductHandler(IAppDbContext db) : IQueryHandler<GetPro
         var product = await db.Products
             .AsNoTracking()
             .Include(p => p.Sizes)
-            .Include(p => p.Variants)
             .SingleOrDefaultAsync(p => p.Id == query.Id, cancellationToken);
         if (product is null)
         {

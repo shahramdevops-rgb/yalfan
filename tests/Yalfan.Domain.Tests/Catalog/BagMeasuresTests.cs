@@ -65,11 +65,11 @@ public class BagMeasuresTests
         var product = WithoutSizes();
         product.SetMeasures(null, Tote);
 
-        product.AddSize("کوچک", (_, _) => true);
+        product.AddSize("کوچک");
         Assert.Equal(BagMeasures.None, product.Measures);
         Assert.Equal(Tote, product.Sizes[0].Measures);
 
-        product.AddSize("بزرگ", (_, _) => true);
+        product.AddSize("بزرگ");
         Assert.Equal([Tote, BagMeasures.None], product.Sizes.Select(size => size.Measures));
     }
 }

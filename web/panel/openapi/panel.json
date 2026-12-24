@@ -411,155 +411,6 @@
         }
       }
     },
-    "/panel/catalog/colours": {
-      "get": {
-        "tags": [
-          "Catalog"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CatalogListItem"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Catalog"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateColourCommand"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogListItem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/panel/catalog/colours/{id}": {
-      "put": {
-        "tags": [
-          "Catalog"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RenameRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogListItem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/panel/catalog/colours/{id}/deactivate": {
-      "post": {
-        "tags": [
-          "Catalog"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogListItem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/panel/catalog/colours/{id}/activate": {
-      "post": {
-        "tags": [
-          "Catalog"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogListItem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/panel/catalog/products": {
       "get": {
         "tags": [
@@ -892,124 +743,6 @@
           },
           "required": true
         },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProductDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/panel/catalog/products/{id}/variants": {
-      "post": {
-        "tags": [
-          "Catalog"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddVariantsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProductDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/panel/catalog/products/{id}/variants/{variantId}/deactivate": {
-      "post": {
-        "tags": [
-          "Catalog"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "variantId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProductDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/panel/catalog/products/{id}/variants/{variantId}/activate": {
-      "post": {
-        "tags": [
-          "Catalog"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "variantId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -4299,23 +4032,6 @@
           }
         }
       },
-      "AddVariantsRequest": {
-        "required": [
-          "variants"
-        ],
-        "type": "object",
-        "properties": {
-          "variants": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/VariantToAdd"
-            }
-          }
-        }
-      },
       "CancellationRequest": {
         "required": [
           "revision",
@@ -4828,20 +4544,6 @@
           }
         }
       },
-      "CreateColourCommand": {
-        "required": [
-          "name"
-        ],
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
       "CreateContractorCommand": {
         "required": [
           "fullName",
@@ -4907,8 +4609,7 @@
           "name",
           "description",
           "categoryId",
-          "sizes",
-          "variants"
+          "sizes"
         ],
         "type": "object",
         "properties": {
@@ -4938,15 +4639,6 @@
             ],
             "items": {
               "type": "string"
-            }
-          },
-          "variants": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/NewVariant"
             }
           }
         }
@@ -5269,8 +4961,6 @@
           "active",
           "position",
           "fabric",
-          "colour",
-          "size",
           "amount",
           "startsOn",
           "fullName",
@@ -5316,7 +5006,6 @@
         "enum": [
           "model",
           "size",
-          "bag",
           "pattern",
           "photo",
           "rate",
@@ -5733,36 +5422,6 @@
               "integer"
             ],
             "format": "int64"
-          }
-        }
-      },
-      "NewVariant": {
-        "required": [
-          "fabricId",
-          "colourId",
-          "size"
-        ],
-        "type": "object",
-        "properties": {
-          "fabricId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          },
-          "colourId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          },
-          "size": {
-            "type": [
-              "null",
-              "string"
-            ]
           }
         }
       },
@@ -6428,8 +6087,7 @@
           "isInStore",
           "price",
           "measures",
-          "sizes",
-          "variants"
+          "sizes"
         ],
         "type": "object",
         "properties": {
@@ -6480,12 +6138,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SizeDetails"
-            }
-          },
-          "variants": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VariantDetails"
             }
           }
         }
@@ -6649,7 +6301,6 @@
           "number",
           "name",
           "category",
-          "variantCount",
           "isActive"
         ],
         "type": "object",
@@ -6674,10 +6325,6 @@
                 "$ref": "#/components/schemas/CatalogOptionSummary"
               }
             ]
-          },
-          "variantCount": {
-            "type": "integer",
-            "format": "int32"
           },
           "isActive": {
             "type": "boolean"
@@ -7673,76 +7320,6 @@
           },
           "role": {
             "$ref": "#/components/schemas/Role"
-          }
-        }
-      },
-      "VariantDetails": {
-        "required": [
-          "id",
-          "sku",
-          "fabric",
-          "colour",
-          "size",
-          "isActive"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "sku": {
-            "type": "string"
-          },
-          "fabric": {
-            "$ref": "#/components/schemas/CatalogListItem"
-          },
-          "colour": {
-            "$ref": "#/components/schemas/CatalogListItem"
-          },
-          "size": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CatalogOptionSummary"
-              }
-            ]
-          },
-          "isActive": {
-            "type": "boolean"
-          }
-        }
-      },
-      "VariantToAdd": {
-        "required": [
-          "fabricId",
-          "colourId",
-          "sizeId"
-        ],
-        "type": "object",
-        "properties": {
-          "fabricId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          },
-          "colourId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          },
-          "sizeId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
           }
         }
       },

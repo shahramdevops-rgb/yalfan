@@ -62,6 +62,7 @@ production_order_lines  id, production_order_id, size_id (null), quantity (> 0),
    is handed. The note on the slip, on giving out, on receiving and in the contractors' app
    («رنگ‌ها جدا شمرده نمی‌شوند») stays as it is: still true, and the bags he is handed still have colours. Whether it
    should name the sizes too is asked with 2.12c.
+   *Changed by ADR 0082 (2.12c):* it does, «رنگ‌ها و سایزها جدا شمرده نمی‌شوند».
 
 ### The rows already entered
 
@@ -86,7 +87,7 @@ production_order_lines  id, production_order_id, size_id (null), quantity (> 0),
 
 - A model needs no fabric or colour to be ordered: its name and its outside parts' rates are enough.
 - `product_variants` is read by nothing in production from here on, and by the store only where 11.4i left
-  it; 2.12c removes what is left from the model's page, with the colour list.
+  it; 2.12c removes what is left from the model's page, with the colour list. *Done, ADR 0082.*
 - Finished goods (6.6) were to enter stock per SKU, a fabric × colour × size. An order no longer knows them,
   so the finished pieces are to be counted by the store's bag (made by its photos, ADR 0070) and its size,
   typed when they are ready. Settled in 6.6's plan, noted there.

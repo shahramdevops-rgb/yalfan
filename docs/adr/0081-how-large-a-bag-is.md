@@ -27,7 +27,7 @@ measures below, and no field for the body.
    typed with a zero too many.
 4. **Of each size; of the model itself while it has none.** A model with sizes has no measures of its own, or
    the store would have two answers to one question, so they are refused as `catalog.measures_of_each_size`
-   (409). **When a model gets its first size, its measures become that size's**, as its bags do (ADR 0023): they
+   (409). **When a model gets its first size, its measures become that size's**, as its bags did (ADR 0023; gone since ADR 0082): they
    were read off the bag that size now names.
 5. **Eight empty columns** (`width_cm`, `height_cm`, `depth_cm`, `strap_cm` on `products` and `product_sizes`),
    not a table: they are always read with their row and never alone. Nothing existing changes.

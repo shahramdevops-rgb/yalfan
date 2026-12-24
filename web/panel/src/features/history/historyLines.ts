@@ -13,19 +13,13 @@ export interface HistoryLine {
   amount?: string;
   /** The Rial amount it was before, smaller and quieter after the new one. */
   oldAmount?: string;
-  /** What a new model or person was made with, or the bags folded under one line. */
+  /** What a new model or person was made with. */
   details?: string[];
-  /** The details stay closed until tapped: a new model can bring hundreds of bags in one save. */
-  folded?: boolean;
 }
 
-/** More bag lines than this in one save are folded under one line. */
-export const foldBagsAfter = 6;
-
 /**
- * Kept left to right inside a Persian line, as the model's and the lists' pages show them: a bag's
- * code or a mobile would otherwise read in reverse groups («۲۲۳۳ ۱۱۱ ۰۹۱۲»). A Unicode isolate,
- * because the lines are text.
+ * Kept left to right inside a Persian line, as the lists' pages show it: a mobile would otherwise read in
+ * reverse groups («۲۲۳۳ ۱۱۱ ۰۹۱۲»). A Unicode isolate, because the lines are text.
  */
 export const leftToRight = (text: string) => `\u2066${text}\u2069`;
 
@@ -36,8 +30,6 @@ const fieldLabels: Record<HistoryFieldName, MessageKey> = {
   active: 'history.field.active',
   position: 'history.field.position',
   fabric: 'history.field.fabric',
-  colour: 'history.field.colour',
-  size: 'history.field.size',
   amount: 'history.field.amount',
   startsOn: 'history.field.startsOn',
   fullName: 'parties.fullName',
@@ -59,38 +51,25 @@ const fieldLabels: Record<HistoryFieldName, MessageKey> = {
 
 type RecordPart = 'model' | 'contractor' | 'worker';
 
-/** A line, and whether it is about a bag or the order of the sizes, parts or photos, to fold or merge afterwards. */
+/** A line, and whether it is about the order of the sizes, parts or photos, to merge afterwards. */
 interface Drafted extends HistoryLine {
-  about?: 'bag' | 'sizeOrder' | 'partOrder' | 'photoOrder';
+  about?: 'sizeOrder' | 'partOrder' | 'photoOrder';
 }
 
 /**
  * The lines of one save, in the API's order: the record itself, then its sizes, bags, photos, parts,
- * rates and stages. The sizes, parts or photos dragged into a new order become one line each; more
- * than a few bags fold under one.
+ * rates and stages. The sizes, parts or photos dragged into a new order become one line each.
  */
 export function describeSave(changes: readonly HistoryChange[]): HistoryLine[] {
-  const drafted = changes.flatMap(describeChange);
-
   const lines: HistoryLine[] = [];
-  const bags = drafted.filter((line) => line.about === 'bag');
-  const foldBags = bags.length > foldBagsAfter;
   const ordersShown = new Set<Drafted['about']>();
-  let bagsShown = false;
 
-  for (const { about, ...line } of drafted) {
-    if (about === 'sizeOrder' || about === 'partOrder' || about === 'photoOrder') {
-      if (!ordersShown.has(about)) {
-        lines.push(line);
-        ordersShown.add(about);
-      }
-    } else if (about === 'bag' && foldBags) {
-      if (!bagsShown) {
-        lines.push({ text: bagsSummary(changes, bags.length), details: bags.map((bag) => bag.text), folded: true });
-        bagsShown = true;
-      }
-    } else {
+  for (const { about, ...line } of changes.flatMap(describeChange)) {
+    if (about === undefined) {
       lines.push(line);
+    } else if (!ordersShown.has(about)) {
+      lines.push(line);
+      ordersShown.add(about);
     }
   }
 
@@ -105,8 +84,6 @@ function describeChange(change: HistoryChange): Drafted[] {
       return describeRecord(change.part, change);
     case 'size':
       return describeSize(change);
-    case 'bag':
-      return describeBag(change).map((text) => ({ text, about: 'bag' }));
     case 'pattern':
       return describePattern(change);
     case 'photo':
@@ -182,30 +159,6 @@ function describeSize(change: HistoryChange): Drafted[] {
     }
 
     return { text: t('history.ofSize', { name: change.label ?? '', change: changed(field) }) };
-  });
-}
-
-function describeBag(change: HistoryChange): string[] {
-  const code = leftToRight(toPersianDigits(change.label ?? ''));
-
-  if (change.action === 'created') {
-    // Fabric, colour and the size if it has one, in that order, as the bag is named on its page.
-    const made = (['fabric', 'colour', 'size'] as const)
-      .map((name) => change.fields.find((field) => field.name === name)?.new)
-      .filter((value): value is string => Boolean(value));
-    return [t('history.bagAdded', { code, made: made.join('، ') })];
-  }
-
-  return change.fields.map((field) => {
-    if (field.name === 'active') {
-      return t(field.new === 'true' ? 'history.on.bag' : 'history.off.bag', { code });
-    }
-
-    if (field.name === 'size' && field.old === null) {
-      return t('history.bagSized', { code, size: field.new ?? '' });
-    }
-
-    return t('history.ofBag', { code, change: changed(field) });
   });
 }
 
@@ -297,12 +250,6 @@ function ibanLine(field: HistoryField): string {
   }
 
   return t('history.ibanChanged');
-}
-
-function bagsSummary(changes: readonly HistoryChange[], count: number): string {
-  const bags = changes.filter((change) => change.part === 'bag');
-  const allNew = bags.every((change) => change.action === 'created');
-  return t(allNew ? 'history.bagsAdded' : 'history.bagsChanged', { count: toPersianDigits(String(count)) });
 }
 
 /** «نام: کیف دستی ← کیف دستی چرمی»: the old value, then the new, read from the right. */

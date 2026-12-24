@@ -51,7 +51,7 @@ Only these names, by what they are for (`web/shared/src/theme.css`). Tailwind's 
 | `line` | The edge of a card, the header and the sidebar |
 | `line-strong` | The edge of a field, a chip, a secondary button |
 | `ink` | Names, amounts, what is typed: the main text |
-| `ink-soft` | Text a little quieter than `ink` (a bag's fabric and colour, a secondary button) |
+| `ink-soft` | Text a little quieter than `ink` (a secondary button) |
 | `label` | A field's label, a menu item |
 | `body` | A sentence that is not the point of the page (an empty list, a status line) |
 | `muted` | A hint, the line under a name, the Toman words under an amount |
@@ -127,7 +127,7 @@ this (only the colours are checked by a test); the review does.
 | `InlineName` | A text edited where it stands: a tap, Enter or leaving saves, Escape puts it back |
 | `NameList`, `SortableList`, `AddNameForm` | The simple lists: a name, a switch, a handle to drag; adding names one after another. `renderDetail` puts one more line under a name (an outside part's kind of work, ADR 0033) |
 | `SortableGrid` | Tiles put in order by dragging: a model's photos (ADR 0067). A mouse drags the tile from anywhere on it, a finger its handle, the arrow keys from the handle. `renderItem` is told the tile's place now, so the mark on the first moves while one is dragged; what adds one more stands after the tiles as its `children` |
-| `DataTable` | A list with several things to say about each row (a model's number, name, category and bags): a table from `sm` up, whose header stays at the top of the window, and a card per row on a phone. Each column says its `place` on the card (`lead`, `title`, `detail`, `amount`, `end`), which also sets how it reads in the table. The whole row opens its page, but only the name is a link; an inactive row is greyed and marked (ADR 0032). A column's `cardCell` says how it reads on the card when its bare value needs its word there, and `wrapDetails` lets the card's line wrap when every detail is needed (an order's parts, ADR 0042 point 14). A row whose `rowLink` is undefined opens nothing (a job with no rate, 2.9). A column's `footer` makes the totals row; `tall` is for rows several lines high (an account's ledger, 2.10) |
+| `DataTable` | A list with several things to say about each row (a model's number, name and category): a table from `sm` up, whose header stays at the top of the window, and a card per row on a phone. Each column says its `place` on the card (`lead`, `title`, `detail`, `amount`, `end`), which also sets how it reads in the table. The whole row opens its page, but only the name is a link; an inactive row is greyed and marked (ADR 0032). A column's `cardCell` says how it reads on the card when its bare value needs its word there, and `wrapDetails` lets the card's line wrap when every detail is needed (an order's parts, ADR 0042 point 14). A row whose `rowLink` is undefined opens nothing (a job with no rate, 2.9). A column's `footer` makes the totals row; `tall` is for rows several lines high (an account's ledger, 2.10) |
 | `PagedTable` | A searched, paged list in a `DataTable`, with its loading, error and empty states and the `Pager` under it: the models, the contractors, the workers, the orders. `inactiveLabel` names an inactive row where «غیرفعال» is not the word (a closed order is «بسته») |
 | `SearchPicker` | One thing picked from many by typing a few letters: a model on a new order, a contractor given work (2.9), who brought work or the number of a work order (2.9b). Its list stands open under the box; the arrows move, Enter picks, Escape empties the box; once picked it shows in a box with «عوض کردن». The caller gives the items (searched on the server, or filtered in the page) and moves the focus on to its next field after a pick, never to «عوض کردن» (ADR 0034 point 17) |
 | `SearchField`, `Pager` | A long list's search box and its pages |
@@ -160,7 +160,7 @@ this (only the colours are checked by a test); the review does.
   amount on its button and no dialog (ADR 0041 point 15); a rate, corrected from its part's row, has none, and its form warns of an amount
   five times the one it is measured against, or a fifth of it (ADR 0031).
 - A list with columns is a `DataTable`, never a table or a list of links written in the page; a
-  list edited where it stands (a model's bags: a switch and a refusal per row) stays a list, and so
+  list edited where it stands (a model's parts: a switch and a refusal per row) stays a list, and so
   does a log whose entries hold several lines of text that open nothing (a record's history, ADR
   0027; the SMS sent, each with its words as the phone shows them, ADR 0055 point 14). No
   sorting by a heading: each list has the workshop's order and a search box. A column that is added

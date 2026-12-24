@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HistoryChange } from './historyApi';
 import { t } from '../../shared/i18n/fa';
-import { describeSave, foldBagsAfter, leftToRight as ltr } from './historyLines';
+import { describeSave, leftToRight as ltr } from './historyLines';
 
 const change = (
   part: HistoryChange['part'],
@@ -12,28 +12,19 @@ const change = (
 
 const texts = (changes: HistoryChange[]) => describeSave(changes).map((line) => line.text);
 
-const bag = (number: number, action: HistoryChange['action'], fields: HistoryChange['fields']) =>
-  change('bag', action, `101-${String(number)}`, fields);
-
 describe('describeSave', () => {
-  it('lists what a new model was made with under one line, then its sizes and bags', () => {
+  it('lists what a new model was made with under one line, then its sizes', () => {
     const lines = describeSave([
       change('model', 'created', null, [
         { name: 'name', old: null, new: 'کیف دستی' },
         { name: 'category', old: null, new: 'کوله' },
       ]),
       change('size', 'created', 'کوچک', [{ name: 'name', old: null, new: 'کوچک' }]),
-      bag(1, 'created', [
-        { name: 'size', old: null, new: 'کوچک' },
-        { name: 'fabric', old: null, new: 'برزنت' },
-        { name: 'colour', old: null, new: 'مشکی' },
-      ]),
     ]);
 
     expect(lines).toEqual([
       { text: 'مدل ساخته شد', details: ['نام: کیف دستی', 'دسته‌بندی: کوله'] },
       { text: 'سایز «کوچک» اضافه شد' },
-      { text: `کیف ${ltr('۱۰۱-۱')} اضافه شد: برزنت، مشکی، کوچک` },
     ]);
   });
 
@@ -48,13 +39,13 @@ describe('describeSave', () => {
     ).toEqual(['نام: کیف دستی ← کیف دستی چرمی', 'دسته‌بندی: — ← کوله']);
   });
 
-  it('says a record or a bag was turned off or on', () => {
+  it('says a record was turned off or on', () => {
     expect(
       texts([
         change('contractor', 'updated', null, [{ name: 'active', old: 'true', new: 'false' }]),
-        bag(3, 'updated', [{ name: 'active', old: 'false', new: 'true' }]),
+        change('model', 'updated', null, [{ name: 'active', old: 'false', new: 'true' }]),
       ]),
-    ).toEqual(['کنتراتی غیرفعال شد', `کیف ${ltr('۱۰۱-۳')} فعال شد`]);
+    ).toEqual(['کنتراتی غیرفعال شد', 'مدل فعال شد']);
   });
 
   it('says a model was put in the store or taken out of it (ADR 0060)', () => {
@@ -164,43 +155,6 @@ describe('describeSave', () => {
         change('size', 'updated', 'خیلی بزرگ', [{ name: 'name', old: 'بزرگ‌تر', new: 'خیلی بزرگ' }]),
       ]),
     ).toEqual(['ترتیب سایزها عوض شد', 'نام سایز «بزرگ‌تر» شد «خیلی بزرگ»']);
-  });
-
-  it('says a bag got the first size of its model', () => {
-    expect(texts([bag(1, 'updated', [{ name: 'size', old: null, new: 'بزرگ' }])])).toEqual([
-      `کیف ${ltr('۱۰۱-۱')} سایز «بزرگ» گرفت`,
-    ]);
-  });
-
-  it('folds many bags of one save under one line, in their place', () => {
-    const bags = Array.from({ length: foldBagsAfter + 1 }, (_, index) =>
-      bag(index + 1, 'created', [
-        { name: 'fabric', old: null, new: 'برزنت' },
-        { name: 'colour', old: null, new: 'مشکی' },
-      ]),
-    );
-
-    const lines = describeSave([
-      change('model', 'created', null, [{ name: 'name', old: null, new: 'کوله' }]),
-      ...bags,
-      change('rate', 'created', 'تنه', [{ name: 'amount', old: null, new: '10000' }]),
-    ]);
-
-    expect(lines.map((line) => line.text)).toEqual(['مدل ساخته شد', '۷ کیف اضافه شد', 'نرخ تنه از ']);
-    expect(lines[1]?.folded).toBe(true);
-    expect(lines[1]?.details).toHaveLength(foldBagsAfter + 1);
-    expect(lines[1]?.details?.[0]).toBe(`کیف ${ltr('۱۰۱-۱')} اضافه شد: برزنت، مشکی`);
-  });
-
-  it('keeps a few bags as lines of their own', () => {
-    const bags = Array.from({ length: foldBagsAfter }, (_, index) =>
-      bag(index + 1, 'updated', [{ name: 'active', old: 'true', new: 'false' }]),
-    );
-
-    const lines = describeSave(bags);
-
-    expect(lines).toHaveLength(foldBagsAfter);
-    expect(lines.some((line) => line.folded)).toBe(false);
   });
 
   it('shows a new rate with its part, its first day and its amount', () => {

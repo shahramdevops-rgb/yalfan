@@ -3,7 +3,9 @@
 - Status: accepted; **the two rules about rates below changed in task 2.0c** (ADR 0033, "The rates
   per part"): a rate belongs to a model's outside part, not a stage, so an inactive stage no longer
   refuses a rate nor leaves the rate card; a switched-off part takes no new rate
-  (`production.part_inactive`) and stays on the card, greyed on the page. The rest stands.
+  (`production.part_inactive`) and stays on the card, greyed on the page. **There is no colour list since
+  ADR 0082 (task 2.12c)**, nor bags to refuse one; a fabric switched off is refused to a store bag (ADR 0070
+  point 4). The rest stands.
 - Date: 2026-11-24 (1405/09/03)
 - Written in: roadmap task 1.6.1 (the first part of 1.6)
 

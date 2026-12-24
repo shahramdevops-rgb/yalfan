@@ -21,7 +21,7 @@ public sealed class Category : Entity
 
     /// <summary>
     /// An inactive item is left out of the pickers for new work; what already points at it keeps
-    /// it (ADR 0022). There is no delete: models and variants point at it.
+    /// it (ADR 0022). There is no delete: models point at it.
     /// </summary>
     public bool IsActive { get; private set; }
 

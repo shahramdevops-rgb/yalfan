@@ -21,7 +21,6 @@ public sealed record ProductListItem(
     int Number,
     string Name,
     CatalogOptionSummary? Category,
-    int VariantCount,
     bool IsActive);
 
 public sealed class SearchProductsValidator : AbstractValidator<SearchProductsQuery>
@@ -76,7 +75,6 @@ internal sealed class SearchProductsHandler(IAppDbContext db)
                 p.Number,
                 Name = p.Translations.Where(t => t.Locale == Locale.Fa).Select(t => t.Name).First(),
                 p.CategoryId,
-                VariantCount = p.Variants.Count,
                 p.IsActive,
             })
             .ToListAsync(cancellationToken);
@@ -92,7 +90,6 @@ internal sealed class SearchProductsHandler(IAppDbContext db)
                 r.Number,
                 r.Name,
                 r.CategoryId is { } categoryId ? categories[categoryId] : null,
-                r.VariantCount,
                 r.IsActive))
             .ToList();
 

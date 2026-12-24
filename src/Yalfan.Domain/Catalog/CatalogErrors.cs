@@ -14,19 +14,10 @@ public static class CatalogErrors
     public static readonly Error SizeNameDuplicate = Error.Validation("catalog.size_name_duplicate");
 
     /// <summary>
-    /// Another model, category, fabric or colour already has this Persian name. The screen the
+    /// Another model, category or fabric already has this Persian name. The screen the
     /// request came from says which one.
     /// </summary>
     public static readonly Error NameTaken = Error.Conflict("catalog.name_taken");
-
-    /// <summary>The model already has a variant with this fabric, colour and size.</summary>
-    public static readonly Error VariantExists = Error.Conflict("catalog.variant_exists");
-
-    /// <summary>The model has sizes, so every variant must name one of them.</summary>
-    public static readonly Error SizeRequired = Error.Rule("catalog.size_required");
-
-    /// <summary>The model has no sizes, so a variant cannot name one.</summary>
-    public static readonly Error SizeNotAllowed = Error.Rule("catalog.size_not_allowed");
 
     public static readonly Error ProductNotFound = Error.NotFound("catalog.product_not_found");
 
@@ -34,24 +25,16 @@ public static class CatalogErrors
 
     public static readonly Error FabricNotFound = Error.NotFound("catalog.fabric_not_found");
 
-    public static readonly Error ColourNotFound = Error.NotFound("catalog.colour_not_found");
-
     /// <summary>A new model in a deactivated category (ADR 0022).</summary>
     public static readonly Error CategoryInactive = Error.Rule("catalog.category_inactive");
 
-    /// <summary>A new variant in a deactivated fabric; the variants already in it stay (ADR 0022).</summary>
+    /// <summary>A bag of the store put in a deactivated fabric; the bags already in it stay (ADR 0022).</summary>
     public static readonly Error FabricInactive = Error.Rule("catalog.fabric_inactive");
-
-    /// <summary>A new variant in a deactivated colour; the variants already in it stay (ADR 0022).</summary>
-    public static readonly Error ColourInactive = Error.Rule("catalog.colour_inactive");
 
     /// <summary>The size is not one of this model's sizes.</summary>
     public static readonly Error SizeNotFound = Error.NotFound("catalog.size_not_found");
 
-    /// <summary>The variant is not one of this model's variants.</summary>
-    public static readonly Error VariantNotFound = Error.NotFound("catalog.variant_not_found");
-
-    /// <summary>A new variant or size for a deactivated model: nothing new is made of it.</summary>
+    /// <summary>A new size for a deactivated model: nothing new is made of it.</summary>
     public static readonly Error ProductInactive = Error.Rule("catalog.product_inactive");
 
     /// <summary>A model already has <see cref="Product.MaxSizes"/> sizes.</summary>

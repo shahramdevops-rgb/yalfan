@@ -9,63 +9,26 @@ using static Yalfan.Api.IntegrationTests.Auth.AuthTestHelpers;
 namespace Yalfan.Api.IntegrationTests.Production;
 
 /// <summary>
-/// What a deactivated category, fabric, colour or stage means (ADR 0022): nothing new points at
-/// it, and what already pointed at it keeps it. Each test deactivates only rows it made itself,
+/// What a deactivated category or stage means (ADR 0022): nothing new points at it, and what already
+/// pointed at it keeps it; a deactivated fabric is the store's bags' (PhotoTests). Each test deactivates only rows it made itself,
 /// because the tests of a class share one database.
 /// </summary>
 public sealed class InactiveMasterDataTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
+
     [Fact]
-    public async Task A_new_model_in_an_inactive_category_fabric_or_colour_is_refused()
+    public async Task A_new_model_in_an_inactive_category_is_refused()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
         var category = await client.CreateCategoryAsync();
-        var fabric = await client.CreateFabricAsync();
-        var colour = await client.CreateColourAsync();
-        var inactiveCategory = await client.CreateCategoryAsync();
-        var inactiveFabric = await client.CreateFabricAsync();
-        var inactiveColour = await client.CreateColourAsync();
-        await client.DeactivateAsync($"/panel/catalog/categories/{inactiveCategory}");
-        await client.DeactivateAsync($"/panel/catalog/fabrics/{inactiveFabric}");
-        await client.DeactivateAsync($"/panel/catalog/colours/{inactiveColour}");
+        var inactive = await client.CreateCategoryAsync();
+        await client.DeactivateAsync($"/panel/catalog/categories/{inactive}");
 
-        var inCategory = await CreateModel(client, inactiveCategory, fabric, colour);
-        var inFabric = await CreateModel(client, category, inactiveFabric, colour);
-        var inColour = await CreateModel(client, category, fabric, inactiveColour);
+        var refused = await CreateModel(client, inactive);
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, inCategory.StatusCode);
-        Assert.Equal("catalog.category_inactive", await inCategory.ErrorCode());
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, inFabric.StatusCode);
-        Assert.Equal("catalog.fabric_inactive", await inFabric.ErrorCode());
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, inColour.StatusCode);
-        Assert.Equal("catalog.colour_inactive", await inColour.ErrorCode());
-        Assert.Equal(HttpStatusCode.OK, (await CreateModel(client, category, fabric, colour)).StatusCode);
-    }
-
-    [Fact]
-    public async Task A_variant_already_in_a_colour_stays_when_the_colour_is_deactivated_but_no_new_one_is_added()
-    {
-        using var client = await factory.CreateClientAsAsync(Role.Operator);
-        var fabric = await client.CreateFabricAsync();
-        var otherFabric = await client.CreateFabricAsync();
-        var colour = await client.CreateColourAsync();
-        var (product, _) = await client.CreateProductAsync(new
-        {
-            name = CatalogApi.UniqueName("کیف پول"),
-            variants = new[] { new { fabricId = fabric, colourId = colour } },
-        });
-        await client.DeactivateAsync($"/panel/catalog/colours/{colour}");
-
-        var added = await client.PostAsJsonAsync(
-            $"/panel/catalog/products/{product}/variants",
-            new { variants = new[] { new { fabricId = otherFabric, colourId = colour } } },
-            Cancel);
-
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, added.StatusCode);
-        Assert.Equal("catalog.colour_inactive", await added.ErrorCode());
-        var details = await (await client.GetAsync($"/panel/catalog/products/{product}", Cancel)).Body();
-        var variant = Assert.Single(details.GetProperty("variants").EnumerateArray());
-        Assert.Equal(colour, variant.GetProperty("colour").GetProperty("id").GetGuid());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        Assert.Equal("catalog.category_inactive", await refused.ErrorCode());
+        Assert.Equal(HttpStatusCode.OK, (await CreateModel(client, category)).StatusCode);
     }
 
     [Fact]
@@ -138,16 +101,9 @@ public sealed class InactiveMasterDataTests(ApiFactory factory) : IClassFixture<
         Assert.False(rate.GetProperty("part").GetProperty("stage").GetProperty("isActive").GetBoolean());
     }
 
-    private static Task<HttpResponseMessage> CreateModel(HttpClient client, Guid category, Guid fabric, Guid colour) =>
+    private static Task<HttpResponseMessage> CreateModel(HttpClient client, Guid category) =>
         client.PostAsJsonAsync(
-            "/panel/catalog/products",
-            new
-            {
-                name = CatalogApi.UniqueName("کوله سفری"),
-                categoryId = category,
-                variants = new[] { new { fabricId = fabric, colourId = colour } },
-            },
-            Cancel);
+            "/panel/catalog/products", new { name = CatalogApi.UniqueName("کوله سفری"), categoryId = category }, Cancel);
 
     private static Task<HttpResponseMessage> SaveContractor(HttpClient client, JsonElement contractor, Guid[] stageIds) =>
         client.PutAsJsonAsync(

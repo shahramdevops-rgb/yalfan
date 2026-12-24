@@ -2200,6 +2200,45 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     place after a colour is chosen (120 expected, 0 found), with the stack's check and another session's tests
     running at the same time, then passed 15 times of 15 and in the next whole run. The cause is not known.
   - Not seen here: on the server, with the next release. The owner has not seen it.
+- **2.12c A model without fabrics and colours.** Split from 2.12 on its plan, 1405/10/03: production asks for
+  neither (ADR 0080) and the store's bags come from their photos (ADR 0070), so «کیف‌ها» on a model's page and on
+  the new model's, and the colour list, are read by nothing that matters. Both go, code and rows (test data
+  only), not hidden, because a list nobody uses is one more thing to ask about. The fabric list stays: the
+  store's bags name one. To settle in its plan: whether the note «رنگ‌ها جدا شمرده نمی‌شوند» on the slip, on giving
+  out and receiving, and in the contractors' app names the sizes too (found by 2.12's review); what still reads `product_variants`; the audit's and the
+  history's words for the rows already written; ADR 0016 and ADR 0023 superseded in part. *Done when:* a new
+  model is its name, its sizes if it has any, and its parts.
+  **Its plan, 1405/10/03**, accepted as written, its four proposals with it («شروع کن»): the note names the sizes
+  too; a model's history no longer tells of its old bags; nothing in place of the models' list's «کیف‌ها»; the
+  words beside a model's first size.
+  **Done 1405/10/03** (ADR 0082).
+  - The database: `ModelsWithoutFabricsAndColours` drops `product_variants`, `colours` and `colour_translations`,
+    which no table pointed at. Its test migrates a filled database: the order, sizes, measures, price, store bag,
+    fabric and audit stay as they were; back and forth again.
+  - The API: `/panel/catalog/colours` and `/products/{id}/variants` gone, `variants` from a model and from the
+    request that makes one, and six error codes; the store's API unchanged.
+  - The panel: a new model is one short form; its page has no «کیف‌ها»; «فهرست‌ها» has two tabs; the models' list has
+    no count of bags. About 1,800 lines fewer, the migration aside.
+  - Found on the way: the test of a click on a model's row clicked the last cell, now the category whose text it had
+    just selected, and a click on selected text only lets go of it. The page was right; the test clicks the number.
+  - The checks, `check.ps1` in its three parts, 12 of 12: .NET 1,330 passed and 1 skipped (Linux only; 22 fewer in
+    all, those of the bags and the colour list), web 501, screens 246, 51 and 145, the stack 102 checks. Twenty-two
+    pictures drawn again and looked at; three of them (the measures' form, the price's, a photo's removal) differ
+    from the old ones by 4 to 32 pixels at their edges and in nothing else. After the review's fixes only .NET ran
+    again, since they touched a test, a comment and docs.
+  - Walked in the installed Chrome on a local copy with sample data, 14 of 14: a model made and given its first
+    size, its history, the two lists, the old address of the colours going to the fabrics, a store bag standing
+    with its fabric and measures, no sideways scroll on a phone.
+  - Docs: ADR 0082, and the ADRs it changes marked; docs/ARCHITECTURE.md; docs/design/UI.md and flows.md.
+  - Reviewed by `reviewer` on opus (named before it ran, the developer agreeing; a table dropped and what the history
+    reads from the audit changed): no blocker; three, each answered:
+    - The test of the history's silence on old bags could hardly fail: its entry had nothing that tied it to the
+      model, and a save that touched only a bag was not tried. Both are in it now.
+    - Words now false in ADR 0006, 0030, 0031, 0032 and 0070 and in a comment of `StoreShelf`: marked or taken out.
+    - The words above a model's outside parts still name fabrics and colours: left so, being true of the rate and
+      of the pieces given out (ADR 0082 point 4).
+  - A local copy was handed to the developer before the commit; his word: «ادامه بده».
+  - Not seen here: on the server, with the next release. The owner has not seen it.
 
 ## Phase 3 — First release
 

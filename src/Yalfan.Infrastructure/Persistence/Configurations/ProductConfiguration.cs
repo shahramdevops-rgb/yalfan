@@ -45,10 +45,8 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         });
 
         builder.HasMany(product => product.Sizes).WithOne().HasForeignKey("ProductId").OnDelete(DeleteBehavior.Restrict);
-        builder.HasMany(product => product.Variants).WithOne().HasForeignKey("ProductId").OnDelete(DeleteBehavior.Restrict);
 
-        // The getters return sorted copies; EF reads and fills the lists behind them.
+        // The getter returns a sorted copy; EF reads and fills the list behind it.
         builder.Navigation(product => product.Sizes).HasField("_sizes").UsePropertyAccessMode(PropertyAccessMode.Field);
-        builder.Navigation(product => product.Variants).HasField("_variants").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

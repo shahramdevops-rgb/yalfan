@@ -35,27 +35,22 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
     public async Task A_model_history_shows_each_save_newest_first_with_names_instead_of_ids()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
-        var fabricName = CatalogApi.UniqueName("برزنت");
-        var colourName = CatalogApi.UniqueName("مشکی");
-        var fabric = await client.CreateFabricAsync(fabricName);
-        var colour = await client.CreateColourAsync(colourName);
         var firstCategory = CatalogApi.UniqueName("کوله");
         var secondCategory = CatalogApi.UniqueName("کیف دستی");
         var name = CatalogApi.UniqueName("کیف");
-        var (id, number) = await client.CreateProductAsync(new
+        var (id, _) = await client.CreateProductAsync(new
         {
             name,
             categoryId = await client.CreateCategoryAsync(firstCategory),
             sizes = Small,
-            variants = new[] { new { fabricId = fabric, colourId = colour, size = "کوچک" } },
         });
         factory.Time.Advance(TimeSpan.FromSeconds(1));
-        var bag = Assert.Single((await (await client.GetAsync($"{Products}/{id}", Cancel)).Body()).GetProperty("variants").EnumerateArray());
         var newName = CatalogApi.UniqueName("کیف کمری");
         var category = await client.CreateCategoryAsync(secondCategory);
 
         await Step(client.PutAsJsonAsync($"{Products}/{id}", new { name = newName, categoryId = category }, Cancel));
-        await Step(client.PostAsync($"{Products}/{id}/variants/{bag.GetProperty("id").GetGuid()}/deactivate", null, Cancel));
+        await Step(client.PostAsync($"{Products}/{id}/deactivate", null, Cancel));
+        await Step(client.PostAsync($"{Products}/{id}/activate", null, Cancel));
         await Step(client.PostAsJsonAsync($"{Products}/{id}/sizes", new { name = "بزرگ" }, Cancel));
         var body = await client.AddOutsidePartAsync(id, "تنه");
         factory.Time.Advance(TimeSpan.FromSeconds(1));
@@ -72,7 +67,7 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
         var page = await response.Body();
         Assert.Equal(JsonValueKind.Null, page.GetProperty("before").ValueKind);
         var saves = page.GetProperty("saves").EnumerateArray().ToList();
-        Assert.Equal(6, saves.Count);
+        Assert.Equal(7, saves.Count);
         Assert.All(saves, save => Assert.Equal("Test Operator", save.GetProperty("by").GetString()));
         Assert.True(saves.Select(save => save.GetProperty("at").GetDateTimeOffset()).SequenceEqual(
             saves.Select(save => save.GetProperty("at").GetDateTimeOffset()).OrderDescending()));
@@ -92,35 +87,73 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Equal(new Head("size", "created", "بزرگ"), HeadOf(size));
         Assert.Equal([new Field("name", null, "بزرگ")], Fields(size));
 
-        var off = Assert.Single(Changes(saves[3]));
-        Assert.Equal(new Head("bag", "updated", $"{number}-1"), HeadOf(off));
+        var off = Assert.Single(Changes(saves[4]));
+        Assert.Equal(new Head("model", "updated", null), HeadOf(off));
         Assert.Equal([new Field("active", "true", "false")], Fields(off));
 
-        var renamed = Assert.Single(Changes(saves[4]));
+        var renamed = Assert.Single(Changes(saves[5]));
         Assert.Equal(new Head("model", "updated", null), HeadOf(renamed));
         // In the history's own order, not the audit's: name, description, category.
         Assert.Equal([new Field("name", name, newName), new Field("category", firstCategory, secondCategory)], Fields(renamed));
 
         // A new model comes with its three inside parts, in the same save (ADR 0033).
-        var created = Changes(saves[5]);
+        var created = Changes(saves[6]);
         Assert.Equal(
             [
                 new Head("model", "created", null),
                 new Head("size", "created", "کوچک"),
-                new Head("bag", "created", $"{number}-1"),
                 new Head("part", "created", "اتوکاری"),
                 new Head("part", "created", "یراق‌آلات و نصب"),
                 new Head("part", "created", "بسته‌بندی"),
             ],
             created.Select(HeadOf));
-        Assert.Equal([new Field("name", null, "اتوکاری"), new Field("place", null, "Inside")], Fields(created[3]));
+        Assert.Equal([new Field("name", null, "اتوکاری"), new Field("place", null, "Inside")], Fields(created[2]));
         Assert.Equal([new Field("name", null, name), new Field("category", null, firstCategory)], Fields(created[0]));
-        Assert.Equal(
-            [new Field("fabric", null, fabricName), new Field("colour", null, colourName), new Field("size", null, "کوچک")],
-            Fields(created[2]));
 
-        Assert.DoesNotContain(fabric.ToString(), text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(category.ToString(), text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The bags of a fabric and colour went with task 2.12c, what the audit says of them did not (ADR 0082):
+    /// a history from before then opens as any other, and says nothing of what it cannot name any more. A save
+    /// that touched only a bag is no save of the model's either, so it takes no place on the page.
+    /// </summary>
+    [Fact]
+    public async Task What_the_audit_still_says_of_a_models_old_bags_is_left_out_of_its_history()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var (id, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var productId = id.ToString();
+            var made = await db.AuditEntries.AsNoTracking().SingleAsync(e => e.EntityType == "products" && e.EntityId == productId, Cancel);
+            var bagId = Guid.CreateVersion7().ToString();
+            db.AuditEntries.Add(AuditEntry.Record(
+                made.OccurredAt,
+                made.UserId,
+                made.TraceId,
+                "product_variants",
+                bagId,
+                AuditAction.Created,
+                $$"""{"sku": {"old": null, "new": "101-1"}, "productId": {"old": null, "new": "{{productId}}"} }"""));
+            db.AuditEntries.Add(AuditEntry.Record(
+                made.OccurredAt.AddSeconds(1),
+                made.UserId,
+                made.TraceId,
+                "product_variants",
+                bagId,
+                AuditAction.Updated,
+                """{"isActive": {"old": true, "new": false}}"""));
+            await db.SaveChangesAsync(Cancel);
+        }
+
+        using var owner = await OwnerAsync();
+        var response = await owner.GetAsync($"{History}/models/{id}", Cancel);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var save = Assert.Single((await response.Body()).GetProperty("saves").EnumerateArray());
+        Assert.Equal(["model", "part", "part", "part"], Changes(save).Select(change => change.GetProperty("part").GetString()));
     }
 
     [Fact]
@@ -387,14 +420,13 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
     {
         // A created row records every field it has, so creating one of each kind shows them all.
         using var client = await factory.CreateClientAsAsync(Role.Operator);
-        var (fabric, colour) = (await client.CreateFabricAsync(), await client.CreateColourAsync());
+        var fabric = await client.CreateFabricAsync();
         var (product, _) = await client.CreateProductAsync(new
         {
             name = CatalogApi.UniqueName("کیف"),
             description = "دو جیب",
             categoryId = await client.CreateCategoryAsync(),
             sizes = Small,
-            variants = new[] { new { fabricId = fabric, colourId = colour, size = "کوچک" } },
         });
         var (bag, _) = await client.NewBagAsync(product);
         await client.PutAsJsonAsync($"/panel/catalog/products/{product}/patterns/{bag}/fabric", new { fabricId = fabric }, Cancel);

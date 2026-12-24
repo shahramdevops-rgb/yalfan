@@ -25,9 +25,7 @@ public interface IAppDbContext
 
     DbSet<Fabric> Fabrics { get; }
 
-    DbSet<Colour> Colours { get; }
-
-    /// <summary>Models; their sizes and variants are reached through the model.</summary>
+    /// <summary>Models; their sizes are reached through the model.</summary>
     DbSet<Product> Products { get; }
 
     /// <summary>The models' bags in the store, made by their photos, those gone included (task 11.4i).</summary>

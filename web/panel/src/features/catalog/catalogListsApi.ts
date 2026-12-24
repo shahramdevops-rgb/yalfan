@@ -4,8 +4,8 @@ import type { components } from '../../shared/api/schema';
 
 export type CatalogListItem = components['schemas']['CatalogListItem'];
 
-/** The three lists a model's variants and its category are picked from (ADR 0016). */
-export const catalogKinds = ['fabrics', 'colours', 'categories'] as const;
+/** The two lists: the fabrics the store's bags name (ADR 0070), and the models' categories. */
+export const catalogKinds = ['fabrics', 'categories'] as const;
 export type CatalogKind = (typeof catalogKinds)[number];
 
 export const isCatalogKind = (value: string | undefined): value is CatalogKind =>
@@ -21,7 +21,7 @@ interface ListEndpoints {
 const at = (id: string) => ({ params: { path: { id } } });
 
 // Written out per list rather than built from the kind, so every call keeps its own type from
-// the contract; the three have the same shape today, but nothing forces them to stay alike.
+// the contract; the two have the same shape today, but nothing forces them to stay alike.
 export const catalogLists: Record<CatalogKind, ListEndpoints> = {
   fabrics: {
     list: () => unwrap(api.GET('/panel/catalog/fabrics')),
@@ -32,17 +32,6 @@ export const catalogLists: Record<CatalogKind, ListEndpoints> = {
         isActive
           ? api.POST('/panel/catalog/fabrics/{id}/activate', at(id))
           : api.POST('/panel/catalog/fabrics/{id}/deactivate', at(id)),
-      ),
-  },
-  colours: {
-    list: () => unwrap(api.GET('/panel/catalog/colours')),
-    create: (name) => unwrap(api.POST('/panel/catalog/colours', { body: { name } })),
-    rename: (id, name) => unwrap(api.PUT('/panel/catalog/colours/{id}', { ...at(id), body: { name } })),
-    setActive: (id, isActive) =>
-      unwrap(
-        isActive
-          ? api.POST('/panel/catalog/colours/{id}/activate', at(id))
-          : api.POST('/panel/catalog/colours/{id}/deactivate', at(id)),
       ),
   },
   categories: {

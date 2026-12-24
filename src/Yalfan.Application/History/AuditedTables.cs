@@ -15,8 +15,6 @@ public static class AuditedTables
 
     public const string ProductSizeTranslations = "product_size_translations";
 
-    public const string ProductVariants = "product_variants";
-
     public const string ProductPatterns = "product_patterns";
 
     public const string ProductPhotos = "product_photos";

@@ -40,8 +40,8 @@ answered with the plan's approval.
 
 4. **`/work/:id` says what his slip says** (ADR 0003 point 26): its number and state, what it sews,
    the kind of work, the order's number, the count with the slip's line under it while pieces are out
-   with him («رنگ‌ها جدا شمرده نمی‌شوند؛ همین تعداد باید برگردد.», or what was taken back and what must
-   still come back), the day it was given, the return day, and his rate in Rial with the Toman words.
+   with him («رنگ‌ها و سایزها جدا شمرده نمی‌شوند؛ همین تعداد باید برگردد.», the sizes added by ADR 0082, or
+   what was taken back and what must still come back), the day it was given, the return day, and his rate in Rial with the Toman words.
    Never the model's rate, which the API does not send him. A settled one says that it is closed in
    its settlement and no longer changes, in plain words, not as a warning: it is good news for him.
 5. **What came back, as the panel's page of the same work order says it**: given, good, beyond

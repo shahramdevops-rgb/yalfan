@@ -3,16 +3,16 @@ using Yalfan.Domain.Common;
 
 namespace Yalfan.Domain.Tests.Catalog;
 
-/// <summary>Category, fabric and colour share one shape.</summary>
+/// <summary>Category and fabric share one shape.</summary>
 public class CatalogOptionTests
 {
     [Fact]
-    public void A_colour_keeps_its_normalized_name_as_its_only_translation()
+    public void A_fabric_keeps_its_normalized_name_as_its_only_translation()
     {
-        var colour = Colour.Create("  مشكى ").Value;
+        var fabric = Fabric.Create("  مشمع كوبيده ").Value;
 
-        Assert.Equal("مشکی", colour.PersianName);
-        Assert.Equal(Locale.Fa, Assert.Single(colour.Names).Locale);
+        Assert.Equal("مشمع کوبیده", fabric.PersianName);
+        Assert.Equal(Locale.Fa, Assert.Single(fabric.Names).Locale);
     }
 
     [Theory]
@@ -20,7 +20,6 @@ public class CatalogOptionTests
     [InlineData("  ")]
     public void A_name_is_required(string? name)
     {
-        Assert.Equal(CatalogErrors.NameRequired, Colour.Create(name).Error);
         Assert.Equal(CatalogErrors.NameRequired, Fabric.Create(name).Error);
         Assert.Equal(CatalogErrors.NameRequired, Category.Create(name).Error);
     }
@@ -28,8 +27,8 @@ public class CatalogOptionTests
     [Fact]
     public void A_name_has_a_maximum_length()
     {
-        Assert.True(Colour.Create(new string('ر', Colour.NameMaxLength)).IsSuccess);
-        Assert.Equal(CatalogErrors.NameTooLong, Colour.Create(new string('ر', Colour.NameMaxLength + 1)).Error);
+        Assert.True(Fabric.Create(new string('ر', Fabric.NameMaxLength)).IsSuccess);
+        Assert.Equal(CatalogErrors.NameTooLong, Fabric.Create(new string('ر', Fabric.NameMaxLength + 1)).Error);
     }
 
     [Fact]
@@ -54,36 +53,32 @@ public class CatalogOptionTests
     }
 
     [Fact]
-    public void A_new_category_fabric_or_colour_is_active()
+    public void A_new_category_or_fabric_is_active()
     {
         Assert.True(Category.Create("کوله").Value.IsActive);
         Assert.True(Fabric.Create("برزنت").Value.IsActive);
-        Assert.True(Colour.Create("مشکی").Value.IsActive);
     }
 
     [Fact]
-    public void A_colour_is_deactivated_and_activated_again_keeping_its_name()
+    public void A_fabric_is_deactivated_and_activated_again_keeping_its_name()
     {
-        var colour = Colour.Create("سرمه‌ای").Value;
-
-        colour.Deactivate();
-        Assert.False(colour.IsActive);
-
-        colour.Activate();
-        Assert.True(colour.IsActive);
-        Assert.Equal("سرمه‌ای", colour.PersianName);
-    }
-
-    [Fact]
-    public void A_category_and_a_fabric_are_deactivated_the_same_way()
-    {
-        var category = Category.Create("کوله").Value;
         var fabric = Fabric.Create("برزنت").Value;
 
-        category.Deactivate();
         fabric.Deactivate();
+        Assert.False(fabric.IsActive);
+
+        fabric.Activate();
+        Assert.True(fabric.IsActive);
+        Assert.Equal("برزنت", fabric.PersianName);
+    }
+
+    [Fact]
+    public void A_category_is_deactivated_the_same_way()
+    {
+        var category = Category.Create("کوله").Value;
+
+        category.Deactivate();
 
         Assert.False(category.IsActive);
-        Assert.False(fabric.IsActive);
     }
 }

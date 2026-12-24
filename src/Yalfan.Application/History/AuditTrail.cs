@@ -19,7 +19,7 @@ internal sealed record AuditedSave(DateTimeOffset At, Guid? UserId, IReadOnlyLis
 
 internal sealed record AuditTrailPage(IReadOnlyList<AuditedSave> Saves, DateTimeOffset? Before)
 {
-    /// <summary>Every id a field of a table holds, old or new: the categories, fabrics, colours to name.</summary>
+    /// <summary>Every id a field of a table holds, old or new: the categories and fabrics to name.</summary>
     public IReadOnlyList<Guid> IdsIn(string table, string field) =>
         Saves.SelectMany(save => save.Changes)
             .Where(change => change.Table == table && change.Fields.ContainsKey(field))

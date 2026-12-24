@@ -1,6 +1,7 @@
 # ADR 0027 — The change history: the owner reads the audit of a model, a contractor, a worker
 
-- Status: accepted
+- Status: accepted; **changed by ADR 0082 (task 2.12c)**: a model has no bags of a fabric and colour, so their
+  lines, and the fold for more than six of them, are gone. The audit keeps those entries; no history reads them.
 - Date: 2026-11-26 (1405/09/05)
 - Written in: roadmap task 1.6.6 (the last part of 1.6)
 
@@ -67,7 +68,8 @@ with who and when, each change in the workshop's words. The plan below was accep
   is needed. This works because sizes, bags, rates and stages are never deleted, so today's rows
   are every row the record ever had; a stage unticked later has no row today, so every stage is
   asked for (there are only a few). The one exception: the rates per stage (test data) dropped by
-  the migration of task 2.0c, whose entries no history reaches any more (ADR 0033).
+  the migration of task 2.0c, whose entries no history reaches any more (ADR 0033). *A second since ADR 0082:*
+  the bags of a fabric and colour, dropped the same way.
 - Only the Persian translation is read: the panel is Persian, and the store's other languages join
   the history when they get a screen (Phase 11).
 - **A save is every entry with the same moment, user and request.** The interceptor reads the

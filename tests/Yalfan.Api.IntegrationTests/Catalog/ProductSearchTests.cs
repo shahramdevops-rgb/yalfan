@@ -28,18 +28,13 @@ public sealed class ProductSearchTests(ApiFactory factory) : IClassFixture<ApiFa
         var word = CatalogApi.UniqueName("ساک").Replace(' ', '_');
         var category = await client.CreateCategoryAsync();
         var older = await client.CreateProductAsync(new { name = $"{word} دستی", categoryId = category });
-        var newer = await client.CreateProductAsync(new
-        {
-            name = $"کیف {word}",
-            variants = new[] { new { fabricId = await client.CreateFabricAsync(), colourId = await client.CreateColourAsync() } },
-        });
+        var newer = await client.CreateProductAsync(new { name = $"کیف {word}" });
 
         var page = await Search(client, $"search={Uri.EscapeDataString(word)}");
 
         Assert.Equal(2, page.GetProperty("totalCount").GetInt32());
         var items = page.GetProperty("items").EnumerateArray().ToList();
         Assert.Equal([newer.Id, older.Id], items.Select(i => i.GetProperty("id").GetGuid()));
-        Assert.Equal(1, items[0].GetProperty("variantCount").GetInt32());
         Assert.Equal(JsonValueKind.Null, items[0].GetProperty("category").ValueKind);
         Assert.Equal(category, items[1].GetProperty("category").GetProperty("id").GetGuid());
     }

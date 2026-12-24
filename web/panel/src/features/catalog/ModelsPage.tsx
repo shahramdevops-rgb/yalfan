@@ -12,16 +12,11 @@ import { productSearchKey, productsApi, type ProductListItem } from './productsA
 
 const digits = (value: number) => toPersianDigits(String(value));
 
-/** A model's number, name, category and how many bags it makes; on a phone the last two go under the name. */
+/** A model's number, name and category; on a phone the category goes under the name. */
 const columns: Column<ProductListItem>[] = [
   { header: t('list.columnNumber'), place: 'lead', cell: (item) => digits(item.number) },
   { header: t('list.columnName'), place: 'title', cell: (item) => item.name },
   { header: t('model.category'), place: 'detail', cell: (item) => item.category?.name },
-  {
-    header: t('model.bags'),
-    place: 'detail',
-    cell: (item) => t('models.bagCount', { count: digits(item.variantCount) }),
-  },
 ];
 
 /**

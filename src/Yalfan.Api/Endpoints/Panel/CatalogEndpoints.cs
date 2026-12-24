@@ -5,19 +5,15 @@ using Yalfan.Api.Common.Security;
 using Yalfan.Application.Catalog;
 using Yalfan.Application.Catalog.AddPhoto;
 using Yalfan.Application.Catalog.AddSize;
-using Yalfan.Application.Catalog.AddVariants;
 using Yalfan.Application.Catalog.CreateCategory;
-using Yalfan.Application.Catalog.CreateColour;
 using Yalfan.Application.Catalog.CreateFabric;
 using Yalfan.Application.Catalog.CreateProduct;
 using Yalfan.Application.Catalog.GetProduct;
 using Yalfan.Application.Catalog.ListCategories;
-using Yalfan.Application.Catalog.ListColours;
 using Yalfan.Application.Catalog.ListFabrics;
 using Yalfan.Application.Catalog.ListPatterns;
 using Yalfan.Application.Catalog.RemovePhoto;
 using Yalfan.Application.Catalog.RenameCategory;
-using Yalfan.Application.Catalog.RenameColour;
 using Yalfan.Application.Catalog.RenameFabric;
 using Yalfan.Application.Catalog.RenameSize;
 using Yalfan.Application.Catalog.ReorderPhotos;
@@ -26,13 +22,11 @@ using Yalfan.Application.Catalog.SetPatternFabric;
 using Yalfan.Application.Catalog.ReorderSizes;
 using Yalfan.Application.Catalog.SearchProducts;
 using Yalfan.Application.Catalog.SetCategoryActive;
-using Yalfan.Application.Catalog.SetColourActive;
 using Yalfan.Application.Catalog.SetFabricActive;
 using Yalfan.Application.Catalog.SetMeasures;
 using Yalfan.Application.Catalog.SetProductActive;
 using Yalfan.Application.Catalog.SetProductInStore;
 using Yalfan.Application.Catalog.SetProductPrice;
-using Yalfan.Application.Catalog.SetVariantActive;
 using Yalfan.Application.Catalog.UpdateProduct;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Common.Paging;
@@ -42,7 +36,7 @@ using Yalfan.Domain.Common;
 namespace Yalfan.Api.Endpoints.Panel;
 
 /// <summary>
-/// Models, their variants, and the lists they are built from. Every staff role may use them,
+/// Models, and the lists of their categories and of the store's fabrics. Every staff role may use them,
 /// because the operator enters the models (roadmap 1.6).
 /// </summary>
 public sealed class CatalogEndpoints : IEndpointModule
@@ -53,7 +47,6 @@ public sealed class CatalogEndpoints : IEndpointModule
 
         MapCategories(catalog.MapGroup("/categories"));
         MapFabrics(catalog.MapGroup("/fabrics"));
-        MapColours(catalog.MapGroup("/colours"));
         MapProducts(catalog.MapGroup("/products"));
     }
 
@@ -123,40 +116,6 @@ public sealed class CatalogEndpoints : IEndpointModule
                 ICommandHandler<SetFabricActiveCommand, CatalogListItem> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new SetFabricActiveCommand(id, IsActive: true), cancellationToken)).ToOk());
-    }
-
-    private static void MapColours(RouteGroupBuilder colours)
-    {
-        colours.MapGet("/", async Task<Results<Ok<IReadOnlyList<CatalogListItem>>, ProblemHttpResult>> (
-                IQueryHandler<ListColoursQuery, IReadOnlyList<CatalogListItem>> handler,
-                CancellationToken cancellationToken) =>
-                (await handler.Handle(new ListColoursQuery(), cancellationToken)).ToOk());
-
-        colours.MapPost("/", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
-                CreateColourCommand command,
-                ICommandHandler<CreateColourCommand, CatalogListItem> handler,
-                CancellationToken cancellationToken) =>
-                (await handler.Handle(command, cancellationToken)).ToOk());
-
-        colours.MapPut("/{id:guid}", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
-                Guid id,
-                RenameRequest request,
-                ICommandHandler<RenameColourCommand, CatalogListItem> handler,
-                CancellationToken cancellationToken) =>
-                (await handler.Handle(new RenameColourCommand(id, request.Name), cancellationToken)).ToOk());
-
-        // Not a delete: an inactive one is left out of the pickers for new work (ADR 0022).
-        colours.MapPost("/{id:guid}/deactivate", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
-                Guid id,
-                ICommandHandler<SetColourActiveCommand, CatalogListItem> handler,
-                CancellationToken cancellationToken) =>
-                (await handler.Handle(new SetColourActiveCommand(id, IsActive: false), cancellationToken)).ToOk());
-
-        colours.MapPost("/{id:guid}/activate", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
-                Guid id,
-                ICommandHandler<SetColourActiveCommand, CatalogListItem> handler,
-                CancellationToken cancellationToken) =>
-                (await handler.Handle(new SetColourActiveCommand(id, IsActive: true), cancellationToken)).ToOk());
     }
 
     private static void MapProducts(RouteGroupBuilder products)
@@ -232,7 +191,6 @@ public sealed class CatalogEndpoints : IEndpointModule
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(request.For(id, sizeId: null), cancellationToken)).ToOk());
 
-        MapVariants(products.MapGroup("/{id:guid}/variants"));
         MapSizes(products.MapGroup("/{id:guid}/sizes"));
         MapPatterns(products.MapGroup("/{id:guid}/patterns"));
         MapPhotos(products.MapGroup("/{id:guid}/photos"));
@@ -349,30 +307,6 @@ public sealed class CatalogEndpoints : IEndpointModule
         return new ReadOnlyMemory<byte>(picture.GetBuffer(), 0, (int)picture.Length);
     }
 
-    private static void MapVariants(RouteGroupBuilder variants)
-    {
-        variants.MapPost("/", async Task<Results<Ok<ProductDetails>, ProblemHttpResult>> (
-                Guid id,
-                AddVariantsRequest request,
-                ICommandHandler<AddVariantsCommand, ProductDetails> handler,
-                CancellationToken cancellationToken) =>
-                (await handler.Handle(new AddVariantsCommand(id, request.Variants), cancellationToken)).ToOk());
-
-        variants.MapPost("/{variantId:guid}/deactivate", async Task<Results<Ok<ProductDetails>, ProblemHttpResult>> (
-                Guid id,
-                Guid variantId,
-                ICommandHandler<SetVariantActiveCommand, ProductDetails> handler,
-                CancellationToken cancellationToken) =>
-                (await handler.Handle(new SetVariantActiveCommand(id, variantId, IsActive: false), cancellationToken)).ToOk());
-
-        variants.MapPost("/{variantId:guid}/activate", async Task<Results<Ok<ProductDetails>, ProblemHttpResult>> (
-                Guid id,
-                Guid variantId,
-                ICommandHandler<SetVariantActiveCommand, ProductDetails> handler,
-                CancellationToken cancellationToken) =>
-                (await handler.Handle(new SetVariantActiveCommand(id, variantId, IsActive: true), cancellationToken)).ToOk());
-    }
-
     private static void MapSizes(RouteGroupBuilder sizes)
     {
         sizes.MapPost("/", async Task<Results<Ok<ProductDetails>, ProblemHttpResult>> (
@@ -424,9 +358,6 @@ public sealed record SetMeasuresRequest(int? Width, int? Height, int? Depth, int
 {
     internal SetMeasuresCommand For(Guid productId, Guid? sizeId) => new(productId, sizeId, Width, Height, Depth, Strap);
 }
-
-/// <summary>The body of adding bags to a model; its id is in the path.</summary>
-public sealed record AddVariantsRequest(IReadOnlyList<VariantToAdd>? Variants);
 
 /// <summary>The body of putting a model's sizes in a new order: every size, once.</summary>
 public sealed record ReorderSizesRequest(IReadOnlyList<Guid>? SizeIds);

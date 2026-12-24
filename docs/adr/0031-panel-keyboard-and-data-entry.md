@@ -37,7 +37,8 @@ On 1405/09/06 the developer accepted every proposal of the plan as written.
    that says what it does.
    - **A row of chips is one field.** Enter leaves the row; Space ticks a chip, as it flips a
      switch; Tab still walks chip by chip. Otherwise Enters pressed in a row tick and untick. A
-     row is the chips' common parent element; a ticked fabric's colours are a row of their own.
+     row is the chips' common parent element; a ticked fabric's colours were a row of their own
+     (gone since ADR 0082).
    - **The notes keep Enter for a new line**, and Tab leaves them, because notes run to several
      lines.
    - **Kept as they were:** the forms that add one name at a time (`AddNameForm`, a model's

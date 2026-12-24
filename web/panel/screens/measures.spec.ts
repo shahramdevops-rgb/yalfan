@@ -113,7 +113,7 @@ test('measures-no-sizes', async ({ page }) => {
 
 test('measures-outdated', async ({ page }) => {
   // The page was opened while the model had no sizes, and got them before the save.
-  const plain = { ...model, sizes: [], variants: [], measures: small.measures };
+  const plain = { ...model, sizes: [], measures: small.measures };
   const products = `**/panel/catalog/products/${model.id}`;
   await onPage(
     page,

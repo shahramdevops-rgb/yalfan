@@ -106,8 +106,10 @@ test('keyboard-refused', async ({ page }) => {
 });
 
 test('keyboard-model', async ({ page }) => {
-  // A switch, a list, the sizes typed one after another and the rows of chips of a new model.
-  await onPage(page, '/models/new', sample.fabrics[0]!.name, async () => {
+  const sent = recordBodies(page, 'POST', '/panel/catalog/products');
+
+  // A list, a switch and the sizes typed one after another: all a new model asks (ADR 0082).
+  await onPage(page, '/models/new', t('model.category'), async () => {
     await expect(page.getByLabel(t('newModel.name'))).toBeFocused();
     await page.keyboard.type('کیف کمری');
     await page.keyboard.press('Enter');
@@ -133,22 +135,11 @@ test('keyboard-model', async ({ page }) => {
     await expect(nextSize).toHaveValue('');
     await page.keyboard.press('Enter');
 
-    // The fabrics are one row, and a ticked fabric's colours the next one. Canvas («برزنت») comes
-    // first in the Persian order of the active fabrics.
-    const canvas = chip(page, sample.fabrics[0]!.name);
-    await expect(canvas).toBeFocused();
-    await page.keyboard.press('Space');
-    await expect(canvas).toHaveAttribute('aria-pressed', 'true');
-    await page.keyboard.press('Enter');
-    const colourRow = page.getByText(t('bags.coloursOf', { fabric: sample.fabrics[0]!.name })).locator('..');
-    const firstColour = colourRow.getByRole('button').first();
-    await expect(firstColour).toBeFocused();
-    await page.keyboard.press('Space');
-    await expect(firstColour).toHaveAttribute('aria-pressed', 'true');
-
-    // After the last row, Enter goes to the button, which says what saving will make.
-    await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: t('newModel.save') })).toBeFocused();
+    expect(sent).toEqual([]);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`/models/${sample.model.id}$`));
+    expect(sent).toEqual([{ name: 'کیف کمری', description: null, categoryId: null, sizes: ['کوچک'] }]);
   });
 });
 

@@ -1,6 +1,8 @@
 # ADR 0023 — The model screens: bags per fabric, every size, sizes added later
 
-- Status: accepted
+- Status: accepted; **superseded in part by ADR 0082 (task 2.12c)**: a model has no bags, so their rows on
+  both screens, their switches and codes, and what a new size did to them are gone. The rest stands: one form
+  and one save, each change saved where it is made, the model's switch, its sizes and the search.
 - Date: 2026-11-24 (1405/09/03)
 - Written in: roadmap task 1.6.2 (the second part of 1.6)
 

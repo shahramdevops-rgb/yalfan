@@ -29,6 +29,7 @@ with the store moved to them; 11.4j is the operator putting a wrong colour right
    Production's bags (fabric × colour × size) are untouched, since work orders point at them; 2.12 takes
    the colour out of them. Why a row and not the photos grouped by a key: the fabric and the number belong
    to the bag, and a bag must outlive a photo dragged out of first place.
+   *Changed by ADR 0082 (2.12c):* production has no bags any more; these are the only ones.
 2. **The first photo makes the bag**, so a bag never exists with none. Why: an empty bag is a card with
    nothing to show, and an empty strip in the panel is a step the operator would have to undo.
 3. **Its number is the model's highest plus one, never given again.** A bag whose photos are all taken off

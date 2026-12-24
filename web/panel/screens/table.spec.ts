@@ -80,8 +80,9 @@ test('table-click', async ({ page, isMobile }) => {
     expect(await page.evaluate(() => window.getSelection()?.toString())).not.toBe('');
     await expect(page).toHaveURL(/\/models$/);
 
-    // A click on the row beside the name opens the model, as one step of the back button.
-    await row(page, first!.name).getByRole('cell').last().click();
+    // A click on the row beside the name opens the model, as one step of the back button. On the number, not
+    // on the category: a click on text still selected only lets go of it.
+    await row(page, first!.name).getByRole('cell').first().click();
     await expect(page).toHaveURL(modelPage);
     await page.goBack();
     await expect(page).toHaveURL(/\/models$/);

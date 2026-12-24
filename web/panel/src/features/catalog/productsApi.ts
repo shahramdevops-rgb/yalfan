@@ -1,7 +1,6 @@
 import { api } from '../../shared/api/client';
 import { unwrap } from '@yalfan/shared/api/request';
 import type { components } from '../../shared/api/schema';
-import type { BagToAdd, NewBag } from './bags';
 import type { Measures } from './measures';
 
 export type ProductDetails = components['schemas']['ProductDetails'];
@@ -17,15 +16,13 @@ export interface ProductProfile {
 
 export interface NewProduct extends ProductProfile {
   sizes: string[];
-  variants: NewBag[];
 }
 
 const at = (id: string) => ({ params: { path: { id } } });
-const atVariant = (id: string, variantId: string) => ({ params: { path: { id, variantId } } });
 
 /**
- * The models (ADR 0016, ADR 0023). Every change on a model's page answers the whole model, so the
- * page shows exactly what was saved, the new codes included.
+ * The models (ADR 0016, ADR 0023, ADR 0082). Every change on a model's page answers the whole model, so
+ * the page shows exactly what was saved.
  */
 export const productsApi = {
   search: (search: string, page: number) =>
@@ -65,14 +62,6 @@ export const productsApi = {
             params: { path: { id, sizeId } },
             body: measures,
           }),
-    ),
-  addVariants: (id: string, variants: BagToAdd[]) =>
-    unwrap(api.POST('/panel/catalog/products/{id}/variants', { ...at(id), body: { variants } })),
-  setVariantActive: (id: string, variantId: string, isActive: boolean) =>
-    unwrap(
-      isActive
-        ? api.POST('/panel/catalog/products/{id}/variants/{variantId}/activate', atVariant(id, variantId))
-        : api.POST('/panel/catalog/products/{id}/variants/{variantId}/deactivate', atVariant(id, variantId)),
     ),
   addSize: (id: string, name: string) =>
     unwrap(api.POST('/panel/catalog/products/{id}/sizes', { ...at(id), body: { name } })),

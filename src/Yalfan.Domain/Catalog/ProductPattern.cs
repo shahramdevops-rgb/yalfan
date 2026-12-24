@@ -5,8 +5,7 @@ namespace Yalfan.Domain.Catalog;
 /// <summary>
 /// One bag of a model as the store sells it: what its photos show (task 11.4i). Colour does not matter in
 /// production, and a buyer buys the bag in the photo, so the store's bags come from the photos the workshop
-/// puts in, not from production's bags of a fabric × colour × size (<see cref="Variant"/>), which work orders
-/// point at and this never touches. Each is sold in every size of its model.
+/// puts in. Each is sold in every size of its model.
 /// <para>
 /// Made by its first photo, so it never exists with none put in; gone from the panel and the store when
 /// every photo is taken off, its row kept for the history and its number never given again, since a buyer

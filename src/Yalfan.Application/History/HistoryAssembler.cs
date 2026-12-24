@@ -5,12 +5,12 @@ using Yalfan.Domain.Audit;
 
 namespace Yalfan.Application.History;
 
-/// <summary>Today's name of a part (a size, a bag's code, a stage) and its place among its kind.</summary>
+/// <summary>Today's name of a part (a size, a bag's number, a stage) and its place among its kind.</summary>
 internal sealed record PartName(string Label, int Order);
 
 /// <summary>
 /// The names a history shows instead of ids: of each part, by the part's key, and of each id a
-/// field holds (a category, fabric, colour or size). Today's names: when a name itself changed,
+/// field holds (a category, fabric or stage). Today's names: when a name itself changed,
 /// the history shows that change with the old name (ADR 0027).
 /// </summary>
 internal sealed class HistoryNames
@@ -31,8 +31,6 @@ internal static class HistoryAssembler
     [
         HistoryFieldName.Category,
         HistoryFieldName.Fabric,
-        HistoryFieldName.Colour,
-        HistoryFieldName.Size,
         HistoryFieldName.Stage,
     ];
 
@@ -146,11 +144,10 @@ internal static class HistoryAssembler
     {
         HistoryPart.Model or HistoryPart.Contractor or HistoryPart.Worker => 0,
         HistoryPart.Size => 1,
-        HistoryPart.Bag => 2,
-        HistoryPart.Pattern => 3,
-        HistoryPart.Photo => 4,
-        HistoryPart.Part => 5,
-        HistoryPart.Rate => 6,
-        _ => 7,
+        HistoryPart.Pattern => 2,
+        HistoryPart.Photo => 3,
+        HistoryPart.Part => 4,
+        HistoryPart.Rate => 5,
+        _ => 6,
     };
 }

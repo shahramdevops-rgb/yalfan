@@ -36,7 +36,7 @@ public sealed record StorePhoto(Guid Id, int Width, int Height, IReadOnlyList<in
 /// broken: a model's bags come from its photos, so one with none is not yet in the store.</item>
 /// </list>
 /// A pattern is one such bag, as a buyer sees it (11.0b): one card in the list, one circle on the bag's
-/// page, in every size the model has. Production's bags (fabric × colour × size) are not read here.
+/// page, in every size the model has.
 /// </summary>
 internal static class StoreShelf
 {
@@ -64,8 +64,8 @@ internal static class StoreShelf
 
         // The models with their names, then their sizes with theirs, then their bags and photos:
         // queries of their own, because one query joining them all returns every combination of the
-        // lists, and the Application cannot ask EF to split it (ADR 0060). The models' own Sizes and
-        // Variants are therefore not loaded and never read here.
+        // lists, and the Application cannot ask EF to split it (ADR 0060). The models' own Sizes are
+        // therefore not loaded and never read here.
         var models = await products.OrderByDescending(p => p.Number).ToListAsync(cancellationToken);
 
         var sizes = (await products
@@ -192,8 +192,7 @@ internal sealed record Shelf(IReadOnlyList<ShelfModel> Models);
 
 /// <summary>
 /// A shown model, its group when that is active, all its sizes in their order, and its bags in the
-/// store. <see cref="Product.Sizes"/> and <see cref="Product.Variants"/> of <paramref name="Model"/> are
-/// not loaded: its sizes are these, and production's bags are not the store's.
+/// store. <see cref="Product.Sizes"/> of <paramref name="Model"/> is not loaded: its sizes are these.
 /// </summary>
 internal sealed record ShelfModel(Product Model, Category? Group, IReadOnlyList<ProductSize> Sizes, IReadOnlyList<ShelfPattern> Patterns);
 

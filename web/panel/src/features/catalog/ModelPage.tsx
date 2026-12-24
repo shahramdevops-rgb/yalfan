@@ -7,7 +7,6 @@ import { useSerialWrites, type Write } from '../../shared/api/serialWrites';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { AddNameForm } from '../../shared/ui/AddNameForm';
-import { Button } from '@yalfan/shared/ui/Button';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
 import { Field } from '../../shared/ui/Form';
 import { FieldError } from '@yalfan/shared/ui/FieldError';
@@ -17,13 +16,10 @@ import { Notice } from '@yalfan/shared/ui/Notice';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { moveItem } from '../../shared/ui/sortable';
-import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import { Switch } from '../../shared/ui/Switch';
 import { HistoryLink } from '../history/HistoryLink';
 import { PartsSection } from '../production/PartsSection';
-import { BagPicker } from './BagPicker';
-import { bagsToAdd, existingPicks, type Picks } from './bags';
-import { catalogListKey, catalogLists, type CatalogListItem } from './catalogListsApi';
+import { catalogListKey, catalogLists } from './catalogListsApi';
 import { CategorySelect } from './CategorySelect';
 import {
   productKey,
@@ -34,8 +30,6 @@ import {
   type ProductProfile,
 } from './productsApi';
 import { StoreSection } from './StoreSection';
-
-type Bag = ProductDetails['variants'][number];
 
 /** Sends one change of the model, in turn with the page's other changes (ADR 0025). */
 type ModelWrite = Write<ProductDetails>;
@@ -49,11 +43,11 @@ const sizeMaxLength = 30;
 
 /**
  * One model: its number, which never changes; its name, category and description, each saved as
- * soon as it is changed, with no save button (decided 1405/09/03); a switch for the model and one
- * for each bag; its parts, outside and inside, with each outside part's piece rate on its row
- * (ADR 0033), right under the name, because they are what a new model still lacks when the operator
- * lands here (ADR 0024); its sizes, renamed in place and dragged into order; more bags (ADR 0023); and
- * what the store shows of it, its switch and its photos (ADR 0067).
+ * soon as it is changed, with no save button (decided 1405/09/03); its switch; its parts, outside and
+ * inside, with each outside part's piece rate on its row (ADR 0033), right under the name, because they
+ * are what a new model still lacks when the operator lands here (ADR 0024); its sizes, renamed in place
+ * and dragged into order (ADR 0023); and what the store shows of it, its switch and its photos (ADR
+ * 0067). Nothing of a fabric or colour but there (ADR 0082).
  */
 export function ModelPage() {
   const { id = '' } = useParams();
@@ -86,7 +80,7 @@ export function ModelPage() {
   }
 
   const model = product.data;
-  // Keyed by the model, so an open form or picks made for one model never carry over to another
+  // Keyed by the model, so a form open for one model never carry over to another
   // when the page goes from model to model without leaving.
   return (
     <div key={model.id} className="flex max-w-3xl flex-col gap-6">
@@ -94,7 +88,6 @@ export function ModelPage() {
       <Profile product={model} write={write} />
       <PartsSection productId={model.id} productIsActive={model.isActive} />
       <Sizes product={model} write={write} />
-      <Bags product={model} write={write} />
       <StoreSection product={model} write={write} />
     </div>
   );
@@ -221,9 +214,7 @@ function Sizes({ product, write }: { product: ProductDetails; write: ModelWrite 
     }
   }
 
-  const hasBags = product.variants.length > 0;
   const hasSizes = product.sizes.length > 0;
-  const addHint = hasBags ? (hasSizes ? t('model.nextSizeHint') : t('model.firstSizeHint')) : undefined;
 
   return (
     <Card labelledBy={headingId}>
@@ -248,7 +239,7 @@ function Sizes({ product, write }: { product: ProductDetails; write: ModelWrite 
       {product.isActive ? (
         <AddNameForm
           label={t('model.addSize')}
-          hint={addHint}
+          hint={hasSizes ? undefined : t('model.firstSizeHint')}
           maxLength={sizeMaxLength}
           onAdd={(name) => attempt(() => write(() => productsApi.addSize(product.id, name)), ignore, 'name')}
         />
@@ -256,123 +247,5 @@ function Sizes({ product, write }: { product: ProductDetails; write: ModelWrite 
         <p className="text-sm text-muted">{t('model.inactiveNoAdd')}</p>
       )}
     </Card>
-  );
-}
-
-function Bags({ product, write }: { product: ProductDetails; write: ModelWrite }) {
-  const headingId = useId();
-  const fabrics = useQuery({ queryKey: catalogListKey('fabrics'), queryFn: catalogLists.fabrics.list });
-  const colours = useQuery({ queryKey: catalogListKey('colours'), queryFn: catalogLists.colours.list });
-  const [picks, setPicks] = useState<Picks>([]);
-  const [adding, setAdding] = useState(false);
-  const [addError, setAddError] = useState<string>();
-
-  const toAdd = bagsToAdd(
-    picks,
-    product.variants,
-    product.sizes.map((size) => size.id),
-  );
-
-  async function add() {
-    setAdding(true);
-    setAddError(
-      await attempt(
-        () => write(() => productsApi.addVariants(product.id, toAdd)),
-        () => setPicks([]),
-      ),
-    );
-    setAdding(false);
-  }
-
-  return (
-    <Card labelledBy={headingId}>
-      <CardHeader
-        id={headingId}
-        title={
-          <>
-            {t('model.bags')}
-            {product.variants.length > 0 && (
-              <span className="ms-2 text-base font-normal text-muted">
-                {t('models.bagCount', { count: digits(product.variants.length) })}
-              </span>
-            )}
-          </>
-        }
-      />
-
-      {product.variants.length === 0 ? (
-        <p className="text-muted">{t('model.noBags')}</p>
-      ) : (
-        <ul className="divide-y divide-line-soft">
-          {product.variants.map((bag) => (
-            <BagRow key={bag.id} productId={product.id} bag={bag} write={write} />
-          ))}
-        </ul>
-      )}
-
-      {!product.isActive ? (
-        <p className="text-sm text-muted">{t('model.inactiveNoAdd')}</p>
-      ) : (
-        <div className="flex flex-col gap-4 border-t border-line-soft pt-5">
-          <div>
-            <h3 className="font-bold">{t('model.addBags')}</h3>
-            <p className="mt-1 text-sm text-muted">
-              {product.sizes.length > 0 ? t('model.addBagsSizesHint') : t('model.addBagsHint')}
-            </p>
-          </div>
-          {fabrics.data && colours.data ? (
-            <BagPicker
-              fabrics={fabrics.data}
-              colours={colours.data}
-              picks={picks}
-              onChange={setPicks}
-              locked={existingPicks(product.variants)}
-            />
-          ) : (
-            <ListSkeleton rows={2} />
-          )}
-          {addError && <Notice tone="danger">{addError}</Notice>}
-          <Button className="self-start" busy={adding} disabled={toAdd.length === 0} onClick={() => void add()}>
-            {toAdd.length === 0 ? t('model.addBagsNone') : t('model.addBagsButton', { count: digits(toAdd.length) })}
-          </Button>
-        </div>
-      )}
-    </Card>
-  );
-}
-
-function BagRow({ productId, bag, write }: { productId: string; bag: Bag; write: ModelWrite }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-
-  async function toggle(isActive: boolean) {
-    setBusy(true);
-    setError(await attempt(() => write(() => productsApi.setVariantActive(productId, bag.id, isActive)), ignore));
-    setBusy(false);
-  }
-
-  const named = (item: CatalogListItem) => (item.isActive ? item.name : t('model.inactiveOption', { name: item.name }));
-  const parts = [named(bag.fabric), named(bag.colour), bag.size?.name].filter(Boolean);
-
-  return (
-    <li className="flex flex-col gap-1 py-2">
-      <div className="flex min-h-10 items-center gap-3">
-        {/* The code reads left to right, as it is written on paper and on a label. */}
-        <span dir="ltr" className={`w-16 shrink-0 text-end font-bold ${bag.isActive ? 'text-ink' : 'text-faint'}`}>
-          {toPersianDigits(bag.sku)}
-        </span>
-        <span className={`min-w-0 flex-1 text-base ${bag.isActive ? 'text-ink-soft' : 'text-faint'}`}>
-          {parts.join(t('list.separator'))}
-        </span>
-        {!bag.isActive && <StatusBadge>{t('list.inactive')}</StatusBadge>}
-        <Switch
-          checked={bag.isActive}
-          onChange={(isActive) => void toggle(isActive)}
-          label={t('model.bagActiveLabel', { sku: toPersianDigits(bag.sku) })}
-          disabled={busy}
-        />
-      </div>
-      {error && <FieldError>{error}</FieldError>}
-    </li>
   );
 }

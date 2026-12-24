@@ -5,13 +5,12 @@ using static Yalfan.Api.IntegrationTests.Auth.AuthTestHelpers;
 
 namespace Yalfan.Api.IntegrationTests.Catalog;
 
-/// <summary>Categories, fabrics and colours: the lists a model's variants are built from.</summary>
+/// <summary>Categories and fabrics: the lists a model's group and the store's bags are picked from.</summary>
 public sealed class CatalogOptionTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Theory]
     [InlineData("categories")]
     [InlineData("fabrics")]
-    [InlineData("colours")]
     public async Task An_operator_adds_renames_and_lists_an_option(string kind)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
@@ -32,13 +31,13 @@ public sealed class CatalogOptionTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
-    public async Task A_colour_name_is_used_once_even_when_typed_on_an_arabic_keyboard()
+    public async Task A_fabric_name_is_used_once_even_when_typed_on_an_arabic_keyboard()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
         var suffix = CatalogApi.UniqueName(string.Empty).Trim();
-        await client.CreateColourAsync($"مشکی {suffix}");
+        await client.CreateFabricAsync($"مشمع کوبیده {suffix}");
 
-        var response = await client.PostAsJsonAsync("/panel/catalog/colours", new { name = $"مشكى {suffix}" }, Cancel);
+        var response = await client.PostAsJsonAsync("/panel/catalog/fabrics", new { name = $"مشمع كوبيده {suffix}" }, Cancel);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal("catalog.name_taken", await response.ErrorCode());
@@ -66,10 +65,10 @@ public sealed class CatalogOptionTests(ApiFactory factory) : IClassFixture<ApiFa
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
 
-        var response = await client.PutAsJsonAsync($"/panel/catalog/colours/{Guid.CreateVersion7()}", new { name = "سبز" }, Cancel);
+        var response = await client.PutAsJsonAsync($"/panel/catalog/fabrics/{Guid.CreateVersion7()}", new { name = "مخمل" }, Cancel);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("catalog.colour_not_found", await response.ErrorCode());
+        Assert.Equal("catalog.fabric_not_found", await response.ErrorCode());
     }
 
     [Fact]
@@ -89,7 +88,7 @@ public sealed class CatalogOptionTests(ApiFactory factory) : IClassFixture<ApiFa
     {
         using var client = factory.CreateBrowserClient();
 
-        var response = await client.GetAsync("/panel/catalog/colours", Cancel);
+        var response = await client.GetAsync("/panel/catalog/fabrics", Cancel);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -97,7 +96,6 @@ public sealed class CatalogOptionTests(ApiFactory factory) : IClassFixture<ApiFa
     [Theory]
     [InlineData("categories")]
     [InlineData("fabrics")]
-    [InlineData("colours")]
     public async Task An_operator_deactivates_an_option_and_activates_it_again(string kind)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
@@ -118,7 +116,6 @@ public sealed class CatalogOptionTests(ApiFactory factory) : IClassFixture<ApiFa
     [Theory]
     [InlineData("categories", "catalog.category_not_found")]
     [InlineData("fabrics", "catalog.fabric_not_found")]
-    [InlineData("colours", "catalog.colour_not_found")]
     public async Task Deactivating_a_missing_option_is_not_found(string kind, string code)
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);
@@ -133,13 +130,13 @@ public sealed class CatalogOptionTests(ApiFactory factory) : IClassFixture<ApiFa
     public async Task An_anonymous_caller_cannot_deactivate_an_option()
     {
         using var operatorClient = await factory.CreateClientAsAsync(Role.Operator);
-        var id = await operatorClient.CreateColourAsync();
+        var id = await operatorClient.CreateFabricAsync();
         using var anonymous = factory.CreateBrowserClient();
 
-        var response = await anonymous.PostAsync($"/panel/catalog/colours/{id}/deactivate", null, Cancel);
+        var response = await anonymous.PostAsync($"/panel/catalog/fabrics/{id}/deactivate", null, Cancel);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.True(await IsActiveInList(operatorClient, "colours", id));
+        Assert.True(await IsActiveInList(operatorClient, "fabrics", id));
     }
 
     private static async Task<bool> IsActiveInList(HttpClient client, string kind, Guid id)

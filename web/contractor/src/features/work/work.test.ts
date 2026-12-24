@@ -125,10 +125,10 @@ describe('his work orders', () => {
 });
 
 describe('his slip', () => {
-  it('says the colours are not counted apart, and what must come back once some was taken back', () => {
-    expect(countNote(workOrder(31))).toBe('رنگ‌ها جدا شمرده نمی‌شوند؛ همین تعداد باید برگردد.');
+  it('says the colours and sizes are not counted apart, and what must come back once some was taken back', () => {
+    expect(countNote(workOrder(31))).toBe('رنگ‌ها و سایزها جدا شمرده نمی‌شوند؛ همین تعداد باید برگردد.');
     expect(countNote(workOrder(31, { takenBack: 10, outstanding: 50 }))).toBe(
-      '۱۰ تکه پس گرفته شد؛ ۵۰ تکه باید برگردد. رنگ‌ها جدا شمرده نمی‌شوند.',
+      '۱۰ تکه پس گرفته شد؛ ۵۰ تکه باید برگردد. رنگ‌ها و سایزها جدا شمرده نمی‌شوند.',
     );
   });
 

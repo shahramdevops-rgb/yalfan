@@ -72,8 +72,8 @@ const screens: Screen[] = [
   { name: 'reports-quality', path: '/reports/quality', shows: sample.quality[3]!.contractor.fullName },
   { name: 'models', path: '/models', shows: sample.modelList[2]!.name },
   { name: 'model', path: `/models/${sample.model.id}`, shows: sample.model.name },
-  // A fabric to tick: the lists of fabrics and colours have loaded.
-  { name: 'model-new', path: '/models/new', shows: sample.fabrics[0]!.name },
+  // The category's own box: its list has loaded.
+  { name: 'model-new', path: '/models/new', shows: t('model.category') },
   { name: 'lists', path: '/lists/fabrics', shows: sample.fabrics[0]!.name },
   { name: 'stages', path: '/stages', shows: sample.stages[0]!.name },
   { name: 'contractors', path: '/contractors', shows: sample.contractorList[0]!.fullName },

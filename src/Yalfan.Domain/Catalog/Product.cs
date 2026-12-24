@@ -1,12 +1,13 @@
-using System.Globalization;
 using Yalfan.Domain.Common;
 
 namespace Yalfan.Domain.Catalog;
 
 /// <summary>
-/// A bag model: the design that is sewn, in one or more fabrics, colours and sizes (its
-/// <see cref="Variants"/>). The workshop has no model codes, so the system numbers each model
-/// (decided 1405/09/01); the number is written on work orders next to the name.
+/// A bag model: the design that is sewn, in one size or in several (<see cref="Sizes"/>). Which fabric
+/// and colour a bag is made in is not kept here: production does not ask (ADR 0080, ADR 0082), and the
+/// store's bags come from their photos (<see cref="ProductPattern"/>). The workshop has no model codes,
+/// so the system numbers each model (decided 1405/09/01); the number is written on work orders next to
+/// the name.
 /// </summary>
 public sealed class Product : Entity
 {
@@ -27,7 +28,6 @@ public sealed class Product : Entity
 
     private readonly List<ProductTranslation> _translations = [];
     private readonly List<ProductSize> _sizes = [];
-    private readonly List<Variant> _variants = [];
 
     private Product()
     {
@@ -81,8 +81,6 @@ public sealed class Product : Entity
     /// at the same moment can share a position, so the id breaks the tie (as for stages, ADR 0022).
     /// </summary>
     public IReadOnlyList<ProductSize> Sizes => _sizes.OrderBy(size => size.Position).ThenBy(size => size.Id).ToList();
-
-    public IReadOnlyList<Variant> Variants => _variants.OrderBy(variant => variant.Number).ToList();
 
     public bool HasSizes => _sizes.Count > 0;
 
@@ -145,53 +143,6 @@ public sealed class Product : Entity
     }
 
     /// <summary>
-    /// Adds the model in one more fabric, colour and size. The fabric and colour must exist; the
-    /// caller checks that, because they are other rows.
-    /// </summary>
-    public Result<Variant> AddVariant(Guid fabricId, Guid colourId, Guid? sizeId)
-    {
-        // Nothing new is made of a deactivated model (decided 1405/09/03, task 1.6.2).
-        if (!IsActive)
-        {
-            return CatalogErrors.ProductInactive;
-        }
-
-        if (HasSizes && sizeId is null)
-        {
-            return CatalogErrors.SizeRequired;
-        }
-
-        if (!HasSizes && sizeId is not null)
-        {
-            return CatalogErrors.SizeNotAllowed;
-        }
-
-        if (sizeId is not null && _sizes.All(size => size.Id != sizeId))
-        {
-            return CatalogErrors.SizeNotFound;
-        }
-
-        if (_variants.Any(v => v.FabricId == fabricId && v.ColourId == colourId && v.SizeId == sizeId))
-        {
-            return CatalogErrors.VariantExists;
-        }
-
-        var variantNumber = _variants.Count == 0 ? 1 : _variants.Max(v => v.Number) + 1;
-        var sku = string.Create(CultureInfo.InvariantCulture, $"{Number}-{variantNumber}");
-
-        var variant = new Variant(variantNumber, sku, fabricId, colourId, sizeId);
-        _variants.Add(variant);
-        return variant;
-    }
-
-    /// <summary>The size with this Persian name, as the operator typed it when creating the model.</summary>
-    public ProductSize? FindSize(string? persianName)
-    {
-        var name = PersianText.Normalize(persianName);
-        return _sizes.SingleOrDefault(size => size.PersianName == name);
-    }
-
-    /// <summary>
     /// The name, description and category, as saved from the model's page. The number never
     /// changes: it is written on paper. The caller checks that the name is not another model's
     /// and that a newly chosen category exists and is active, because those are other rows.
@@ -216,11 +167,7 @@ public sealed class Product : Entity
         return Result.Success();
     }
 
-    /// <summary>
-    /// Takes the model out of use. Its variants keep their own switches, so activating the model
-    /// again brings back exactly the bags that were in use; a variant is usable only while it and
-    /// its model are both active.
-    /// </summary>
+    /// <summary>Takes the model out of use: nothing new is made of it, and what it has stays (ADR 0023).</summary>
     public void Deactivate() => IsActive = false;
 
     public void Activate() => IsActive = true;
@@ -291,46 +238,12 @@ public sealed class Product : Entity
     }
 
     /// <summary>
-    /// Switches one bag on or off: a fabric, colour or size that is no longer made. Never deleted,
-    /// because work orders and stock will point at it, and its SKU is never given to another bag.
+    /// One more size, at the end (decided 1405/09/03). To a model that had none, its measures become this
+    /// size's: the bags measured so far were of the size the operator adds first (ADR 0081).
     /// </summary>
-    public Result SetVariantActive(Guid variantId, bool isActive)
+    public Result<ProductSize> AddSize(string? name)
     {
-        var variant = _variants.SingleOrDefault(v => v.Id == variantId);
-        if (variant is null)
-        {
-            return CatalogErrors.VariantNotFound;
-        }
-
-        if (isActive)
-        {
-            variant.Activate();
-        }
-        else
-        {
-            variant.Deactivate();
-        }
-
-        return Result.Success();
-    }
-
-    /// <summary>
-    /// One more size, at the end (decided 1405/09/03):
-    /// <list type="bullet">
-    /// <item>A model that had no sizes: every variant it already has becomes this size, because a
-    /// model with sizes names a size on every variant and the bags made so far were of the size
-    /// the operator adds first. Their SKUs stay, because they are written on paper. The model's
-    /// measures become that size's for the same reason (ADR 0081).</item>
-    /// <item>A model that had sizes: each fabric and colour it still makes (one of its bags in
-    /// them is active) is made in the new size too, because a model is made in all its sizes.
-    /// <paramref name="canBeMade"/> leaves out a fabric or colour that is no longer used for new
-    /// work (ADR 0022); the caller knows which, because they are other rows.</item>
-    /// </list>
-    /// </summary>
-    public Result<ProductSize> AddSize(string? name, Func<Guid, Guid, bool> canBeMade)
-    {
-        ArgumentNullException.ThrowIfNull(canBeMade);
-
+        // Nothing new is made of a deactivated model (decided 1405/09/03, task 1.6.2).
         if (!IsActive)
         {
             return CatalogErrors.ProductInactive;
@@ -353,37 +266,14 @@ public sealed class Product : Entity
         }
 
         var hadSizes = HasSizes;
-        var madePairs = Variants
-            .Where(variant => variant.IsActive)
-            .Select(variant => (variant.FabricId, variant.ColourId))
-            .Distinct()
-            .Where(pair => canBeMade(pair.FabricId, pair.ColourId))
-            .ToList();
-
         var position = hadSizes ? _sizes.Max(size => size.Position) + 1 : 1;
         var newSize = new ProductSize(position, persianSize.Value);
         _sizes.Add(newSize);
 
         if (!hadSizes)
         {
-            foreach (var variant in _variants)
-            {
-                variant.AssignSize(newSize.Id);
-            }
-
             newSize.Measure(Measures);
             Measures = BagMeasures.None;
-            return newSize;
-        }
-
-        foreach (var (fabricId, colourId) in madePairs)
-        {
-            // Cannot be refused: the model is active, and no bag has the new size yet.
-            var added = AddVariant(fabricId, colourId, newSize.Id);
-            if (added.IsFailure)
-            {
-                throw new InvalidOperationException($"A new size could not be given to a bag: {added.Error.Code}.");
-            }
         }
 
         return newSize;

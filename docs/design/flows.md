@@ -85,7 +85,7 @@ Receiving:
   separate checker login is built.
 - **A piece that cannot be fixed is not paid, and the manager may also deduct for it**, as a
   separate entry with its reason in the account, or not, as he decides.
-- **One count per slip, not per colour** (see issuing).
+- **One count per slip, not per colour or size** (see issuing; the sizes since 2.12, ADR 0080 point 6).
 
 Account:
 - Variant b. Not answered, so as drawn: any set of finished slips is ticked and settled, so both

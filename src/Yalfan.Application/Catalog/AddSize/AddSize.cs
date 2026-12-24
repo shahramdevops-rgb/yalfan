@@ -8,9 +8,8 @@ using Yalfan.Domain.Common;
 namespace Yalfan.Application.Catalog.AddSize;
 
 /// <summary>
-/// One more size for an existing model (decided 1405/09/03). The first size of a model that had
-/// none becomes the size of the bags it already has; a further size is given to every fabric and
-/// colour the model still makes (ADR 0023).
+/// One more size for an existing model (decided 1405/09/03, ADR 0023). From then on an order of a model
+/// that had none asks how many of each size (ADR 0080).
 /// </summary>
 public sealed record AddSizeCommand(Guid ProductId, string? Name);
 
@@ -32,23 +31,7 @@ internal sealed class AddSizeHandler(IAppDbContext db) : ICommandHandler<AddSize
             return CatalogErrors.ProductNotFound;
         }
 
-        // A fabric or colour deactivated since is not used for new bags (ADR 0022), so the new
-        // size is not made in it; the bags already in it stay.
-        var fabricIds = product.Variants.Select(v => v.FabricId).Distinct().ToList();
-        var activeFabrics = await db.Fabrics.AsNoTracking()
-            .Where(f => fabricIds.Contains(f.Id) && f.IsActive)
-            .Select(f => f.Id)
-            .ToHashSetAsync(cancellationToken);
-
-        var colourIds = product.Variants.Select(v => v.ColourId).Distinct().ToList();
-        var activeColours = await db.Colours.AsNoTracking()
-            .Where(c => colourIds.Contains(c.Id) && c.IsActive)
-            .Select(c => c.Id)
-            .ToHashSetAsync(cancellationToken);
-
-        var added = product.AddSize(
-            command.Name,
-            (fabricId, colourId) => activeFabrics.Contains(fabricId) && activeColours.Contains(colourId));
+        var added = product.AddSize(command.Name);
         if (added.IsFailure)
         {
             return added.Error;

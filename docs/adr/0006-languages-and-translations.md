@@ -29,7 +29,7 @@ panel; everything there is Persian.**
 | Model | `product_translations` | name, description |
 | Category | `category_translations` | name |
 | Fabric | `fabric_translations` | name |
-| Colour | `colour_translations` | name |
+| Colour | `colour_translations` | name (gone with the colour list, ADR 0082) |
 | Size of a model | `product_size_translations` | name |
 
 - Each row is keyed by the item and the locale, so an item has at most one text per language.
@@ -38,7 +38,7 @@ panel; everything there is Persian.**
   single Persian columns into rows later would touch every product; adding a language is rows,
   not a schema change.
 - Why one table per kind and not one generic table (`entity_type`, `entity_id`): a table per
-  kind has a real foreign key to its item and its own unique index, so "no two colours with the
+  kind has a real foreign key to its item and its own unique index, so "no two fabrics with the
   same name in the same language" is enforced by the database.
 - In code the rows are EF owned collections (`NameTranslation`, `ProductTranslation`); the
   Domain exposes `PersianName` for the panel.

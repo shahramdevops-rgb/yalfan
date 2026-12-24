@@ -7,7 +7,7 @@ namespace Yalfan.Application.Catalog.SetProductActive;
 
 /// <summary>
 /// Deactivates a model, or activates it again. There is no delete: work orders and stock will
-/// point at it (ADR 0016). Its variants keep their own switches (ADR 0023).
+/// point at it (ADR 0016).
 /// </summary>
 public sealed record SetProductActiveCommand(Guid Id, bool IsActive);
 

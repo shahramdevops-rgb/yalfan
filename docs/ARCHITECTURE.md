@@ -126,7 +126,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | Module | Main entities | Notes |
 |---|---|---|
 | **Identity** | User, OtpCode, RefreshToken | Everyone logs in with mobile + SMS code, no passwords (ADR 0012). Two doors that never open for each other's people: the panel for staff, the app for contractors, whose account is linked to his profile and reads his mobile there (ADR 0046). Permissions come later |
-| **Catalog** | Product (model, numbered by the system), Variant (fabric × colour × optional size → SKU), Category, Fabric, Colour, Size, ProductTranslation, PriceList, ProductPhoto | One catalog feeds production, stock and the store. Colours are one shared list; some models have sizes (answered 1405/09/01, roadmap Phase 1). Each fabric of a model has its own colours, every bag is made in every size, and a size added later is given to the bags (ADR 0023). A model is shown in the store only once turned on, a switch of its own, off for a new one (ADR 0060). A photo is of a model in one fabric and colour (ADR 0067). A model has one price in the store for all its bags, until Phase 8's price lists (ADR 0079). How large a bag is, for the store alone: width, height, depth and strap in whole centimetres, of each size, or of the model while it has none (ADR 0081) |
+| **Catalog** | Product (model, numbered by the system), Size, Category, Fabric, ProductPattern (a bag of the store), ProductTranslation, PriceList, ProductPhoto | One catalog feeds production, stock and the store. A model is its name, its sizes if it has any, and its parts: no fabrics, no colours and no SKU (ADR 0082), since production asks for a model and a count (ADR 0080). The store's bags are made by their photos, each with a fabric from the shared list or none, its colours guessed from the first photo or put right by hand (ADR 0070, ADR 0071). A model is shown in the store only once turned on, a switch of its own, off for a new one (ADR 0060). A model has one price in the store for all its bags, until Phase 8's price lists (ADR 0079). How large a bag is, for the store alone: width, height, depth and strap in whole centimetres, of each size, or of the model while it has none (ADR 0081) |
 | **Parties** | Contractor, Worker, Customer, Supplier | Every party that can owe or be owed has a ledger. Contractors do one or more stages; IBANs are stored encrypted and shown masked (ADR 0019). Workers do none or more stages and have a start date (ADR 0020). In-house workers are paid a day wage, contractors by the piece (answered 1405/09/02) |
 | **Production** | Stage, ProductPart, ProductionOrder, ProductionOrderLine, WorkOrder, WorkOrderDelivery, PieceRate | The heart of the system. See 7.1. A production order is one model and a count, per size when it has sizes, numbered from 1 (ADR 0034, ADR 0080). Stages are one shared list (ADR 0018), in an order the operator drags (ADR 0022). Each model has its own parts, done outside (naming a stage as their kind of work) or inside, never moved between the two (ADR 0033). Piece rates are an append-only rate card per outside part of a model, with start dates (ADR 0021; per part since 2.0c, ADR 0033); an inside part takes none. A work order gives one outside part of an order to one contractor at a rate copied when it is issued, and what it was issued with never changes (ADR 0003). What comes back is a delivery checked as it arrives, three counts in one row; a wrong check is reversed by a row of its own, never edited (ADR 0035). Pieces still with a contractor are moved to another on a new work order, and a mistaken work order cancelled, by rows that take them back (ADR 0036). An order's progress is read with it from its work orders, with the pieces cut and the bags ready typed on it (ADR 0042) |
 | **Inventory** | Material, Bom, Warehouse, StockMovement, StockCount | Stock is a ledger of movements. See 7.3 |
@@ -319,8 +319,8 @@ ProductionOrder (one model, its pieces per size, or one number without sizes; op
   main store to that contractor's location; it leaves when finished pieces come back, when unused
   material is returned, or when waste is recorded. Missing material is then visible per contractor.
 - **BOM** per product gives expected usage, so real usage, waste and the material cost of each
-  bag can be compared. The fabric and its colour come from the variant (a variant is fabric ×
-  colour × size); whether a size changes the quantities is asked in Phase 6.
+  bag can be compared. A model and an order name no fabric and no colour (ADR 0082), so where a recipe
+  takes them from is asked in Phase 6, with whether a size changes the quantities.
 - Finished bags are stock items too; the store sells from the same numbers.
 
 ### 7.4 Sales
@@ -562,7 +562,7 @@ start; translating real content waits until foreign selling is real.
 
 | Concern | Rule |
 |---|---|
-| Product text | Names and descriptions of models, categories, fabrics, colours and sizes live in translation rows, one table per kind (`product_translations`, …), never in a single Persian column (ADR 0006). The production screens fill only Persian; Arabic and English are optional fields on a model's store page (11.5, ADR 0060 point 17). The store's API gives each text in the asked language or in Persian, with the language it is in, each text on its own (ADR 0060) |
+| Product text | Names and descriptions of models, categories, fabrics and sizes live in translation rows, one table per kind (`product_translations`, …), never in a single Persian column (ADR 0006). The production screens fill only Persian; Arabic and English are optional fields on a model's store page (11.5, ADR 0060 point 17). The store's API gives each text in the asked language or in Persian, with the language it is in, each text on its own (ADR 0060) |
 | UI text | No text in components. Message files per locale; the store's are `web/store/src/i18n/fa.ts`, `ar.ts` and `en.ts` under one type (ADR 0061) |
 | API errors | The API returns error codes; each frontend translates |
 | Direction | fa and ar are right-to-left, en is left-to-right, set on `<html>` by the language's root layout. Only logical CSS (`start`/`end`), no `left`/`right`; a catalog text in another language than the page's carries its own `lang` and `dir` (ADR 0061) |
@@ -754,11 +754,10 @@ A future `Assistant` module would call existing handlers. It needs no change to 
 - **Persian order:** a column people read as a sorted list of Persian names gets the ICU
   collation `fa-x-icu` (contractor and worker names, ADR 0019), so the order does not depend on
   the server's locale.
-- **Master data is deactivated, never deleted** (ADR 0022): categories, fabrics, colours,
+- **Master data is deactivated, never deleted** (ADR 0022): categories, fabrics,
   stages, contractors and workers have an active flag. An inactive item is left out of pickers,
-  the API refuses a new link to it, and whatever already points at it keeps it. Models and their
-  bags too (ADR 0023): a bag is usable only while it, its model, its fabric and its colour are
-  all active.
+  the API refuses a new link to it, and whatever already points at it keeps it. Models too
+  (ADR 0023): one switched off takes no new order, size or rate.
 
 ## 13. Deployment (to be settled in Phase 3)
 
@@ -985,3 +984,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0079 | A model's price in the store: one Rial amount for all its bags, none until typed («قیمت را از کارگاه بپرسید»); changed by every staff role, refused from a page showing another price; sent on Persian pages alone; the list's order by price; an absent optional value audited as null | 11.5 (written) |
 | 0080 | A production order is a model and a count, per size when it has sizes: no fabric, no colour, no due date (a work order has its own); the lines already entered added up per size; a work order still one number for every size; no way back once an order has lines | 2.12 (written) |
 | 0081 | How large a bag is, in the store: width, height, depth and strap in whole centimetres (1 to 300), each optional, of each size or of a model with none, moved to a model's first size; typed under the price by every staff role, the last save standing; named in the store, never «۴۰ × ۳۲ × ۱۲», in all three languages; no field for the body's material or colour | 11.5b (written) |
+| 0082 | A model without fabrics and colours: its name, its sizes and its parts; its bags of each fabric, colour and size, their codes and the colour list deleted, code and rows; the fabric list stays for the store's bags; the count's note names the sizes too; the audit keeps the old bags' entries and no history reads them | 2.12c (written) |

@@ -40,14 +40,6 @@ const denim = { id: id(304), name: 'جین', isActive: true };
 const velvet = { id: id(305), name: 'مخمل', isActive: false };
 export const fabrics: Schemas['CatalogListItem'][] = [canvas, denim, leatherette, cotton, velvet];
 
-const black = { id: id(401), name: 'مشکی', isActive: true };
-const navy = { id: id(402), name: 'سرمه‌ای', isActive: true };
-const brown = { id: id(403), name: 'قهوه‌ای', isActive: true };
-const grey = { id: id(404), name: 'طوسی', isActive: true };
-const crimson = { id: id(405), name: 'زرشکی', isActive: true };
-const orange = { id: id(406), name: 'نارنجی', isActive: false };
-export const colours: Schemas['CatalogListItem'][] = [crimson, navy, grey, brown, black, orange];
-
 const backpacks = { id: id(501), name: 'کوله‌پشتی', isActive: true };
 const handbags = { id: id(502), name: 'کیف دستی', isActive: true };
 const schoolBags = { id: id(503), name: 'کیف مدرسه', isActive: true };
@@ -60,15 +52,7 @@ const large = { id: id(602), name: 'بزرگ' };
 /** A model or a size nobody has measured (ADR 0081). */
 export const unmeasured: Schemas['MeasuresDetails'] = { width: null, height: null, depth: null, strap: null };
 
-const bag = (
-  number: number,
-  fabric: Schemas['CatalogListItem'],
-  colour: Schemas['CatalogListItem'],
-  size: Schemas['CatalogOptionSummary'],
-  isActive = true,
-): Schemas['VariantDetails'] => ({ id: id(7000 + number), sku: `101-${number}`, fabric, colour, size, isActive });
-
-/** Model 101 with two sizes, two fabrics and one bag switched off: the page with the most on it. */
+/** Model 101 with two sizes and two bags in the store: the page with the most on it. */
 export const model: Schemas['ProductDetails'] = {
   id: id(101),
   number: 101,
@@ -83,14 +67,6 @@ export const model: Schemas['ProductDetails'] = {
   sizes: [
     { ...small, measures: { width: 28, height: 40, depth: 14, strap: 90 } },
     { ...large, measures: unmeasured },
-  ],
-  variants: [
-    bag(1, canvas, black, small),
-    bag(2, canvas, black, large),
-    bag(3, canvas, navy, small),
-    bag(4, canvas, navy, large),
-    bag(5, cotton, grey, small),
-    bag(6, cotton, grey, large, false),
   ],
 };
 
@@ -165,14 +141,12 @@ const listedModel = (
   number: number,
   name: string,
   category: Schemas['CatalogListItem'] | null,
-  variantCount: number,
   isActive = true,
 ): Schemas['ProductListItem'] => ({
   id: id(number),
   number,
   name,
   category: category && option(category),
-  variantCount,
   isActive,
 });
 
@@ -181,32 +155,32 @@ const listedModel = (
  * sample hands them out twenty at a time, as the API does.
  */
 export const modelList: Schemas['ProductListItem'][] = [
-  listedModel(101, model.name, backpacks, model.variants.length),
-  listedModel(102, 'کیف مدرسه‌ای دو زیپ', schoolBags, 8),
-  listedModel(103, 'کیف لپ‌تاپ اداری', laptopBags, 3),
-  listedModel(104, 'کیف دستی زنانه', handbags, 10),
-  listedModel(105, 'ساک ورزشی', null, 4),
-  listedModel(106, 'کوله کوهنوردی', backpacks, 0, false),
-  listedModel(107, 'کیف پول مردانه', null, 2),
-  listedModel(108, 'کیف آرایشی', handbags, 6),
-  listedModel(109, 'کوله مدرسه دخترانه', schoolBags, 12),
-  listedModel(110, 'کیف کمری', null, 3),
-  listedModel(111, 'ساک دستی سفری', null, 4),
-  listedModel(112, 'کیف دوشی چرمی', handbags, 5),
-  listedModel(113, 'کیف مدارک', laptopBags, 2),
-  listedModel(114, 'کوله لپ‌تاپ', laptopBags, 6),
-  listedModel(115, 'کیف دستی مجلسی', handbags, 4),
-  listedModel(116, 'ساک خرید', null, 3),
-  listedModel(117, 'کیف کودک', schoolBags, 9),
-  listedModel(118, 'کوله ورزشی', backpacks, 6),
-  listedModel(119, 'کیف پاسپورتی', null, 2, false),
-  listedModel(120, 'کیف دوربین', null, 2),
-  listedModel(121, 'کیف ابزار', null, 1),
-  listedModel(122, 'جامدادی زیپی', schoolBags, 8),
-  listedModel(123, 'کیف ناهار', null, 4),
-  listedModel(124, 'کوله سفری بزرگ', backpacks, 3),
-  listedModel(125, 'کیف رودوشی کتان', handbags, 6),
-  listedModel(126, 'کیف لپ‌تاپ باریک', laptopBags, 4),
+  listedModel(101, model.name, backpacks),
+  listedModel(102, 'کیف مدرسه‌ای دو زیپ', schoolBags),
+  listedModel(103, 'کیف لپ‌تاپ اداری', laptopBags),
+  listedModel(104, 'کیف دستی زنانه', handbags),
+  listedModel(105, 'ساک ورزشی', null),
+  listedModel(106, 'کوله کوهنوردی', backpacks, false),
+  listedModel(107, 'کیف پول مردانه', null),
+  listedModel(108, 'کیف آرایشی', handbags),
+  listedModel(109, 'کوله مدرسه دخترانه', schoolBags),
+  listedModel(110, 'کیف کمری', null),
+  listedModel(111, 'ساک دستی سفری', null),
+  listedModel(112, 'کیف دوشی چرمی', handbags),
+  listedModel(113, 'کیف مدارک', laptopBags),
+  listedModel(114, 'کوله لپ‌تاپ', laptopBags),
+  listedModel(115, 'کیف دستی مجلسی', handbags),
+  listedModel(116, 'ساک خرید', null),
+  listedModel(117, 'کیف کودک', schoolBags),
+  listedModel(118, 'کوله ورزشی', backpacks),
+  listedModel(119, 'کیف پاسپورتی', null, false),
+  listedModel(120, 'کیف دوربین', null),
+  listedModel(121, 'کیف ابزار', null),
+  listedModel(122, 'جامدادی زیپی', schoolBags),
+  listedModel(123, 'کیف ناهار', null),
+  listedModel(124, 'کوله سفری بزرگ', backpacks),
+  listedModel(125, 'کیف رودوشی کتان', handbags),
+  listedModel(126, 'کیف لپ‌تاپ باریک', laptopBags),
 ];
 
 const orderModel = (listed: Schemas['ProductListItem']): Schemas['OrderModel'] => ({
@@ -607,7 +581,6 @@ export const plainModel: Schemas['ProductDetails'] = {
   category: null,
   isInStore: false,
   sizes: [],
-  variants: [],
 };
 
 /** Order 16, open, of model 105, not yet started: one number, not a row per size. */

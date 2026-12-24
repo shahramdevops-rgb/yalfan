@@ -156,7 +156,9 @@ model without fabrics and colours), reason under 2.12b and 2.12c; **2.12 done th
 them: an order is a model and a count, per size when it has sizes (ADR 0080). **2.12b done the same day**: work given out
 from the order's page, beside the part it is for (ADR 0003 points 28 to 34).
 **11.5b done 1405/10/03** in a worktree beside 2.12b: how large a bag is, from the panel to the store (ADR 0081).
-**Next:** the developer chooses: 2.12c, 2.12d, 11.5c or 11.5d.
+**2.12c done the same day**: a model without fabrics and colours, the colour list deleted (ADR 0082), so 2.12's three
+parts are all built.
+**Next:** the developer chooses: 2.12d, 11.5c or 11.5d.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -261,7 +263,8 @@ down, for 1.2):
 - **A bag is model + fabric + colour + optional size.** One model is sewn in several fabrics;
   colours are one shared list, any colour with any fabric. So a variant is fabric × colour ×
   size. Why it is decided now: work orders and stock point at variants, so changing what a
-  variant is later would mean moving every one of those rows.
+  variant is later would mean moving every one of those rows. *No longer so:* production asks for a model
+  and a count (2.12, ADR 0080), and the variants and the colour list are gone (2.12c, ADR 0082).
 - **Sizes belong to each model, not to a shared list.** A model either has sizes or not. When it
   has, the operator ticks "has sizes", says how many, and types each size's name; every variant
   of that model then names one of them. A model without sizes has none, and its variants none.
@@ -411,7 +414,7 @@ were accepted as written):
   security complete, is this the best that could be done, and is nothing else broken.
 
 Answered by the developer on 1405/09/03, for 1.6.2 (ADR 0023; every proposal of the plan was
-accepted as written):
+accepted as written; what it says of fabrics, colours and bags is gone since 2.12c, ADR 0082):
 - **Each fabric of a model has its own colours**: the operator ticks, under each fabric, the
   colours sewn in it, so nothing that is not sewn gets a code.
 - **A model with sizes makes each fabric and colour in every size**; a bag not made in one size
@@ -807,14 +810,11 @@ reasons in `docs/design/flows.md`):
   shows «نوشتن نرخ», and pieces typed and not saved are asked to be saved first, since the first work order
   freezes them. No API change. Accepted as written («شروع کن»). Left open: the owner has not seen it. Whole
   entry and report in docs/roadmap-done.md.
-- **2.12c A model without fabrics and colours.** Split from 2.12 on its plan, 1405/10/03: production asks for
-  neither (ADR 0080) and the store's bags come from their photos (ADR 0070), so «کیف‌ها» on a model's page and on
-  the new model's, and the colour list, are read by nothing that matters. Both go, code and rows (test data
-  only), not hidden, because a list nobody uses is one more thing to ask about. The fabric list stays: the
-  store's bags name one. To settle in its plan: whether the note «رنگ‌ها جدا شمرده نمی‌شوند» on the slip, on giving
-  out and receiving, and in the contractors' app names the sizes too (found by 2.12's review); what still reads `product_variants`; the audit's and the
-  history's words for the rows already written; ADR 0016 and ADR 0023 superseded in part. *Done when:* a new
-  model is its name, its sizes if it has any, and its parts.
+- **2.12c A model without fabrics and colours.** Done 1405/10/03 (ADR 0082): a new model is its name, its category
+  and its sizes; its bags of each fabric, colour and size, their codes and the colour list are deleted, code and
+  rows. The fabric list stays for the store's bags. The count's note names the sizes too, on the slip and in the
+  contractors' app, and a model's history no longer tells of its old bags (the audit keeps them). Accepted as
+  written («شروع کن»). Left open: the owner has not seen it. Whole entry and report in docs/roadmap-done.md.
 - **2.12d Two browser tests red now and then.** Added 1405/10/03, each seen red once, in 11.5b's and 2.12b's last
   runs, while other test suites ran on the same computer, and green in the run after. `issue.spec.ts`,
   `give-keyboard` (desktop): the last step stood open with its button, and the Enter on it issued nothing. Not made
@@ -1143,14 +1143,14 @@ finished bags go (6.6) are asked in their tasks' plans.
   supplier's ledger with a cost snapshot. *Done when:* one purchase moves stock and money together
   or not at all.
 - **6.4 Recipes (BOM).** Materials per product and per colour. *Done when:* the material need of
-  a production order is calculated. An order names no colour or fabric since 2.12 (ADR 0080), so where the
-  colour of a material comes from is asked in its plan.
+  a production order is calculated. An order names no colour or fabric since 2.12 (ADR 0080), and a model
+  none since 2.12c (ADR 0082), so where the colour of a material comes from is asked in its plan.
 - **6.5 Issue to contractors.** A contractor is a warehouse; material handed over with a work
   order, returned, or written off as waste. *Done when:* each contractor's material in hand and
   shortfall are reported.
 - **6.6 Finished goods.** Accepted final-stage pieces enter finished stock per SKU. *Done when:*
-  finished stock equals accepted minus sold in tests. A SKU was a fabric × colour × size, which an order no
-  longer names (2.12, ADR 0080): the proposal for its plan is to count by the store's bag (made by its photos,
+  finished stock equals accepted minus sold in tests. A SKU was a fabric × colour × size, which is
+  gone (ADR 0080, ADR 0082): the proposal for its plan is to count by the store's bag (made by its photos,
   ADR 0070) and its size, typed when the pieces are ready.
 - **6.7 Stock count.** Count sheet, differences posted as adjustments. *Done when:* a count
   corrects on-hand and leaves an audit trail.

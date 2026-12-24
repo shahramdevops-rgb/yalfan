@@ -8,13 +8,6 @@ namespace Yalfan.Domain.Tests.Catalog;
 public class ProductEditTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 24, 10, 0, 0, TimeSpan.Zero);
-    private static readonly Guid Canvas = Guid.CreateVersion7();
-    private static readonly Guid Leather = Guid.CreateVersion7();
-    private static readonly Guid Black = Guid.CreateVersion7();
-    private static readonly Guid Brown = Guid.CreateVersion7();
-
-    /// <summary>Every fabric and colour is still in use.</summary>
-    private static readonly Func<Guid, Guid, bool> Anything = (_, _) => true;
 
     private static Product WithoutSizes() => Product.Create(101, "کیف دوشی", null, null, [], Now).Value;
 
@@ -111,109 +104,43 @@ public class ProductEditTests
     }
 
     [Fact]
-    public void A_deactivated_model_keeps_its_bags_switches_and_takes_nothing_new()
+    public void A_deactivated_model_takes_no_new_size_until_it_is_activated_again()
     {
-        var product = WithoutSizes();
-        product.AddVariant(Canvas, Black, null);
+        var product = WithSizes("کوچک");
 
         product.Deactivate();
 
         Assert.False(product.IsActive);
-        Assert.True(product.Variants[0].IsActive);
-        Assert.Equal(CatalogErrors.ProductInactive, product.AddVariant(Canvas, Brown, null).Error);
-        Assert.Equal(CatalogErrors.ProductInactive, product.AddSize("بزرگ", Anything).Error);
+        Assert.Equal(CatalogErrors.ProductInactive, product.AddSize("بزرگ").Error);
+        Assert.Equal(["کوچک"], product.Sizes.Select(s => s.PersianName));
 
         product.Activate();
 
         Assert.True(product.IsActive);
-        Assert.True(product.AddVariant(Canvas, Brown, null).IsSuccess);
+        Assert.True(product.AddSize("بزرگ").IsSuccess);
     }
 
     [Fact]
-    public void A_bag_is_switched_off_and_on_again()
+    public void A_model_that_had_no_sizes_takes_its_first()
     {
         var product = WithoutSizes();
-        var bag = product.AddVariant(Canvas, Black, null).Value;
 
-        Assert.True(product.SetVariantActive(bag.Id, isActive: false).IsSuccess);
-        Assert.False(bag.IsActive);
-
-        Assert.True(product.SetVariantActive(bag.Id, isActive: true).IsSuccess);
-        Assert.True(bag.IsActive);
-    }
-
-    [Fact]
-    public void A_bag_of_another_model_is_not_found()
-    {
-        var other = WithoutSizes();
-        var bag = other.AddVariant(Canvas, Black, null).Value;
-
-        Assert.Equal(CatalogErrors.VariantNotFound, WithoutSizes().SetVariantActive(bag.Id, isActive: false).Error);
-    }
-
-    [Fact]
-    public void The_first_size_of_a_model_becomes_the_size_of_its_bags_and_their_codes_stay()
-    {
-        var product = WithoutSizes();
-        product.AddVariant(Canvas, Black, null);
-        var switchedOff = product.AddVariant(Canvas, Brown, null).Value;
-        product.SetVariantActive(switchedOff.Id, isActive: false);
-
-        var medium = product.AddSize(" متوسط ", Anything).Value;
+        var medium = product.AddSize(" متوسط ").Value;
 
         Assert.True(product.HasSizes);
         Assert.Equal("متوسط", medium.PersianName);
         Assert.Equal(1, medium.Position);
-        Assert.Equal(2, product.Variants.Count);
-        Assert.All(product.Variants, v => Assert.Equal(medium.Id, v.SizeId));
-        Assert.Equal(["101-1", "101-2"], product.Variants.Select(v => v.Sku));
     }
 
     [Fact]
-    public void A_further_size_is_made_in_every_fabric_and_colour_still_made()
+    public void A_further_size_goes_to_the_end()
     {
         var product = WithSizes("کوچک", "بزرگ");
-        var small = product.Sizes[0].Id;
-        var large = product.Sizes[1].Id;
-        product.AddVariant(Canvas, Black, small);
-        product.AddVariant(Canvas, Black, large);
-        product.AddVariant(Leather, Brown, small);
 
-        var medium = product.AddSize("متوسط", Anything).Value;
+        var medium = product.AddSize("متوسط").Value;
 
         Assert.Equal(3, medium.Position);
-        var inMedium = product.Variants.Where(v => v.SizeId == medium.Id).ToList();
-        Assert.Equal([(Canvas, Black), (Leather, Brown)], inMedium.Select(v => (v.FabricId, v.ColourId)));
-        Assert.Equal(["102-4", "102-5"], inMedium.Select(v => v.Sku));
-    }
-
-    [Fact]
-    public void A_further_size_leaves_out_a_colour_no_longer_made()
-    {
-        var product = WithSizes("کوچک");
-        var small = product.Sizes[0].Id;
-        product.AddVariant(Canvas, Black, small);
-        var brown = product.AddVariant(Canvas, Brown, small).Value;
-        product.SetVariantActive(brown.Id, isActive: false);
-
-        var large = product.AddSize("بزرگ", Anything).Value;
-
-        var inLarge = Assert.Single(product.Variants, v => v.SizeId == large.Id);
-        Assert.Equal(Black, inLarge.ColourId);
-    }
-
-    [Fact]
-    public void A_further_size_leaves_out_a_fabric_or_colour_the_caller_says_is_not_used()
-    {
-        var product = WithSizes("کوچک");
-        var small = product.Sizes[0].Id;
-        product.AddVariant(Canvas, Black, small);
-        product.AddVariant(Leather, Black, small);
-
-        var large = product.AddSize("بزرگ", (fabricId, _) => fabricId != Leather).Value;
-
-        var inLarge = Assert.Single(product.Variants, v => v.SizeId == large.Id);
-        Assert.Equal(Canvas, inLarge.FabricId);
+        Assert.Equal(["کوچک", "بزرگ", "متوسط"], product.Sizes.Select(s => s.PersianName));
     }
 
     [Fact]
@@ -221,9 +148,9 @@ public class ProductEditTests
     {
         var product = WithSizes("کوچک", "بزرگ");
 
-        Assert.Equal(CatalogErrors.SizeNameDuplicate, product.AddSize(" بزرگ ", Anything).Error);
-        Assert.Equal(CatalogErrors.NameRequired, product.AddSize(" ", Anything).Error);
-        Assert.Equal(CatalogErrors.NameTooLong, product.AddSize(new string('ک', ProductSize.NameMaxLength + 1), Anything).Error);
+        Assert.Equal(CatalogErrors.SizeNameDuplicate, product.AddSize(" بزرگ ").Error);
+        Assert.Equal(CatalogErrors.NameRequired, product.AddSize(" ").Error);
+        Assert.Equal(CatalogErrors.NameTooLong, product.AddSize(new string('ک', ProductSize.NameMaxLength + 1)).Error);
         Assert.Equal(2, product.Sizes.Count);
     }
 
@@ -233,7 +160,7 @@ public class ProductEditTests
         var product = WithSizes(
             Enumerable.Range(1, Product.MaxSizes).Select(n => string.Create(CultureInfo.InvariantCulture, $"سایز {n}")).ToArray());
 
-        Assert.Equal(CatalogErrors.TooManySizes, product.AddSize("یکی دیگر", Anything).Error);
+        Assert.Equal(CatalogErrors.TooManySizes, product.AddSize("یکی دیگر").Error);
     }
 
     [Fact]

@@ -56,7 +56,7 @@ every proposal of the plan as written:
      because switching back undoes them. Adding bags and sizes also asks nothing, because its
      button already says what it makes (ADR 0023). Why so few: a question on every step trains
      the operator to press through it unread, and then it protects nothing when it matters, a
-     payment in Phase 2.
+     payment in Phase 2. (A model's bags and their switches are gone since ADR 0082.)
 3. **`Drawer`** is the phone's sidebar on the same base: it slides from the inline start, and
    Escape, a tap on the dimmed page, its close button or a link closes it. It also closes when
    the window grows to the desktop's width (a tablet turned sideways), where the sidebar shows

@@ -66,8 +66,8 @@ On 1405/09/06 the developer accepted every proposal of the plan as written.
    the next loads (the busy mark found by the review), a page
    past the last one replaced by the last, and the `Pager` under it. The three lists moved onto
    it; each now gives only its columns, its address and its empty sentence.
-3. **A model's bags stay a list.** Each of its rows is edited where it stands (a switch, and the
-   refusal of that row under it), and it is not paged. The table is for a list whose rows lead to
+3. **A model's bags stay a list** (gone since ADR 0082; its parts are the example now). Each of its
+   rows is edited where it stands (a switch, and the refusal of that row under it), and it is not paged. The table is for a list whose rows lead to
    a record's page.
 4. **The totals row waits for the first screen that adds up a column** (2.9 or 2.10). No screen
    of Phase 1 adds anything up, and a part nothing uses is seen by no picture and no test: the

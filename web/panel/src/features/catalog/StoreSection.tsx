@@ -519,7 +519,7 @@ function FabricChoice({ productId, pattern, name, fabrics, write }: FabricChoice
             label={fabric.name}
             on={fabric.id === pattern.fabricId}
             disabled={saving}
-            note={fabric.isActive ? undefined : t('bags.inactive')}
+            note={fabric.isActive ? undefined : t('list.inactive')}
             onToggle={() => void choose(fabric.id === pattern.fabricId ? null : fabric.id)}
           />
         ))}

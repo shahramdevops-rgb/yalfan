@@ -108,22 +108,6 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.ToTable("categories", (string)null);
                 });
 
-            modelBuilder.Entity("Yalfan.Domain.Catalog.Colour", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_active");
-
-                    b.HasKey("Id")
-                        .HasName("pk_colours");
-
-                    b.ToTable("colours", (string)null);
-                });
-
             modelBuilder.Entity("Yalfan.Domain.Catalog.Fabric", b =>
                 {
                     b.Property<Guid>("Id")
@@ -359,71 +343,6 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_product_sizes_measures", "width_cm BETWEEN 1 AND 300 AND height_cm BETWEEN 1 AND 300 AND depth_cm BETWEEN 1 AND 300 AND strap_cm BETWEEN 1 AND 300");
                         });
-                });
-
-            modelBuilder.Entity("Yalfan.Domain.Catalog.Variant", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("ColourId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("colour_id");
-
-                    b.Property<Guid>("FabricId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("fabric_id");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_active");
-
-                    b.Property<int>("Number")
-                        .HasColumnType("integer")
-                        .HasColumnName("number");
-
-                    b.Property<Guid?>("ProductId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("product_id");
-
-                    b.Property<Guid?>("SizeId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("size_id");
-
-                    b.Property<string>("Sku")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("sku");
-
-                    b.HasKey("Id")
-                        .HasName("pk_product_variants");
-
-                    b.HasIndex("ColourId")
-                        .HasDatabaseName("ix_product_variants_colour_id");
-
-                    b.HasIndex("FabricId")
-                        .HasDatabaseName("ix_product_variants_fabric_id");
-
-                    b.HasIndex("SizeId")
-                        .HasDatabaseName("ix_product_variants_size_id");
-
-                    b.HasIndex("Sku")
-                        .IsUnique()
-                        .HasDatabaseName("ix_product_variants_sku");
-
-                    b.HasIndex("ProductId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("ix_product_variants_product_id_number");
-
-                    b.HasIndex("ProductId", "FabricId", "ColourId", "SizeId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_product_variants_product_id_fabric_id_colour_id_size_id");
-
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("ProductId", "FabricId", "ColourId", "SizeId"), false);
-
-                    b.ToTable("product_variants", (string)null);
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Identity.OtpCode", b =>
@@ -1483,42 +1402,6 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.Navigation("Names");
                 });
 
-            modelBuilder.Entity("Yalfan.Domain.Catalog.Colour", b =>
-                {
-                    b.OwnsMany("Yalfan.Domain.Catalog.NameTranslation", "Names", b1 =>
-                        {
-                            b1.Property<Guid>("ColourId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("colour_id");
-
-                            b1.Property<string>("Locale")
-                                .HasMaxLength(2)
-                                .HasColumnType("character varying(2)")
-                                .HasColumnName("locale");
-
-                            b1.Property<string>("Name")
-                                .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)")
-                                .HasColumnName("name");
-
-                            b1.HasKey("ColourId", "Locale")
-                                .HasName("pk_colour_translations");
-
-                            b1.HasIndex("Locale", "Name")
-                                .IsUnique()
-                                .HasDatabaseName("ix_colour_translations_locale_name");
-
-                            b1.ToTable("colour_translations", (string)null);
-
-                            b1.WithOwner()
-                                .HasForeignKey("ColourId")
-                                .HasConstraintName("fk_colour_translations_colours_colour_id");
-                        });
-
-                    b.Navigation("Names");
-                });
-
             modelBuilder.Entity("Yalfan.Domain.Catalog.Fabric", b =>
                 {
                     b.OwnsMany("Yalfan.Domain.Catalog.NameTranslation", "Names", b1 =>
@@ -1671,35 +1554,6 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Names");
-                });
-
-            modelBuilder.Entity("Yalfan.Domain.Catalog.Variant", b =>
-                {
-                    b.HasOne("Yalfan.Domain.Catalog.Colour", null)
-                        .WithMany()
-                        .HasForeignKey("ColourId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_product_variants_colours_colour_id");
-
-                    b.HasOne("Yalfan.Domain.Catalog.Fabric", null)
-                        .WithMany()
-                        .HasForeignKey("FabricId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_product_variants_fabrics_fabric_id");
-
-                    b.HasOne("Yalfan.Domain.Catalog.Product", null)
-                        .WithMany("Variants")
-                        .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_product_variants_products_product_id");
-
-                    b.HasOne("Yalfan.Domain.Catalog.ProductSize", null)
-                        .WithMany()
-                        .HasForeignKey("SizeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_product_variants_product_sizes_size_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Identity.OtpCode", b =>
@@ -2001,8 +1855,6 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Yalfan.Domain.Catalog.Product", b =>
                 {
                     b.Navigation("Sizes");
-
-                    b.Navigation("Variants");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Production.ProductionOrder", b =>

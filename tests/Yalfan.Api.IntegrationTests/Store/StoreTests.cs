@@ -438,7 +438,6 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
             description = "دو جیب",
             categoryId = await office.CreateCategoryAsync(),
             sizes = SmallAndLarge,
-            variants = new[] { new { fabricId = await office.CreateFabricAsync(), colourId = await office.CreateColourAsync(), size = "کوچک" } },
         });
         var (bag, _) = await office.NewBagAsync(id);
         await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/fabric", new { fabricId = await office.CreateFabricAsync() }, Cancel);

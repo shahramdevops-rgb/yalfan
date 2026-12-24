@@ -3,8 +3,9 @@ using Yalfan.Domain.Common;
 namespace Yalfan.Domain.Catalog;
 
 /// <summary>
-/// A kind of fabric a model can be sewn in. One model can be sewn in several fabrics, so the
-/// fabric belongs to the variant, not to the model (decided 1405/09/01).
+/// A kind of fabric a bag can be sewn in. One model can be sewn in several fabrics, so the
+/// fabric belongs to a bag of the store (<see cref="ProductPattern"/>), not to the model (decided
+/// 1405/09/01, ADR 0070).
 /// Its Persian name is unique, so the operator cannot enter the same one twice.
 /// </summary>
 public sealed class Fabric : Entity
@@ -21,7 +22,7 @@ public sealed class Fabric : Entity
 
     /// <summary>
     /// An inactive item is left out of the pickers for new work; what already points at it keeps
-    /// it (ADR 0022). There is no delete: models and variants point at it.
+    /// it (ADR 0022). There is no delete: the store's bags point at it.
     /// </summary>
     public bool IsActive { get; private set; }
 

@@ -57,17 +57,6 @@ internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IRead
         {
             ["name"] = HistoryFieldName.Name,
         }),
-        [AuditedTables.ProductVariants] = new(HistoryPart.Bag, OwnerKey.Whole, new Dictionary<string, HistoryFieldName?>
-        {
-            // The code is the bag's label, and its number is part of the code.
-            ["number"] = null,
-            ["sku"] = null,
-            ["fabricId"] = HistoryFieldName.Fabric,
-            ["colourId"] = HistoryFieldName.Colour,
-            ["sizeId"] = HistoryFieldName.Size,
-            ["isActive"] = HistoryFieldName.Active,
-            ["productId"] = null,
-        }),
         [AuditedTables.ProductPatterns] = new(HistoryPart.Pattern, OwnerKey.Whole, new Dictionary<string, HistoryFieldName?>
         {
             // The number is the bag's label, for good.

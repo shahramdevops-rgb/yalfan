@@ -128,12 +128,12 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         return { body: added };
       },
     ],
-    ['GET', /^\/panel\/catalog\/colours$/, () => ({ body: sample.colours })],
     [
       'GET',
       /^\/panel\/catalog\/products$/,
       (_, query) => ({ body: paged(activeOnly(matching(sample.modelList, query.get('search')), query), query) }),
     ],
+    ['POST', /^\/panel\/catalog\/products$/, () => ({ body: { id: sample.model.id, number: sample.model.number } })],
     [
       'GET',
       new RegExp(`^/panel/catalog/products/${uuid}$`),

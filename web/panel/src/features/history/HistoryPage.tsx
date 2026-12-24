@@ -152,15 +152,6 @@ function Line({ line }: { line: HistoryLine }) {
     </ul>
   );
 
-  if (line.folded) {
-    return (
-      <details>
-        <summary className="cursor-pointer text-ink">{line.text}</summary>
-        {details}
-      </details>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-1">
       <p className="text-ink">{line.text}</p>

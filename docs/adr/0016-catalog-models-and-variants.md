@@ -1,6 +1,7 @@
 # ADR 0016 — Catalog: numbered models, variants of fabric × colour × size
 
-- Status: accepted
+- Status: accepted; **superseded in part by ADR 0082 (task 2.12c)**: there are no variants, no SKUs and no
+  colour list. Models, their numbers, sizes, categories, fabrics and unique names stand.
 - Date: 2026-11-22 (1405/09/01)
 - Written in: roadmap task 1.1
 
