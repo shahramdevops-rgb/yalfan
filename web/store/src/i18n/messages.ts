@@ -29,6 +29,8 @@ export interface Messages {
     all: string;
     story: string;
     contact: string;
+    /** The workshop's page on Instagram, in the footer and on the contact page (task 11.3c). */
+    instagram: string;
     menu: string;
     close: string;
     language: string;
@@ -131,6 +133,31 @@ export interface Messages {
     sewingText: string;
     checking: string;
     checkingText: string;
+  };
+  /**
+   * The story's page (task 11.3c): its title, the first paragraph in the larger face, how a bag
+   * is made and how one is ordered. The
+   * assistant's draft from what is known to be true, until the workshop writes its own.
+   */
+  story: { title: string; description: string; lead: string; making: string; ordering: string };
+  /**
+   * The contact page (task 11.3c, ADR 0077): what each line of it says. The number and the Instagram
+   * page are the same in every language (src/shell/contact.ts); the address is written in each.
+   */
+  contact: {
+    title: string;
+    description: string;
+    lead: string;
+    phone: string;
+    messengers: string;
+    /** Telegram's name and its link's words, on the pages that offer it (src/shell/contact.ts). */
+    telegram: string;
+    telegramLink: string;
+    hours: string;
+    address: string;
+    addressText: string;
+    wholesale: string;
+    wholesaleText: string;
   };
   /**
    * Never shown: words a visitor may type that are true of every bag, which a search therefore never

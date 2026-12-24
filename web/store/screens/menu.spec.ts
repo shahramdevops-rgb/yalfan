@@ -78,10 +78,9 @@ test('a link in the menu closes it and opens its page', async ({ page }) => {
   await onPage(page, '/fa', { status: 200, heading: fa.home.headline }, async () => {
     const { button, sheet } = menuOf(page, 'fa');
     await button.click();
-    // The story is built in 11.3c; until then its link opens the store's "not found".
     await sheet.getByRole('link', { name: fa.shell.story }).click();
     await expect(sheet).toBeHidden();
     await expect(page).toHaveURL('/fa/story');
-    await waitUntilDrawn(page, fa.notFound.title);
+    await waitUntilDrawn(page, fa.story.title);
   });
 });

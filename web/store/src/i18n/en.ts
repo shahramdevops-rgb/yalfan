@@ -16,6 +16,7 @@ export const en: Messages = {
     all: 'All bags',
     story: 'Our story',
     contact: 'Contact',
+    instagram: 'Instagram',
     menu: 'Menu',
     close: 'Close',
     language: 'Language',
@@ -94,6 +95,31 @@ export const en: Messages = {
     sewingText: 'Each part of a bag is sewn by Yalfan’s tailors.',
     checking: 'Checking and packing',
     checkingText: 'Every bag is checked, one by one, before it is packed.',
+  },
+  story: {
+    title: 'Our story',
+    description:
+      'Yalfan is a fabric bag workshop in Hamedan, Iran: every bag is cut, sewn and checked in the workshop.',
+    lead: 'Yalfan is a workshop in Hamedan, Iran, that sews fabric bags with Persian patterns, from kilim and tile to paisley and flowers.',
+    making:
+      'The fabric is cut in the workshop itself. Yalfan’s tailors sew the parts of every bag, inside the workshop and out, and each bag is checked on its own before it is packed.',
+    ordering:
+      'Every model is sewn in several patterns, and every bag has a code, given on its page; to order, tell us that code.',
+  },
+  contact: {
+    title: 'Contact Yalfan',
+    description: 'Phone, Telegram, Instagram and address of the Yalfan workshop in Hamedan, Iran.',
+    lead: 'To order, call or message us and give us the bag’s code. Each bag’s code is on its page.',
+    phone: 'Phone',
+    messengers: 'Call or send a message to this number.',
+    telegram: 'Telegram',
+    telegramLink: 'Message us on Telegram',
+    hours: 'Working days, 8 am to 8 pm, Iran time',
+    address: 'Address',
+    addressText:
+      'No. 34, first floor, Sadat Alley (Shahid Valiollah Soltani Zaker), Setareh Street, Manouchehri, Hamedan, Iran',
+    wholesale: 'Wholesale',
+    wholesaleText: 'Shops and wholesale buyers call the same number.',
   },
   search: {
     everyBag: 'bag، bags، fabric، colour، color، model، Yalfan، a، the، in، of، with، and',

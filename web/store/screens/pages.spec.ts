@@ -57,6 +57,11 @@ const screens: Screen[] = locales.flatMap((locale) => {
     },
     // The same model's bag of one photo: nothing under it to choose.
     { name: `bag-one-${locale}`, path: links.bag(locale, 109, 1), status: 200, heading: oneHeadings[locale] },
+    // The story (task 11.3c): its words beside the newest bag's first photo, then the workshop's steps.
+    { name: `story-${locale}`, path: links.story(locale), status: 200, heading: words.story.title },
+    // The contact page: the number in large type, its messengers and hours, Telegram (Arabic and English),
+    // Instagram, the address, the wholesale buyers' box.
+    { name: `contact-${locale}`, path: links.contact(locale), status: 200, heading: words.contact.title },
     // An address no page answers, inside the store's frame.
     { name: `not-found-${locale}`, path: `/${locale}/xyz`, status: 404, heading: words.notFound.title },
     // The catalog cannot be read: the frame without its groups, and the error page in it.
@@ -89,6 +94,8 @@ screens.push(
     heading: 'کولهٔ دانش‌آموزی بزرگ سه‌جیبه Navy linen',
   },
   { name: 'search-none-fa', path: links.bags('fa', { search: 'چمدان' }), status: 200, heading: fa.shell.all },
+  // The story when the catalog cannot be read: its words still, the woven ground in the photo's place.
+  { name: 'story-api-down-fa', path: `${storeApiDown}${links.story('fa')}`, status: 200, heading: fa.story.title },
 );
 
 for (const screen of screens) {

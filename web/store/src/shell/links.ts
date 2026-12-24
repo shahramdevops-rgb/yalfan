@@ -1,8 +1,7 @@
 import type { Locale } from '../i18n/locales';
 
-// The store's addresses, in one place, so every part of it leads to the same pages. The story and the
-// contact page are built in 11.3c; until then their links lead to the store's own "not found", in the
-// visitor's language. The store is not public before 11.7.
+// The store's addresses, in one place, so every part of it leads to the same pages. The store is not
+// public before 11.7.
 
 /** What the address of the list of bags holds: a search, the choice of a group and colours, and the page. */
 export interface ListQuery {
@@ -48,13 +47,17 @@ export function bagPath(number: number, key?: number, size = 1): string {
   return `/bags/${number}?${patternKey}=${key}${size > 1 ? `&${sizeKey}=${size}` : ''}`;
 }
 
+/** The story's and the contact page's addresses after the language (task 11.3c). */
+export const storyPath = '/story';
+export const contactPath = '/contact';
+
 export const links = {
   home: (locale: Locale) => `/${locale}`,
   bags: (locale: Locale, query?: ListQuery) => `/${locale}${bagsPath(query)}`,
   /** One of a model's bags, in its first size or in the one at that place among the model's. */
   bag: (locale: Locale, number: number, key: number, size?: number) => `/${locale}${bagPath(number, key, size)}`,
-  story: (locale: Locale) => `/${locale}/story`,
-  contact: (locale: Locale) => `/${locale}/contact`,
+  story: (locale: Locale) => `/${locale}${storyPath}`,
+  contact: (locale: Locale) => `/${locale}${contactPath}`,
 };
 
 /**

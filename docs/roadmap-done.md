@@ -4061,6 +4061,59 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   Checked in Chrome by script: no error, no request elsewhere, no page wider than its screen, a cloth chosen
   brings its bag's photos and keeps the place on the page, the filters and the phone's menu. Looked at in fa at
   both widths, in ar and en on a sample. Not seen on a real phone.
+- **11.3c The story and contact pages.** As drawn in 11.0b (`docs/design/store.md`), linked from
+  the header and footer since 11.2. Their real phone, Instagram and address are asked in its plan;
+  the footer's Instagram link comes with them. Added in 11.2's plan (1405/09/24): no task held them.
+  *Done when:* both pages render in fa, ar and en and match the drawing at both widths.
+  Since 11.0c they are built in the second look (what they hold is still 11.0b's), so they come after 11.4d.
+  **Planned 1405/10/03** at the developer's word («شروع کن تسک بعدی»), in the session that had built 3.8d, in a
+  worktree of its own (`D:\Yalfan-wt\11.3c`, branch `task/11.3c`) beside 11.4k, with `frontend-design`'s plan:
+  no new token; the number as the contact page's one bold thing; rows on hairlines, not a kit of identical
+  cards; the story's words beside one tall photo, then the workshop's band. Asked: the number, Instagram, the
+  address, the hours, wholesale; and three proposals (the assistant drafts the story, the newest bag's photo,
+  the details in the store's files). **Answered the same day** («بکن قبول دارم»): the owner's 0912 line, which
+  answers on Eitaa, Bale and Rubika too («مهمه که اون باشه»), switched off for login if it is a login number;
+  Instagram `yalfan_bag` «فعلا»; the address from a document he sent; 8 to 8 on working days for now, since an
+  AI assistant is to answer people later; wholesale buyers call the same number; the three proposals kept.
+  **Done 1405/10/03** (ADR 0077).
+  - The pages: `/{locale}/story` and `/{locale}/contact` (`web/store/src/app/[locale]/`), each with its title,
+    description and other languages, in the sitemap. The contact page: its heading and how to order beside a
+    list of hairline rows, the number in large type (a `tel:` link, in a `<bdo>`), its messengers (named on
+    the Persian page only) and hours, Instagram, the address; the wholesale buyers' box. The story: its title,
+    the first paragraph in the larger face, two more, beside the newest bag's first photo, which opens it, its
+    name the caption; the woven ground with no photo or no catalog; the workshop's band under it, its link to
+    every bag (`Workshop.tsx` now takes its link). The footer gains Instagram, which waited for its address.
+  - The details: `web/store/src/shell/contact.ts` (the number and Instagram once, the number as each language
+    reads it, with its test); the address, hours and story in the three message files; `instagram` in the
+    shell's words.
+  - Found by looking at the pictures: the Arabic number's groups in the opposite order, «+٠٩٥٤ ٤٢٥ ٩١٢ ٩٨»:
+    Arabic-Indic digits are right-to-left text to the bidi algorithm and `dir="ltr"` alone does not reorder
+    them; a `<bdo>`, as a bag's code has, put them right. Also caught on the way: the message files' test reads
+    only strings, so the story's paragraphs are named fields, not a list; and the photo indexed from the card
+    is `undefined` to TypeScript until checked.
+  - `web-design-guidelines` on the two pages, `contact.ts` and `Workshop.tsx`: nothing to change in the code.
+    Answered, not changed: the hours written in each language's words rather than `Intl.DateTimeFormat` (a
+    fixed sentence of the workshop's, in its language's digits); «us» in the words, and «Our story» in sentence
+    case, the store's own voice (the copy is the workshop's to change).
+  - Tests: the store's screens, 14 new pictures (both pages in three languages at both widths, the story with
+    the catalog unreadable) and 52 changed by the footer's new link, every one looked at in part (the two
+    pages in Persian at both widths, the English contact page, the Arabic number, the story without a photo,
+    the footer at both widths); the menu's link opens the story, no longer "not found"; the sitemap and the
+    pages' headings and landmarks include both pages.
+  - Added on seeing the pictures (1405/10/03: «بگو که تلگرام هم داریم که مشتری های خارجی بتونن پیام بدن با
+    تلگرام»), in another session, this one being closed: Telegram, a row under the number on the Arabic and
+    English pages, its link opening a chat with the same number (ADR 0077 point 4); four pictures taken again.
+    The address and the pictures approved by him the same day («درسته انجام بده»). This addition came after the
+    review below and was not reviewed. Checks on `main` with 11.4k and 3.9c in it:
+    `check.ps1` `web` 8 of 8 (485 web tests, 216 panel, 51 contractor and 140 store screens) and `dotnet` 3 of 3
+    (1312 tests, one skipped, 11.4k's), `stack-check.ps1` 95 of 95.
+  - Checks: `check.ps1 -Only web`, all 8 passed (483 web tests, 216 panel, 51 contractor and 140 store
+    screens; `web audit` `PASS`); .NET and the stack not run, nothing of theirs changed. The diff holds no phone
+    number but the one chosen. `reviewer` on sonnet («اره بکن») found no broken rule: the one number in the diff
+    and nothing tying it to login, the docs saying it is switched off before the push; the number's bidi and
+    digits; the headings, the photo link's name and the `<dl>`; the story without a catalog, logged; no text in a
+    component, no `left`/`right`, no resource from another domain; the routes before the catch-all.
+
 - **11.4 and 11.4b The photos, in the panel.** 11.4 was "upload, resizing, modern formats, alt text per
   locale", 11.4b "the operator adds a bag's photos, orders them and picks the first". Built as one after the
   developer turned down a plan that was the upload's inside alone: «در جریان که هستی ما عکس ها رو آپلود نمیکنیم

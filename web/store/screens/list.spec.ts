@@ -182,7 +182,7 @@ test.describe('what the server sends, before any script', () => {
   });
 });
 
-test('the sitemap lists the first page, the list, each group’s and each model, in every language', async ({
+test('the sitemap lists the first page, the list, each group’s, each model, the story and contact, in every language', async ({
   request,
 }) => {
   phoneOnly();
@@ -193,6 +193,8 @@ test('the sitemap lists the first page, the list, each group’s and each model,
     '/bags',
     ...catalogs.fa.groups.map((group) => `/bags?group=${group.id}`),
     ...catalogs.fa.bags.map((bag) => `/bags/${bag.number}`),
+    '/story',
+    '/contact',
   ];
   expect(listed).toEqual(paths.flatMap((path) => locales.map((locale) => `https://yalfan.ir/${locale}${path}`)));
   // Not a shorter one when the catalog cannot be read: a search engine asks again later.
@@ -211,6 +213,8 @@ for (const locale of locales) {
       // A bag with patterns and sizes, and one with neither sizes nor names in every language.
       { path: `/${locale}/bags/109`, heading: catalogs[locale].bags[0]!.name.text },
       { path: `/${locale}/bags/107`, heading: catalogs[locale].bags[2]!.name.text },
+      { path: `/${locale}/story`, heading: words.story.title },
+      { path: `/${locale}/contact`, heading: words.contact.title },
     ];
     for (const { path, heading } of pages) {
       await onPage(page, path, { status: 200, heading }, async () => {

@@ -142,7 +142,9 @@ login (ADR 0008 points 57 to 60).
 **3.9d added the same day**, found after 11.4k's push: CI's `stack` job red since 3.9 on one check, the images'
 time misread under PowerShell 7; **3.9d done 1405/10/03**, the check put right, CI's green to see after the push
 (found in its review: a ledger test red now and then, 3.9e, added).
-**Next:** 11.3c, built beside them in a worktree (the story and contact pages, ADR 0077), merged by its own session.
+**11.3c done 1405/10/03**, built in a worktree beside them: the story and contact pages (ADR 0077); before its push,
+the number shown is switched off for login (under 11.3c).
+**Next:** the developer chooses: 3.9e (the ledger test), 11.5 (the store's admin in the panel) or 2.12 (the order).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1447,11 +1449,14 @@ is applied for with (O.13), which is slow. Decided with it:
   telephone, four bags beside it, one address per model for search engines. Left open: the photos'
   gallery, their zoom and the patterns as circles (11.4c); the price, the measurements and the material
   (11.5); care and delivery, when the workshop writes them; the contact link, "not found" until 11.3c.
-- **11.3c The story and contact pages.** As drawn in 11.0b (`docs/design/store.md`), linked from
-  the header and footer since 11.2. Their real phone, Instagram and address are asked in its plan;
-  the footer's Instagram link comes with them. Added in 11.2's plan (1405/09/24): no task held them.
-  *Done when:* both pages render in fa, ar and en and match the drawing at both widths.
-  Since 11.0c they are built in the second look (what they hold is still 11.0b's), so they come after 11.4d.
+- **11.3c The story and contact pages.** Done 1405/10/03 (ADR 0077): both in the second look, in fa, ar and en;
+  the workshop's number in large type, a tap dialling it, its messengers and hours, Telegram on the Arabic and
+  English pages, Instagram, the address and a box for wholesale buyers; the story's words (the assistant's
+  draft) beside the newest bag's first photo. **Before the push**, the developer's step: the number shown
+  switched off for login in «کاربران» on the server and its slot emptied in the server's `.env` (ADR 0077 point
+  3). Left open: the story's words, the workshop's to rewrite; Telegram's link, tried from another phone (ADR
+  0077 point 4); the hours, until the assistant that answers people (Later ideas). Whole entry and report in
+  docs/roadmap-done.md.
 - **11.4 and 11.4b The photos, in the panel.** Done 1405/09/30 (ADR 0067), as one task: on the model's
   page, under the store's switch, a strip per fabric and colour where the operator puts in photos, drags
   them into order, the first being the main one, and takes one off; each made into six sizes, AVIF and
@@ -1699,6 +1704,8 @@ are paid today and how (cash, card transfer); who besides the owner may approve.
 ## Later ideas (not planned)
 
 - An LLM assistant over the reports and the catalog (the architecture leaves room, section 11).
+- An AI assistant on the store that answers people (the developer, 1405/10/03: «توی این پروژه میخام دستیار هوش
+  مصنوعی بذارم که جواب های مردم رو بده»); the contact page's hours (ADR 0077 point 8) change with it.
 - QR labels on work-order batches, scanned on return, so receiving needs no typing.
 - A photo attached to a QC reject, visible to the contractor in the app.
 - The contractor confirms in the app what he was handed, so both sides have the same record.

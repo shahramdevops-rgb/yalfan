@@ -4,6 +4,7 @@ import type { StoreOption } from '../catalog/catalog';
 import { LocalText } from '../catalog/LocalText';
 import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
+import { instagramHref } from './contact';
 import { LanguageSwitch } from './LanguageSwitch';
 import { links } from './links';
 import { Wordmark } from './Wordmark';
@@ -18,9 +19,9 @@ interface FooterProps {
 /**
  * The footer, in the store's colour (variant B): the wordmark and a line about the workshop, the
  * shop's groups, the workshop's own pages, and the languages again at the foot, where a phone's
- * visitor who scrolled past the header finds them. Left out until each has its content: Instagram
- * (its address) and the trust seal (after the store is public, O.13); a box saying where a seal
- * will go would read as unfinished to a buyer.
+ * visitor who scrolled past the header finds them; Instagram among the workshop's pages since its address
+ * came (task 11.3c). Left out until it has its content: the trust seal (after the store is public, O.13);
+ * a box saying where a seal will go would read as unfinished to a buyer.
  */
 export function Footer({ locale, words, brand, groups }: FooterProps) {
   return (
@@ -43,6 +44,7 @@ export function Footer({ locale, words, brand, groups }: FooterProps) {
           <FooterColumn id="footer-brand" title={brand}>
             <FooterLink href={links.story(locale)}>{words.story}</FooterLink>
             <FooterLink href={links.contact(locale)}>{words.contact}</FooterLink>
+            <FooterLink href={instagramHref}>{words.instagram}</FooterLink>
           </FooterColumn>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 border-t border-hair pt-3 pb-6 text-xs text-muted">

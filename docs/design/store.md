@@ -63,6 +63,10 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
   square and small photo edged in olive, not gold, which on the cream is under the 3 to 1 a state needs; the
   group above the name in the drawing stays under it, since a small label over a heading is one of the tells
   removed in 11.0b. No price or measurements yet (11.5); the zoom is 11.4c.
+- **11.3c (1405/10/03, ADR 0077):** the story and contact pages, which this look did not draw, in its rules with
+  11.0b's content. The contact page's one bold thing is the workshop's number in large type, a tap dialling it,
+  the rest rows on hairlines (Telegram among them in Arabic and English) and the wholesale buyers' box; the story's words beside the newest bag's first photo,
+  then the workshop's band. The real number, Instagram and address now replace 11.0b's placeholders.
 
 ### What was changed in the page he gave, and why
 

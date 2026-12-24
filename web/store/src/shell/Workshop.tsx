@@ -2,22 +2,21 @@ import Link from 'next/link';
 import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
 import { numberIn } from '../i18n/numbers';
-import { links } from './links';
 import { textLink } from './linkStyles';
 
 interface WorkshopProps {
   locale: Locale;
   words: Messages['workshop'];
-  /** The words of the link to the story. */
-  story: string;
+  /** The link under its heading: to the story on the first page, to the bags on the story's own. */
+  next: { href: string; text: string };
 }
 
 /**
- * The workshop's three steps on the tint, at the first page's foot, as drawn. They are numbered because
- * they follow one another. The drawing's photo beside them comes with the photos (11.4); until then
+ * The workshop's three steps on the tint, at the foot of the first page and of the story's (task 11.3c), as
+ * drawn. They are numbered because they follow one another. The drawing's photo beside them comes with the photos (11.4); until then
  * the heading stands in its place.
  */
-export function Workshop({ locale, words, story }: WorkshopProps) {
+export function Workshop({ locale, words, next }: WorkshopProps) {
   const steps = [
     { name: words.cutting, text: words.cuttingText },
     { name: words.sewing, text: words.sewingText },
@@ -30,8 +29,8 @@ export function Workshop({ locale, words, story }: WorkshopProps) {
           <h2 id="workshop" className="display text-section leading-[1.35] text-balance">
             {words.title}
           </h2>
-          <Link href={links.story(locale)} className={textLink}>
-            {story}
+          <Link href={next.href} className={textLink}>
+            {next.text}
           </Link>
         </div>
         <ol className="grid gap-6">

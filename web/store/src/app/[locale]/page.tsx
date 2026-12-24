@@ -86,7 +86,7 @@ export default async function HomePage() {
           </div>
         )}
       </section>
-      <Workshop locale={locale} words={words.workshop} story={words.shell.story} />
+      <Workshop locale={locale} words={words.workshop} next={{ href: links.story(locale), text: words.shell.story }} />
     </>
   );
 }
