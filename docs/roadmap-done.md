@@ -3007,6 +3007,42 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   60); a claim about other visitors' wrong codes that the stale words contradicted, put right; the log read whole
   on this machine's stack, whose clock may lag; and its lines picked there with the server's own words.
   Docs: ADR 0008, docs/server.md (the check's step; its warning about the lock gone).
+- **3.9d CI's stack check misreads the images' time.** Added 1405/10/03, found after 11.4k's push: every CI run
+  since 3.9's push (1405/09/23), seven in a row, failed its `stack` job on one check alone, «each image carries the
+  time it was built (org.opencontainers.image.created)» (`scripts/stack-check.ps1`, after the images are built),
+  though the labels it printed hold the time (`"org.opencontainers.image.created":"2026-12-24T00:39:45Z"`); the
+  `dotnet` and `web` jobs and the stack's other checks passed. Locally the same check passes. The likely cause:
+  CI runs the script in PowerShell 7 (`shell: pwsh`), whose `ConvertFrom-Json` turns a string that looks like a
+  date into a `DateTime`; passed on to `ConvertFrom-ImageTime([string]$Text)` it becomes `12/24/2026 00:39:45`,
+  which its pattern refuses, so no image counts. Windows PowerShell 5.1, which runs `check.ps1` here, keeps the
+  string (seen 1405/10/03); PowerShell 7 is not installed here, so its side is not seen yet. Not on the server:
+  the server check reads the images' age with Docker's own format, not through JSON. To settle in its plan: the
+  cause confirmed under PowerShell 7 (its Docker image, or CI's log), and a reading of the label that both
+  PowerShells give alike (the label taken from the JSON's text, or `ConvertFrom-Json -DateKind String` where it
+  exists), with the same check run under both. *Done when:* CI's `stack` job is green again, and the check still
+  fails an image with no label.
+  **Plan approved 1405/10/03** («بله انجام بده»), the review on sonnet with it. **Done 1405/10/03** (ADR 0008 point 47).
+  - The cause confirmed: the script's own functions, cut from it, on the four images built here: PowerShell 5.1 saw
+    a `String` and counted 4 of 4; PowerShell 7.6.10 (in `mcr.microsoft.com/dotnet/sdk:10.0`, already on this machine)
+    saw a `DateTime`, `12/23/2026 17:00:06`, and counted 0 of 4. CI's last log: 95 of 96, this check the one failed.
+  - The fix, in `scripts/stack-check.ps1` alone: the label asked of Docker by its name,
+    ``{{index .Config.Labels `org.opencontainers.image.created`}}``, one image at a time, as the server check reads
+    it. JSON was there only because Windows PowerShell mangles double quotes; the template's own backticks need
+    none. Not `ConvertFrom-Json -DateKind String`: 5.1 does not have it, so there would be two paths. A failure now
+    names the image and what it had, where it printed every label of every image.
+  - Checked: the block itself, cut from the script, in both PowerShells: the four images pass; with `postgres:18`, no
+    label, in place of one it fails, `postgres:18 has ''`; an image that is not there fails by its name. In 7 Docker's
+    answers were those recorded here, given back by a stand-in, so docker and PowerShell 7 together are CI's to show.
+    No other script reads a time out of JSON (`ConvertFrom-Json` is left in `check.ps1`, for npm's audit and the lock
+    file, and here for the app manifest's icons). `check.ps1 -Only stack`: 95 of 95, in PowerShell 5.1; .NET and web not
+    run, nothing of theirs changed.
+  - `reviewer` on sonnet found no blocker and two small things:
+    - «The `dotnet` and `web` jobs passed», said above when the task was added, is wrong of one run of the seven: the
+      first, 49388105571 (3.9's push), failed its `dotnet` job too, on one test, and nobody saw it behind the red
+      `stack`. What it was is 3.9e, added.
+    - A label written as a time but with no such date (month 13) makes `ConvertFrom-ImageTime` throw, so the run stops
+      red without this check's own line. Left so: `build-images.ps1` writes the label from the clock.
+  - Not seen here: CI's `stack` job green, after the push.
 
 ## Phase 10 — Worker and contractor app, and SMS
 

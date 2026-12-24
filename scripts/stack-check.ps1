@@ -1665,20 +1665,16 @@ try {
 
     if ($built) {
         # The time each image was built, which the server check reads for its age (ADR 0008 point
-        # 47). The labels as JSON, so no double quote passes through Windows PowerShell.
-        $inspected = Invoke-Native docker (@('image', 'inspect', '--format', '{{json .Config.Labels}}') + $images)
-        $stamps = @()
-        if ($inspected.ExitCode -eq 0) {
-            try {
-                $stamps = @($inspected.Output -split "`n" | Where-Object { $_.Trim() } | ForEach-Object {
-                        $stamp = ($_ | ConvertFrom-Json).PSObject.Properties['org.opencontainers.image.created']
-                        if ($stamp -and (ConvertFrom-ImageTime $stamp.Value)) { $stamp.Value }
-                    })
-            }
-            catch { $stamps = @() }
-        }
+        # 47). The label's name in the template's own backticks, since Windows PowerShell mangles
+        # double quotes on their way to docker; and never through ConvertFrom-Json, which in
+        # PowerShell 7 turns the time into a DateTime (it failed every CI run, task 3.9d).
+        $format = '{{index .Config.Labels `org.opencontainers.image.created`}}'
+        $undated = @(foreach ($image in $images) {
+                $read = Invoke-Native docker @('image', 'inspect', '--format', $format, $image)
+                if ($read.ExitCode -ne 0 -or -not (ConvertFrom-ImageTime $read.Output.Trim())) { "$image has '$($read.Output)'" }
+            })
         Add-Result 'each image carries the time it was built (org.opencontainers.image.created)' (
-            $inspected.ExitCode -eq 0 -and $stamps.Count -eq $images.Count) $inspected.Output
+            $undated.Count -eq 0) ($undated -join ', ')
     }
 
     if ($built) {

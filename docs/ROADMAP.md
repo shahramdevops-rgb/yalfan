@@ -140,8 +140,9 @@ place waits out, on Windows alone, another program's moment on a new file, each 
 که به اون یکی نشست ارتباطی نداشته باشه»): the server check no longer shuts its own machine out of the panel's
 login (ADR 0008 points 57 to 60).
 **3.9d added the same day**, found after 11.4k's push: CI's `stack` job red since 3.9 on one check, the images'
-time misread under PowerShell 7 (likely; under 3.9d). **Next:** 11.3c, built beside them in a worktree (the story
-and contact pages, ADR 0077), merged by its own session; 3.9d soon after, since a red CI hides any new failure.
+time misread under PowerShell 7; **3.9d done 1405/10/03**, the check put right, CI's green to see after the push
+(found in its review: a ledger test red now and then, 3.9e, added).
+**Next:** 11.3c, built beside them in a worktree (the story and contact pages, ADR 0077), merged by its own session.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1013,20 +1014,17 @@ on, on the day the developer names.
   check shuts nobody out and runs again at once; from the machine that runs it goes one wrong code, which
   must not be refused and must be logged with its own address. Nothing open. Whole entry and report in
   docs/roadmap-done.md.
-- **3.9d CI's stack check misreads the images' time.** Added 1405/10/03, found after 11.4k's push: every CI run
-  since 3.9's push (1405/09/23), seven in a row, failed its `stack` job on one check alone, «each image carries the
-  time it was built (org.opencontainers.image.created)» (`scripts/stack-check.ps1`, after the images are built),
-  though the labels it printed hold the time (`"org.opencontainers.image.created":"2026-12-24T00:39:45Z"`); the
-  `dotnet` and `web` jobs and the stack's other checks passed. Locally the same check passes. The likely cause:
-  CI runs the script in PowerShell 7 (`shell: pwsh`), whose `ConvertFrom-Json` turns a string that looks like a
-  date into a `DateTime`; passed on to `ConvertFrom-ImageTime([string]$Text)` it becomes `12/24/2026 00:39:45`,
-  which its pattern refuses, so no image counts. Windows PowerShell 5.1, which runs `check.ps1` here, keeps the
-  string (seen 1405/10/03); PowerShell 7 is not installed here, so its side is not seen yet. Not on the server:
-  the server check reads the images' age with Docker's own format, not through JSON. To settle in its plan: the
-  cause confirmed under PowerShell 7 (its Docker image, or CI's log), and a reading of the label that both
-  PowerShells give alike (the label taken from the JSON's text, or `ConvertFrom-Json -DateKind String` where it
-  exists), with the same check run under both. *Done when:* CI's `stack` job is green again, and the check still
-  fails an image with no label.
+- **3.9d CI's stack check misreads the images' time.** Done 1405/10/03 (ADR 0008 point 47): the check read each
+  image's label through `ConvertFrom-Json`, which in PowerShell 7, CI's, turns the time into a `DateTime`; it now
+  asks Docker for the label itself, the same in both PowerShells, and names an image without one. **Open:** CI's
+  `stack` job seen green after the push. Whole entry and report in docs/roadmap-done.md.
+- **3.9e A ledger test red now and then.** Added 1405/10/03, found in 3.9d's review: CI run 49388105571
+  (1405/09/23) failed `LedgerTests.Of_two_reversals_of_one_entry_at_the_same_moment_only_one_is_saved`, a refused
+  reversal answered `ledger.entry_reversed` where the test expects `ledger.account_changed`. The money was right:
+  one reversal saved, the others refused. The cause, read in the code, not made to happen: `ReverseEntry` asks the
+  account's revision and then whether the entry is reversed, in two queries, and another reversal saved between
+  the two gets the second answer. To settle in its plan: the test taking either code, since both are true, or the
+  handler giving one. *Done when:* the test passes whichever moment the other save lands in.
 
 ## Phase 4 — Attendance, live
 

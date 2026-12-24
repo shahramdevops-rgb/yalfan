@@ -550,7 +550,9 @@ coming every few days. The routine was proposed by the assistant and approved by
     change comes whole from the cache, with the creation time of the first build, so a fresh
     rebuild would still look old. The label changes only each image's small config, so the layers
     still come from the cache and are lent (point 32). An image built before 3.9 is dated by
-    Docker's time, and the line says so.
+    Docker's time, and the line says so. Both the server check and the stack check here ask Docker for
+    the label by its name, never through `ConvertFrom-Json`: PowerShell 7, which CI runs, turns a time
+    in JSON into a `DateTime`, and 5.1 leaves it a string (3.9d).
 48. **`WARN` is a check that passed with something due**, as `check.ps1`'s `WARN` (ADR 0058 point
     8): counted as passed, the run exits 0, and its last line counts the warnings. Why not `FAIL`:
     the images age while nothing here changes, and a check must not fail what passed yesterday
