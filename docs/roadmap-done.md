@@ -3042,7 +3042,8 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
       `stack`. What it was is 3.9e, added.
     - A label written as a time but with no such date (month 13) makes `ConvertFrom-ImageTime` throw, so the run stops
       red without this check's own line. Left so: `build-images.ps1` writes the label from the clock.
-  - Not seen here: CI's `stack` job green, after the push.
+  - CI after the push (run 51578789287, commit `9328d37`): `stack` 96 of 96, this check `ok` in PowerShell 7 with the
+    real docker; `dotnet` and `web` green: the first green run since 1405/09/21. Nothing open.
 
 ## Phase 10 — Worker and contractor app, and SMS
 

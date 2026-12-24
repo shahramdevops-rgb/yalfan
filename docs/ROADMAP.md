@@ -140,7 +140,7 @@ place waits out, on Windows alone, another program's moment on a new file, each 
 که به اون یکی نشست ارتباطی نداشته باشه»): the server check no longer shuts its own machine out of the panel's
 login (ADR 0008 points 57 to 60).
 **3.9d added the same day**, found after 11.4k's push: CI's `stack` job red since 3.9 on one check, the images'
-time misread under PowerShell 7; **3.9d done 1405/10/03**, the check put right, CI's green to see after the push
+time misread under PowerShell 7; **3.9d done 1405/10/03**, the check put right, CI green again after the push
 (found in its review: a ledger test red now and then, 3.9e, added).
 **11.3c done 1405/10/03**, built in a worktree beside them: the story and contact pages (ADR 0077); before its push,
 the number shown is switched off for login (under 11.3c).
@@ -1018,8 +1018,8 @@ on, on the day the developer names.
   docs/roadmap-done.md.
 - **3.9d CI's stack check misreads the images' time.** Done 1405/10/03 (ADR 0008 point 47): the check read each
   image's label through `ConvertFrom-Json`, which in PowerShell 7, CI's, turns the time into a `DateTime`; it now
-  asks Docker for the label itself, the same in both PowerShells, and names an image without one. **Open:** CI's
-  `stack` job seen green after the push. Whole entry and report in docs/roadmap-done.md.
+  asks Docker for the label itself, the same in both PowerShells, and names an image without one. CI green
+  after the push, its `stack` job 96 of 96. Nothing open. Whole entry and report in docs/roadmap-done.md.
 - **3.9e A ledger test red now and then.** Added 1405/10/03, found in 3.9d's review: CI run 49388105571
   (1405/09/23) failed `LedgerTests.Of_two_reversals_of_one_entry_at_the_same_moment_only_one_is_saved`, a refused
   reversal answered `ledger.entry_reversed` where the test expects `ledger.account_changed`. The money was right:
