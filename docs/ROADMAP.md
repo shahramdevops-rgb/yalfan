@@ -131,8 +131,11 @@ split in its plan into 11.4e, 11.4l and 11.4m (reason under 11.4e in docs/roadma
 (the photos in the nightly backup, each once, encrypted, and in the pull; ADR 0074), on the server with the next
 release. **11.4l done 1405/10/03**, the next of the roadmap at the developer's word («تسک بعدی رو انجام بده»): the
 restore gives back the photos the database uses, and `-Photos` a photo lost alone (ADR 0075); on the server with the
-next release, with 11.4e, after which the workshop's own photos may go on it. **Next:** the developer chooses; 11.4k
-is the likeliest (its fault showed in 11.4l's tests too, without libvips).
+next release, with 11.4e, after which the workshop's own photos may go on it. **3.8d done 1405/10/03**, beside 11.4l
+in a worktree of its own, the first two tasks run side by side at the developer's word («کارمون هم موازی پیش بره»;
+how, in CLAUDE.md's Workflow): `vite` 8.3.8, its critical flaw closed, development tools only; `web audit` `PASS`
+again. **Next:** 11.4k (its fault showed in 11.4l's tests too, without libvips), with 11.3c beside it in a worktree
+(the story and contact pages, planned 1405/10/03, waiting for the workshop's details).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -982,13 +985,9 @@ on, on the day the developer names.
   `minimatch` 11.0.10 in all three places beneath ESLint and typescript-eslint, the lock alone,
   taken once its two weeks had passed; `npm audit` in `web` lists nothing and `web audit` is `PASS`.
   Nothing open.
-- **3.8d `vite`'s critical flaw.** Added 1405/09/27, found by `web audit` in 3.0b's checks, not from
-  that task: `vite` 8.3.5, under the panel and the contractors' app, GHSA-p4f5-76q4-ffq7 (a
-  development server reachable over the network lets its caller run code). Development tools only
-  (ADR 0059): no image ships `vite`, and the development servers listen on this machine only
-  (`localhost:5173` and `5174`), so it needs `--host` or a changed config to be reached. In a session
-  of its own, by ADR 0059's rule: the smallest step to the fixed release, taken once two weeks have
-  passed since it was published. *Done when:* `web audit` is `PASS` again.
+- **3.8d `vite`'s critical flaw.** Done 1405/10/03 (ADR 0059 point 1): `vite` 8.3.5 to 8.3.8, the lock alone,
+  the patch line's fix rather than 8.4; both apps' build output identical; `web audit` `PASS`. Nothing open.
+  Whole entry and report in docs/roadmap-done.md.
 - **3.9 The monthly rebuild.** Done 1405/09/23 (ADR 0008 points 45 to 50; report in
   docs/roadmap-done.md): `deploy.ps1 -Rebuild` builds the commit checked out again on fresh base
   images under `<commit>-<yyyymmdd>` and ships only what changed; a dated tag is read as its commit

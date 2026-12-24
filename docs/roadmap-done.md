@@ -2830,6 +2830,36 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   the 5.1.9 copy; its one note was taken (ADR 0059's Consequences still read as if the flaw were open,
   so they say it is done). Nothing open.
 
+- **3.8d `vite`'s critical flaw.** Added 1405/09/27, found by `web audit` in 3.0b's checks, not from
+  that task: `vite` 8.3.5, under the panel and the contractors' app, GHSA-p4f5-76q4-ffq7 (a
+  development server reachable over the network lets its caller run code). Development tools only
+  (ADR 0059): no image ships `vite`, and the development servers listen on this machine only
+  (`localhost:5173` and `5174`), so it needs `--host` or a changed config to be reached. In a session
+  of its own, by ADR 0059's rule: the smallest step to the fixed release, taken once two weeks have
+  passed since it was published. *Done when:* `web audit` is `PASS` again.
+  **Built 1405/10/03** at the developer's word («باشه شروع کن»), the entry's own steps being the plan, in a
+  worktree of its own (`D:\Yalfan-wt\3.8d`, branch `task/3.8d`) while 11.4l was checked and committed in
+  `D:\Yalfan`: the first two tasks run side by side (how, in CLAUDE.md's Workflow).
+  **Done 1405/10/03** (ADR 0059 point 1). The advisory covers `>=8.3.0 <8.3.7` (`npm audit --json`); 8.3.7 was
+  published 2026-11-09, 8.3.8 2026-11-11, 8.4.0 2026-11-26, 8.4.2 2026-12-08, all past the wait. Both apps ask
+  `^8.3.5`, so the lock alone moves: `npm update vite --before=2026-11-12` from `web`, a date before 8.4.0, so
+  the patch line's last, 8.3.8, and not the 8.4.2 that `--before=2026-12-10` would have given. Why: a patch
+  only fixes, a minor release brings new features with the fix, and the smallest move is ADR 0059's rule.
+  The lock: `vite` 8.3.5 to 8.3.8, `rolldown` 1.2.16 to 1.2.19 with its platform bindings (only
+  `win32-x64-msvc` installed here; npm: «changed 3 packages»), and new entries for rolldown's `wasm32-wasi`
+  binding and its helpers (`@emnapi/core` and `@emnapi/runtime` 2.0.0-beta.2, `@emnapi/wasi-threads` 2.2.0,
+  `@napi-rs/wasm-runtime` 1.2.6, `@tybys/wasm-util` 0.10.4), each development and optional, the binding
+  `cpu: wasm32`, so installed on no machine we use (Windows here, Linux x64 in CI and the screens' image).
+  Checked: both apps' build output, 24 files by SHA-256 before and after, identical (ADR 0059 point 5);
+  the lint's rules not compared (point 4), `vite` being no lint plugin; each app's development server
+  started from the new `vite` («VITE v8.3.8»), its page and `src/main.tsx` answering 200. Checks:
+  `check.ps1 -Only web`, all 8 passed: `web audit` `PASS` (`npm audit`: 0 at every severity), 479 web
+  tests, 216 panel, 51 contractor and 126 store screens; .NET and the stack not run, nothing of theirs
+  changed and the stack being 11.4l's session's at the same time.
+  `reviewer` on sonnet («اجرا کن») found no broken rule: it checked the lock's diff (no other version moved,
+  each entry the registry's with its integrity, the new ones development and optional), every version's publish
+  date against the cutoff, the advisory's range and `npm audit`, and the docs. Nothing open.
+
 - **3.9 The monthly rebuild (added 1405/09/23, from the routine decided under 3.5).** The commit the
   server runs built again on fresh base images under the tag `<commit>-<yyyymmdd>`
   (`build-images.ps1`) and deployed by `deploy.ps1`, only the changed layers sent, keeping the rule

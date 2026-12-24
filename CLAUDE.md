@@ -77,6 +77,15 @@ works alone; the workshop owner is his brother and is treated as a client.
 - One roadmap task per session, and a new session for each task: when a task is committed, the
   session ends and the next task starts in a fresh one. Why: a long session sends its whole
   context again with every message (1.6.5 reached 360k tokens). Do not start the next task.
+- Two tasks may run side by side, each in its own session (the developer, 1405/10/03: «کارمون هم موازی
+  پیش بره»), only when their files do not overlap. The second works in a git worktree,
+  `D:\Yalfan-wt\<task>` on the branch `task/<task>`, by absolute path, and its session merges it into
+  `main` (rebased, the roadmap's status paragraph joined by hand) once `main` is clean; each reserves its
+  ADR number at the start. Shared on this machine: the screens' Docker volumes (`yalfan-screens-*`), so
+  `check.ps1` (all or `-Only web`) waits until `docker ps --filter volume=yalfan-screens-node-modules -q`
+  is empty; the stack's project `yalfan-check` and port 8443, run by one session only; the dev
+  servers' ports. Why: a second checkout keeps each session's files apart, and two runs in one volume
+  break each other's packages.
 - For any non-trivial task, present a plan first and wait for approval.
 - When a task grows while it is planned (as 1.6.5 did with the owner's numbers), split it before
   building into lettered tasks in the roadmap (1.6.5, 1.6.5b), so each diff and each review stays
