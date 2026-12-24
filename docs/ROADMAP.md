@@ -167,7 +167,9 @@ the same day** beside 3.9f: the words a buyer finds a bag by, «پلنگی», «
 and search (ADR 0085).
 **3.9f done the same day** in a worktree beside 11.5c, chosen since the two share no code: the audit test red now
 and then, each host given a logger of its own (ADR 0011).
-**Next:** the developer chooses: 2.12d, 11.5e (once the workshop has its words) or 11.4h.
+**2.12d done 1405/10/04**: why two browser tests were red now and then, a focus that came late on the panel's steps and
+a store test that scrolled too early (ADR 0031, ADR 0063); 2.12e split from it.
+**Next:** the developer chooses: 2.12e (small), 11.5e (once the workshop has its words) or 11.4h.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -824,15 +826,16 @@ reasons in `docs/design/flows.md`):
   rows. The fabric list stays for the store's bags. The count's note names the sizes too, on the slip and in the
   contractors' app, and a model's history no longer tells of its old bags (the audit keeps them). Accepted as
   written («شروع کن»). Left open: the owner has not seen it. Whole entry and report in docs/roadmap-done.md.
-- **2.12d Two browser tests red now and then.** Added 1405/10/03, each seen red once, in 11.5b's and 2.12b's last
-  runs, while other test suites ran on the same computer, and green in the run after. `issue.spec.ts`,
-  `give-keyboard` (desktop): the last step stood open with its button, and the Enter on it issued nothing. Not made
-  to happen in 280 more runs (60 as they are, 40 with the processor slowed twelve times, 30 with React's own tasks
-  120 ms late, 150 with 32 browsers at once), so **the cause is not known**; the focus put on the summary after the
-  button is drawn was suspected and is not it, since the delayed runs passed too. The store's `bag.spec.ts`
-  (desktop): the page's scroll read as 0 in place of 120, then 15 of 15 green. To settle in its plan: a trace kept
-  from a failed run (`trace: 'retain-on-failure'`), which would name it the next time. *Done when:* the cause is
-  known, and whether an operator working fast by the keyboard could meet the first one.
+- **2.12d Two browser tests red now and then.** Done 1405/10/04 (ADR 0031 point 2, ADR 0063 point 9): both causes
+  found and made to happen. In the panel, the focus a step gives came some milliseconds after its drawing and could
+  take itself back from a fast Tab, so the Enter after it issued nothing; it comes with the drawing now, on every
+  page that gives one. The store's was the test alone, which scrolled before the page had gone to its top. Whole entry
+  and report in docs/roadmap-done.md.
+- **2.12e A step seen again for a moment after issuing.** Added 1405/10/04, found in 2.12d's trials and there before
+  it: once a work order is issued, the count's step is drawn, empty and with the focus in its box, until the page that
+  says it was issued takes its place: 5 to 370 ms, on a computer kept busy. Read in the code, not yet tried: what was
+  typed is cleared at once (`setTyped`, `IssuePage.tsx`) while the router draws the new address a little later.
+  Nothing wrong is issued by it. *Done when:* after the issue button the next thing drawn is that page, with a test.
 
 ## Phase 3 — First release
 

@@ -2239,6 +2239,46 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
       of the pieces given out (ADR 0082 point 4).
   - A local copy was handed to the developer before the commit; his word: «ادامه بده».
   - Not seen here: on the server, with the next release. The owner has not seen it.
+- **2.12d Two browser tests red now and then.** Added 1405/10/03, each seen red once, in 11.5b's and 2.12b's last
+  runs, while other test suites ran on the same computer, and green in the run after. `issue.spec.ts`,
+  `give-keyboard` (desktop): the last step stood open with its button, and the Enter on it issued nothing. Not made
+  to happen in 280 more runs (60 as they are, 40 with the processor slowed twelve times, 30 with React's own tasks
+  120 ms late, 150 with 32 browsers at once), so **the cause is not known**; the focus put on the summary after the
+  button is drawn was suspected and is not it, since the delayed runs passed too. The store's `bag.spec.ts`
+  (desktop): the page's scroll read as 0 in place of 120, then 15 of 15 green. To settle in its plan: a trace kept
+  from a failed run (`trace: 'retain-on-failure'`), which would name it the next time. *Done when:* the cause is
+  known, and whether an operator working fast by the keyboard could meet the first one.
+  **Its plan** (1405/10/04: «اره بکن») came with both causes made to happen; no trace is kept from failed runs, since it
+  was wanted only to name the cause. **Done 1405/10/04** (ADR 0031 point 2, ADR 0063 point 9), in the worktree
+  `D:\Yalfan-wt\2.12d`.
+  - The panel's cause was the one suspected and ruled out: the summary took the focus in `useEffect`, some milliseconds
+    after the button was on the page. When that fell between the Tab and the Enter, the focus went back from the button
+    to the summary, and the Enter did nothing. The trials that ruled it out held React's tasks back by 120 ms, longer
+    than both keys took, so they passed it by; held back by 2 to 40 ms, 7 of 90 issued nothing, each with that order
+    in its log.
+  - Could an operator meet it: hardly, since both keys must fall within some hundredths of a second of the drawing; and
+    nothing wrong would be issued, only the Tab and the Enter pressed again.
+  - The fix: `useLayoutEffect`, the focus given in the drawing itself, there and in the eleven other places where a page
+    gave it by itself with `useEffect`: the other steps of issuing and receiving, moving work, the cut count, a new
+    order's pieces, `SearchPicker`, `IbanField` and `NewListName` (the account's pages had it already). The plan had
+    counted nine; `NewOrderPage` and `NewListName` were found while building.
+  - After it, 210 of 210 trials showed the work order issued, and 96 of 96 sent exactly one request for it. In a run
+    between the two, 4 of 96 looked like failures and were the trial's own two seconds of patience, too short on a busy
+    computer: their logs had the Enter on the button.
+  - A test that is red every time and not now and then: `issue-focus` looks at the focus in the very drawing of each
+    step (`focusAsDrawn`, `screens/open.ts`). Red 5 of 5 with the old code, and 5 of 5 with only the last step's put
+    back. One like it for receiving was written and taken out: it stayed green with the old code, so it proved nothing.
+  - The store's cause: a card's photo growing into its page puts the new page in place, then waits for its photos, half
+    a second at most, before the page goes to its top; the test scrolled in between and was put back at 0. Made to
+    happen, once with nothing slowed. The store is right and is not changed; `waitUntilDrawn` waits for that moment,
+    for every test that opens a bag: 170 of 170 after it.
+  - Found beside it, there before and not fixed: the count's step seen again for a moment after issuing (2.12e).
+  - The checks, on top of 3.9f, the three parts at once from three checkouts, under three minutes: .NET 1,384 passed and
+    1 skipped (the Linux test), web 518, screens 260, 51 and 150, the stack 102.
+  - `reviewer` on sonnet (named before it ran, the developer agreeing; no money, access or login): no findings. It read
+    the order of the focuses, the picker's and then its page's, and found no other `useEffect` that gives one.
+  - Not shown to the developer on a local copy, as said in the plan: nothing looks different. On the server with the
+    next release.
 
 ## Phase 3 — First release
 

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { toProblem } from '@yalfan/shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
@@ -188,7 +188,7 @@ function CountBox({ labelId, count, field, save }: { labelId: string; count: num
   const cancelled = useRef(false);
   const refocus = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (draft === null && refocus.current) {
       refocus.current = false;
       button.current?.focus();

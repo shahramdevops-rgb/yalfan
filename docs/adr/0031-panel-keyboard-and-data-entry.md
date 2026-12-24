@@ -69,6 +69,12 @@ On 1405/09/06 the developer accepted every proposal of the plan as written.
    - **The first field is focused only on a page whose purpose is entry.** The new user form
      under the users and the add-name fields under the lists do not take it, because it would
      scroll the page past what it is for and open the keyboard of a phone.
+   - **A focus the page gives by itself comes with the drawing, not after it** (added 1405/10/04,
+     task 2.12d): in React's `useLayoutEffect`. `useEffect` runs some milliseconds after what it
+     follows is on the page, longer on a busy computer, and a Tab pressed in between was undone:
+     on the last step of issuing work the focus went back from the button to the summary, and the
+     Enter after it issued nothing. `issue-focus` (`screens/issue.spec.ts`) looks at the focus in
+     the very drawing of each step, since `toBeFocused` waits and passes a late one.
 3. **A number typed on a date list picks it**, with Latin, Persian or Arabic digits: «۱۵» the
    15th, «۹» Azar, «۱۴۰۳» the year. The digits are kept while they begin a value and for one
    second, as the browser's own type-ahead does with letters; letters still find a month by its

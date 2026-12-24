@@ -89,6 +89,11 @@ bare shell, `<html id="__next_error__">` with an empty body, drawn by its script
    differing pixels, would break ADR 0028's rule that any changed pixel fails. The panel and the
    contractors' app keep theirs as they are, since neither has failed this way; the same line is the
    fix if one does.
+9. **A page counts as drawn once it stands where it opens** (added 1405/10/04, task 2.12d). When a card's
+   photo grows into its page (ADR 0072), React puts the new page in place and waits for its photos, half a
+   second at most, before Next.js takes it to its top: a test that scrolled in between was found at 0.
+   `waitUntilDrawn` waits for the transition's update (`document.activeViewTransition`). The store itself is
+   not changed: a page just opened going to its top is what a visitor expects.
 
 Checked: `check.ps1` green (12 checks; the store's 30 tests, 21 pictures and 9 behaviour tests, in
 about fifteen seconds); the pictures taken twice gave the same pixels; one Persian sentence of the

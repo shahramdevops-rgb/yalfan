@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
@@ -63,7 +63,7 @@ export function JobStep({
       : undefined;
   // Only when the step is drawn: a refetch must not pull the focus back.
   const first = useRef(jobs.jobs.map(link).find((address) => address !== undefined));
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (first.current) {
       focusVisible(box.current, `a[href="${first.current}"]`);
     }

@@ -11,14 +11,21 @@ export const phoneOnly = () => test.skip(test.info().project.name !== 'phone', '
 export const desktopOnly = () => test.skip(test.info().project.name !== 'desktop', "the header's own row");
 
 /**
- * Drawn: its heading is on the page, nothing is still loading and its faces have arrived. The store's
- * "not found" and error pages are drawn by its scripts (ADR 0063), so their heading is waited for, not
- * found in the HTML.
+ * Drawn: its heading is on the page, nothing is still loading, its faces have arrived and it stands where it
+ * opens. The store's "not found" and error pages are drawn by its scripts (ADR 0063), so their heading is
+ * waited for, not found in the HTML.
  */
 export async function waitUntilDrawn(page: Page, heading: string) {
   await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
+  // A card's photo growing into its page (task 11.4f) puts the new page in place first and takes it to its
+  // top only once its photos have come, half a second at most: a step that scrolled in between was undone.
+  await page.evaluate(
+    () =>
+      (document as Document & { activeViewTransition?: ViewTransition | null }).activeViewTransition
+        ?.updateCallbackDone,
+  );
 }
 
 /**

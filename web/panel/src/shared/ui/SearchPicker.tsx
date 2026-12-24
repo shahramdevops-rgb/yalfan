@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '../i18n/fa';
 import { Button } from '@yalfan/shared/ui/Button';
 import { FieldError } from '@yalfan/shared/ui/FieldError';
@@ -81,7 +81,7 @@ export function SearchPicker({
 
   const current = Math.min(highlighted, items.length - 1);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const target = focusNext.current === 'picked' ? picked.current : focusNext.current === 'box' ? box.current : null;
     if (target) {
       focusNext.current = null;

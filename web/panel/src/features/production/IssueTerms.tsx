@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { payOf } from '@yalfan/shared/format/money';
@@ -146,7 +146,7 @@ export function RateStep({ job, contractorName, issuing, terms, onChange, onNext
   const chips = useRef<HTMLDivElement>(null);
   const modelRate = issuing.modelRate;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     chips.current?.querySelector('button')?.focus();
   }, []);
 
@@ -221,7 +221,7 @@ export function CheckStep({ job, contractorName, terms, rate, dueOn, open, busy,
   const titleId = useId();
   const count = Number(terms.count);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     summary.current?.focus();
   }, []);
 

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useLayoutEffect, useRef, type ChangeEvent } from 'react';
+import { useContext, useId, useLayoutEffect, useRef, type ChangeEvent } from 'react';
 import { groupIbanDigits, readIbanInput } from '../format/iban';
 import { FieldError } from '@yalfan/shared/ui/FieldError';
 import { EnterMovesOn } from '@yalfan/shared/ui/formKeys';
@@ -50,7 +50,7 @@ export function IbanField({
   });
 
   // The field was disabled while the request ran, which takes the caret out of it.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (focusOnError && error && !disabled) {
       input.current?.focus();
     }

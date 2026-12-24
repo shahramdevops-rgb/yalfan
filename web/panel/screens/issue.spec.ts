@@ -4,7 +4,7 @@ import { modelTitle } from '../src/features/production/orderForm';
 import { formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { formatRial } from '@yalfan/shared/format/money';
 import { errorMessage, t } from '../src/shared/i18n/fa';
-import { onPage } from './open';
+import { focusAsDrawn, onPage } from './open';
 import * as sample from './sample';
 
 // Behaviour tests of issuing work (task 2.9, ADR 0003 "The screens"): the five steps from the
@@ -137,6 +137,39 @@ test.describe('one width', () => {
       await page.getByRole('link', { name: firstJobTitle }).filter({ visible: true }).click();
       await expect(page.getByLabel(t('issue.count'))).toHaveValue('');
       await expect(page.getByLabel(t('issue.days'))).toHaveValue('۷');
+    });
+  });
+
+  test('issue-focus', async ({ page }) => {
+    // Each step is drawn with the focus already where its keyboard goes on. A moment later is too late: it
+    // took the focus back from the issue button between a fast Tab and Enter, and nothing was issued (2.12d).
+    await onPage(page, '/work-orders/new', sample.contractorList[0]!.fullName, async () => {
+      await page.keyboard.type('علی');
+      await expect(page.getByRole('option')).toHaveCount(1);
+      const onFirstJob = await focusAsDrawn(page, 'main section a');
+      await page.keyboard.press('Enter');
+      await onFirstJob();
+      await page.keyboard.press('Enter');
+
+      await expect(page.getByLabel(t('issue.count'))).toBeFocused();
+      await page.keyboard.type('60');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('7');
+      await page.keyboard.press('Enter');
+      const onRate = await focusAsDrawn(page, 'main button[aria-pressed]');
+      await page.keyboard.press('Enter');
+      await onRate();
+
+      await page.keyboard.press('Space');
+      await page.keyboard.press('Enter');
+      const onSummary = await focusAsDrawn(page, 'main section[tabindex="-1"]');
+      await page.keyboard.press('Enter');
+      await onSummary();
+
+      const onAnother = await focusAsDrawn(page, 'main section a');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await onAnother();
     });
   });
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@yalfan/shared/ui/Button';
 import { attempt } from '../../shared/api/refusal';
 import { t } from '../../shared/i18n/fa';
@@ -25,7 +25,7 @@ export function NewListName({ kind, button, label, onAdded }: NewListNameProps) 
   const box = useRef<HTMLDivElement>(null);
 
   // Opened by its own button, to be typed in at once.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (open) {
       box.current?.querySelector('input')?.focus();
     }

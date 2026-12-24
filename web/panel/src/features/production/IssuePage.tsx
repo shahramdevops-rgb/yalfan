@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { toProblem } from '@yalfan/shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
@@ -433,7 +433,7 @@ function IssuedPage({ id, contractor, way }: { id: string; contractor: string; w
   const actions = useRef<HTMLDivElement>(null);
   const loaded = workOrder.data !== undefined;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (loaded) {
       focusVisible(actions.current, 'a');
     }

@@ -189,6 +189,9 @@ in the page:
   unread; a last step that is itself typed (receiving's counts) says on its button what it records.
   Opened from a record that already answers a step (an order's part, 2.12b, ADR 0003 points 28 to 34),
   the same page leaves that step out, and its first step goes back to the record.
+- **A focus the page gives by itself is given as the step is drawn**, in `useLayoutEffect`, never in
+  `useEffect`, which runs some milliseconds later and takes the focus back from a Tab pressed in between
+  (ADR 0031 point 2; `focusAsDrawn` in `screens/open.ts` tests it).
 - **A page whose numbers are acted on** (what he brought, a correction) waits for its read
   (`isReading`) and draws nothing from an earlier page's copy; when its record changes under it, it
   says so (`useOthersChanges`) and never that nothing was saved, since the change may be its own,

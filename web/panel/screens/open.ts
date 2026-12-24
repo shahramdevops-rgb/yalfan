@@ -72,6 +72,40 @@ export function recordRequests(page: Page): string[] {
 }
 
 /**
+ * Whether the first visible element matching `selector` has the focus in the very drawing that first shows
+ * it: called before the step that draws it, answered after. `toBeFocused` waits, so it passes a focus that
+ * comes some milliseconds later, which can take it back from a Tab pressed in between (task 2.12d). The
+ * observer runs right after React's drawing, before anything React leaves for later.
+ */
+export async function focusAsDrawn(page: Page, selector: string): Promise<() => Promise<void>> {
+  await page.evaluate((wanted) => {
+    const drawn = () =>
+      Array.from(document.querySelectorAll(wanted)).find((element) => element.getClientRects().length > 0);
+    if (drawn()) {
+      throw new Error(`${wanted} is on the page already`);
+    }
+
+    const at = window as Window & { focusAsDrawn?: string };
+    at.focusAsDrawn = undefined;
+    const observer = new MutationObserver(() => {
+      const element = drawn();
+      if (element) {
+        observer.disconnect();
+        at.focusAsDrawn = document.activeElement === element ? 'on it' : `on ${document.activeElement?.tagName}`;
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }, selector);
+
+  return () =>
+    expect
+      .poll(() => page.evaluate(() => (window as Window & { focusAsDrawn?: string }).focusAsDrawn), {
+        message: `the focus as ${selector} is drawn`,
+      })
+      .toBe('on it');
+}
+
+/**
  * Puts a dialog on a whole pixel before its picture is taken. A dialog is centred in the window, so one
  * whose height and the window's differ by an odd number stands on half a pixel, where its rounded
  * corners are drawn a little differently from run to run (the payment's summary, seen in 2.10b): one

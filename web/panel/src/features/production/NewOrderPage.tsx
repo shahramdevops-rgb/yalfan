@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { toProblem } from '@yalfan/shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
@@ -65,7 +65,7 @@ export function NewOrderPage() {
   // Enter does not land on «عوض کردن» (decided 1405/09/08 with 2.1b's plan).
   const piecesBox = useRef<HTMLDivElement>(null);
   const focusPieces = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (focusPieces.current && product.data) {
       focusPieces.current = false;
       piecesBox.current?.querySelector('input')?.focus();

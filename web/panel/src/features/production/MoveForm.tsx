@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { toProblem } from '@yalfan/shared/api/problem';
 import { isReading } from '../../shared/api/reading';
 import { refusalMessage } from '../../shared/api/refusal';
@@ -186,7 +186,7 @@ function MoveFields({
   const picker = useRef<HTMLDivElement>(null);
   const chips = useRef<HTMLDivElement>(null);
   const focusRate = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!focusRate.current || !rates) {
       return;
     }

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { toProblem } from '@yalfan/shared/api/problem';
 import { isReading } from '../../shared/api/reading';
@@ -164,7 +164,7 @@ function WhichStep({ contractor }: { contractor: string }) {
   const box = useRef<HTMLDivElement>(null);
   const reading = isReading(open);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!reading) {
       focusVisible(box.current, 'a');
     }
@@ -448,7 +448,7 @@ function RecordedCard({ workOrder, delivery }: { workOrder: WorkOrderDetails; de
   const settled = !isReading(open);
   const row = workOrder.deliveries.find((each) => each.number === delivery && each.kind === 'check');
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (settled) {
       focusVisible(actions.current, 'a');
     }
