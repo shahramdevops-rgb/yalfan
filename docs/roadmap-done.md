@@ -3355,6 +3355,32 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     the site's name lead nowhere, and the site's pages open in Chrome at desktop and phone width. The other session
     saw its login limit count two visitors apart, a claimed address ignored.
   - Known, of the site's: `curl` on its front page gets a 404, a page for the terminal it has not built yet.
+- **3.10c One deploy at a time.** Asked by the developer 1405/10/03 («از هم باخبر باشن که اشتباهی این کار رو
+  نکنن»), put after the site itself the same day: a turn that both projects' deploys take on the server, so a
+  second one stops and says who is at work, and a log both write there. Until then the two projects' sessions
+  tell each other (docs/server.md, part 2). *Done when:* a deploy started while the other runs is refused.
+  **Its plan** came on 1405/10/04, when the developer asked for a task that does not overlap with the other session's, 2.12e («بکن شروع کن», with nothing to go to the server for now). **Done 1405/10/04**
+  (ADR 0086), Yalfan's half, in the worktree `D:\Yalfan-wt\3.10c`.
+  - **The turn** is a lock the kernel holds for the process that changes the server (`deploy/server-turn.sh`, put by
+    `deploy.ps1` before what it runs there), so a deploy cut off never leaves the server taken. In the home of
+    `yalfan`, so no root step.
+  - **The second one** is refused with the first's name and since when, before its upload and again after it; refused
+    after it, the file stays, and another is sent only if the release that lends the rest has changed.
+  - **The log**, `~/server-turn/log`, has a line for each start and each end; one that was cut off is written by the next.
+  - Found in the plan and closed with it: two of Yalfan's own deploys could swap their compose files, since it was
+    copied before anything else. It travels inside the start script now, written with the turn held.
+  - Changed beside it: a copy left on the server by a deploy given up on is removed once a day old, not at once, so
+    a deploy still sending or just refused does not lose its file.
+  - **The contract went to the site's session** the same day. It fits its `deploy.sh`; two things it said are in the
+    ADR (a child keeps the turn; its half counts only once a release with it runs there). It built its half
+    the same day with the developer's yes there, tried against this one; not released.
+  - Tested: four new checks in the stack check, so in CI too; seven faults put into copies of the code, each turning at
+    least one red; and the whole `deploy.ps1` over real ssh to a throwaway container, refused before the copy, refused
+    after 288 MiB, then passed without sending them again.
+  - The checks: .NET 1,384 passed and 1 skipped (the Linux test), web 518, screens 260, 51 and 150, the stack 106.
+  - `reviewer` on sonnet (named in the plan, the developer agreeing; no money, access or login): two findings, both
+    fixed. A deploy ended by a signal was logged as done, since bash runs its last trap with the code of the last
+    command; and "not sent again" had an exception it did not say.
 
 ## Phase 10 — Worker and contractor app, and SMS
 

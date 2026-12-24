@@ -21,7 +21,13 @@
         it travels under carries the start of its SHA-256, so a copy is only ever resumed onto the
         same file; the partial file comes out byte for byte the same from the same input, so a
         deploy run again resumes it too;
-      - deploy/compose.yml is copied every time, as it is in the commit the tag names, so a
+      - one deploy at a time (ADR 0086): what changes the server runs with the server's turn
+        (deploy/server-turn.sh), which the developer's personal site, on the same machine, takes
+        too. While somebody has it this stops, says who and since when, and changes nothing: looked
+        at before the upload, taken after it, since a copy changes nothing that runs and may take
+        twenty minutes. Refused after the upload, the file stays there for the next run, which sends
+        another only if the release running there, which lends the rest, has changed by then;
+      - deploy/compose.yml is sent every time, as it is in the commit the tag names, so a
         rollback gets the compose its images were made with, not today's; .env never is: it is
         made on the server, with keys that never leave it (docs/server.md);
       - the tag is written into the server's .env, so a later `docker compose up` by hand runs
@@ -99,15 +105,6 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 if ($Server -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*\z') { throw "-Server must be a host name from ~/.ssh/config, not '$Server'." }
 if ($Directory -cnotmatch '^/[A-Za-z0-9._/-]+\z') { throw "-Directory must be an absolute path of plain characters, not '$Directory'." }
 
-function Invoke-Native {
-    # Stops on a failed exit code. stderr is left alone: ssh, scp and docker print progress there,
-    # and in Windows PowerShell a redirected stderr line under 'Stop' would end the script.
-    param([string]$Command, [string[]]$Arguments)
-    $ErrorActionPreference = 'Continue'
-    & $Command @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "'$Command $($Arguments -join ' ')' failed with exit code $LASTEXITCODE." }
-}
-
 function Send-Resumable {
     # Copies one file into the application's directory, resuming after each break: sftp's reput
     # continues from the size the server already holds. Gives up after 30 breaks in a row.
@@ -151,6 +148,8 @@ function Invoke-Remote {
     # PowerShell cuts a command past about 8191 characters without a word, and when the start
     # script outgrew that (3.9b) the cut command only echoed its text, so a deploy that started
     # nothing said it had deployed. -i, since PowerShell ends each line it sends with a CR.
+    # stderr is left alone: ssh prints there what the server says of a failure, and in Windows
+    # PowerShell a redirected stderr line under 'Stop' would end the script.
     param([string]$Script, [string[]]$Arguments)
     foreach ($argument in $Arguments) {
         if ($argument -cnotmatch '^[A-Za-z0-9._/:=-]*\z') { throw "A remote argument has an unexpected character: '$argument'." }
@@ -159,6 +158,9 @@ function Invoke-Remote {
     $command = 'f=$(mktemp) && base64 -di > $f && bash $f ' + ($Arguments -join ' ') + '; c=$?; rm -f $f; exit $c'
     $ErrorActionPreference = 'Continue'
     $encoded | & ssh $Server $command
+    if ($LASTEXITCODE -eq 75) {
+        throw "Refused: somebody else is deploying to $Server (named above). Run this again once that deploy is done; a file already sent stays there, and is sent again only if the running release has changed by then."
+    }
     if ($LASTEXITCODE -ne 0) { throw "The script run on $Server failed with exit code $LASTEXITCODE." }
 }
 
@@ -265,12 +267,18 @@ function New-PartialFile {
     [pscustomobject]@{ Blobs = $blobs.Count; Lent = $lent }
 }
 
+# The server's turn (deploy/server-turn.sh, ADR 0086), put before both scripts below: the survey only
+# looks at it, so a deploy that would be refused is refused before its upload, and the start script
+# holds it for as long as it changes the server.
+$turn = [IO.File]::ReadAllText((Join-Path $repoRoot 'deploy\server-turn.sh'))
+
 # What the server holds already: Docker, the directory and its .env, and this tag's images. When
 # they are missing and lending is asked for, the release it runs (the tag in .env, the only line
 # read from it) and the blobs of that release's images, which it can lend to the rebuilt file.
 $survey = @'
 set -eu
 tag="$1"; dir="$2"; lend="$3"
+look_at_turn
 if ! command -v docker >/dev/null; then echo missing-docker; exit 0; fi
 if [ ! -f "$dir/.env" ]; then echo missing-env; exit 0; fi
 if docker image inspect "yalfan/api:$tag" "yalfan/db:$tag" "yalfan/proxy:$tag" >/dev/null 2>&1; then
@@ -289,8 +297,10 @@ echo "lend $from"
 printf '%s\n' "$blobs"
 '@
 
-# Load what was copied, put the compose sent beside it, name the tag in .env and start it. Runs
-# only after the survey passed. Until the images are loaded and found, nothing that runs is
+# Load what was copied, put the release's compose beside it, name the tag in .env and start it. Runs
+# only after the survey passed, and with the turn from its first change to its last: the compose comes
+# with the script, in $compose_new, since one copied before the turn was taken could replace that of a
+# deploy still loading its images. Until the images are loaded and found, nothing that runs is
 # touched, compose.yml included, so a failure before then leaves the running release as it was.
 $start = @'
 set -euo pipefail
@@ -299,6 +309,9 @@ tag="$1"; dir="$2"; file="${3:-}"; sum="${4:-}"; from="${5:-}"
 cd "$dir"
 stage="$dir/load"
 fail() { echo "$1; nothing was loaded." >&2; exit 4; }
+take_turn "yalfan deploy $tag"
+trap 'code=$?; rm -rf "$stage" || true; end_turn "$code"' EXIT
+printf '%s' "$compose_new" | base64 -d > compose.yml.new
 # The releases whose images stay (ADR 0008 points 51 to 53). Run only once a deploy has passed: its
 # tag is added to the history, one line a deploy in the order run (the release it replaced first,
 # when the history does not end with it), and the images of every release but the history's last three
@@ -362,7 +375,6 @@ if [ -n "$file" ]; then
     # running release lends, taken from its own docker save.
     rm -rf "$stage"
     mkdir -m 700 "$stage" "$stage/image"
-    trap 'rm -rf "$stage"' EXIT
     tar -xzf "$file" -C "$stage/image"
     rm -f "$file"
     if [ -f "$stage/image/yalfan-blobs.txt" ]; then
@@ -385,12 +397,11 @@ if [ -n "$file" ]; then
         || fail "A blob does not match its name"
     (cd "$stage/image" && tar -c -- *) | docker load
     rm -rf "$stage"
-    trap - EXIT
 fi
 for image in api db proxy; do docker image inspect "yalfan/$image:$tag" >/dev/null; done
 # The release being replaced, the one line of .env read, for the history of releases below.
 previous="$(sed -n 's/^YALFAN_TAG=//p' .env | tail -n 1)"
-# The compose of the release being started, sent as compose.yml.new, replaces the running one only
+# The compose of the release being started, written as compose.yml.new, replaces the running one only
 # now, so compose.yml and the tag in .env always belong to the same release.
 mv -f compose.yml.new compose.yml
 # GNU sed -i keeps the file's mode, so .env stays readable only by its owner.
@@ -405,15 +416,17 @@ docker compose up --detach --wait --wait-timeout 300
 docker compose ps --all --format 'table {{.Service}}\t{{.Status}}'
 keep_releases "$dir/releases" "$tag" "$previous"
 # A copy left by a deploy that was given up on would otherwise stay on the disk. Only the names a
-# deploy gives its copies (yalfan-<tag>-<12 hex of its SHA-256>.tar.gz), so no other file is lost.
-find "$dir" -maxdepth 1 -type f -regextype posix-extended \
+# deploy gives its copies (yalfan-<tag>-<12 hex of its SHA-256>.tar.gz), so no other file is lost, and
+# only once a day old: a younger one may be a deploy's still sending, or refused and to be run again.
+find "$dir" -maxdepth 1 -type f -mmin +1440 -regextype posix-extended \
     -regex '.*/yalfan-[A-Za-z0-9._-]+-[0-9a-f]{12}\.tar\.gz' -delete
 if [ -f /var/run/reboot-required ]; then
     echo "NOTE: the server waits for a reboot after its security updates; reboot it at a quiet hour (docs/server.md)."
 fi
+# The last line: without it the turn's end is not "done" (deploy/server-turn.sh).
+turn_passed=yes
 '@
 
-$compose = $null
 $partial = $null
 Push-Location -LiteralPath $repoRoot
 try {
@@ -439,19 +452,19 @@ try {
     # The compose file of the commit the tag names, when git knows the tag as one, so a rollback
     # gets the compose its images were made with; otherwise (a tag such as "try1", built from the
     # working tree) the working tree's.
-    $compose = Join-Path $repoRoot 'deploy\compose.yml'
+    $compose = [IO.File]::ReadAllText((Join-Path $repoRoot 'deploy\compose.yml'))
     $ErrorActionPreference = 'Continue'
     $commit = & git rev-parse --quiet --verify "$named^{commit}" 2>$null
     $found = $LASTEXITCODE -eq 0 -and $commit
     $ErrorActionPreference = 'Stop'
     if ($found) {
-        $compose = Join-Path ([IO.Path]::GetTempPath()) "yalfan-compose-$PID.yml"
-        [IO.File]::WriteAllText($compose, ((& git show "${commit}:deploy/compose.yml") -join "`n") + "`n")
+        $compose = ((& git show "${commit}:deploy/compose.yml") -join "`n") + "`n"
     }
     else { Write-Host "Note: $Tag is not a commit, so the working tree's compose.yml goes with it." }
+    $start = "compose_new='$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($compose)))'`n$turn$start"
 
     Write-Host "Asking $Server what it holds for $Tag..."
-    $lines = @(Invoke-Remote $survey @($Tag, $Directory, $(if ($Full) { 'whole' } else { 'lend' })) |
+    $lines = @(Invoke-Remote "$turn$survey" @($Tag, $Directory, $(if ($Full) { 'whole' } else { 'lend' })) |
             ForEach-Object { "$_".Trim() } | Where-Object { $_ })
     $answer = if ($lines.Count -gt 0) { $lines[0] } else { '' }
 
@@ -463,7 +476,6 @@ try {
         if (-not $dated -and $found -and "$commit".Trim() -eq $head) {
             Write-Host 'To take the base images'' security fixes, build it again on fresh ones with -Rebuild (docs/server.md, part 2).'
         }
-        Invoke-Native scp @('-q', $compose, "${Server}:$Directory/compose.yml.new")
         Invoke-Remote $start @($Tag, $Directory)
     }
     else {
@@ -524,7 +536,6 @@ try {
         $watch = [Diagnostics.Stopwatch]::StartNew()
         Send-Resumable $send $name
         Write-Host "Copied in $([Math]::Round($watch.Elapsed.TotalMinutes, 1)) min."
-        Invoke-Native scp @('-q', $compose, "${Server}:$Directory/compose.yml.new")
         $arguments = @($Tag, $Directory, $name, $sum)
         if ($from) { $arguments += $from }
         Invoke-Remote $start $arguments
@@ -532,10 +543,6 @@ try {
     Write-Host "Deployed $Tag. Check it from outside: ./scripts/stack-check.ps1 -Server $Server"
 }
 finally {
-    foreach ($temporary in @($compose, $partial)) {
-        if ($temporary -and $temporary.StartsWith([IO.Path]::GetTempPath()) -and (Test-Path -LiteralPath $temporary)) {
-            Remove-Item -LiteralPath $temporary
-        }
-    }
+    if ($partial -and (Test-Path -LiteralPath $partial)) { Remove-Item -LiteralPath $partial }
     Pop-Location
 }

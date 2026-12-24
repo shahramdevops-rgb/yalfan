@@ -170,6 +170,8 @@ and then, each host given a logger of its own (ADR 0011).
 **2.12d done 1405/10/04**: why two browser tests were red now and then, a focus that came late on the panel's steps and
 a store test that scrolled too early (ADR 0031, ADR 0063); 2.12e split from it. **2.12e done the same day**: the
 count's step no longer seen again for a moment after a work order is issued (ADR 0003 point 21).
+**3.10c done the same day** in a worktree beside 2.12e, chosen since the two share no code: one deploy at a time on the
+server Yalfan shares with the personal site (ADR 0086); that site's half is its own project's.
 **Next:** 11.4h, its drawing kept as it is (the developer, 1405/10/04), since it waits for nobody; 11.5e once the
 workshop has its words.
 Read `docs/ARCHITECTURE.md` first.
@@ -1060,10 +1062,12 @@ on, on the day the developer names.
   Yalfan's proxy, the three other names lead to it. The branch `release/personal-site` stays as long as the server
   keeps the release `51bf67484e27` (its last three), since a rollback to it reads its compose from that commit.
   Whole entry and report in docs/roadmap-done.md.
-- **3.10c One deploy at a time.** Asked by the developer 1405/10/03 («از هم باخبر باشن که اشتباهی این کار رو
-  نکنن»), put after the site itself the same day: a turn that both projects' deploys take on the server, so a
-  second one stops and says who is at work, and a log both write there. Until then the two projects' sessions
-  tell each other (docs/server.md, part 2). *Done when:* a deploy started while the other runs is refused.
+- **3.10c One deploy at a time.** Done 1405/10/04 (ADR 0086), Yalfan's half: what changes the server holds its
+  turn, a lock in the home of the user both projects deploy as; a second deploy is refused with the first's name,
+  before its upload and after, and a log there says who deployed what. On the server with the next release. **Still
+  open:** the personal site's half, built in its own repository the same day (said by its session), counts only once
+  a release with it runs on the server; until then the two sessions tell each other first, as before. Whole entry and report in
+  docs/roadmap-done.md.
 
 ## Phase 4 — Attendance, live
 

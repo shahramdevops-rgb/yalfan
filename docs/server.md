@@ -372,13 +372,19 @@ and installing the backup's units.
   0008 points 32 to 39); the server rebuilds the whole file from its own images, checks every
   layer against its SHA-256 and loads it. The copy resumes where it breaks off, and the tag is
   written into `.env`. `-Full` sends the whole file, the way out if lending fails on the server.
-  The stage `/opt/yalfan/load` exists only during a deploy; the compose arrives as
+  The stage `/opt/yalfan/load` exists only during a deploy; the compose is written as
   `compose.yml.new` and replaces `compose.yml` only once the images are loaded, so after a failed
   deploy `compose.yml` and `.env` still name the running release. A deploy that passed adds its
   tag to `/opt/yalfan/releases`, the history of releases in the order run, and removes the images
   of every release but that history's last three (ADR 0008 points 51 to 53): its last lines say
   which it kept and which it removed, or a `NOTE` with Docker's error, and the deploy still passes.
   Until the history names three, nothing is removed.
+- **Refused, "Another deploy has this server's turn"** (ADR 0086): somebody else is deploying, the personal site
+  or another session of Yalfan's; the message names it and since when. Nothing was changed. Wait for its end and run
+  the same command again: a file already sent stays there, and another is sent only if the release running there, which
+  lends the layers not sent, has changed by then. Who deployed what and when, both projects:
+  `ssh yalfan 'tail ~/server-turn/log'`. A `NOTE` that the deploy before was cut off names it: look at that
+  project's containers before going on.
 - **Roll back:** `./scripts/deploy.ps1 -Tag <the previous tag>`; the server keeps the images of
   the last three releases run (the history above), so the two before the running one roll back
   without a build, and a rollback keeps the release it left. The script sends the compose file of
@@ -466,6 +472,9 @@ and installing the backup's units.
   - **Two Claudes work on this server.** Before a deploy or any change here, look whether a session of the
     other project is open (`ListAgents`) and tell it what goes out and when (`SendMessage`); a problem on the
     server the same way. Nothing named `personalsite` is touched from here, nothing named `yalfan` from there.
+    Yalfan's deploys also take the server's turn (ADR 0086, above), and the site's will once a release with its half
+    runs here; telling each other stays, until then for deploys and always for the rest: `.env`, a restart, a
+    restore, a reboot.
   - **Its names:** in `/opt/yalfan/.env`, `PERSONAL_HOSTS=<name>, <name>`, a comma and a space between two. Only
     names whose A record already points here (step 12), since Let's Encrypt limits failed tries. It holds no
     secret, so it can be appended from here as `APP_HOST` was, above. **Then try it before starting it**, in

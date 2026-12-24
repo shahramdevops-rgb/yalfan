@@ -812,7 +812,8 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   stack in `/opt/personalsite`; Caddy's fourth site, `PERSONAL_HOSTS`, hands its names to that project's one
   gateway on an internal, isolated network, `personal-front`, and adds nothing of Yalfan's. Of Yalfan's services
   only Caddy is on that network, and it calls the API and the store's server `yalfan-api` and `yalfan-store`,
-  names no other project has.
+  names no other project has. One deploy at a time (task 3.10c, ADR 0086): what changes the server holds a lock both
+  projects take, `~/server-turn/lock`, and a second deploy is refused with the first's name.
 - **On the server (task 3.1c, ADR 0008 points 24 to 31):** `panel.yalfan.ir` runs since
   1405/09/18 from `/opt/yalfan` (its `compose.yml` and an `.env` whose keys were made there),
   deployed by `scripts/deploy.ps1` and checked by `scripts/stack-check.ps1 -Server yalfan`, with a
@@ -990,3 +991,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0083 | The photos' folders no photo in use has: removed by the API as it starts and once a day, only when a day old by the folder's own time; none of the finished ones when more there are not in use than are, or more than ten, since the database may not be theirs; a photo in use with no folder said in the log, given back by a person | 11.4m (written) |
 | 0084 | Arabic and English texts of the catalog: each optional, typed one language at a time on a model's store card, a fabric's and category's under its name; no two alike in a language, capitals aside; English refused with a Persian letter in it, Arabic given its own yeh and kaf; a size's name offered from the last model that has it; in the history a change of the model, never its making | 11.5c (written) |
 | 0085 | A bag's prints: none to three words from one shared list, by which a buyer finds it in the store, apart from its fabric; a row of the list's filters (`print=`) and a search word in the three languages, written on no card and no page; switched off, gone from the store until back on; never asked by production | 11.5d (written) |
+| 0086 | One deploy at a time on the server two projects share: an exclusive `flock` on `~/server-turn/lock`, held by whatever changes the server, for Yalfan its start script and not its upload; a second deploy refused with the first's name; a log both write |

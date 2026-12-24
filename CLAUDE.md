@@ -157,6 +157,9 @@ Run from the repository root. Keep this section up to date when commands change.
   (`-Full` sends the whole file; uploads are capped at 2 GB a day), resuming a copy that breaks off;
   `-Rebuild` builds the same commit again on fresh base images under `<commit>-<yyyymmdd>`, the
   monthly rebuild for their security fixes (ADR 0008 points 45 to 50; docs/server.md, part 2);
+  one deploy at a time (ADR 0086): what changes the server holds its turn, `deploy/server-turn.sh`, shared with
+  the developer's personal site, so a second deploy is refused with the first's name (exit 75), and
+  `~/server-turn/log` there says who deployed what;
   a deploy that passed keeps the images of the last three releases run and removes the rest
   (history in `/opt/yalfan/releases`; ADR 0008 points 51 to 53), so a rollback reaches two back;
   `./scripts/stack-check.ps1 -Server yalfan` checks it from outside and, over ssh, from inside,

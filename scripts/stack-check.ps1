@@ -38,6 +38,10 @@
         one taken off; then, with -Photos, a photo lost while the database is whole given back
         alone, a tar that is not its manifest's refused before it is sent, no more sent than
         -PhotoLimitMB, a photo with no backup named, each run sending only what is still missing;
+      - runs what scripts/deploy.ps1 runs on the server, its survey and its start, in a container
+        whose docker only answers (task 3.10c, ADR 0086): a deploy started while another has the
+        server's turn, Yalfan's or the personal site's, is refused with its name and changes
+        nothing; the turn comes back as the first ends, passes or is killed; the log says each;
       - stops it and removes its volumes, secrets and backups, unless -Keep (the backups, their key
         and the restore's stack go even then).
     One line per check, "ok" or "FAIL"; the exit code is 1 when any failed, and then the services'
@@ -1280,6 +1284,120 @@ function Invoke-PhotoRestoreChecks($Restored, [string]$BackupDir) {
         $none.ExitCode -eq 0 -and $none.Output -match '(?m)^Photos: none the database uses lacks its folder') ("$($again.Output) | $($removed.Output) | $($none.Output)")
 }
 
+function Get-ScriptText([string]$File, [string]$Variable) {
+    # The here-string a script gives a variable, read without running the script.
+    $tree = [System.Management.Automation.Language.Parser]::ParseFile($File, [ref]$null, [ref]$null)
+    $given = $tree.Find({
+            param($node)
+            $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and "$($node.Left)" -eq "`$$Variable"
+        }, $true)
+    $text = if ($given) { $given.Find({ param($node) $node -is [System.Management.Automation.Language.StringConstantExpressionAst] }, $true) }
+    if (-not $text) { throw "$File gives `$$Variable no text." }
+    $text.Value -replace "`r", ''
+}
+
+function Invoke-TurnChecks {
+    # One deploy at a time (task 3.10c, ADR 0086): the two scripts deploy.ps1 runs on the server, as they
+    # are, in a container of the database's image (bash and flock are what they need) with a docker that
+    # only answers, and waits in `compose up` while a file says so. The other project's deploy is a
+    # stand-in that keeps the contract written in deploy/server-turn.sh with lines of its own, not with
+    # ours, since that is how it will.
+    $turnDir = Join-Path $workDir 'turn'
+    if (Test-Path -LiteralPath $turnDir) { Remove-Item -LiteralPath $turnDir -Recurse -Force }
+    New-Item -ItemType Directory -Path $turnDir | Out-Null
+    $deploy = Join-Path $PSScriptRoot 'deploy.ps1'
+    $turn = [IO.File]::ReadAllText((Join-Path $repoRoot 'deploy\server-turn.sh'))
+    # "services: {}", the release's compose, in base64 as deploy.ps1 gives it.
+    $files = @{
+        'survey.sh' = $turn + (Get-ScriptText $deploy 'survey')
+        'start.sh'  = "compose_new='c2VydmljZXM6IHt9Cg=='`n" + $turn + (Get-ScriptText $deploy 'start')
+        'docker'    = @'
+#!/bin/bash
+echo "$*" >> /tmp/docker.log
+case "$*" in
+    'compose up '*)
+        touch /tmp/up
+        while [ -e /tmp/hold ]; do sleep 0.1; done
+        [ ! -e /tmp/broken ] ;;
+esac
+'@
+        'try.sh'    = @'
+#!/bin/bash
+set -uo pipefail
+export HOME=/tmp/home PATH="/tmp/bin:$PATH"
+app=/tmp/app; lock="$HOME/server-turn/lock"; log="$HOME/server-turn/log"
+mkdir -p "$HOME" "$app" /tmp/bin
+install -m 755 /turn/docker /tmp/bin/docker
+printf 'YALFAN_TAG=first\n' > "$app/.env"
+echo 'services: { first: {} }' > "$app/compose.yml"
+running() { sed -n 's/^YALFAN_TAG=//p' "$app/.env"; }
+wait_for() { for _ in $(seq 1 100); do [ -e "$1" ] && return; sleep 0.1; done; echo "$1 never came"; }
+begin() { rm -f /tmp/up; touch /tmp/hold; setsid bash /turn/start.sh "$1" "$app" > "/tmp/$1.out" 2>&1 & wait_for /tmp/up; }
+one() { tr '\n' ' ' < "$1"; echo; }
+
+# Ours while ours runs: refused at the look, refused at the start, nothing changed, the file sent kept.
+sent=yalfan-second-0123456789ab.tar.gz
+echo sent > "$app/$sent"
+begin one
+bash /turn/survey.sh second "$app" lend > /tmp/out 2>&1; echo "look=$? $(one /tmp/out)"
+before="$(cat "$app/compose.yml"; wc -l < /tmp/docker.log)"
+bash /turn/start.sh second "$app" "$sent" 0 > /tmp/out 2>&1; echo "start=$? $(one /tmp/out)"
+[ "$before" = "$(cat "$app/compose.yml"; wc -l < /tmp/docker.log)" ] && echo "untouched=$(running)"
+# The other project's, by the contract's own words: the turn is taken for it too.
+flock --nonblock "$lock" true; echo "theirs=$?"
+rm /tmp/hold; wait $!; echo "first=$? $(running)"
+[ -f "$app/$sent" ] && echo "file=kept"
+bash /turn/survey.sh one "$app" lend > /tmp/out 2>&1; echo "after=$? $(one /tmp/out)"
+
+# Theirs while theirs runs, then ours once it has ended.
+( exec 8<> "$lock"; flock --nonblock 8 && echo 'personalsite deploy v1.2.3, since 2026-12-25T10:20:03Z' > "$lock"
+  touch /tmp/theirs; while [ -e /tmp/theirs ]; do sleep 0.1; done; : > "$lock" ) &
+wait_for /tmp/theirs
+bash /turn/start.sh third "$app" > /tmp/out 2>&1; echo "guest=$? $(running) $(one /tmp/out)"
+rm /tmp/theirs; wait $!
+bash /turn/start.sh third "$app" > /tmp/out 2>&1; echo "next=$? $(running)"
+
+# One that fails gives the turn back; so does one killed or ended by a signal, and the next says so.
+touch /tmp/broken
+bash /turn/start.sh fourth "$app" > /tmp/out 2>&1; echo "broken=$?"
+rm /tmp/broken
+begin fifth
+kill -KILL -- "-$!"; wait $! 2> /dev/null; rm /tmp/hold
+bash /turn/start.sh sixth "$app" > /tmp/out 2>&1; echo "killed=$? $(running) $(one /tmp/out)"
+begin seventh
+kill -TERM -- "-$!"; wait $! 2> /dev/null; rm /tmp/hold
+bash /turn/start.sh eighth "$app" > /tmp/out 2>&1; echo "ended=$? $(running) $(one /tmp/out)"
+[ -s "$lock" ] || echo "name=gone"
+sed 's/^/log: /' "$log"
+'@
+    }
+    foreach ($name in $files.Keys) { [IO.File]::WriteAllText((Join-Path $turnDir $name), ($files[$name] -replace "`r", '') + "`n") }
+    $ran = Invoke-Native docker @('run', '--rm', '--network', 'none', '--entrypoint', 'bash', '--volume', "${turnDir}:/turn:ro", "yalfan/db:$tag", '/turn/try.sh')
+    Remove-Item -LiteralPath $turnDir -Recurse -Force
+    $said = $ran.Output
+    $time = '\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ'
+    $taken = "Another deploy has this server's turn: yalfan deploy one, since $time\. Nothing was changed\."
+    Add-Result 'a deploy started while another runs is refused by its name, before its upload and after, and changes nothing' (
+        $said -match "(?m)^look=75 $taken" -and $said -match "(?m)^start=75 $taken" -and
+        $said -match '(?m)^untouched=one$' -and $said -match '(?m)^file=kept$' -and
+        $said -match '(?m)^first=0 one$' -and $said -match '(?m)^after=0 images-present') $said
+    Add-Result "the server's turn holds between Yalfan and the personal site, both ways" (
+        $said -match '(?m)^theirs=1$' -and
+        $said -match '(?m)^guest=75 one Another deploy has this server''s turn: personalsite deploy v1\.2\.3, since' -and
+        $said -match '(?m)^next=0 third$') $said
+    $cut = 'NOTE: the deploy before this one was cut off.*: yalfan deploy'
+    Add-Result 'a deploy that fails, is killed or is ended by a signal gives the turn back, and the next one says it was cut off' (
+        $said -match '(?m)^broken=1$' -and $said -match "(?m)^killed=0 sixth $cut fifth, since $time\." -and
+        $said -match "(?m)^ended=0 eighth $cut seventh, since $time\." -and
+        $said -match '(?m)^name=gone$') $said
+    $expected = @('yalfan deploy one: started', 'yalfan deploy one: done', 'yalfan deploy third: started', 'yalfan deploy third: done',
+        'yalfan deploy fourth: started', 'yalfan deploy fourth: failed (exit 1)', 'yalfan deploy fifth: started',
+        'yalfan deploy fifth, since TIME: cut off, it never said its end', 'yalfan deploy sixth: started', 'yalfan deploy sixth: done',
+        'yalfan deploy seventh: started', 'yalfan deploy seventh, since TIME: cut off, it never said its end', 'yalfan deploy eighth: started', 'yalfan deploy eighth: done')
+    $logged = @([regex]::Matches($said, "(?m)^log: $time (.*)$") | ForEach-Object { $_.Groups[1].Value.Trim() -replace $time, 'TIME' })
+    Add-Result "each deploy's start and end is a line of the server's log" (($logged -join '|') -eq ($expected -join '|')) $said
+}
+
 function Get-LoggedErrors([string]$Service) {
     # Serilog's errors ("[18:32:00 ERR] ...") and a native library's ("Error: ...") in one service's
     # log. One is expected: on a new database EF Core reads __EFMigrationsHistory before it has
@@ -1827,6 +1945,8 @@ try {
         Add-Result 'each image carries the time it was built (org.opencontainers.image.created)' (
             $undated.Count -eq 0) ($undated -join ', ')
     }
+
+    if ($built) { Invoke-TurnChecks }
 
     if ($built) {
         $up = Invoke-Compose @('up', '--detach', '--wait', '--wait-timeout', '240')

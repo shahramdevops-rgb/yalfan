@@ -427,14 +427,15 @@ to it, not what leaves it; the plan bought by mistake is a cloud server, which d
 37. **What the server checks before loading:** the file's SHA-256, as before (point 24); every
     line of the list is 64 hex characters; the lending tag is a plain name; the rebuilt folder
     holds exactly the listed blobs; every blob's SHA-256 is its name. Each failure stops with a
-    message before `docker load`, and the running release is not touched: the compose travels as
-    `compose.yml.new` and replaces `compose.yml` only once the images are loaded and found, just
+    message before `docker load`, and the running release is not touched: the compose is written as
+    `compose.yml.new` (since ADR 0086 by the start script itself, with the server's turn held) and replaces `compose.yml` only once the images are loaded and found, just
     before the tag in `.env` changes, so the two always name the same release (found by the
     review: a failed check used to leave the new compose beside the old tag, for the next `docker
     compose up` by hand). The stage (`/opt/yalfan/load`, mode 700) is removed on every exit, and a
     copy left by a deploy that was given up on is removed after the next successful one, since
     nothing else would remove it; only names a deploy gives its copies
-    (`yalfan-<tag>-<12 hex>.tar.gz`), so a file put there by hand stays.
+    (`yalfan-<tag>-<12 hex>.tar.gz`), so a file put there by hand stays, and since ADR 0086 only once
+    a day old.
 38. **A rollback no longer builds today's tree under an old name** (found while planning 3.1d).
     When neither the server nor this machine held a tag's images, `deploy.ps1` built the file from
     the working tree with that tag, so a rollback to a release the server had lost would have run
