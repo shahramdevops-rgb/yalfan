@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NetVips;
 using Yalfan.Application.Catalog;
@@ -36,11 +37,13 @@ internal sealed class PhotoFiles : IPhotoFiles, IDisposable
     private const int JpegQuality = 80;
 
     private readonly string _directory;
+    private readonly ILogger<PhotoFiles> _logger;
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
-    public PhotoFiles(IOptions<PhotoOptions> options, IHostEnvironment environment)
+    public PhotoFiles(IOptions<PhotoOptions> options, IHostEnvironment environment, ILogger<PhotoFiles> logger)
     {
         _directory = DirectoryOf(options.Value, environment);
+        _logger = logger;
 
         // One core is left for everyone else's requests, and no picture is kept after its own work.
         NetVips.NetVips.Concurrency = Math.Max(1, Environment.ProcessorCount - 1);
@@ -124,7 +127,7 @@ internal sealed class PhotoFiles : IPhotoFiles, IDisposable
                     keep: Enums.ForeignKeep.None);
             }
 
-            Directory.Move(making, folder);
+            PhotoFolder.MoveIntoPlace(making, folder, id, _logger);
             return new SavedPhoto(dimensions.Width, dimensions.Height, colours);
         }
         finally

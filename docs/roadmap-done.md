@@ -4485,3 +4485,50 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     whose names ignore case, took for the `[string]` parameter `$Gpg`; renamed.
   - Not run on the server: it comes with the next release, with 11.4e; a restore there with real photos, its
     upload timed, is still to see.
+- **11.4k A new photo's folder refused on Windows.** Added 1405/10/02, found in 11.4f's checks: twice in a
+  row `dotnet test` failed once, each time a different test storing `kilim.jpg`, the one real photo of the
+  tests, with a 500 from `PhotoFiles.Make`: `Directory.Move` of the photo's `.making` folder into place
+  refused («Access to the path … is denied»); the third run passed whole. Seen once before, in 11.4j, put down
+  then to the antivirus, but Defender's real-time protection is off on this machine (`Get-MpComputerStatus`),
+  so that is unlikely. Windows refuses to move a folder while any file in it is open; Linux does not, so the
+  server and CI are not touched: it costs a red `check.ps1` now and then, and a photo put in a local copy a
+  500. To settle in its plan: what holds the file (the likeliest guess, libvips keeping a saved copy open
+  until its object is let go; else the search indexer), then the fix for that cause, not a retry that only
+  hides it. **Seen again 1405/10/03 in 11.4l's tests**, often: once in five runs of `PhotoRestoreTests`, and in one
+  full run three of its tests and one of the API's own photos (a 500) at once: the same «Access to the path …
+  .making is denied» on a folder whose files .NET wrote and closed itself, no libvips in it, so libvips is not the
+  cause. That day Defender's real-time protection was off (`AMRunningMode: Not running`) though its
+  `MpDefenderCoreService` ran, and so did `SearchIndexer` and `OneDrive.Sync.Service`; the folders are in
+  `%TEMP%`. With 11.4l's tests a red `check.ps1` is more likely, so this is worth taking soon.
+  **Chosen 1405/10/03** by the developer as the next («شروعش کن»); its plan accepted the same day («بکن»), without
+  naming what holds the file (Process Monitor, run as an administrator), since the fix is the same whoever it
+  is. **Done 1405/10/03** (ADR 0076).
+  - Found in its plan, with a program of thirty lines apart from Yalfan that writes seven files of `kilim.jpg`'s
+    size into a new folder with .NET and moves it at once: refused 2 in 2,000, 3 in 5,000 and 33 in 20,000 in
+    `%TEMP%` on drive C, 0 in 5,000 on drive D (where `artifacts/dev-photos` is); each refusal gone a millisecond
+    later; no antivirus registered but Defender, which is off. Restart Manager at each refusal, and Windows asked
+    every few tenths of a millisecond which processes had the new files open (2,000 folders), named none. So not
+    our code, not libvips, not the tests: some part of Windows, likely in the kernel, unseen from a user's rights.
+    Later the same day 0 in 20,000, the program and the fix's own loop alike: it comes and goes.
+  - The code: `PhotoFolder.MoveIntoPlace` (`src/Yalfan.Infrastructure/Catalog/PhotoFolder.cs`), used by
+    `PhotoFiles.Make` and `PhotoRestore`'s `GiveBackAsync`: on Windows a move refused with ERROR_ACCESS_DENIED
+    is tried again after 1, 2, 5, 10, 20, 50, 100, 200, 300 and 300 ms, then thrown as before; any other refusal
+    at once; a warning for each move that waited and one before giving up, with the photo's id alone. Linux
+    unchanged.
+  - The checks: `PhotoFolderTests`, 4: a file held open 100 ms waited out and logged; one held past the waits
+    refused after their sum, the `.making` folder left to its caller, logged; any other refusal (a folder already
+    in place) thrown at once on both systems, nothing logged; on Linux (CI) a file held open does not stop the
+    move. `check.ps1` whole, 13 of 13, before the review's fixes (.NET 1,310 passed and 1 skipped, the Linux test;
+    web 479; screens 216, 51 and 126; the stack 91 checks); after them `-Only dotnet`, 1,311 passed, 1 skipped.
+  - Docs: ADR 0076; ADR 0067 point 11 (the `.making` folder said, and its wait on Windows); ADR 0075's
+    consequences; docs/ARCHITECTURE.md's table.
+  - Reviewed by `reviewer` on sonnet (named before it ran, the developer agreeing; no money, access, login or
+    audit): no blocker; three, each taken:
+    - ADR 0076 said the caller removes the `.making` folder either way: a file still held past the second stops
+      that removal too, its error replacing the refusal (so before this task, and on Windows alone). Said so now:
+      the folder left is one 11.4m removes, or the restore's next run makes again.
+    - The Linux test could not fail for any helper: kept as what the server does, said so, and a test added that
+      any other refusal is thrown at once, which fails a helper that waits on every refusal.
+    - The first test let go of the file from the thread pool while the move blocked the test's thread, so a busy
+      pool could let go too late: on a thread of its own now.
+  - Not seen here: the Linux test, which runs in CI after the push.

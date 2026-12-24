@@ -65,7 +65,9 @@ The store itself shows the photos in 11.4d.
 
 11. **Outside the database, a folder per photo** under `Photos:Directory`: a Docker volume in the stack,
     `artifacts/dev-photos` in development. Why: the nightly backup makes the whole dump in memory (ADR
-    0045) and photos would soon not fit; a database also grows slow to copy and restore with them.
+    0045) and photos would soon not fit; a database also grows slow to copy and restore with them. Each is
+    made beside its place as `<id>.making` and moved there whole, so a photo is never found half made; on
+    Windows that move waits out a file another program holds open for a moment (ADR 0076).
 12. **Every size is made when the photo comes, by the API, with libvips** (NetVips): 360, 540, 720, 1080,
     1440 and 2160 pixels wide, never wider than the photo itself. Why not a service that resizes on
     demand: one more thing to run, to secure and to fill the disk, for some hundred photos. Why

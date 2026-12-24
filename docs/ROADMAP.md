@@ -134,8 +134,9 @@ restore gives back the photos the database uses, and `-Photos` a photo lost alon
 next release, with 11.4e, after which the workshop's own photos may go on it. **3.8d done 1405/10/03**, beside 11.4l
 in a worktree of its own, the first two tasks run side by side at the developer's word («کارمون هم موازی پیش بره»;
 how, in CLAUDE.md's Workflow): `vite` 8.3.8, its critical flaw closed, development tools only; `web audit` `PASS`
-again. **Next:** 11.4k (its fault showed in 11.4l's tests too, without libvips), with 11.3c beside it in a worktree
-(the story and contact pages, planned 1405/10/03, waiting for the workshop's details).
+again. **11.4k done 1405/10/03** at the developer's word («شروعش کن»; its plan «بکن»): a photo's folder moved into
+place waits out, on Windows alone, another program's moment on a new file, each wait logged (ADR 0076).
+**Next:** 11.3c, built beside it in a worktree (the story and contact pages, ADR 0077), merged by its own session.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1495,21 +1496,12 @@ is applied for with (O.13), which is slow. Decided with it:
   the guess, the guess's own again no correction; the store shows his. No «ذخیره» button: the strip says the
   photos are on their way, the browser asks before the page is left, then «ذخیره شد». Whole entry and report
   in docs/roadmap-done.md.
-- **11.4k A new photo's folder refused on Windows.** Added 1405/10/02, found in 11.4f's checks: twice in a
-  row `dotnet test` failed once, each time a different test storing `kilim.jpg`, the one real photo of the
-  tests, with a 500 from `PhotoFiles.Make`: `Directory.Move` of the photo's `.making` folder into place
-  refused («Access to the path … is denied»); the third run passed whole. Seen once before, in 11.4j, put down
-  then to the antivirus, but Defender's real-time protection is off on this machine (`Get-MpComputerStatus`),
-  so that is unlikely. Windows refuses to move a folder while any file in it is open; Linux does not, so the
-  server and CI are not touched: it costs a red `check.ps1` now and then, and a photo put in a local copy a
-  500. To settle in its plan: what holds the file (the likeliest guess, libvips keeping a saved copy open
-  until its object is let go; else the search indexer), then the fix for that cause, not a retry that only
-  hides it. **Seen again 1405/10/03 in 11.4l's tests**, often: once in five runs of `PhotoRestoreTests`, and in one
-  full run three of its tests and one of the API's own photos (a 500) at once: the same «Access to the path …
-  .making is denied» on a folder whose files .NET wrote and closed itself, no libvips in it, so libvips is not the
-  cause. That day Defender's real-time protection was off (`AMRunningMode: Not running`) though its
-  `MpDefenderCoreService` ran, and so did `SearchIndexer` and `OneDrive.Sync.Service`; the folders are in
-  `%TEMP%`. With 11.4l's tests a red `check.ps1` is more likely, so this is worth taking soon.
+- **11.4k A new photo's folder refused on Windows.** Done 1405/10/03 (ADR 0076): some part of Windows on drive C
+  now and then opens a new file for under a millisecond, unseen from a user's rights (not our code, not libvips:
+  a program of thirty lines apart from Yalfan is refused the same, in `%TEMP%` alone); the move of a photo's
+  `.making` folder waits it out on Windows, for about a second, each wait logged, then throws as before; Linux,
+  the server and CI unchanged. Left open: what holds the file, unnamed (Process Monitor run as an administrator
+  would name it). Whole entry and report in docs/roadmap-done.md.
 - **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
   may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group
   and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall

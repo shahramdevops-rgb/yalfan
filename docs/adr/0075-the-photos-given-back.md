@@ -133,4 +133,5 @@ The plan was accepted on 1405/10/03 («اره شروع کن») with its four pro
   failed half way is given back unless the office is asked first (point 1).
 - A run longer than two hours may ask for gpg's passphrase again (point 5).
 - Found while building: the "access denied" of a new photo's folder moved into place on Windows (11.4k) came
-  in these tests too, on a folder written by .NET alone: libvips is not what holds the file.
+  in these tests too, on a folder written by .NET alone: libvips is not what holds the file. Settled in 11.4k:
+  the move waits out another program's moment on Windows (ADR 0076).

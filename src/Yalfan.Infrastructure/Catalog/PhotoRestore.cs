@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Yalfan.Application.Common;
 
@@ -74,6 +75,7 @@ public static partial class PhotoRestore
         ArgumentNullException.ThrowIfNull(input);
 
         var directory = DirectoryOf(services);
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PhotoRestore));
         var wanted = (await MissingAsync(services, cancellationToken)).ToHashSet();
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
@@ -120,7 +122,7 @@ public static partial class PhotoRestore
                 break;
             }
 
-            var (outcome, reason) = await GiveBackAsync(directory, db, wanted, frame, tar, cancellationToken);
+            var (outcome, reason) = await GiveBackAsync(directory, db, logger, wanted, frame, tar, cancellationToken);
             switch (outcome)
             {
                 case Outcome.GivenBack:
@@ -150,7 +152,7 @@ public static partial class PhotoRestore
 
     /// <summary>What became of one photo, and why when it is refused.</summary>
     private static async Task<(Outcome Outcome, string? Reason)> GiveBackAsync(
-        string directory, IAppDbContext db, HashSet<Guid> wanted, Frame frame, byte[] tar, CancellationToken cancellationToken)
+        string directory, IAppDbContext db, ILogger logger, HashSet<Guid> wanted, Frame frame, byte[] tar, CancellationToken cancellationToken)
     {
         var sum = Convert.ToHexStringLower(SHA256.HashData(tar));
         if (sum != frame.Sha256)
@@ -197,7 +199,7 @@ public static partial class PhotoRestore
                 return (Outcome.Skipped, null);
             }
 
-            Directory.Move(making, folder);
+            PhotoFolder.MoveIntoPlace(making, folder, frame.Id, logger);
             return (Outcome.GivenBack, null);
         }
         finally
