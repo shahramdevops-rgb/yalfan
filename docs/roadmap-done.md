@@ -3073,6 +3073,31 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     skipped (11.4k's Linux test). Web and the stack not run, nothing of theirs changed.
   - `reviewer` on opus: no findings. A limit it named: the moment between the INSERT and its COMMIT is reached only by
     the older test, which sends four at once, by luck of timing.
+- **3.10 The developer's personal site behind Yalfan's proxy.** Added 1405/10/03 by the developer: his personal
+  site, another project, goes on this server, not the one it was first planned for, and alone («فقط میخام که
+  الان سایت شخصی رو بفرستم بالا»), without Yalfan's unreleased tasks. Yalfan's part is one door (ADR 0078): the
+  site's names in `PERSONAL_HOSTS`, handed by Caddy to that project's gateway on a network of their own.
+  *Done when:* the stack check, with a stand-in for that gateway, shows a visit reaching it with the visitor's own
+  address, nothing of Yalfan's reached from there, and the panel's calls going to Yalfan's API alone.
+  **Approved 1405/10/03** (the plan with its order, «بله»; then «شروع کن», the review on opus with it). **Done
+  1405/10/03** (ADR 0078), in `D:\Yalfan-wt\3.10`.
+  - Built: Caddy's fourth site and the network `personal-front` (`deploy/proxy`, `deploy/compose.yml`,
+    `deploy/.env.example`); the proxy's names `yalfan-api` and `yalfan-store`; `Invoke-PersonalSiteChecks`,
+    `Test-ProxyNames` and the server check's part in `scripts/stack-check.ps1`; the runbook's section in
+    docs/server.md.
+  - Agreed directly between the two projects' sessions, at the developer's word, so that he carries no messages:
+    the contract (one gateway, its name, port and subnet), and each says before it touches the server.
+  - Found while building: **a panel login reached a neighbour's container named `api` while Yalfan's API was
+    stopped**, as in every deploy; closed by names of Yalfan's alone, and tried again on the server's release: 502.
+    An internal network still reaches the server's own ports (found by the other session): isolated. The check
+    written for that was itself wrong at first, taking the proxy, which then holds the first address, for the
+    server; put right and seen to fail on a network that is not isolated.
+  - `reviewer` on opus: no way through to Yalfan's API, data or login counting; seven findings, all taken (ADR
+    0078, Review).
+  - Checked: `check.ps1` green, 12 checks, its stack 102 of 102; the same change on `679bf371741f`, the release the
+    server runs, 80 of 80 by that release's own check. In the last run on `main`'s newest commit one .NET test failed,
+    `AuditTests`' first, and passed in the next run of all 1,313 and alone; nothing of .NET changed here; 3.9f, added.
+    Not checked: PowerShell 7, which CI runs, and the server.
 
 ## Phase 10 — Worker and contractor app, and SMS
 

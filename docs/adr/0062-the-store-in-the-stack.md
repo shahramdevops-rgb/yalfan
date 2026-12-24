@@ -102,6 +102,8 @@ plan's recommendation (point 1) was approved with the plan («حالا شروع 
    catalog about once a minute per language (ADR 0061 point 15). **None on the store's pages
    either, for now**: Caddy has no limit built in, a plugin means building Caddy ourselves, and
    before 11.7 nobody visits; decided in 11.7, with the CDN.
+   *Changed by ADR 0078 (3.10):* Caddy calls the store's server `yalfan-store` and the API `yalfan-api`, names no
+   other project on the server has.
 9. **Compressed by Caddy** (`encode zstd gzip`), the store's server compressing nothing
    (`compress: false`). Why: zstd as well, and in one place. The API's answers stay uncompressed
    for BREACH (ADR 0008); the store's pages hold no token or secret, and the nonce, the one value a

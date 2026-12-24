@@ -128,7 +128,14 @@ services:
       - photos:/photos
     # The database's network, the proxy's and the store's way in; only the proxy's leads out, for the
     # SMS provider.
-    networks: [data, proxy, store-api]
+    networks:
+      data:
+      proxy:
+        # The name Caddy calls it by (deploy/proxy/Caddyfile). Not api: Caddy is on a network with
+        # another project too (personal-front), and while this container is down, as in every
+        # deploy, a container named api there would get the panel's logins (ADR 0078 point 5).
+        aliases: [yalfan-api]
+      store-api:
     depends_on:
       db:
         condition: service_healthy
@@ -303,7 +310,11 @@ services:
     # the public that runs a large tree of packages, so a flaw in one of them finds no way out and
     # no data but what the store shows. Not on the proxy's network either, where the API would
     # believe the X-Forwarded-For it sent (Proxy:KnownNetworks).
-    networks: [store-front, store-api]
+    networks:
+      store-front:
+        # As the API's on the proxy's network: a name no other project has.
+        aliases: [yalfan-store]
+      store-api:
     depends_on:
       # For the order only: without the API it still draws its frame (ADR 0061 point 17).
       - api
@@ -336,6 +347,9 @@ services:
       # store.localhost, a name no visitor's DNS gives the server and Caddy gets no public
       # certificate for; with the store's server not running there, it would only answer 502.
       STORE_HOST: ${STORE_HOST:-store.localhost}
+      # The developer's personal site's names, separated by commas (ADR 0078): another project on the
+      # same server, reached through personal-front below. With none, a name no visitor's DNS gives.
+      PERSONAL_HOSTS: ${PERSONAL_HOSTS:-personal.localhost}
     ports:
       # 80 for the redirect to HTTPS and Let's Encrypt's check; 443 over TCP, and UDP for HTTP/3.
       # The checks publish elsewhere, on this machine only (scripts/stack-check.ps1).
@@ -346,7 +360,7 @@ services:
       # Certificates and their keys; losing them only means asking Let's Encrypt again.
       - caddy-data:/data
       - caddy-config:/config
-    networks: [proxy, store-front]
+    networks: [proxy, store-front, personal-front]
     depends_on:
       # For the order only: without the API the panel's files are still served, its calls get 502.
       # Not on the store, which may not run (its profile).
@@ -380,6 +394,23 @@ networks:
     internal: true
   store-api:
     internal: true
+  # Where the developer's personal site, a compose project of its own on the same server, meets the
+  # proxy (ADR 0078). Defined here, so Yalfan starts whether that site is there or not; the site
+  # joins it as external, yalfan_personal-front, with one container alone, its gateway, under the
+  # name personalsite. Of Yalfan's services only the proxy is on it, which calls the others by names
+  # of Yalfan's alone (yalfan-api, yalfan-store), and it leads nowhere else. Its subnet is written
+  # here because the gateway believes X-Forwarded-For from it alone; outside Docker's own ranges,
+  # as the proxy's is. Isolated: the server itself has no address on it, since an internal network
+  # alone still reaches what the server listens on (found by the other project). A release that
+  # changes anything here needs the site stopped first: Docker cannot make the network again while
+  # that gateway is on it, and `up` fails with the proxy already stopped (docs/server.md).
+  personal-front:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+    ipam:
+      config:
+        - subnet: 10.201.89.0/24
 
 volumes:
   db-data:

@@ -145,6 +145,9 @@ time misread under PowerShell 7; **3.9d done 1405/10/03**, the check put right, 
 questions put in the order that always tells a stale page the account changed (ADR 0039 point 13).
 **11.3c done 1405/10/03**, built in a worktree beside them: the story and contact pages (ADR 0077); before its push,
 the number shown is switched off for login (under 11.3c).
+**3.10 added and done 1405/10/03**, in a worktree beside other tasks: a door in Yalfan's proxy for the developer's
+personal site, another project coming to this server (ADR 0078); **3.10b comes next for the server**, that door alone
+on the release it runs, not Yalfan's unreleased tasks (reason under 3.10b).
 **Next:** the developer chooses: 11.5 (the store's admin in the panel) or 2.12 (the order).
 Read `docs/ARCHITECTURE.md` first.
 
@@ -1025,6 +1028,27 @@ on, on the day the developer names.
   it is reversed before it asks the account's revision, so a stale page is always told `ledger.account_changed`
   and loads the account again; a test lands the other save before each command of the request in turn. Nothing
   open. Whole entry and report in docs/roadmap-done.md.
+- **3.9f An audit test red now and then.** Added 1405/10/03, seen in 3.10's last run and not in the one after it:
+  `AuditTests.Adding_a_user_records_who_did_it_when_and_the_new_values` found an audit row with no trace id. The
+  likely cause, read in the code and not made to happen: the tests start many hosts of the API in one process, and
+  one that stops closes Serilog's shared logger (`Log.CloseAndFlushAsync`, `Program.cs`), so the others log nothing
+  for a moment and ASP.NET Core starts no activity for a request nobody listens to. The server runs one host, so
+  its audit is not touched if that is the cause. To settle in its plan: the cause made to happen first, then each
+  host's logger its own (`preserveStaticLogger`) or a listener that always wants the trace id. *Done when:* the test
+  passes while other hosts stop beside it.
+- **3.10 The developer's personal site behind Yalfan's proxy.** Done 1405/10/03 (ADR 0078): the site's names in
+  `PERSONAL_HOSTS`, handed by Caddy to that project's one gateway on an internal, isolated network of the two;
+  Yalfan's API and store called by names no other project has, since a login reached a neighbour's `api` while
+  Yalfan's was down. On the server with 3.10b. Whole entry and report in docs/roadmap-done.md.
+- **3.10b The personal site on the server.** Split from 3.10, since each step waits for the developer's yes and
+  for the other project's release: 3.10 alone on the release the server runs (`679bf371741f`), deployed; then
+  that project's own stack in `/opt/personalsite` (its folder is his sudo step); then `PERSONAL_HOSTS`, once the
+  DNS of both domains answers. *Done when:* the site opens at its name with a trusted certificate, and the server
+  check passes as before.
+- **3.10c One deploy at a time.** Asked by the developer 1405/10/03 («از هم باخبر باشن که اشتباهی این کار رو
+  نکنن»), put after the site itself the same day: a turn that both projects' deploys take on the server, so a
+  second one stops and says who is at work, and a log both write there. Until then the two projects' sessions
+  tell each other (docs/server.md, part 2). *Done when:* a deploy started while the other runs is refused.
 
 ## Phase 4 — Attendance, live
 

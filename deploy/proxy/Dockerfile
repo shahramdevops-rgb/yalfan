@@ -36,7 +36,8 @@ COPY --from=web /web/contractor/dist /srv/app
 # A mistake in the Caddyfile fails the build here instead of the first start on the server. The
 # check runs with throwaway data folders, removed in the same step, so no key it makes stays in
 # the image.
-RUN PANEL_HOST=panel.example.com APP_HOST=app.example.com STORE_HOST=example.com XDG_DATA_HOME=/tmp/validate/data XDG_CONFIG_HOME=/tmp/validate/config \
+RUN PANEL_HOST=panel.example.com APP_HOST=app.example.com STORE_HOST=example.com \
+        PERSONAL_HOSTS="example.org, www.example.org" XDG_DATA_HOME=/tmp/validate/data XDG_CONFIG_HOME=/tmp/validate/config \
         caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile \
     && rm -rf /tmp/validate
 

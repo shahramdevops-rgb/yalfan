@@ -17,7 +17,10 @@
         contractors' app's (task 10.4d, ADR 0052), each forwarding only its own door to the API,
         each with its manifest and icons, each in Chrome under the policy and installable; the
         store's site (task 11.2b, ADR 0062), its pages each with a policy and a nonce of their own,
-        in Chrome at a phone's width, and its server, which reaches the API and nothing else; then
+        in Chrome at a phone's width, and its server, which reaches the API and nothing else; the
+        developer's personal site's names (task 3.10, ADR 0078), with nothing behind them and then a
+        stand-in for that site's gateway, which gets the visit as it came and reaches nothing of
+        Yalfan's; then
         the login limit per IP at the panel, from outside and from inside, and the database's guards;
       - checks that the image encrypts for the expected key, then takes two backups the way the
         server's timer does (task 3.3, ADR 0045), with a key pair made for the run, and opens the
@@ -159,6 +162,10 @@ $sites = @(
 # is checked apart. Only here: the server runs no store until 11.7.
 $storeSite = [pscustomobject]@{ Name = 'store'; Host = 'store.localhost'; Folder = 'store'; Door = ''; OtherDoor = ''; Route = '/fa' }
 $storeHost = $storeSite.Host
+# The names of the developer's personal site (deploy/proxy/Caddyfile, ADR 0078), another project
+# behind this proxy. Two here, so the list in one setting is proven; on the server they are read
+# from the running proxy (Invoke-ServerChecks).
+$personalHosts = @('personal.localhost', 'www.personal.localhost')
 $tag = 'check'
 # Every image build-images.ps1 builds, and the ones it ships: not the store's until 11.7.
 $images = @("yalfan/api:$tag", "yalfan/db:$tag", "yalfan/proxy:$tag", "yalfan/store:$tag")
@@ -248,8 +255,8 @@ function Invoke-Http {
         if ($onWindows) { $arguments += '--ssl-revoke-best-effort' }
     }
     else {
-        foreach ($site in @($sites) + $storeSite) {
-            $arguments += @('--resolve', "$($site.Host):${HttpsPort}:127.0.0.1", '--resolve', "$($site.Host):${HttpPort}:127.0.0.1")
+        foreach ($name in @(@($sites) + $storeSite | ForEach-Object { $_.Host }) + $personalHosts) {
+            $arguments += @('--resolve', "${name}:${HttpsPort}:127.0.0.1", '--resolve', "${name}:${HttpPort}:127.0.0.1")
         }
         $arguments += @('--cacert', $rootCertificate)
         # Windows' curl asks Schannel for a revocation check, which a local root cannot answer.
@@ -463,12 +470,131 @@ function Invoke-StoreChecks {
         $way -eq '' -and $lookup.Output.Trim() -match '^(ENOTFOUND|EAI_AGAIN)$') "default route via '$way'; db: $($lookup.Output)"
 }
 
+function Invoke-PersonalSiteChecks {
+    # The door for the developer's personal site (ADR 0078). First as the server is before that site
+    # comes: its names answer a bare 502, with nothing of Yalfan's. Then with a stand-in for its
+    # gateway, joined as that project joins, which answers with what reached it; it is named api and
+    # store as well, the worst that project could do by mistake.
+    $bases = @($personalHosts | ForEach-Object { "https://${_}:$HttpsPort" })
+    $answers = @($bases | ForEach-Object { Invoke-Http "$_/panel/auth/me" })
+    $empty = @($answers | Where-Object {
+            $_.Status -eq 502 -and $_.Body -eq '502 Bad Gateway' -and $_.Headers['x-content-type-options'] -eq 'nosniff' -and
+            -not $_.Headers.ContainsKey('strict-transport-security') }).Count
+    Add-Result "$($personalHosts -join ' and '): a bare 502 while the personal site is not there" ($empty -eq $bases.Count) (
+        (@($answers | ForEach-Object { "$($_.Status) '$($_.Body)' $($_.Error)" }) -join '; '))
+
+    $standIn = "$project-personalsite"
+    $network = "${project}_personal-front"
+    $config = Join-Path $workDir 'personalsite.caddy'
+    [IO.File]::WriteAllText($config, @'
+{
+	admin off
+	persist_config off
+}
+:8080 {
+	header Content-Security-Policy "default-src 'none'"
+	header Strict-Transport-Security "max-age=60"
+	respond "{host}|{header.X-Forwarded-For}|{header.X-Forwarded-Proto}|{uri}"
+}
+'@.Replace("`r", ''))
+    Invoke-Native docker @('rm', '--force', $standIn) | Out-Null
+    try {
+        $run = Invoke-Native docker @('run', '--detach', '--name', $standIn, '--network', $network,
+            '--network-alias', 'personalsite', '--network-alias', 'api', '--network-alias', 'store', '--volume', "${config}:/personalsite.caddy:ro",
+            "yalfan/proxy:$tag", 'caddy', 'run', '--config', '/personalsite.caddy', '--adapter', 'caddyfile')
+        $visit = $null
+        for ($i = 0; $i -lt 20 -and $run.ExitCode -eq 0; $i++) {
+            $visit = Invoke-Http "$($bases[1])/panel/auth/me?page=2" -Headers @{ 'X-Forwarded-For' = '203.0.113.7' }
+            if ($visit.Status -eq 200) { break }
+            Start-Sleep -Milliseconds 500
+        }
+        # The host as the visitor wrote it, one address, which is not the one he claimed, https,
+        # and the whole path: a door of the API is one more of that site's addresses there.
+        $body = if ($visit) { $visit.Body } else { '' }
+        $seen = @($body -split '\|')
+        Add-Result "$($personalHosts[1]): every visit goes to the personal site's gateway, with its visitor's own address" (
+            $seen.Count -eq 4 -and $seen[0] -eq $personalHosts[1] -and $seen[1] -match '^\d+\.\d+\.\d+\.\d+$' -and
+            $seen[1] -ne '203.0.113.7' -and $seen[2] -eq 'https' -and $seen[3] -eq '/panel/auth/me?page=2') (
+            "'$body' $(if ($visit) { $visit.Error }) $(if ($run.ExitCode -ne 0) { $run.Output })")
+        $headers = if ($visit) { $visit.Headers } else { @{} }
+        Add-Result "$($personalHosts[1]): its answers keep their own headers, none of Yalfan's added" (
+            $headers['content-security-policy'] -eq "default-src 'none'" -and $headers['strict-transport-security'] -eq 'max-age=60' -and
+            -not $headers.ContainsKey('referrer-policy')) (
+            "CSP '$($headers['content-security-policy'])', HSTS '$($headers['strict-transport-security'])', Referrer-Policy '$($headers['referrer-policy'])'")
+        $plain = Invoke-Http "http://$($personalHosts[0]):$HttpPort/a?b=1"
+        $location = [string]$plain.Headers['location']
+        Add-Result "$($personalHosts[0]): plain HTTP redirects to HTTPS" (
+            @(301, 308) -contains $plain.Status -and $location -eq "https://$($personalHosts[0])/a?b=1") "$($plain.Status) '$location' $($plain.Error)"
+
+        # From that project's side: no way out through this network, and no name of Yalfan's but the
+        # proxy's, whose sites any visitor reaches. Nor the machine itself: on an internal network it
+        # holds the first address and answers there, unless the network is isolated, when Docker
+        # gives that address to a container. So it must be a container's, or answer nothing.
+        $taken = (Invoke-Native docker @('network', 'inspect', '--format', '{{range .Containers}}{{.IPv4Address}} {{end}}', $network)).Output
+        $first = (Select-String -LiteralPath $composeFile -Pattern '^\s+- subnet: (\d+\.\d+\.\d+)\.0/24').Matches[0].Groups[1].Value + '.1'
+        $ping = if ($taken -match "(^|\s)$([regex]::Escape($first))/") { '' } else { "ping -c 1 -W 1 $first >/dev/null 2>&1 && echo reaches=$first; " }
+        $probe = Invoke-Native docker @('exec', $standIn, 'sh', '-c',
+            "for n in yalfan-api yalfan-store db migrate; do getent hosts `$n >/dev/null && echo found=`$n; done; ip route | grep default; ${ping}echo done")
+        Add-Result "the personal site's network has no way out, not even to the server itself, and finds neither the API, the database nor the store" (
+            $taken.Trim() -and $probe.ExitCode -eq 0 -and $probe.Output.Trim() -eq 'done') "$($probe.Output); on the network: $taken"
+        Test-ProxyNames
+    }
+    finally {
+        Invoke-Native docker @('rm', '--force', $standIn) | Out-Null
+        Remove-Item -LiteralPath $config
+    }
+}
+
+function Test-ProxyNames {
+    # Whom the proxy's names lead to, now that it shares a network with another project (ADR 0078
+    # point 5). Each service of Yalfan's is called by a name of Yalfan's alone, because Docker gives
+    # a container its compose name on every network it joins: with a plain api, the panel's logins
+    # went to the other project's api whenever Yalfan's was down. And each of those names has one
+    # address, not on the shared network. The store's only where it runs. The names are read from the
+    # proxy as it runs, not from this checkout, which may not be the release the server runs.
+    $running = Invoke-Compose @('exec', '-T', 'proxy', 'cat', '/etc/caddy/Caddyfile')
+    $names = @([regex]::Matches($running.Output, '(?m)^\s*reverse_proxy (\S+):\d+') |
+            ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique | Where-Object { $_ -ne 'personalsite' })
+    $shared = (Select-String -LiteralPath $composeFile -Pattern '^\s+- subnet: (\d+\.\d+\.\d+)\.0/24').Matches[0].Groups[1].Value
+    $wrong = @(foreach ($name in $names) {
+            if ($name -notlike 'yalfan-*') { "$name is not a name of Yalfan's alone"; continue }
+            if ($remote -and $name -eq 'yalfan-store') { continue }
+            $lookup = Invoke-Compose @('exec', '-T', 'proxy', 'nslookup', '-type=a', "$name.", '127.0.0.11')
+            $found = @([regex]::Matches(($lookup.Output -replace '(?s)^.*?\n\s*\n', ''), '(?m)^Address(?: \d+)?:\s*(\d+\.\d+\.\d+\.\d+)') |
+                    ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+            if ($found.Count -ne 1 -or $found[0].StartsWith("$shared.")) { "$name leads to '$($found -join ', ')'" }
+        })
+    Add-Result "the proxy's names for Yalfan's services lead to Yalfan's alone" ($names.Count -gt 0 -and $wrong.Count -eq 0) (
+        "names: $($names -join ', '); $($wrong -join '; ')")
+
+    # Who is on the shared network: the proxy, and one container at most, the other project's
+    # gateway, which bears none of those names (Docker answers a name from the first network that has
+    # it, so a second bearer would stay unseen above). And the server itself is not on it.
+    $network = if ($remote) { 'yalfan_personal-front' } else { "${project}_personal-front" }
+    $format = '{{index .Options `com.docker.network.bridge.gateway_mode_ipv4`}}|{{range .Containers}}{{.Name}} {{end}}'
+    $inspect = "docker network inspect --format '$format' $network"
+    $read = if ($remote) { Invoke-Server $inspect } else { Invoke-Native docker @('network', 'inspect', '--format', $format, $network) }
+    $fields = @($read.Output.Trim() -split '\|')
+    $joined = @(if ($fields.Count -eq 2) { $fields[1].Trim() -split '\s+' | Where-Object { $_ } })
+    $others = @($joined | Where-Object { $_ -cnotmatch '^yalfan(-check)?-proxy-1$' })
+    $bears = @(foreach ($other in $others) {
+            $format = "{{range (index .NetworkSettings.Networks ``$network``).DNSNames}}{{.}} {{end}}"
+            $called = if ($remote) { Invoke-Server "docker inspect --format '$format' '$other'" } else { Invoke-Native docker @('inspect', '--format', $format, $other) }
+            if ($called.ExitCode -ne 0) { "$other not read" }
+            $called.Output -split '\s+' | Where-Object { $names -ccontains $_ }
+        })
+    Add-Result 'only the proxy and one gateway are on the network shared with the personal site, isolated from the server' (
+        $fields[0] -eq 'isolated' -and $joined.Count - $others.Count -eq 1 -and $others.Count -le 1 -and $bears.Count -eq 0) (
+        "'$($read.Output)'; Yalfan's names borne by another: '$($bears -join ', ')'")
+}
+
 function Invoke-InsideLogins([string]$Client, [int[]]$Numbers) {
     # Tries of a wrong code sent to the API from inside the proxy's network, as Caddy forwards them,
     # under a client address of our choosing: the API believes the proxy's network, and nobody else
     # can do this. Returns the status of each try, 0 for one with no answer, and all that was
     # printed; the image's wget prints no more of a refusal than its status line. The bodies go in
-    # base64, because Windows PowerShell mangles a native argument's double quotes.
+    # base64, because Windows PowerShell mangles a native argument's double quotes. To api, not to
+    # Caddy's yalfan-api, so that the check still reads a release from before 3.10 after a rollback.
     $bodies = @($Numbers | ForEach-Object {
             [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes(('{{"mobileNumber":"0912000{0:D4}","code":"000000"}}' -f $_)))
         })
@@ -555,7 +681,10 @@ function Invoke-Checks {
 
     # Both sites alike: the panel's and the app's (ADR 0052).
     foreach ($site in $sites) { Invoke-SiteChecks $site }
-    if (-not $remote) { Invoke-StoreChecks }
+    if (-not $remote) {
+        Invoke-StoreChecks
+        Invoke-PersonalSiteChecks
+    }
 
     # The bags' photos (ADR 0067): the panel's host asks the API for them, whose refusal of a photo
     # there is none of is kept by no browser, and the app's host, which shows none, does not. And the
@@ -1188,14 +1317,20 @@ function Invoke-ServerChecks {
     # failing, and with HSTS an expired certificate locks every browser out with no way past it.
     # Each site's own: Caddy renews them apart, and the app's alone fails if its DNS record goes,
     # while the site checks above would pass until the day it expired (10.4f).
-    foreach ($site in $sites) {
-        $label = "$($site.Host): the certificate is publicly trusted"
+    # The personal site's names too, where the server serves it (ADR 0078), read from the proxy as
+    # it runs: none before 3.10, and personal.localhost where .env names none.
+    $given = Invoke-Compose @('exec', '-T', 'proxy', 'printenv', 'PERSONAL_HOSTS')
+    $personal = @(if ($given.ExitCode -eq 0) {
+            $given.Output -split '[,\s]+' | Where-Object { $_ -match '^[A-Za-z0-9.-]+$' -and $_ -notlike '*.localhost' }
+        })
+    foreach ($name in @($sites | ForEach-Object { $_.Host }) + $personal) {
+        $label = "${name}: the certificate is publicly trusted"
         $client = New-Object Net.Sockets.TcpClient
         try {
-            if (-not $client.ConnectAsync($site.Host, 443).Wait(10000)) { throw "no connection to $($site.Host):443" }
+            if (-not $client.ConnectAsync($name, 443).Wait(10000)) { throw "no connection to ${name}:443" }
             $tls = New-Object Net.Security.SslStream($client.GetStream(), $false)
             try {
-                $tls.AuthenticateAsClient($site.Host)
+                $tls.AuthenticateAsClient($name)
                 $certificate = New-Object Security.Cryptography.X509Certificates.X509Certificate2($tls.RemoteCertificate)
                 $daysLeft = [int][Math]::Floor(($certificate.NotAfter.ToUniversalTime() - [DateTime]::UtcNow).TotalDays)
                 $issuer = $certificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $true)
@@ -1206,6 +1341,20 @@ function Invoke-ServerChecks {
         catch { Add-Result $label $false $_.Exception.Message }
         finally { $client.Dispose() }
     }
+
+    # That site itself is its own project's to check; here, that its names lead to this server, since
+    # one still on another host could answer well there while Caddy asks in vain for its certificate
+    # here; that something answers; and that the proxy's own names still lead to Yalfan.
+    Write-Host "note  the personal site's names on this server: $(if ($given.ExitCode -ne 0) { 'none, a release before 3.10' } elseif ($personal) { $personal -join ', ' } else { 'none in PERSONAL_HOSTS' })"
+    foreach ($name in $personal) {
+        $led = @(foreach ($one in $name, $panelHost) {
+                try { @([Net.Dns]::GetHostAddresses($one) | ForEach-Object { $_.IPAddressToString } | Sort-Object) -join ' ' } catch { "no address for $one" }
+            })
+        Add-Result "${name}: its DNS record leads to this server" ($led[0] -eq $led[1]) "$name and $panelHost do not have the same address"
+        $answer = Invoke-Http "https://$name/"
+        Add-Result "${name}: the personal site answers" ($answer.Status -ge 200 -and $answer.Status -lt 500) "$($answer.Status) $($answer.Error)"
+    }
+    if ($given.ExitCode -eq 0) { Test-ProxyNames }
 
     # One wrong code from this machine, the only one a run sends from outside: after the burst
     # above it still gets the wrong-code answer, so whoever logs in from this connection, the
@@ -1602,6 +1751,8 @@ $overrides = @(
     # The store, which the server runs only from 11.7 (ADR 0062), on here.
     "STORE_HOST=$storeHost",
     'COMPOSE_PROFILES=store',
+    # The personal site's names, two as on the server (ADR 0078).
+    "PERSONAL_HOSTS=$($personalHosts -join ', ')",
     'KAVENEGAR_API_KEY=stack-check-placeholder-not-a-key',
     # An owner account, so the API's start writes to the database as yalfan_app.
     'OWNER_FULL_NAME=Stack Check',
@@ -1707,6 +1858,7 @@ finally {
         [IO.File]::WriteAllText($composeLog, (Invoke-Compose @('logs', '--no-color', '--timestamps')).Output)
         Write-Host "The services' logs: artifacts\check\stack-compose.log"
     }
+    Invoke-Native docker @('rm', '--force', "$project-personalsite") | Out-Null
     if ($Keep -and $started) {
         Write-Host "The stack is running: https://${panelHost}:$HttpsPort/, https://${appHost}:$HttpsPort/ and https://${storeHost}:$HttpsPort/ (Caddy's own certificate, so the browser warns)."
         Write-Host "Stop it with: docker compose --project-name $project down --volumes"

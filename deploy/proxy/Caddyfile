@@ -1,13 +1,16 @@
 # The reverse proxy (ADR 0008, ADR 0014, ADR 0052, ADR 0062): HTTPS, the security headers on every
 # response, and three sites. Two are an app's files with its own door to the API on its own origin,
-# the third the store's server:
+# the third the store's server. And a fourth that is not Yalfan's, the developer's personal site on
+# the same server (ADR 0078), which gets HTTPS here and nothing else:
 #   PANEL_HOST  the panel, /panel/* to the API     panel.yalfan.ir on the server
 #   APP_HOST    the workers' and contractors' app,  app.yalfan.ir on the server
 #               /app/* to the API
 #   STORE_HOST  the store, all of it to the store's server but the bags' photos, /photos/* to the
 #               API; yalfan.ir from 11.7, store.localhost until then (deploy/compose.yml)
+#   PERSONAL_HOSTS  every host name of the personal site, all of it to that site's own gateway;
+#               personal.localhost where .env names none
 # On the server each site has a Let's Encrypt certificate; in the local and CI checks they are
-# panel.localhost, app.localhost and store.localhost, with Caddy's own. Plain HTTP is redirected to
+# panel.localhost, app.localhost, store.localhost and personal.localhost, with Caddy's own. Plain HTTP is redirected to
 # HTTPS by Caddy itself. A host named by none of them gets no certificate and no page.
 {
 	# Nothing reconfigures the proxy while it runs; its configuration is part of the image.
@@ -16,7 +19,7 @@
 	skip_install_trust
 }
 
-# Why each one: ADR 0008, the images and the stack. Every site's, the store's included.
+# Why each one: ADR 0008, the images and the stack. Every site's of Yalfan, the store's included.
 (common_headers) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -64,7 +67,7 @@
 	# network (Proxy:KnownNetworks). /health is not forwarded: only the stack's own check needs it.
 	# The pattern ends with a slash, so the app's /apple-touch-icon.png is its own file.
 	handle {args[1]} {
-		reverse_proxy api:8080
+		reverse_proxy yalfan-api:8080
 	}
 
 	# Built files have their content's hash in the name, so a browser keeps them for a year. A
@@ -96,7 +99,7 @@
 	# The bags' photos, which the operator puts in here (ADR 0067). Not at the app's host, which shows
 	# none; the store's shows them at its own (ADR 0068).
 	handle /photos/* {
-		reverse_proxy api:8080
+		reverse_proxy yalfan-api:8080
 	}
 }
 
@@ -131,7 +134,7 @@
 	# panel's host: a photo is a file kept for a year, which the store's server has nothing to add to, and
 	# AVIF and JPEG are compressed already.
 	handle /photos/* {
-		reverse_proxy api:8080
+		reverse_proxy yalfan-api:8080
 	}
 
 	# Compressed here, with zstd as well as gzip; the store's server compresses nothing (its
@@ -141,6 +144,26 @@
 	# are never cached, since each one is drawn for its visit.
 	handle {
 		encode zstd gzip
-		reverse_proxy store:3000
+		reverse_proxy yalfan-store:3000
 	}
+}
+
+# The developer's personal site, another project on the same server (ADR 0078): this Caddy holds 80
+# and 443, so it ends HTTPS for that site's names and hands everything to its gateway, a container
+# of its own compose project named personalsite on the network the two share. That gateway routes,
+# redirects and sets the site's headers, so a change there needs no release of Yalfan, and nothing
+# is added to its answers here. Caddy replaces any X-Forwarded-For the client sent and sets
+# X-Forwarded-Proto and -Host, so the gateway learns each visitor's own address. Nothing of Yalfan's
+# is reached at these names: /panel/... or /photos/... there is one more of that site's addresses.
+# And Yalfan's own services are called yalfan-api and yalfan-store above, never api or store, names
+# the other project could have too: were Yalfan's API down, a login would go to that one.
+{$PERSONAL_HOSTS} {
+	# While the site is down or not there, a bare 502 without Yalfan's headers: its
+	# Strict-Transport-Security is a promise for a year about a domain that is not Yalfan's.
+	handle_errors {
+		header X-Content-Type-Options "nosniff"
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+
+	reverse_proxy personalsite:8080
 }

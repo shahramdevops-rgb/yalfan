@@ -804,6 +804,11 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   one with Caddy and one with the API, so it has no way out of the stack and no reach to the
   database. It stays off the server until it goes public (11.7): its service is behind the compose
   profile `store` and its image is built and checked but not shipped (11.2d puts it on the server).
+- **The developer's personal site beside it (task 3.10, ADR 0078):** another project on the same server, its own
+  stack in `/opt/personalsite`; Caddy's fourth site, `PERSONAL_HOSTS`, hands its names to that project's one
+  gateway on an internal, isolated network, `personal-front`, and adds nothing of Yalfan's. Of Yalfan's services
+  only Caddy is on that network, and it calls the API and the store's server `yalfan-api` and `yalfan-store`,
+  names no other project has.
 - **On the server (task 3.1c, ADR 0008 points 24 to 31):** `panel.yalfan.ir` runs since
   1405/09/18 from `/opt/yalfan` (its `compose.yml` and an `.env` whose keys were made there),
   deployed by `scripts/deploy.ps1` and checked by `scripts/stack-check.ps1 -Server yalfan`, with a
@@ -973,3 +978,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0075 | The photos given back: by the restore, after the database, each photo the database uses whose folder is missing, never one taken off, never over one in place; from the copies here, decrypted into memory and sent in one stream, framed by length and SHA-256; written by the API's own image and user (`restore-photos`), each tar checked again, moved into place whole; at most 1500 MB a run on the server, `-Photos` for the rest or a photo lost alone; a photo still missing named and the run failed | 11.4l (written) |
 | 0076 | A photo's folder moved into place on Windows: a move refused because another program holds a new file in it for a moment (some part of Windows on drive C, under a millisecond) tried again for about a second, each move that waited logged as a warning, then thrown as before; Windows only, the server and CI unchanged | 11.4k (written) |
 | 0077 | The story and contact pages: the workshop's number, Instagram, address and hours in the store's own files; a number in public never a login number; dialled whole, shown as each visitor reads it; Telegram on the Arabic and English pages alone; no map and no form; the story's photo the newest bag's first, its words a draft until the workshop writes its own (task 11.3c) |
+| 0078 | The developer's personal site on Yalfan's server: its names in `PERSONAL_HOSTS`, HTTPS ended by Yalfan's Caddy, everything handed to one gateway of that project on an internal, isolated network of the two; Yalfan's services called by names no other project has (`yalfan-api`, `yalfan-store`); nothing else shared |

@@ -459,6 +459,31 @@ and installing the backup's units.
   holds no secret; from here, in Git Bash, copied from this machine's `.env` without being shown:
   `grep '^LATE_SUMMARY_TO=' .env | ssh yalfan 'cd /opt/yalfan && grep -q "^LATE_SUMMARY_TO=" .env || cat >> .env'`,
   then `docker compose up -d` in `/opt/yalfan` (or the next deploy).
+- **The developer's personal site** (ADR 0078), another project on this server: `/opt/personalsite`, the
+  compose project `personalsite`, its own repository, deploy script, secrets and backups. Yalfan gives it one
+  door: the proxy ends HTTPS for the names in `PERSONAL_HOSTS` and hands them to that project's gateway,
+  `personalsite:8080`, on the network `yalfan_personal-front`.
+  - **Two Claudes work on this server.** Before a deploy or any change here, look whether a session of the
+    other project is open (`ListAgents`) and tell it what goes out and when (`SendMessage`); a problem on the
+    server the same way. Nothing named `personalsite` is touched from here, nothing named `yalfan` from there.
+  - **Its names:** in `/opt/yalfan/.env`, `PERSONAL_HOSTS=<name>, <name>`, a comma and a space between two. Only
+    names whose A record already points here (step 12), since Let's Encrypt limits failed tries. It holds no
+    secret, so it can be appended from here as `APP_HOST` was, above. **Then try it before starting it**, in
+    `/opt/yalfan`:
+    `docker compose run --rm --no-deps -T proxy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`
+    must end with `Valid configuration`: with a comma too many, or a name Yalfan has already, Caddy does not
+    start, and the panel and the app are down with it while `up` reports success. Then `docker compose up -d`,
+    which starts the proxy again, a few seconds without the panel, and the check. The way back: empty the value,
+    `docker compose up -d`.
+  - **It answers 502:** Yalfan's side works and the site's gateway does not answer; look there
+    (`docker ps`, its project's runbook).
+  - **A rollback of Yalfan to a release before 3.10** takes the site offline until a newer one is deployed; it
+    harms nothing of the site's.
+  - **A release that changes `personal-front` in `deploy/compose.yml`** needs the site stopped first
+    (`docker compose down` in `/opt/personalsite`, told to its session): Docker cannot make the network again
+    while the gateway is on it, so `up` would fail with the proxy stopped and the panel down (tried here).
+  - **`docker compose down` in `/opt/yalfan`** (Restoring, below) says that `yalfan_personal-front` is still in
+    use and leaves that network, which `up` then takes again; the site answers 502 or nothing meanwhile.
 - **Reboot after security updates:** the deploy and the checks say when
   `/var/run/reboot-required` exists; on the server, at a quiet hour, `sudo reboot`. The stack
   starts by itself (`restart: unless-stopped`); run the check afterwards.
@@ -468,7 +493,7 @@ and installing the backup's units.
 - **Locked out of ssh:** the panel's console, logged in as `yalfan` with its password (root's is
   locked, step 6). Fix what broke from there, never by turning password login back on, and run
   the check once ssh works again.
-- **The certificates:** one per site, `panel` and `app`; Caddy renews each 30 days ahead by
+- **The certificates:** one per site, `panel` and `app`, and one per name of the personal site; Caddy renews each 30 days ahead by
   itself, and the check fails for either with fewer than 20 days left. The bare domain `yalfan.ir`
   gets Caddy's redirect to HTTPS and then a refused TLS
   handshake: no certificate and no page.
@@ -630,8 +655,10 @@ and installing the backup's units.
 
 ### DNS
 
-- `@` exists only because ParsPack refuses a zone without one. Caddy answers only for `panel` and
-  `app`, so the bare domain gets no certificate and no page (checked by `stack-check.ps1 -Server`).
+- The personal site's domains (ADR 0078) are zones of their own, their records pointing to the same address by
+  the same rules: no AAAA, the CDN switch off.
+- `@` exists only because ParsPack refuses a zone without one. Caddy answers only for `panel`,
+  `app` and the personal site's names, so the bare domain gets no certificate and no page (checked by `stack-check.ps1 -Server`).
   The store will be served there (ADR 0062), but not before it goes public: until then the server's
   `.env` leaves `STORE_HOST` and `COMPOSE_PROFILES` empty, the server runs no store, and Caddy's
   store site is `store.localhost`, which no visitor reaches. Task 11.2d fills them and changes this
