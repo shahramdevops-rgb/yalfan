@@ -92,8 +92,10 @@ By hand, on this change put on the release the server runs (`679bf371741f`), its
 a container named `api` on the shared network, a login at the panel got the API's 401, and with Yalfan's API
 stopped Caddy's 502, where before point 5 it had reached that container. `down` and `up` of Yalfan with the
 stand-in attached: the network the same, the site answering again. The other project's session tested its real
-gateway against the same contract on its own: two visitors counted apart by its login limit. Not checked: on the
-server (3.10b).
+gateway against the same contract on its own: two visitors counted apart by its login limit.
+
+On the server (3.10b, 1405/10/03, Docker 29.1.3): that release deployed, the proxy alone on the shared network and
+the server with no address on it, Yalfan's sites as before. Not checked there yet: the site itself behind the proxy.
 
 ## Review
 

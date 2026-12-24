@@ -146,8 +146,8 @@ questions put in the order that always tells a stale page the account changed (A
 **11.3c done 1405/10/03**, built in a worktree beside them: the story and contact pages (ADR 0077); before its push,
 the number shown is switched off for login (under 11.3c).
 **3.10 added and done 1405/10/03**, in a worktree beside other tasks: a door in Yalfan's proxy for the developer's
-personal site, another project coming to this server (ADR 0078); **3.10b comes next for the server**, that door alone
-on the release it runs, not Yalfan's unreleased tasks (reason under 3.10b).
+personal site, another project coming to this server (ADR 0078). **3.10b's first step done the same day**: that door
+alone, not Yalfan's unreleased tasks, on the server as `51bf67484e27`; the site itself comes next (under 3.10b).
 **11.5 split 1405/10/03 in its plan** into 11.5 (the price), 11.5b (measurements and the body), 11.5c (Arabic
 and English texts) and 11.5d (the prints, the collections, care and delivery), reason under 11.5b; **11.5 done
 the same day** in a worktree beside 3.10: a model's price, from the panel to the store (ADR 0079).
@@ -1047,7 +1047,12 @@ on, on the day the developer names.
   for the other project's release: 3.10 alone on the release the server runs (`679bf371741f`), deployed; then
   that project's own stack in `/opt/personalsite` (its folder is his sudo step); then `PERSONAL_HOSTS`, once the
   DNS of both domains answers. *Done when:* the site opens at its name with a trusted certificate, and the server
-  check passes as before.
+  check passes as before. **Step 1 done 1405/10/03**, with the developer's yes: `51bf67484e27` on the server, the
+  commit `51bf674` of the branch `release/personal-site`, which stays as long as the server keeps
+  that release (its last three), since a rollback to it reads its compose from that commit. 106 MiB sent, 62 seconds in all, no migration. The server
+  check 66 of 68, its two failures those of before the deploy (64 of 66: the photos' backup, 11.4e, not released
+  yet); on the server's Docker 29.1.3 `yalfan_personal-front` holds the proxy alone and the server has no address
+  on it. **Left:** the site's stack, its DNS, then `PERSONAL_HOSTS`.
 - **3.10c One deploy at a time.** Asked by the developer 1405/10/03 («از هم باخبر باشن که اشتباهی این کار رو
   نکنن»), put after the site itself the same day: a turn that both projects' deploys take on the server, so a
   second one stops and says who is at work, and a log both write there. Until then the two projects' sessions
