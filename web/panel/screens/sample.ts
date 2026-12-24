@@ -336,6 +336,18 @@ export const rateCard: Schemas['RateCardDetails'] = {
   ],
 };
 
+/** The rates of the models with one part, the body: 104's, on order 12, and 105's, on order 16. */
+const bodyOf104 = part(21, 'تنه', sewing);
+const bodyOf105 = part(24, 'تنه', sewing);
+const bodyRate = (listed: Schemas['ProductListItem'], outside: Schemas['PartSummary']): Schemas['RateCardDetails'] => ({
+  productId: listed.id,
+  productNumber: listed.number,
+  productName: listed.name,
+  on: today,
+  parts: [{ part: outside, amount: 420_000, startsOn: '2026-11-15' }],
+});
+export const rateCards = [rateCard, bodyRate(modelList[3]!, bodyOf104), bodyRate(modelList[4]!, bodyOf105)];
+
 export const rateHistory: Schemas['PieceRateEntry'][] = [
   {
     id: id(800),
@@ -604,12 +616,23 @@ export const plainOrder: Schemas['ProductionOrderDetails'] = {
     cut: null,
     sewn: 0,
     ready: null,
-    parts: [partProgress(part(24, 'تنه', sewing), { given: 0, left: 300 })],
+    parts: [partProgress(bodyOf105, { given: 0, left: 300 })],
   },
 };
 
+/** Order 12, open, of model 104, nothing of it given yet: the job contractor 2 is given (`jobs`). */
+export const orderToGive: Schemas['ProductionOrderDetails'] = {
+  ...unstartedOrder,
+  id: orderList[2]!.id,
+  number: orderList[2]!.number,
+  product: orderModel(modelList[3]!),
+  totalQuantity: 60,
+  lines: [{ size: null, quantity: 60 }],
+  progress: { ordered: 60, cut: null, sewn: 0, ready: null, parts: [partProgress(bodyOf104, { given: 0, left: 60 })] },
+};
+
 /** The detailed orders the sample API answers, by id. */
-export const orders: Schemas['ProductionOrderDetails'][] = [order, unstartedOrder, plainOrder];
+export const orders: Schemas['ProductionOrderDetails'][] = [order, unstartedOrder, plainOrder, orderToGive];
 
 // Issuing work (task 2.9), to contractor 2, «علی رضایی», who sews and fits. The orders and parts
 // agree with the list and with order 14: its body and handle are all given out, its front pocket
@@ -619,7 +642,6 @@ const orderOf = (listed: Schemas['ProductionOrderListItem']): Schemas['JobOrder'
   id: listed.id,
   number: listed.number,
 });
-const bodyOf104 = part(21, 'تنه', sewing);
 const bodyOf102 = part(22, 'تنه', sewing);
 const strapOf102 = part(23, 'بند', sewing);
 

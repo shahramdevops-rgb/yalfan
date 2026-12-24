@@ -3,12 +3,14 @@ import {
   countsWith,
   countText,
   formRevision,
+  giveProblem,
   keepForm,
   maxCount,
   readCount,
   recordRaised,
   revisionToSend,
   typedCount,
+  type PartRow,
 } from './progress';
 
 describe('typedCount', () => {
@@ -114,5 +116,32 @@ describe('revisionToSend', () => {
 
     expect(raised.size).toBe(0);
     expect(revisionToSend(raised, 3)).toBe(3);
+  });
+});
+
+describe('giveProblem', () => {
+  const sewing = { id: 's1', name: 'دوخت', isActive: true };
+  const row = (left: number, part: Partial<PartRow['part']> = {}): PartRow => ({
+    part: { id: 'p1', name: 'تنه', place: 'outside', stage: sewing, isActive: true, ...part },
+    given: 0,
+    left,
+    out: 0,
+    rework: 0,
+    late: 0,
+    accepted: 0,
+    rejected: 0,
+  });
+
+  it('lets a part of an open order with pieces left be given out', () => {
+    expect(giveProblem({ status: 'open' }, row(1))).toBeNull();
+    // A kind of work switched off does not hold back work of an open order (ADR 0003, question 4).
+    expect(giveProblem({ status: 'open' }, row(1, { stage: { ...sewing, isActive: false } }))).toBeNull();
+  });
+
+  it('says why another cannot, the order first', () => {
+    expect(giveProblem({ status: 'closed' }, row(1))).toBe('closed');
+    expect(giveProblem({ status: 'open' }, undefined)).toBe('missing');
+    expect(giveProblem({ status: 'open' }, row(1, { isActive: false }))).toBe('inactive');
+    expect(giveProblem({ status: 'open' }, row(0))).toBe('allGiven');
   });
 });

@@ -48,6 +48,10 @@ Rejected: issuing from the production order's page (a) and a form typed from the
 receiving as "all good unless said" (b) and in two steps, office then checker (c); the account
 as the paper notebook with a running balance (a).
 
+Since 2.12b (1405/10/03) the steps of variant c also open from a production order's page, beside the part
+to give out, because the developer looked for them there; the form of variant a is still not built (ADR 0003
+points 28 to 34).
+
 ## The answers (the developer, 1405/09/08)
 
 Issuing:

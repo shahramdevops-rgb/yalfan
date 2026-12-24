@@ -3,7 +3,8 @@
 - Status: accepted
 - Date: 2026-11-29 (1405/09/08)
 - Written in: roadmap task 2.2 (the number was kept for this decision in ARCHITECTURE.md 14); the
-  screens (points 13 to 22) in 2.9, the printed slip (points 23 to 27) in 2.9d
+  screens (points 13 to 22) in 2.9, the printed slip (points 23 to 27) in 2.9d, giving work out from an
+  order's page (points 28 to 34) in 2.12b
 - Builds on: ADR 0021 and ADR 0033 (the rate card per outside part), ADR 0034 (production orders,
   the revision, "started" read from the work orders), the developer's answers of 1405/09/08
   (`docs/design/flows.md`, ROADMAP Phase 2, third round)
@@ -238,6 +239,41 @@ with him, rework included, the one due first at the top; late is `WorkOrder.IsLa
 rule the order's progress also reads (ADR 0042). An unknown contractor answers
 `production.contractor_not_found` (404). 2.9b picks the work brought back from the second read, which also
 lists what is all back and not settled (ADR 0035 point 15); each open work order there opens its page.
+
+### From an order's page (task 2.12b, 1405/10/03)
+
+The developer, trying the panel as the workshop would, opened an order and could not find how to give its
+work out («هنوز نمیدونم چجوری باید یه کار رو سفارش بدم و تحویل کنترات کار ها بدم»): the order's page showed
+the pieces left of each part, and work was given out from another page that starts from the contractor.
+The owner's choice of 2.0 stays (the five steps from «صدور کار», variant c, over issuing from the order's
+page, variant a): this is a second way into the same steps, not that variant's form. The plan was accepted
+as written, its six points («شروع کن»).
+
+28. **Beside each part that can be given out, «دادن به کنتراتی»**, on the order's page, opens the same steps
+    with the job already known, at `/orders/{id}/give?part=…`, under the order's own address, so the menu
+    stays on «سفارش‌ها» and the first step goes back to the order. One page holds both ways (`IssuePage`,
+    its `way`), because a second form would be a second place for the rules of the count and the rate.
+29. **It is offered only where the API would accept it**: the order open, the part switched on, pieces left
+    (`giveProblem`). A part with no rate today shows «نوشتن نرخ» in its place, a link to the model's page,
+    where a rate is written with its start date and its history. Whether it has one is read from the rate
+    card, which a new rate already refreshes, not added to the order's answer, which it does not; a card
+    that did not load hides nothing, since the rate step reads the part's rate again.
+30. **While pieces are typed on the order and not saved, «اول تعداد را ذخیره کنید» stands in place of the
+    links**: the first work order freezes the order's pieces (point 11), so giving work out then would keep
+    the old number and lose the one typed.
+31. **Four steps, not five**: «چه کاری؟» is not asked. The first offers only the active contractors who do
+    the part's kind of work, searched on the server as for a move (ADR 0036), under the part and its pieces
+    left. When nobody ticked it, it says where it is ticked.
+32. **His work still out and the rework he owes are said on the count's step**, as «چه کاری؟» says them in
+    the other way: whoever is given work should be seen to be late before he is given more.
+33. **A refusal of the job goes to the first step**, there being no step of jobs. It reads the order again
+    and says why nothing can be given (the order closed, the part switched off or all given), or offers
+    someone else; a rate missing since is said by the rate step.
+34. **After the issue the main button, with the focus, is the way back to the order**, because its next part
+    is most often given next; «کار دیگر برای …» and «چاپ برگه» stay beside it. The rules of the last step are
+    the same: nothing is issued by an address, nor by an Enter pressed from habit. The days are not offered
+    again on the order's next part: point 14 keeps them while the page is open, and going back to the order
+    leaves it.
 
 ## Consequences
 

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { toProblem } from '@yalfan/shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
@@ -6,11 +7,21 @@ import { t } from '../../shared/i18n/fa';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
 import { DataTable, type Column } from '../../shared/ui/DataTable';
 import { FieldError } from '@yalfan/shared/ui/FieldError';
+import { ButtonLink, TextLink } from '../../shared/ui/Links';
 import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
+import { giveAddress } from './issueSteps';
 import { orderChanged, ordersApi, type OrderDetails } from './ordersApi';
-import { countsWith, countText, readCount, typedCount, type CountName, type OrderWrite } from './progress';
-
-type PartRow = OrderDetails['progress']['parts'][number];
+import {
+  countsWith,
+  countText,
+  giveProblem,
+  readCount,
+  typedCount,
+  type CountName,
+  type OrderWrite,
+  type PartRow,
+} from './progress';
+import { rateCardKey, ratesApi } from './ratesApi';
 
 const digits = (value: number) => toPersianDigits(String(value));
 
@@ -20,14 +31,19 @@ const digits = (value: number) => toPersianDigits(String(value));
  * tapping them, as a name is (no needless buttons); a closed order shows them read only. Each save
  * sends both counts, since one left out is cleared, through the page's line of saves, and says
  * which revisions it raised, so a count saved never drops the pieces typed below it.
+ *
+ * A part with pieces left is given out from its own row (2.12b, ADR 0003 points 28 to 34).
  */
 export function OrderProgress({
   order,
+  unsaved,
   write,
   onStale,
   onCountsSaved,
 }: {
   order: OrderDetails;
+  /** Pieces are typed below and not saved: work given out now would freeze the order at the old ones. */
+  unsaved: boolean;
   write: OrderWrite;
   onStale: () => Promise<void>;
   /** The counts took the order from one revision to the next. */
@@ -56,6 +72,42 @@ export function OrderProgress({
     }
   }
 
+  const giving = progress.parts.some((row) => giveProblem(order, row) === null);
+  const rates = useQuery({
+    queryKey: rateCardKey(order.product.id),
+    queryFn: () => ratesApi.card(order.product.id),
+    enabled: giving,
+  });
+  const rated = new Set(rates.data?.parts.filter((rate) => rate.amount != null).map((rate) => rate.part.id));
+
+  const giveColumn: Column<PartRow> = {
+    header: t('progress.columnGive'),
+    place: 'end',
+    cell: (row) => {
+      if (giveProblem(order, row) !== null || rates.isPending) {
+        return null;
+      }
+
+      if (unsaved) {
+        return t('progress.saveFirst');
+      }
+
+      // Named with its part for a screen reader, which reads the links of a page on their own.
+      const spoken = <span className="sr-only">{t('progress.partSpoken', { part: row.part.name })}</span>;
+      // Rates that did not load refuse nothing here: the rate step reads the part's again.
+      return rates.isError || rated.has(row.part.id) ? (
+        <ButtonLink to={giveAddress('who', { order: order.id, part: row.part.id })} variant="secondary" inRow>
+          {t('progress.give')}
+          {spoken}
+        </ButtonLink>
+      ) : (
+        <TextLink to={`/models/${order.product.id}`}>
+          {t('issue.writeRate')} {spoken}
+        </TextLink>
+      );
+    },
+  };
+
   const edit = (name: CountName, field: string): CountEdit | undefined =>
     editable ? { field, save: (value) => save(name, value) } : undefined;
 
@@ -76,7 +128,7 @@ export function OrderProgress({
         <h3 className="font-bold">{t('progress.parts')}</h3>
         <DataTable
           rows={progress.parts}
-          columns={partColumns}
+          columns={giving ? [...partColumns, giveColumn] : partColumns}
           rowKey={(row) => row.part.id}
           inactive={(row) => !row.part.isActive}
           label={t('progress.parts')}

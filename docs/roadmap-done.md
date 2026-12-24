@@ -2157,6 +2157,49 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     Said by it, nothing done: the migration's merge writes no audit entry, being SQL over test data; and a merged
     line could pass 100,000 pieces, which no order of the workshop comes near.
   - Not seen here: the migration on the server's own test orders, which comes with the next release.
+- **2.12b Giving work out from the order's page.** Split from 2.12 on its plan, 1405/10/03, because this is what
+  the developer could not find («هنوز نمیدونم چجوری باید یه کار رو سفارش بدم و تحویل کنترات کار ها بدم»): the
+  order's page only shows the pieces left, and work is given out from another page that starts from the
+  contractor. Beside each outside part with pieces left, «دادن به کنتراتی»: the order and the part are known, so
+  only the contractor (those who do the part's kind of work), the count and days, and the rate are asked. A part
+  with no rate shows «نوشتن نرخ» in its place. «صدور کار» stays as it is, since the owner chose it (ADR 0003);
+  this is a second way in, to the same steps. The contractors' search already takes a stage, so it likely needs
+  no new API. *Done when:* an order is opened and its parts given out without leaving its page's path.
+  **Its plan, 1405/10/03**, accepted as written, its six points («شروع کن»): the link beside each part that can be
+  given out; «نوشتن نرخ» for a part with no rate; four steps, the first offering only those who do the part's kind
+  of work; his open work and the rework he owes on the count's step; the way back to the order after the issue;
+  pieces typed and not saved asked to be saved first. «صدور کار» unchanged.
+  **Done 1405/10/03** (ADR 0003 points 28 to 34). The panel only: no API route, no table, no rule of money changed.
+  - One page, two ways in: `IssuePage` with its `way`, `/orders/{id}/give?part=…` beside `/work-orders/new`, the
+    steps, addresses and refusals of each in `issueSteps.ts`. A second form would have been a second place for the
+    rules of the count and the rate.
+  - The order's page: `giveProblem` says whether a part can be given out, the same as the API would; the rate card
+    says whether it has a rate; `piecesChanged` whether the order has pieces typed and not saved.
+  - Shared: `ButtonLink` has a small form for a list's row (`inRow`, 36 px), since as a plain text link «دادن به
+    کنتراتی» was hardly seen, and it is what the page is opened for (docs/design/UI.md).
+  - The checks, `check.ps1` in its three parts, 12 of 12: .NET 1,331 passed and 1 skipped (Linux only), web 503,
+    screens 238, 51 and 144, the stack 102 checks. After the review's fixes, in the panel and in docs alone, `-Only web`
+    and `-Only stack` again; .NET not, since no file of it is in this task. New: six pictures (who, how many and
+    issued, at both widths), the order's pictures again, and the way from the keyboard alone, back step by step, a
+    refused job, pieces not saved, and a contractor's jobs kept from before the order.
+  - Seen by eye: a local copy with sample data walked in the installed Chrome against the real API, 17 of 17 (work
+    given out from the keyboard, the order then showing 120 given and 180 left, a real refusal of a contractor who
+    no longer does the kind of work, no sideways scroll on a phone), then the developer's own look and his yes.
+  - Docs: ADR 0003; docs/ARCHITECTURE.md; docs/design/flows.md and UI.md; the tests' line in CLAUDE.md.
+  - Reviewed by `reviewer` on sonnet (named before it ran, the developer agreeing; no money, access or login): no
+    blocker; five:
+    - The count's step could say «این کار دیگر برای او نمانده است» for a moment, from a contractor's jobs read before
+      the order was made: a test showed it, and the step now waits for the second read.
+    - UI.md did not name the small button: written.
+    - The days typed last are not offered again on the order's next part: left so, the page being left between two
+      parts, and said in ADR 0003 point 34; the developer is told, to be changed if he misses it.
+    - No test of the cut count saved while pieces are typed: added.
+    - The old number typed back while a save is on its way brings the links back too soon: nothing done, since
+      the API refuses a count above what is left (`production.quantity_over_remaining`).
+  - Found beside it, not of this task and not fixed: the store's `screens/bag.spec.ts` failed once on the page's
+    place after a colour is chosen (120 expected, 0 found), with the stack's check and another session's tests
+    running at the same time, then passed 15 times of 15 and in the next whole run. The cause is not known.
+  - Not seen here: on the server, with the next release. The owner has not seen it.
 
 ## Phase 3 — First release
 

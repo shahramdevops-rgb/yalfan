@@ -268,6 +268,15 @@ const messages = {
   'issue.another': 'کار دیگر برای {name}',
   'issue.someoneElse': 'نفر دیگر',
 
+  'give.back': 'بازگشت به سفارش',
+  'give.toOrder': 'بازگشت به سفارش {number}',
+  'give.notFound': 'کنتراتی فعالی با «{search}» برای «{stage}» پیدا نشد.',
+  'give.nobody': 'هیچ کنتراتی فعالی «{stage}» را تیک نزده است. نوع کار هر کس در صفحهٔ خودش تیک می‌خورد.',
+  'give.closed': 'سفارش {number} بسته است و کاری از آن داده نمی‌شود. اگر لازم است، اول در صفحه‌اش بازش کنید.',
+  'give.missing': 'این قسمت در سفارش {number} نیست.',
+  'give.inactive': '«{part}» در صفحهٔ مدل غیرفعال است و برگهٔ کار تازه نمی‌گیرد. اگر لازم است، اول آن را فعال کنید.',
+  'give.allGiven': 'همهٔ تکه‌های «{part}» از سفارش {number} داده شده است.',
+
   'receive.title': 'تحویل و بررسی',
   'receive.step.who': 'چه کسی کار آورده؟',
   'receive.step.which': 'کدام برگهٔ کار را آورده؟',
@@ -572,6 +581,10 @@ const messages = {
   'progress.accepted': '{count} سالم',
   'progress.rejected': '{count} خراب',
   'progress.late': '{count} دیرکرد',
+  'progress.columnGive': 'دادن کار',
+  'progress.give': 'دادن به کنتراتی',
+  'progress.partSpoken': 'قسمت {part}',
+  'progress.saveFirst': 'اول تعداد را ذخیره کنید',
 
   'reports.title': 'گزارش‌ها',
   'reports.hint': 'کاری که پیش کنتراتی‌هاست، حسابشان و کیفیت کارشان؛ هر بار که باز شود، از نو جمع زده می‌شود.',

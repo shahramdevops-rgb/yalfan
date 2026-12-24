@@ -92,7 +92,8 @@ Tailwind's own scales, these steps:
   a smaller title inside a card `font-bold` (`h3`).
 - Text `text-base`; hints and labels `text-sm`; badges and the line under an amount `text-xs`.
 - Card: `rounded-2xl`, `p-4` on a phone and `p-6` from `sm`, `shadow-sm`, `ring-1 ring-line`.
-- Fields and buttons: `h-12 rounded-lg`; chips `h-10 rounded-full`.
+- Fields and buttons: `h-12 rounded-lg`; chips `h-10 rounded-full`; a button in a list's row `h-9`
+  (`ButtonLink` with `inRow`), since one of the usual height would stretch every row.
 - Only logical sides (`ms-`, `pe-`, `start-`, `text-end`…); a physical one fails the lint
   (ADR 0015), because the store will also be left to right.
 
@@ -115,7 +116,7 @@ this (only the colours are checked by a test); the review does.
 | `Notice` | A sentence in a soft box: `warning` before going on, `danger` for a refused save |
 | `StatusBadge` | A short state beside a name: «غیرفعال» (`muted`), «جاری» (`brand`), «از آینده» (`warning`), an SMS that was not sent or did not arrive (`danger`, ADR 0055 point 14) |
 | `Button` | An action: `primary` (one per form), `secondary`, `danger` (a step that takes something away), `link` |
-| `ButtonLink` | A link to another page that looks like a button («مدل جدید») |
+| `ButtonLink` | A link to another page that looks like a button («مدل جدید»). `inRow` for the one thing done from a list's row (a part given out from its order, 2.12b): smaller, and only where that is what the page is opened for; any other way out of a row is a `TextLink` |
 | `TextLink` | A quiet link to another page («بازگشت به فهرست», «تاریخچه») |
 | `TextField`, `TextAreaField` | Text typed with its label, hint and error |
 | `AmountField`, `Money` | An amount typed, or shown: always Rial, with the Toman words under it (ADR 0002, ADR 0024). Never write an amount out by hand |
@@ -186,6 +187,8 @@ in the page:
   address, so the back button goes back one step, and puts the focus on what each step picks next.
   Its last step puts the focus on the summary, not the button, so a second Enter does not send it
   unread; a last step that is itself typed (receiving's counts) says on its button what it records.
+  Opened from a record that already answers a step (an order's part, 2.12b, ADR 0003 points 28 to 34),
+  the same page leaves that step out, and its first step goes back to the record.
 - **A page whose numbers are acted on** (what he brought, a correction) waits for its read
   (`isReading`) and draws nothing from an earlier page's copy; when its record changes under it, it
   says so (`useOthersChanges`) and never that nothing was saved, since the change may be its own,

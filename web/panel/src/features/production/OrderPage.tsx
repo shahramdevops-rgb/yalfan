@@ -20,7 +20,7 @@ import { Switch } from '../../shared/ui/Switch';
 import { toast } from '../../shared/ui/toasts';
 import { productKey, productsApi, type ProductDetails } from '../catalog/productsApi';
 import { OrderPieces, OrderTotal } from './OrderFields';
-import { modelTitle, noSize, orderLines, piecesOf, sizeBoxes, tooMany, type Pieces } from './orderForm';
+import { modelTitle, noSize, orderLines, piecesChanged, piecesOf, sizeBoxes, tooMany, type Pieces } from './orderForm';
 import { isAboutPieces, orderChanged, orderKey, orderSearchesKey, ordersApi, type OrderDetails } from './ordersApi';
 import { OrderProgress } from './OrderProgress';
 import {
@@ -75,11 +75,13 @@ export function OrderPage() {
 function OrderView({ order, reload }: { order: OrderDetails; reload: () => Promise<unknown> }) {
   const queryClient = useQueryClient();
   const isOpen = order.status === 'open';
+  // Its pieces are still typed; a started order's, or a closed one's, are shown read only.
+  const typing = isOpen && !order.isStarted;
   const product = useQuery({
     queryKey: productKey(order.product.id),
     queryFn: () => productsApi.get(order.product.id),
-    // A started order's pieces are shown read only, so its model's sizes are not needed.
-    enabled: isOpen && !order.isStarted,
+    // Read only pieces need no sizes of the model.
+    enabled: typing,
   });
 
   const [busy, setBusy] = useState(false);
@@ -88,6 +90,9 @@ function OrderView({ order, reload }: { order: OrderDetails; reload: () => Promi
   const [staleNote, setStaleNote] = useState(false);
   // The revisions the page's own counts raised, across which the pieces' form stays as typed.
   const [countsRaised, setCountsRaised] = useState<FormRevisions>(() => new Map());
+  // The form whose pieces are typed and not saved; the one drawn after it starts from the order as saved.
+  const [unsavedForm, setUnsavedForm] = useState<number | null>(null);
+  const form = formRevision(countsRaised, order.revision);
 
   function saved(next: OrderDetails) {
     queryClient.setQueryData(orderKey(next.id), next);
@@ -158,12 +163,13 @@ function OrderView({ order, reload }: { order: OrderDetails; reload: () => Promi
 
       <OrderProgress
         order={order}
+        unsaved={typing && unsavedForm === form}
         write={write}
         onStale={stale}
         onCountsSaved={(from, to) => setCountsRaised((kept) => keepForm(kept, from, to))}
       />
 
-      {!isOpen || order.isStarted ? (
+      {!typing ? (
         <Contents order={order} />
       ) : product.isPending ? (
         <ListSkeleton rows={4} />
@@ -173,11 +179,12 @@ function OrderView({ order, reload }: { order: OrderDetails; reload: () => Promi
         // Drawn anew from each revision, so what is typed always starts from the order as saved,
         // except the revisions the page's own counts raised, which change nothing of the pieces.
         <OrderForm
-          key={formRevision(countsRaised, order.revision)}
+          key={form}
           order={order}
           product={product.data}
           write={write}
           onStale={stale}
+          onUnsaved={(unsaved) => setUnsavedForm(unsaved ? form : null)}
         />
       )}
     </div>
@@ -218,11 +225,14 @@ function OrderForm({
   product,
   write,
   onStale,
+  onUnsaved,
 }: {
   order: OrderDetails;
   product: ProductDetails;
   write: OrderWrite;
   onStale: () => Promise<void>;
+  /** Whether the pieces typed differ from the order's own, said at each key. */
+  onUnsaved: (unsaved: boolean) => void;
 }) {
   // The revision the pieces were drawn from: what is typed is a change from it, also once the page's
   // own counts have raised the order's revision since (`useOrderWrites`).
@@ -274,6 +284,7 @@ function OrderForm({
         pieces={pieces}
         onChange={(next) => {
           setPieces(next);
+          onUnsaved(piecesChanged(next, boxes, order.lines));
           setErrors((before) => ({ ...before, pieces: undefined }));
         }}
         tooMany={over}

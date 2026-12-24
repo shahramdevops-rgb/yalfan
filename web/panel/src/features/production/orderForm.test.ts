@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dueFromDays, noSize, orderLines, piecesOf, sizeBoxes, tooMany, typedDigits } from './orderForm';
+import {
+  addDays,
+  dueFromDays,
+  noSize,
+  orderLines,
+  piecesChanged,
+  piecesOf,
+  sizeBoxes,
+  tooMany,
+  typedDigits,
+} from './orderForm';
 
 const small = { id: 'small', name: 'کوچک' };
 const large = { id: 'large', name: 'بزرگ' };
@@ -68,5 +78,32 @@ describe('the boxes shown', () => {
 
   it('offers no new size of a model switched off', () => {
     expect(sizeBoxes({ isActive: false, sizes: [small, large] }, [{ size: large, quantity: 5 }])).toEqual([large]);
+  });
+});
+
+describe('pieces typed and not saved', () => {
+  const boxes = [small, large];
+  const saved = [
+    { size: small, quantity: 150 },
+    { size: large, quantity: 100 },
+  ];
+  const typed = (change: Record<string, string>) => piecesChanged({ ...piecesOf(saved), ...change }, boxes, saved);
+
+  it('are none while the form says what the order has, also when a number is typed back', () => {
+    expect(typed({})).toBe(false);
+    expect(typed({ small: '0150' })).toBe(false);
+  });
+
+  it('are a number changed, taken off, or added', () => {
+    expect(typed({ small: '120' })).toBe(true);
+    expect(typed({ large: '' })).toBe(true);
+    expect(piecesChanged({ small: '150', large: '5' }, boxes, [{ size: small, quantity: 150 }])).toBe(true);
+  });
+
+  it('are seen on a model without sizes, and when pieces of no size move to one', () => {
+    const plain = [{ size: null, quantity: 300 }];
+    expect(piecesChanged({ [noSize]: '300' }, [{ id: noSize, name: null }], plain)).toBe(false);
+    expect(piecesChanged({ [noSize]: '301' }, [{ id: noSize, name: null }], plain)).toBe(true);
+    expect(piecesChanged({ [noSize]: '', small: '300' }, [{ id: noSize, name: null }, small], plain)).toBe(true);
   });
 });

@@ -6,6 +6,32 @@ import { t } from '../../shared/i18n/fa';
 import { typedDigits } from './orderForm';
 import type { OrderCounts, OrderDetails } from './ordersApi';
 
+/** One outside part's numbers on the order. */
+export type PartRow = OrderDetails['progress']['parts'][number];
+
+/**
+ * Why work cannot be given out of an order's part now, or null when it can: what the API would refuse
+ * (ADR 0003 point 8), so the order's page offers nothing it then refuses, and the steps opened from it
+ * say which it is when that has changed since.
+ */
+export type GiveProblem = 'closed' | 'missing' | 'inactive' | 'allGiven';
+
+export function giveProblem(order: Pick<OrderDetails, 'status'>, row: PartRow | undefined): GiveProblem | null {
+  if (order.status !== 'open') {
+    return 'closed';
+  }
+
+  if (!row?.part.stage) {
+    return 'missing';
+  }
+
+  if (!row.part.isActive) {
+    return 'inactive';
+  }
+
+  return row.left > 0 ? null : 'allGiven';
+}
+
 /**
  * One save of the order's page, sent once the saves before it have answered, from the revision its
  * change was made from moved on by the page's own saves (`revisionToSend`). `send` gets that

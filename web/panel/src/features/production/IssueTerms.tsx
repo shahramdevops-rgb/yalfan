@@ -18,12 +18,18 @@ import type { ContractorJob, IssuingDetails, OpenWorkOrder } from './workOrdersA
 
 const digits = (value: number | string) => toPersianDigits(String(value));
 
-/** The job a step is about, as its card's title says it: the part, the model, the order. */
-function JobHeading({ job }: { job: ContractorJob }) {
+/**
+ * The job a step is about, as its card's title says it: the part, the model, the order; and the pieces
+ * left, where the step does not say them itself.
+ */
+export function JobHeading({ job, left }: { job: Pick<ContractorJob, 'part' | 'product' | 'order'>; left?: number }) {
   return (
     <div>
       <h2 className="text-lg font-bold">{jobTitle(job.part, job.product)}</h2>
-      <p className="mt-1 text-sm text-muted">{t('issue.orderOf', { number: digits(job.order.number) })}</p>
+      <p className="mt-1 text-sm text-muted">
+        {t('issue.orderOf', { number: digits(job.order.number) })}
+        {left !== undefined && `${t('list.separator')}${t('issue.left', { count: digits(left) })}`}
+      </p>
     </div>
   );
 }

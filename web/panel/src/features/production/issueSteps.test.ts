@@ -4,12 +4,15 @@ import {
   agreedRate,
   countProblem,
   dueOnOf,
+  giveAddress,
+  givenAddress,
   issuedAddress,
   noTerms,
   readAddress,
   refusalStep,
   shownStep,
   stepBefore,
+  stepsOf,
   type IssueAddress,
 } from './issueSteps';
 
@@ -62,6 +65,46 @@ describe('the address', () => {
     expect(stepBefore('check')).toBe('rate');
     expect(stepBefore('job')).toBe('who');
     expect(stepBefore('who')).toBeNull();
+  });
+});
+
+describe("the steps opened from an order's page", () => {
+  const all = { order: 'o1', part: 'p1', contractor: 'c1' };
+  const readBack = (address: string) => readAddress(new URL(`http://x${address}`).searchParams, 'o1');
+
+  it('do not ask for the job, which is known', () => {
+    expect(stepsOf('order')).toEqual(['who', 'count', 'rate', 'check']);
+    expect(stepBefore('count', 'order')).toBe('who');
+    expect(stepBefore('who', 'order')).toBeNull();
+  });
+
+  it("have their addresses under the order's own, the part in each from the first", () => {
+    expect(giveAddress('who', all)).toBe('/orders/o1/give?part=p1');
+    expect(giveAddress('count', all)).toBe('/orders/o1/give?part=p1&contractor=c1');
+    expect(giveAddress('rate', all)).toBe('/orders/o1/give?part=p1&contractor=c1&step=rate');
+    expect(giveAddress('check', all)).toBe('/orders/o1/give?part=p1&contractor=c1&step=check');
+  });
+
+  it('read back what they wrote, the order from the path', () => {
+    expect(readBack(giveAddress('rate', all))).toEqual({ ...chosen, step: 'rate' });
+    expect(readBack(givenAddress('o1', 'c1', 'w9'))).toEqual({ ...chosen, part: null, issued: 'w9' });
+  });
+
+  it('go from who to the count, and back to who when the address names no part', () => {
+    expect(shownStep({ ...chosen, contractor: null }, allDone, 'order')).toBe('who');
+    expect(shownStep(chosen, allDone, 'order')).toBe('count');
+    expect(shownStep({ ...chosen, part: null }, allDone, 'order')).toBe('who');
+    expect(shownStep({ ...chosen, step: 'check' }, { count: false, rate: false }, 'order')).toBe('count');
+  });
+
+  it('take a refusal of the job to who, where the order is read again, and a missing rate to the rate', () => {
+    expect(refusalStep('production.order_closed', 'order')).toBe('who');
+    expect(refusalStep('production.part_inactive', 'order')).toBe('who');
+    expect(refusalStep('production.contractor_stage_missing', 'order')).toBe('who');
+    expect(refusalStep('production.part_rate_missing', 'order')).toBe('rate');
+    expect(refusalStep('production.rate_changed', 'order')).toBe('rate');
+    expect(refusalStep('production.quantity_over_remaining', 'order')).toBe('count');
+    expect(refusalStep('production.order_changed', 'order')).toBe('check');
   });
 });
 

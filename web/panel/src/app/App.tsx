@@ -45,8 +45,11 @@ const router = createBrowserRouter([
           { path: 'orders', element: <OrdersPage /> },
           { path: 'orders/new', element: <NewOrderPage /> },
           { path: 'orders/:id', element: <OrderPage /> },
+          // One part of the order given out (2.12b): the steps of giving work out, the job known. A key
+          // for each of the two ways in, so nothing said on one is still there on the other.
+          { path: 'orders/:id/give', element: <IssuePage key="order" way="order" /> },
           // Giving work out, taking it back (2.9, 2.9b), and one work order's own page.
-          { path: 'work-orders/new', element: <IssuePage /> },
+          { path: 'work-orders/new', element: <IssuePage key="contractor" way="contractor" /> },
           { path: 'work-orders/receive', element: <ReceivePage /> },
           { path: 'work-orders/:id', element: <WorkOrderPage /> },
           // The contractors' reports (2.11b, ADR 0043), a tab each in the address; for every staff role.

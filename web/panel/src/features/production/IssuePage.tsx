@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type RefObject } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { toProblem } from '@yalfan/shared/api/problem';
 import { refusalMessage } from '../../shared/api/refusal';
 import { dayInTehran, formatWeekdayDay } from '@yalfan/shared/format/dates';
@@ -13,29 +13,34 @@ import { PageHeader } from '../../shared/ui/PageHeader';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { SearchPicker, type PickerItem } from '../../shared/ui/SearchPicker';
 import { useSettled } from '../../shared/ui/useSettled';
-import { partiesApi, partySearchKey } from '../parties/partiesApi';
+import { contractorsOfStageKey, partiesApi, partySearchKey, searchContractorsOfStage } from '../parties/partiesApi';
 import { focusVisible } from '../../shared/ui/focusVisible';
-import { JobStep } from './IssueJobs';
+import { JobStep, OpenWorkCard, ReworkNotice } from './IssueJobs';
 import {
   addressOf,
   agreedRate,
   countProblem,
   dueOnOf,
+  giveAddress,
+  givenAddress,
   issuedAddress,
   jobTitle,
   noTerms,
+  orderAddress,
   readAddress,
   refusalStep,
   shownStep,
   stepBefore,
-  steps,
+  stepsOf,
   type Step,
   type Terms,
+  type Way,
 } from './issueSteps';
-import { CheckStep, CountStep, RateStep } from './IssueTerms';
+import { CheckStep, CountStep, JobHeading, RateStep } from './IssueTerms';
 import { StepBar } from './StepBar';
-import { orderKey, orderSearchesKey } from './ordersApi';
+import { orderKey, ordersApi, orderSearchesKey, type OrderDetails } from './ordersApi';
 import { PrintSlip } from './PrintSlip';
+import { giveProblem, type GiveProblem } from './progress';
 import {
   contractorWorkKey,
   issuingKey,
@@ -77,10 +82,15 @@ interface Refusal {
  * page is open, and the days typed last are offered again on the next work order (decided on the
  * plan of 2.9, ADR 0031: a choice remembered where it repeats). The API decides: a refusal takes
  * the operator back to the step whose choice no longer holds, with its reads loaded again.
+ *
+ * Opened from an order's page beside a part (`way="order"`, 2.12b), the job is known: the second step
+ * is not asked, only those who do the part's kind of work are offered, and what the second step says of
+ * the one picked (his work still out, the rework he owes) is said on the count's instead.
  */
-export function IssuePage() {
+export function IssuePage({ way }: { way: Way }) {
   const [params] = useSearchParams();
-  const address = readAddress(params);
+  const { id: ofOrder } = useParams();
+  const address = readAddress(params, way === 'order' ? ofOrder : undefined);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const today = dayInTehran();
@@ -109,22 +119,44 @@ export function IssuePage() {
     queryFn: () => workOrdersApi.issuing(order ?? '', part ?? '', contractor ?? ''),
     enabled: jobId !== null,
   });
+  // Read again after a refusal, so the first step says what has changed of the order.
+  const given = useQuery({
+    queryKey: orderKey(order ?? ''),
+    queryFn: () => ordersApi.get(order ?? ''),
+    enabled: way === 'order',
+  });
 
   const job = jobs.data?.jobs.find((each) => each.order.id === order && each.part.id === part) ?? null;
   const left = issuing.data?.piecesLeft ?? 0;
+  const gone = !job || left <= 0;
+  // His jobs may be kept from before this order was made, and are then read again: until they are, a job
+  // they lack is not said to be gone (found by the review of 2.12b).
+  const readingJob = gone && (jobs.isFetching || issuing.isFetching);
   const dueOn = dueOnOf(terms.days, today);
   const rate = agreedRate(terms, issuing.data?.modelRate?.amount ?? null);
-  const step = shownStep(address, {
-    count: issuing.data !== undefined && countProblem(terms.count, left) === null && dueOn !== null,
-    rate: rate !== null,
-  });
+  const step = shownStep(
+    address,
+    {
+      count: issuing.data !== undefined && countProblem(terms.count, left) === null && dueOn !== null,
+      rate: rate !== null,
+    },
+    way,
+  );
 
-  const choices = { contractor, order, part };
-  const go = (to: Step) => {
+  const at = (to: Step, picked = contractor) =>
+    way === 'order' && order
+      ? giveAddress(to, { order, part: part ?? '', contractor: picked })
+      : addressOf(to, { contractor: picked, order, part });
+  const go = (to: Step, picked?: string) => {
     setRefusal(null);
-    void navigate(addressOf(to, choices));
+    void navigate(at(to, picked));
   };
-  const before = stepBefore(step);
+  const before = stepBefore(step, way);
+  const back = before
+    ? { to: at(before), label: t('issue.back') }
+    : way === 'order' && order
+      ? { to: orderAddress(order), label: t('give.back') }
+      : undefined;
   const name = jobs.data?.contractor.fullName ?? '';
   const said = (on: Step) => (refusal?.step === on ? refusal.message : null);
 
@@ -153,26 +185,30 @@ export function IssuePage() {
       void queryClient.invalidateQueries({ queryKey: orderSearchesKey });
       // Nothing typed is kept for a second issue by mistake from the back button; the days are.
       setTyped({ job: null, terms: { ...noTerms, days: terms.days } });
-      void navigate(issuedAddress(contractor, issued.id), { replace: true });
+      void navigate(
+        way === 'order' ? givenAddress(order, contractor, issued.id) : issuedAddress(contractor, issued.id),
+        { replace: true },
+      );
     } catch (error) {
       const { code } = toProblem(error);
-      const back = refusalStep(code);
+      const backTo = refusalStep(code, way);
       // Read again before the step is shown: its message says to look at the new rate or pieces
       // left, so the step must not draw the old ones first (found by the walk on the real API).
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: contractorWorkKey(contractor) }),
         queryClient.invalidateQueries({ queryKey: issuingsKey }),
+        queryClient.invalidateQueries({ queryKey: orderKey(order) }),
       ]);
       setRefusal({
-        step: back,
+        step: backTo,
         message: code === 'production.order_changed' ? t('issue.orderMoved') : refusalMessage(error),
       });
       if (code === 'production.rate_changed') {
         change({ rateKind: null, otherRate: '' });
       }
 
-      if (back !== 'check') {
-        void navigate(addressOf(back, choices), { replace: true });
+      if (backTo !== 'check') {
+        void navigate(at(backTo), { replace: true });
       }
     } finally {
       setBusy(false);
@@ -180,10 +216,11 @@ export function IssuePage() {
   }
 
   if (address.issued && contractor) {
-    return <IssuedPage id={address.issued} contractor={contractor} />;
+    return <IssuedPage id={address.issued} contractor={contractor} way={way} />;
   }
 
-  const stepIndex = steps.indexOf(step);
+  const inOrder = stepsOf(way);
+  const stepIndex = inOrder.indexOf(step);
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -191,22 +228,28 @@ export function IssuePage() {
         title={t('issue.title')}
         hint={t('issue.step', {
           step: digits(stepIndex + 1),
-          count: digits(steps.length),
+          count: digits(inOrder.length),
           name: t(stepNames[step]),
         })}
-        back={before ? { to: addressOf(before, choices), label: t('issue.back') } : undefined}
+        back={back}
       />
-      <StepBar index={stepIndex} count={steps.length} />
+      <StepBar index={stepIndex} count={inOrder.length} />
 
-      {step === 'who' ? (
-        <WhoStep
-          onPick={(id) => {
-            setRefusal(null);
-            void navigate(addressOf('job', { contractor: id }));
-          }}
-          refusal={said('who')}
-        />
-      ) : jobs.isPending || open.isPending || (step !== 'job' && issuing.isPending) ? (
+      {step === 'who' && way === 'order' ? (
+        given.isPending ? (
+          <ListSkeleton rows={4} />
+        ) : given.isError ? (
+          toProblem(given.error).code === 'production.order_not_found' ? (
+            <p className="text-body">{t('order.notFound')}</p>
+          ) : (
+            <LoadError error={given.error} onRetry={() => void given.refetch()} />
+          )
+        ) : (
+          <WhoForPart order={given.data} part={part} onPick={(id) => go('count', id)} refusal={said('who')} />
+        )
+      ) : step === 'who' ? (
+        <WhoStep onPick={(id) => go('job', id)} refusal={said('who')} />
+      ) : jobs.isPending || open.isPending || (step !== 'job' && (issuing.isPending || readingJob)) ? (
         <ListSkeleton rows={4} />
       ) : jobs.isError ? (
         toProblem(jobs.error).code === 'production.contractor_not_found' ? (
@@ -220,21 +263,31 @@ export function IssuePage() {
         <JobStep jobs={jobs.data} open={open.data.workOrders} refusal={said('job')} />
       ) : issuing.isError ? (
         <LoadError error={issuing.error} onRetry={() => void issuing.refetch()} />
-      ) : !job || !issuing.data || issuing.data.piecesLeft <= 0 ? (
+      ) : gone || !issuing.data ? (
         <div className="flex flex-col items-start gap-2">
           <Notice tone="warning">{t('issue.jobGone')}</Notice>
-          <TextLink to={addressOf('job', choices)}>{t('issue.toJobs', { name })}</TextLink>
+          {way === 'order' && order ? (
+            <TextLink to={orderAddress(order)}>{t('give.back')}</TextLink>
+          ) : (
+            <TextLink to={at('job')}>{t('issue.toJobs', { name })}</TextLink>
+          )}
         </div>
       ) : step === 'count' ? (
-        <CountStep
-          job={job}
-          left={left}
-          terms={terms}
-          onChange={change}
-          onNext={() => go('rate')}
-          today={today}
-          refusal={said('count')}
-        />
+        <>
+          {way === 'order' && <ReworkNotice name={name} open={open.data.workOrders} />}
+          <CountStep
+            job={job}
+            left={left}
+            terms={terms}
+            onChange={change}
+            onNext={() => go('rate')}
+            today={today}
+            refusal={said('count')}
+          />
+          {way === 'order' && open.data.workOrders.length > 0 && (
+            <OpenWorkCard name={name} open={open.data.workOrders} />
+          )}
+        </>
       ) : step === 'rate' ? (
         <RateStep
           job={job}
@@ -265,14 +318,26 @@ export function IssuePage() {
 /**
  * Step 1, «به چه کسی؟»: the shared `SearchPicker` over the active contractors, searched on the
  * server (decided on the plan of 2.9: about forty, found by a few letters, as a model on a new
- * order), each with his kinds of work under his name. Picking one goes on to his jobs.
+ * order), each with his kinds of work under his name. Picking one goes on to his jobs. With a `stage`,
+ * only those who do that kind of work are offered, under what they are to be given.
  */
-function WhoStep({ onPick, refusal }: { onPick: (id: string) => void; refusal: string | null }) {
+function WhoStep({
+  onPick,
+  refusal,
+  stage,
+  children,
+}: {
+  onPick: (id: string) => void;
+  refusal: string | null;
+  stage?: { id: string; name: string };
+  children?: ReactNode;
+}) {
   const [query, setQuery] = useState('');
   const search = useSettled(query.trim());
   const contractors = useQuery({
-    queryKey: partySearchKey('contractors', search, false, 1),
-    queryFn: () => partiesApi.contractors.search(search, false, 1),
+    queryKey: stage ? contractorsOfStageKey(search, stage.id) : partySearchKey('contractors', search, false, 1),
+    queryFn: () =>
+      stage ? searchContractorsOfStage(search, stage.id) : partiesApi.contractors.search(search, false, 1),
     placeholderData: keepPreviousData,
   });
   const settling = query.trim() !== search || contractors.isPending || contractors.isPlaceholderData;
@@ -285,6 +350,7 @@ function WhoStep({ onPick, refusal }: { onPick: (id: string) => void; refusal: s
 
   return (
     <Card gap={4}>
+      {children}
       {refusal && <Notice tone="danger">{refusal}</Notice>}
       {contractors.isError ? (
         <LoadError error={contractors.error} onRetry={() => void contractors.refetch()} />
@@ -296,9 +362,17 @@ function WhoStep({ onPick, refusal }: { onPick: (id: string) => void; refusal: s
           items={items}
           chosen={null}
           onPick={(item) => item && onPick(item.id)}
-          emptyText={search ? t('issue.contractorNotFound', { search }) : t('issue.noContractors')}
+          emptyText={
+            stage
+              ? search
+                ? t('give.notFound', { search, stage: stage.name })
+                : t('give.nobody', { stage: stage.name })
+              : search
+                ? t('issue.contractorNotFound', { search })
+                : t('issue.noContractors')
+          }
           loading={settling}
-          hint={t('issue.contractorHint')}
+          hint={stage ? t('moveWork.toHint', { stage: stage.name }) : t('issue.contractorHint')}
           autoFocus
         />
       )}
@@ -306,13 +380,55 @@ function WhoStep({ onPick, refusal }: { onPick: (id: string) => void; refusal: s
   );
 }
 
+const giveProblems: Record<GiveProblem, MessageKey> = {
+  closed: 'give.closed',
+  missing: 'give.missing',
+  inactive: 'give.inactive',
+  allGiven: 'give.allGiven',
+};
+
+/**
+ * Step 1 from an order's page (2.12b): the part to give out and its pieces left, and under them those who
+ * do its kind of work. When it cannot be given any more (the order closed, the part switched off or all
+ * given since the page was opened), it says so before anyone is picked.
+ */
+function WhoForPart({
+  order,
+  part,
+  onPick,
+  refusal,
+}: {
+  order: OrderDetails;
+  part: string | null;
+  onPick: (id: string) => void;
+  refusal: string | null;
+}) {
+  const row = order.progress.parts.find((each) => each.part.id === part);
+  const problem = giveProblem(order, row);
+
+  if (problem || !row?.part.stage) {
+    return (
+      <Notice tone="warning">
+        {t(giveProblems[problem ?? 'missing'], { number: digits(order.number), part: row?.part.name ?? '' })}
+      </Notice>
+    );
+  }
+
+  return (
+    <WhoStep onPick={onPick} refusal={refusal} stage={row.part.stage}>
+      <JobHeading job={{ part: row.part, product: order.product, order }} left={row.left} />
+    </WhoStep>
+  );
+}
+
 /**
  * The page that says a work order was issued, read from the work order itself: what went to whom
- * and by when, then «کار دیگر برای …», where the focus goes, and «نفر دیگر». It does not promise
+ * and by when, then «کار دیگر برای …», where the focus goes, and «نفر دیگر». Opened from an order's page,
+ * the focus goes to the way back to it, since its next part is most often given next. It does not promise
  * that the manager is told of a late one: the late list comes with 2.11. The slip is printed from here
  * too, last and quiet, because the workshop may not print it at all (2.9d).
  */
-function IssuedPage({ id, contractor }: { id: string; contractor: string }) {
+function IssuedPage({ id, contractor, way }: { id: string; contractor: string; way: Way }) {
   const workOrder = useQuery({ queryKey: workOrderKey(id), queryFn: () => workOrdersApi.get(id) });
   const actions = useRef<HTMLDivElement>(null);
   const loaded = workOrder.data !== undefined;
@@ -331,7 +447,7 @@ function IssuedPage({ id, contractor }: { id: string; contractor: string }) {
       ) : workOrder.isError ? (
         <LoadError error={workOrder.error} onRetry={() => void workOrder.refetch()} />
       ) : (
-        <IssuedCard workOrder={workOrder.data} contractor={contractor} actions={actions} />
+        <IssuedCard workOrder={workOrder.data} contractor={contractor} way={way} actions={actions} />
       )}
     </div>
   );
@@ -340,13 +456,17 @@ function IssuedPage({ id, contractor }: { id: string; contractor: string }) {
 function IssuedCard({
   workOrder,
   contractor,
+  way,
   actions,
 }: {
   workOrder: WorkOrderDetails;
   contractor: string;
+  way: Way;
   actions: RefObject<HTMLDivElement | null>;
 }) {
   const name = workOrder.contractor.fullName;
+  const { productionOrder } = workOrder;
+  const jobsAddress = addressOf('job', { contractor });
   return (
     <Card gap={5}>
       <div>
@@ -360,11 +480,22 @@ function IssuedCard({
         {t('list.separator')}
         {jobTitle(workOrder.part, workOrder.product)}
         {t('list.separator')}
-        {t('issue.orderOf', { number: digits(workOrder.productionOrder.number) })}
+        {t('issue.orderOf', { number: digits(productionOrder.number) })}
       </p>
       <div ref={actions} className="flex flex-wrap items-center gap-4">
-        <ButtonLink to={addressOf('job', { contractor })}>{t('issue.another', { name })}</ButtonLink>
-        <TextLink to={addressOf('who', {})}>{t('issue.someoneElse')}</TextLink>
+        {way === 'order' ? (
+          <>
+            <ButtonLink to={orderAddress(productionOrder.id)}>
+              {t('give.toOrder', { number: digits(productionOrder.number) })}
+            </ButtonLink>
+            <TextLink to={jobsAddress}>{t('issue.another', { name })}</TextLink>
+          </>
+        ) : (
+          <>
+            <ButtonLink to={jobsAddress}>{t('issue.another', { name })}</ButtonLink>
+            <TextLink to={addressOf('who', {})}>{t('issue.someoneElse')}</TextLink>
+          </>
+        )}
         <PrintSlip workOrder={workOrder} variant="link" />
       </div>
     </Card>

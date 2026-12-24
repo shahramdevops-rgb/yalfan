@@ -153,8 +153,9 @@ and English texts) and 11.5d (the prints, the collections, care and delivery), r
 the same day** in a worktree beside 3.10: a model's price, from the panel to the store (ADR 0079).
 **2.12 split 1405/10/03 in its plan** into 2.12 (the order), 2.12b (giving work out from its page) and 2.12c (a
 model without fabrics and colours), reason under 2.12b and 2.12c; **2.12 done the same day** in a worktree beside
-them: an order is a model and a count, per size when it has sizes (ADR 0080).
-**Next:** the developer chooses: 2.12b, 2.12c, 11.5b, 11.5c or 11.5d.
+them: an order is a model and a count, per size when it has sizes (ADR 0080). **2.12b done the same day**: work given out
+from the order's page, beside the part it is for (ADR 0003 points 28 to 34).
+**Next:** the developer chooses: 2.12c, 11.5b, 11.5c or 11.5d.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -799,14 +800,12 @@ reasons in `docs/design/flows.md`):
   together. Answered on the plan (accepted as written, «موافقم شروع کن»): a work order still says one number,
   not one per size; colours are deleted, not hidden (2.12c). Split there into three, each reviewed on its own.
   Left open: the owner has not seen it. Whole entry and report in docs/roadmap-done.md.
-- **2.12b Giving work out from the order's page.** Split from 2.12 on its plan, 1405/10/03, because this is what
-  the developer could not find («هنوز نمیدونم چجوری باید یه کار رو سفارش بدم و تحویل کنترات کار ها بدم»): the
-  order's page only shows the pieces left, and work is given out from another page that starts from the
-  contractor. Beside each outside part with pieces left, «دادن به کنتراتی»: the order and the part are known, so
-  only the contractor (those who do the part's kind of work), the count and days, and the rate are asked. A part
-  with no rate shows «نوشتن نرخ» in its place. «صدور کار» stays as it is, since the owner chose it (ADR 0003);
-  this is a second way in, to the same steps. The contractors' search already takes a stage, so it likely needs
-  no new API. *Done when:* an order is opened and its parts given out without leaving its page's path.
+- **2.12b Giving work out from the order's page.** Done 1405/10/03 (ADR 0003 points 28 to 34): beside each
+  outside part with pieces left, «دادن به کنتراتی» opens the steps of «صدور کار» with the job known, four of
+  them, offering only those who do the part's kind of work, and comes back to the order; a part with no rate
+  shows «نوشتن نرخ», and pieces typed and not saved are asked to be saved first, since the first work order
+  freezes them. No API change. Accepted as written («شروع کن»). Left open: the owner has not seen it. Whole
+  entry and report in docs/roadmap-done.md.
 - **2.12c A model without fabrics and colours.** Split from 2.12 on its plan, 1405/10/03: production asks for
   neither (ADR 0080) and the store's bags come from their photos (ADR 0070), so «کیف‌ها» on a model's page and on
   the new model's, and the colour list, are read by nothing that matters. Both go, code and rows (test data

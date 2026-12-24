@@ -64,6 +64,16 @@ export function orderLines(pieces: Pieces, boxes: readonly SizeBox[]): { sizeId:
     .filter((line) => line.quantity > 0);
 }
 
+/**
+ * Whether the pieces typed say something else than the order has saved. Work given out while they do
+ * would freeze the order at the pieces saved, and what was typed would be lost (ADR 0003 point 30).
+ */
+export function piecesChanged(pieces: Pieces, boxes: readonly SizeBox[], saved: readonly Line[]): boolean {
+  const typed = orderLines(pieces, boxes);
+  const before = new Map(saved.map((line) => [line.size?.id ?? noSize, line.quantity]));
+  return typed.length !== before.size || typed.some((line) => before.get(line.sizeId ?? noSize) !== line.quantity);
+}
+
 /** The boxes with more pieces than an order may ask for. */
 export function tooMany(pieces: Pieces): string[] {
   return Object.entries(pieces)

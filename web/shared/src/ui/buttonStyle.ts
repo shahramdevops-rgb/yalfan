@@ -14,9 +14,10 @@ const variants: Record<ButtonVariant, string> = {
 /**
  * The look of a button, shared by `Button` and by `ButtonLink`, a link that goes to another page
  * («مدل جدید»), so the two can never drift apart. Large and clear on purpose: the office operator
- * is not technical (CLAUDE.md).
+ * is not technical (CLAUDE.md). `inRow` is smaller, for a button that stands in a list's row, which one
+ * of the usual height would stretch.
  */
-export function buttonClass(variant: ButtonVariant, extra = ''): string {
-  const size = variant === 'link' ? 'px-1 py-1 text-sm' : 'h-12 px-5 text-base';
+export function buttonClass(variant: ButtonVariant, extra = '', inRow = false): string {
+  const size = variant === 'link' ? 'px-1 py-1 text-sm' : inRow ? 'h-9 px-3 text-sm' : 'h-12 px-5 text-base';
   return `inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed ${size} ${variants[variant]} ${extra}`;
 }

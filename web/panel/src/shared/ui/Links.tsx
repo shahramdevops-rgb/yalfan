@@ -4,19 +4,22 @@ import { buttonClass } from '@yalfan/shared/ui/buttonStyle';
 
 /**
  * A link to another page that looks like a button, such as «مدل جدید». A link and not a button,
- * so the browser's own ways of following a link (a new tab, the address on hover) still work.
+ * so the browser's own ways of following a link (a new tab, the address on hover) still work. In a
+ * list's row (`inRow`) it is smaller, and takes no height of its own from the row.
  */
 export function ButtonLink({
   to,
   variant = 'primary',
+  inRow = false,
   children,
 }: {
   to: string;
   variant?: 'primary' | 'secondary';
+  inRow?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Link to={to} className={buttonClass(variant)}>
+    <Link to={to} className={buttonClass(variant, inRow ? '-my-2' : '', inRow)}>
       {children}
     </Link>
   );

@@ -257,7 +257,13 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       new RegExp(`^/panel/ledger/contractors/${uuid}$`),
       ([, id]) => (id === sample.contractorDetails.id ? { body: account } : notFound('ledger.contractor_not_found')),
     ],
-    ['GET', /^\/panel\/production\/rates$/, () => ({ body: sample.rateCard })],
+    [
+      'GET',
+      /^\/panel\/production\/rates$/,
+      (_, query) => ({
+        body: sample.rateCards.find((card) => card.productId === query.get('productId')) ?? sample.rateCard,
+      }),
+    ],
     ['GET', /^\/panel\/production\/rates\/history$/, () => ({ body: sample.rateHistory })],
     [
       'GET',

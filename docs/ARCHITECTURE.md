@@ -906,7 +906,7 @@ server in the developer's (both domains are in the developer's name until they a
 |---|---|---|
 | 0001 | Modular monolith with Clean Architecture | 0.1 |
 | 0002 | Money: stored unit, currency code; the Toman words shown under every amount | 0.3 (amended 1405/09/02 and 1405/09/04) |
-| 0003 | Rates and prices are copied onto the document; work orders issued: the model's rate or another, both copied, what was issued never changed; the printed slip | 2.2, 2.9, 2.9d (written) |
+| 0003 | Rates and prices are copied onto the document; work orders issued: the model's rate or another, both copied, what was issued never changed; the printed slip; giving work out from an order's page | 2.2, 2.9, 2.9d, 2.12b (written) |
 | 0004 | Stock as a movement ledger; a contractor is a warehouse | 6.2 |
 | 0005 | Gregorian UTC storage, localized display | 0.3 |
 | 0006 | Three-language store, Persian-only panels, catalog text in translation rows | 1.1 (written) |
