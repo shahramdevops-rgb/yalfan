@@ -164,8 +164,11 @@ Run from the repository root. Keep this section up to date when commands change.
   Restore (ADR 0045 points 24 to 37; docs/server.md, part 2): `./scripts/restore.ps1` into a
   throwaway local stack (it asks for the IBAN key unseen, so the developer runs it from a
   PowerShell window), or `-Server yalfan -Backup <name>` into the server's stack, whose database
-  must be empty; emptying it is a person's step. gpg's passphrase is typed in its own window, by
-  him. Never print or read `IBAN_ENCRYPTION_KEY` (no `grep` of the server's `.env`): copying it
+  must be empty; emptying it is a person's step. It gives back the bags' photos too, from the copies
+  `backup-pull.ps1` put in `photos`, each the database uses whose folder is missing (ADR 0075; on the
+  server at most 1500 MB a run, `-PhotoLimitMB`); `-Photos` gives back only those, the database as it
+  is (`-Server yalfan -Photos`, for a photo lost alone or the rest of a restore). gpg's passphrase is
+  typed in its own window, by him. Never print or read `IBAN_ENCRYPTION_KEY` (no `grep` of the server's `.env`): copying it
   into his password manager is his step, not yours, since a key in a session is in its transcript.
   Afterwards
   the API's `check-ibans` (`docker compose --profile restore run --rm -T check-ibans`) prints how

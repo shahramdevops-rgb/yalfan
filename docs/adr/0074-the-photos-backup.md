@@ -147,8 +147,8 @@ taken off stays in the developer's encrypted copies, and the server keeps a seco
 
 ## Consequences
 
-- The photos are in the backups from the next release on; on the server they are given back by hand
-  until 11.4l. docs/server.md still says never to remove the photos' volume with the database's.
+- The photos are in the backups from the next release on; the restore gives them back since 11.4l (ADR
+  0075). docs/server.md still says never to remove the photos' volume with the database's.
 - The photos take twice their room on the server's disk, and their backups as much again on the developer's
   machine.
 - A key changed later (ADR 0045, part 2 of docs/server.md) makes every photo again on the server the next

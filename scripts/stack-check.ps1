@@ -30,7 +30,11 @@
         failing the run by its name;
       - restores that backup with scripts/restore.ps1 into a second stack, empty (task 3.3b, ADR
         0045 point 36): a wrong plaintext hash refused, the rows, the migrations and a contractor's
-        IBAN read with its key; a full database refused; another key reads no IBAN;
+        IBAN read with its key; a full database refused; another key reads no IBAN; and the photos
+        the restored database uses given back (task 11.4l, ADR 0075), as the API made them, never
+        one taken off; then, with -Photos, a photo lost while the database is whole given back
+        alone, a tar that is not its manifest's refused before it is sent, no more sent than
+        -PhotoLimitMB, a photo with no backup named, each run sending only what is still missing;
       - stops it and removes its volumes, secrets and backups, unless -Keep (the backups, their key
         and the restore's stack go even then).
     One line per check, "ok" or "FAIL"; the exit code is 1 when any failed, and then the services'
@@ -164,6 +168,8 @@ $results = [System.Collections.Generic.List[bool]]::new()
 $warnings = 0
 # The restore's checks (task 3.3b) restore into a second stack of their own.
 $restoreProject = 'yalfan-check-restore'
+# The photos the backup checks put in, for the restore's checks of them (task 11.4l).
+$checkPhotos = $null
 # A contractor's IBAN, sealed beforehand the way the API seals one (ADR 0019) with a key used for
 # nothing else: the restore's checks read it back with this key, and the stack's own key, made fresh
 # for the run, must not read it. Sealed beforehand because Windows PowerShell has no AES-GCM. Not a
@@ -705,6 +711,8 @@ function Invoke-BackupChecks {
     "SELECT photo.id::uuid, '$model', '$bag', photo.n, 1, 1, '{}', now() FROM (VALUES ('$photoR', 0), ('$photoA', 1), ('$photoD', 2)) AS photo (id, n)"
     $rowsMade = Invoke-Compose @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--username', 'yalfan', '--dbname', 'yalfan', '-v', 'ON_ERROR_STOP=1', '--command', $photoRows)
     if ($photosMade.ExitCode -ne 0 -or $rowsMade.ExitCode -ne 0) { Add-Result 'photos and their rows are put in' $false "$($photosMade.Output) $($rowsMade.Output)"; return }
+    # The restore's checks give back the ones the restored database uses (task 11.4l).
+    $script:checkPhotos = @{ R = $photoR; D = $photoD; Model = $model; Bag = $bag }
     $photoDir = Join-Path $backupDir 'photos'
     $listPhotos = { (@(Get-ChildItem -LiteralPath $photoDir -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Sort-Object)) -join ',' }
     $expectPhotos = { param([string[]]$Names) (@($Names + 'status' | Sort-Object)) -join ',' }
@@ -884,19 +892,24 @@ function ConvertTo-GpgHome([string]$Gpg, [string]$Path) {
     $Path
 }
 
-function Invoke-Restore([string]$Source, [string]$Name) {
+function Invoke-Restore([string]$Source, [string]$Name, [hashtable]$More = @{}) {
     # scripts/restore.ps1 itself, in this process, so the IBAN key goes to it as the developer's
     # would, unseen; its lines are kept for a failure's detail, and none of them reaches check.ps1,
-    # which counts this script's own.
+    # which counts this script's own. Without a backup's name, the photos alone (-Photos in $More).
     $arguments = @{
         Source    = $Source
-        Backup    = $Name
         Project   = $restoreProject
-        Tag       = $tag
-        IbanKey   = (ConvertTo-SecureString $checkIbanKey -AsPlainText -Force)
         GnuPgHome = (Join-Path $workDir 'gnupg')
-        Keep      = $true
     }
+    if ($Name) {
+        $arguments += @{
+            Backup  = $Name
+            Tag     = $tag
+            IbanKey = (ConvertTo-SecureString $checkIbanKey -AsPlainText -Force)
+            Keep    = $true
+        }
+    }
+    $arguments += $More
     try {
         $lines = @(& (Join-Path $PSScriptRoot 'restore.ps1') @arguments *>&1 | ForEach-Object { "$_" })
         $code = $LASTEXITCODE
@@ -970,10 +983,111 @@ function Invoke-RestoreChecks {
     Add-Result 'a restore refuses a database that is not empty, before decrypting' (
         $again.ExitCode -ne 0 -and $again.Output -match 'is not empty' -and $again.Output -notmatch 'Decrypting') ($again.Output)
 
+    if ($restored.ExitCode -eq 0 -and $script:checkPhotos) { Invoke-PhotoRestoreChecks $restored $backupDir }
+
     # The source stack's own key, made fresh for the run, is not the one the IBAN was sealed with.
     $otherKey = Invoke-Compose @('--profile', 'restore', 'run', '--rm', '-T', 'check-ibans')
     Add-Result 'check-ibans fails with a key the IBANs were not written with' (
         $otherKey.ExitCode -ne 0 -and $otherKey.Output -match 'IBANs read with the configured key: 0 of 1') ($otherKey.Output)
+}
+
+function Invoke-RestoreCompose([string[]]$Arguments) {
+    # docker compose for the restore checks' second stack, kept by restore.ps1 -Keep.
+    $restoreEnv = Join-Path $repoRoot "artifacts\restore\$restoreProject.env"
+    Invoke-Native docker (@('compose', '--project-name', $restoreProject, '--file', $composeFile, '--env-file', $restoreEnv) + $Arguments)
+}
+
+function Invoke-PhotoRestoreChecks($Restored, [string]$BackupDir) {
+    # The photos given back (task 11.4l, ADR 0075). The restored database uses R, the API's own photo,
+    # and D, whose folder was lost in the first stack; the backups here hold R and D. (A, taken off,
+    # has no backup left by now: that a photo taken off never comes back is the -Photos check's, with R.)
+    $photoR = $script:checkPhotos.R
+    $photoD = $script:checkPhotos.D
+    $photoX = '019b4f00-0000-7000-8000-000000000011'
+    $owner = if ($onWindows) { @('--user', '1000:1000') } else { $runAs }
+
+    # Both in place as the API made them: R's files the first stack's own, byte for byte, with their
+    # times to the second, the API's owner and modes; D's as they were written; nothing else.
+    $compare = 'set -euo pipefail; ' +
+    'echo "folders=$(ls -1 /restored | sort | paste -sd, -)"; ' +
+    "list() { (cd `"`$1`" && stat -c '%n %s %Y %a %u' * && sha256sum *) | sort; }; " +
+    "if [ `"`$(list /source/$photoR)`" = `"`$(list /restored/$photoR)`" ]; then echo same=yes; else echo same=no; fi; " +
+    "echo `"d=`$(cat /restored/$photoD/original.jpg)|`$(cat /restored/$photoD/360.jpg)|`$(cat /restored/$photoD/360.avif)`"; " +
+    'echo "files=$(stat -c "%u %a" /restored/*/* | sort -u | paste -sd, -)"; ' +
+    'echo "folders.modes=$(stat -c "%u %a" /restored/* | sort -u | paste -sd, -)"; ' +
+    "echo `"api=`$(stat -c '%u %a' /source/$photoR/original.jpg) `$(stat -c '%u %a' /source/$photoR)`""
+    # What the restored stack's photos' volume holds, each value by its key; folders sorted here. A look
+    # that fails has no folders= line, so no check below can take it for an empty volume.
+    $look = {
+        $ran = Invoke-Native docker (@('run', '--rm', '--network', 'none', '--entrypoint', 'bash') + $owner + @(
+                '--volume', "${project}_photos:/source:ro", '--volume', "${restoreProject}_photos:/restored:ro",
+                "yalfan/db:$tag", '-c', (ConvertTo-ShellCommand $compare)))
+        $said = $ran.Output
+        $values = @{ Output = $said; Seen = ($ran.ExitCode -eq 0 -and $said -match '(?m)^folders=') }
+        foreach ($match in [regex]::Matches($said, '(?m)^([a-z.]+)=(.*)$')) { $values[$match.Groups[1].Value] = $match.Groups[2].Value.Trim() }
+        $values['folders'] = (@("$($values['folders'])" -split ',' | Where-Object { $_ } | Sort-Object)) -join ','
+        $values
+    }
+    $seen = & $look
+    $api = "$($seen['api'])" -split ' '
+    Add-Result 'a restore gives back the photos the restored database uses, as the API made them, with its owner and modes' (
+        $Restored.Output -match '(?m)^Photos: 2 given back' -and $Restored.Output -match '(?m)^Photos: every photo the database uses is in place' -and
+        $seen.Seen -and $seen['folders'] -eq ((@($photoR, $photoD) | Sort-Object) -join ',') -and $seen['same'] -eq 'yes' -and
+        $seen['d'] -eq "original $photoD|small|smaller" -and $api.Count -eq 4 -and
+        $seen['files'] -eq "$($api[0]) $($api[1])" -and $seen['folders.modes'] -eq "$($api[2]) $($api[3])") (
+        "$($seen.Output); $($Restored.Output)")
+
+    # Then in the restored stack, with its database whole: R taken off, D's folder lost, and X a photo in
+    # use that no backup holds. Each run of -Photos sends only what is still missing.
+    $changed = Invoke-RestoreCompose @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--username', 'yalfan', '--dbname', 'yalfan', '-v', 'ON_ERROR_STOP=1', '--command',
+        ("UPDATE product_photos SET removed_at = now() WHERE id = '$photoR'; " +
+        "INSERT INTO product_photos (id, product_id, pattern_id, position, width, height, colours, added_at) " +
+        "VALUES ('$photoX', '$($script:checkPhotos.Model)', '$($script:checkPhotos.Bag)', 3, 1, 1, '{}', now())"))
+    $lost = Invoke-RestoreCompose @('--profile', 'restore', 'run', '--rm', '-T', '--no-deps', '--entrypoint', 'bash', 'restore-photos', '-c', "rm -rf /photos/$photoR /photos/$photoD")
+    if ($changed.ExitCode -ne 0 -or $lost.ExitCode -ne 0) { Add-Result 'a photo is taken off and one lost in the restored stack' $false "$($changed.Output) $($lost.Output)"; return }
+    $photosOnly = @{ Photos = $true }
+
+    # Past -PhotoLimitMB (D's tar is 10 KB): nothing sent, D left for another run.
+    $limited = Invoke-Restore $BackupDir '' ($photosOnly + @{ PhotoLimitMB = 0.005 })
+    $seen = & $look
+    Add-Result 'restore.ps1 -Photos sends no more than -PhotoLimitMB and says the rest wait for another run' (
+        $limited.ExitCode -ne 0 -and $limited.Output -match '(?m)^Photos: none sent' -and
+        $limited.Output -match "1 left for another run, past -PhotoLimitMB.*$photoD" -and $seen.Seen -and $seen['folders'] -eq '') (
+        "$($seen.Output); $($limited.Output)")
+
+    # A tar that is not its manifest's (the manifest's tar.sha256 changed): refused here, nothing sent.
+    $wrongDir = Join-Path $workDir 'backups-wrong'
+    if (Test-Path -LiteralPath $wrongDir) { Remove-Item -LiteralPath $wrongDir -Recurse -Force }
+    New-Item -ItemType Directory -Path (Join-Path $wrongDir 'photos') | Out-Null
+    Copy-Item -Path (Join-Path $BackupDir 'photos\*') -Destination (Join-Path $wrongDir 'photos')
+    $wrongManifest = Join-Path $wrongDir "photos\$photoD.manifest"
+    [IO.File]::WriteAllLines($wrongManifest, [string[]]([IO.File]::ReadAllLines($wrongManifest) |
+                ForEach-Object { if ($_ -like 'tar.sha256=*') { 'tar.sha256=' + ('0' * 64) } else { $_ } }))
+    $wrong = Invoke-Restore $wrongDir '' $photosOnly
+    Remove-Item -LiteralPath $wrongDir -Recurse -Force
+    $seen = & $look
+    Add-Result "restore.ps1 -Photos refuses a photo whose tar is not its manifest's, before sending it" (
+        $wrong.ExitCode -ne 0 -and $wrong.Output -match '(?m)^Photos: none sent' -and
+        $wrong.Output -match "$photoD \(its tar's SHA-256 is [0-9a-f]{64} where its manifest says 0{64}\)" -and $seen.Seen -and $seen['folders'] -eq '') (
+        "$($seen.Output); $($wrong.Output)")
+
+    # The real backups: D given back, R never, though its backup is here; X named, with no backup.
+    $photosBack = Invoke-Restore $BackupDir '' $photosOnly
+    $seen = & $look
+    Add-Result 'restore.ps1 -Photos gives back a photo lost while the database is whole, never one taken off, and names one with no backup' (
+        $photosBack.ExitCode -ne 0 -and $photosBack.Output -match '(?m)^Photos: 2 the database uses have no folder, 1 of them with a backup' -and
+        $photosBack.Output -match '(?m)^Photos: 1 given back' -and $photosBack.Output -match "1 with no backup here: .*$photoX" -and
+        $seen.Seen -and $seen['folders'] -eq $photoD -and $seen['d'] -eq "original $photoD|small|smaller") ("$($seen.Output); $($photosBack.Output)")
+
+    # Again: only X is missing, so nothing is sent; once its row is taken off, none is missing.
+    $again = Invoke-Restore $BackupDir '' $photosOnly
+    $removed = Invoke-RestoreCompose @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--username', 'yalfan', '--dbname', 'yalfan', '-v', 'ON_ERROR_STOP=1', '--command',
+        "UPDATE product_photos SET removed_at = now() WHERE id = '$photoX'")
+    $none = Invoke-Restore $BackupDir '' $photosOnly
+    Add-Result 'restore.ps1 -Photos sends again only the photos still missing, and passes once none is' (
+        $again.ExitCode -ne 0 -and $again.Output -match '(?m)^Photos: 1 the database uses have no folder, 0 of them with a backup' -and
+        $again.Output -match '(?m)^Photos: none sent' -and $removed.ExitCode -eq 0 -and
+        $none.ExitCode -eq 0 -and $none.Output -match '(?m)^Photos: none the database uses lacks its folder') ("$($again.Output) | $($removed.Output) | $($none.Output)")
 }
 
 function Get-LoggedErrors([string]$Service) {

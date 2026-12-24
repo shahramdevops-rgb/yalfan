@@ -724,7 +724,10 @@ A future `Assistant` module would call existing handlers. It needs no change to 
   key beside a manifest of its own, in the backups' `photos` folder; a photo taken off (its row too, in
   the night's dump) kept on the server while a database backup there may name it, one lost while its row
   is in use never let go of and said; copied off it by `backup-pull.ps1` with the backups. Given back by
-  the restore from 11.4l.
+  the restore (task 11.4l, ADR 0075): each photo the database uses whose folder is missing, never one taken
+  off, never over one in place; decrypted here and streamed to the API's own `restore-photos`, which checks
+  each again and moves it into place whole; on the server after the database and the stack, at most 1500 MB
+  a run; `restore.ps1 -Photos` gives back the photos alone.
 - **Photos (decided in task 11.4, ADR 0067):** the bags' photos are files in a volume of their own, a
   folder per photo, never in the database, since the nightly dump is made in memory. The API makes
   every size when the photo comes, in AVIF and JPEG, with libvips; the file as it was sent is kept for
@@ -967,3 +970,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0072 | A bag's page in the second look: one strip of photos swiped by CSS's scroll snap, no package; small photos under it on a computer, dots on a phone, the same buttons; each photo drawn one ahead, not by lazy loading alone; the model's bags as squares of their first photo, the chosen edged in olive; the card's photo growing into the page by React's `<ViewTransition>`, one name for the first page's cards and one for the list's, none beside a bag | 11.4f (written) |
 | 0073 | A bag's zoom: the large photo opens the browser's own `<dialog>`, mounted only while open; closer by a click, a tap, two fingers or a trackpad, moved by the mouse, a finger or the keys, every gesture the script's own; from photo to photo by a swipe, the arrows or the bar; a photo's largest file only once it is taken closer | 11.4c (written) |
 | 0074 | The photos' backup: each photo's folder once, by the nightly run after the dump, tar straight into gpg for the backups' key, beside a manifest of its own; a second copy on the server, a photo taken off kept while a database backup there may name it; pulled with the backups, a photo taken off kept in the encrypted copies; split into 11.4e, 11.4l (the restore) and 11.4m (files with no row) | 11.4e (written) |
+| 0075 | The photos given back: by the restore, after the database, each photo the database uses whose folder is missing, never one taken off, never over one in place; from the copies here, decrypted into memory and sent in one stream, framed by length and SHA-256; written by the API's own image and user (`restore-photos`), each tar checked again, moved into place whole; at most 1500 MB a run on the server, `-Photos` for the rest or a photo lost alone; a photo still missing named and the run failed | 11.4l (written) |

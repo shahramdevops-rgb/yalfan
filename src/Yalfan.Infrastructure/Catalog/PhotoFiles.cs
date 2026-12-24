@@ -40,7 +40,7 @@ internal sealed class PhotoFiles : IPhotoFiles, IDisposable
 
     public PhotoFiles(IOptions<PhotoOptions> options, IHostEnvironment environment)
     {
-        _directory = Path.GetFullPath(options.Value.Directory, environment.ContentRootPath);
+        _directory = DirectoryOf(options.Value, environment);
 
         // One core is left for everyone else's requests, and no picture is kept after its own work.
         NetVips.NetVips.Concurrency = Math.Max(1, Environment.ProcessorCount - 1);
@@ -213,7 +213,14 @@ internal sealed class PhotoFiles : IPhotoFiles, IDisposable
         return picture.Length > 12 && picture.StartsWith("RIFF"u8) && picture[8..].StartsWith("WEBP"u8) ? "webp" : null;
     }
 
-    private string FolderOf(Guid id) => Path.Combine(_directory, id.ToString("D"));
+    /// <summary>The photos' folder, as the API and the restore of the photos (ADR 0075) both find it.</summary>
+    internal static string DirectoryOf(PhotoOptions options, IHostEnvironment environment) =>
+        Path.GetFullPath(options.Directory, environment.ContentRootPath);
+
+    /// <summary>A photo's folder, named by its id alone; one being made is this with <c>.making</c> (ADR 0067).</summary>
+    internal static string FolderOf(string directory, Guid id) => Path.Combine(directory, id.ToString("D"));
+
+    private string FolderOf(Guid id) => FolderOf(_directory, id);
 
     private static string CopyName(int width, PhotoFormat format) =>
         string.Create(CultureInfo.InvariantCulture, $"{width}.{(format == PhotoFormat.Avif ? "avif" : "jpg")}");

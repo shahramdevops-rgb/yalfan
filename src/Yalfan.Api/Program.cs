@@ -114,6 +114,49 @@ try
         return 0;
     }
 
+    // `restore-photos`: gives back the photos the database uses whose folder is missing, from the
+    // stream scripts/restore.ps1 sends on standard input, each decrypted on the developer's machine
+    // (ADR 0075). With --missing it only names them. It needs the connection string and the photos'
+    // folder; the API's own role reads enough. The lines below are read by restore.ps1.
+    if (args is ["restore-photos"] or ["restore-photos", "--missing"])
+    {
+        if (args is [_, "--missing"])
+        {
+            var missing = await PhotoRestore.MissingAsync(app.Services, CancellationToken.None);
+            foreach (var id in missing)
+            {
+                Log.Information("Missing photo {Photo}", id);
+            }
+
+            Log.Information("Photos in use with no folder: {Count}", missing.Count);
+            return 0;
+        }
+
+        await using var input = Console.OpenStandardInput();
+        var report = await PhotoRestore.RunAsync(app.Services, input, CancellationToken.None);
+        foreach (var refused in report.Refused)
+        {
+            Log.Warning("Photo refused {Photo}: {Reason}", refused.Id, refused.Reason);
+        }
+
+        Log.Information(
+            "Photos given back: {GivenBack}; refused: {Refused}; no longer needed (in place already, or taken off): {Skipped}",
+            report.GivenBack.Count, report.Refused.Count, report.Skipped.Count);
+        foreach (var id in report.StillMissing.Take(20))
+        {
+            Log.Information("Still missing photo {Photo}", id);
+        }
+
+        Log.Information("Photos in use with no folder now: {Count}", report.StillMissing.Count);
+        if (report.Stopped is not null)
+        {
+            Log.Error("The photos' stream ended early: {Reason}; the photos given back before it stay", report.Stopped);
+            return 1;
+        }
+
+        return report.Refused.Count > 0 ? 1 : 0;
+    }
+
     // First, so everything after it sees the client's IP and scheme, not the proxy's (ADR 0008).
     app.UseForwardedHeaders();
 

@@ -254,6 +254,36 @@ services:
     security_opt: ["no-new-privileges:true"]
     logging: *logging
 
+  # Gives back the photos the database uses whose folder is missing (ADR 0075): after a restore, or
+  # alone when a photo is lost while the database is whole. Each photo's tar comes on standard input
+  # from scripts/restore.ps1, which decrypts the backups where the private key is, never here; each
+  # is checked against its manifest, written beside its place and moved there whole, never over a
+  # photo in place, never one taken off. The API's own image and user, so the files are as the API
+  # makes them, and a new volume takes its owner from the image's /photos. As yalfan_app, which reads
+  # the photos' rows, on the data network alone. By hand, to see which are missing:
+  #   docker compose --profile restore run --rm -T restore-photos restore-photos --missing
+  restore-photos:
+    profiles: [restore]
+    image: yalfan/api:${YALFAN_TAG}
+    pull_policy: never
+    command: ["restore-photos"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Database: Host=db;Port=5432;Database=yalfan;Username=yalfan_app;Password=${YALFAN_APP_PASSWORD};GSS Encryption Mode=Disable
+      Photos__Directory: /photos
+    volumes:
+      - photos:/photos
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
   # The store's server (ADR 0061, ADR 0062): Next.js drawing each page for its visit from a copy of
   # the catalog it reads from the API's /store door. Only where the profile "store" is on: the store
   # stays off the server until it goes public (11.7; the developer, 1405/09/25), so until then the

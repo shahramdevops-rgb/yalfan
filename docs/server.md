@@ -488,7 +488,7 @@ and installing the backup's units.
     `photos/status` says the same. A photo taken off (its row too, in the night's dump) keeps its
     backup there until no database backup kept was made before it went (a `.gone` file marks it),
     within the fourteen. A photo whose folder is gone while its row is in use is lost, never let go
-    of: the check fails naming it, and 11.4l's restore gives it back. The photos take twice their room on the disk: the check's disk warning
+    of: the check fails naming it, and `restore.ps1 -Photos` gives it back (Restoring, below). The photos take twice their room on the disk: the check's disk warning
     (`du -sh /opt/yalfan/backups`) counts them. After the first release from 11.4e on, take a backup by
     hand (below), or the check fails until 03:00: the folder comes with the first backup.
   - **Copy them here:** `./scripts/backup-pull.ps1` copies every backup this machine lacks into
@@ -529,29 +529,51 @@ and installing the backup's units.
     asks for `IBAN_ENCRYPTION_KEY`: the copy in the password manager (step 13). It runs the
     backup's release in a throwaway stack, `yalfan-restore`, and removes it at the end; `-Keep`
     leaves it running for a look with psql, and the next run refuses it until it is removed. It
-    proves the key only if at least one IBAN is stored; with none it says `NOT proven`.
+    proves the key only if at least one IBAN is stored; with none it says `NOT proven`. It gives
+    back the photos too (below), so pull first: a photo with no copy here fails the run, by its id.
+    A backup made by a release older than 11.4l needs `-Tag` with a newer release whose images are
+    here (`docker images yalfan/api`), since the older API cannot give back photos; the run says so.
   - **On the server, to replace its data with a backup:** first choose the backup to restore, the
     last one from before the problem (`ls ~/yalfan-backups`; the names are times in UTC). If the
     server still runs, take a backup by hand (above) and `backup-pull.ps1` as a way back; that one
     is the newest now, and it is not the one to restore. Then on the server, in `/opt/yalfan`,
     `docker compose down` and `docker volume rm yalfan_db-data`, which **deletes the database
     for good**. (The bags' photos are files in a volume of their own, `yalfan_photos`, which stays:
-    they are in the backups since 11.4e, but `restore.ps1` gives them back only from 11.4l, so never
-    remove it with the database.) Then here, in Git Bash, `./scripts/restore.ps1 -Server yalfan -Backup <name>` (the
-    name is required): it starts the database, restores into it, compares the rows, runs the
-    migrations, reads the IBANs with the server's own key and only then starts the stack, so a
-    wrong key never goes live. Then the check (above).
+    never remove it with the database, since the restore sends up only the photos it lacks.) First
+    pull the backups (`backup-pull.ps1`), so the photos' copies here are the newest. Then here, in
+    Git Bash, `./scripts/restore.ps1 -Server yalfan -Backup <name>` (the name is required): it starts
+    the database, restores into it, compares the rows, runs the migrations, reads the IBANs with the
+    server's own key and only then starts the stack, so a wrong key never goes live; then it gives
+    back the photos (below). Then the check (above).
+  - **The photos** (ADR 0075): after the database, and on the server once the stack runs, so the office
+    works while they go, the restore gives back each photo the database uses whose folder is missing,
+    never one taken off and never over one there: each copy here checked against its manifest,
+    decrypted here (gpg asks once), and sent with the others in one stream, checked again there and put
+    in place whole. On the server at most 1500 MB a run (`-PhotoLimitMB`), since uploads are capped at
+    2 GB a day. The photos still missing are named under `Photos still missing`, with why, and the run
+    then fails, the database staying restored: for `no backup here`, pull the backups again; for those
+    left past the limit, the next day; then `./scripts/restore.ps1 -Server yalfan -Photos`, which gives
+    back the photos alone and sends only those still missing.
+    gpg's agent keeps the passphrase two hours at most: a longer run asks for it again in the middle,
+    and after three failures in a row it stops, the photos sent staying.
+  - **A photo lost while the database is whole** (the check names it, from `photos/status`): first
+    ask the office whether that photo was being taken off (its id is in its address,
+    `/photos/<id>/...`): taking one off deletes its files before its row is saved, so one whose
+    taking off failed half way looks lost; if so, take it off again in the panel instead. Otherwise
+    here, `./scripts/backup-pull.ps1`, then `./scripts/restore.ps1 -Server yalfan -Photos`. No
+    database is touched.
   - **On a new server:** part 1 from step 1, keeping the old IBAN key as step 13 says before the
     first deploy; then empty its database and restore as above, naming the backup.
   - **After a break-in on the server**, restore only a backup this machine pulled before it: the
     server can write a backup of its own making (the public key is public), and `backup-pull.ps1`
     never replaces a copy it already holds, so the copies from before are as they were.
-  - The dump is uploaded to the server, so a restore there costs its size from the day's 2 GB.
+  - The dump is uploaded to the server, so a restore there costs its size from the day's 2 GB, and
+    the photos theirs: about 1 MB a photo sent through a messenger, 5 to 8 MB one at a camera's size.
   - Restore with the release that made the backup or a newer one (its migrations then run): a
     backup restored into an older release than made it is not caught, and that API would meet
     tables it does not know.
-  - The server must run 3.3b or newer: an older release has no restore service, and the script
-    says so.
+  - The server must run 3.3b or newer, and 11.4l or newer for the photos: an older release has no
+    restore service, or no `restore-photos`, and the script says so.
 - **Renewal:** the server is paid until about 1406/09/16; the renewal belongs in the developer's
   calendar, because an expired server stops the office. Ask ParsPack before then how a mid-year
   resize is billed.
@@ -686,6 +708,11 @@ The whole reasoning is ADR 0045; in short:
   like the dumps, since an original says where it was taken. **A second copy on the server**,
   because a mistake such as `docker compose down --volumes` takes the volume and not the backups'
   folder; a lost disk takes both, which the copies here answer.
+- **The photos given back by the restore** (ADR 0075), from the copies here, since only this machine
+  can decrypt them: only the ones the database uses whose folder is missing, so a photo taken off at
+  someone's request never comes back and a run can be repeated at no cost; written by the API's own
+  image, so the files are the API's to delete later; the database first, so the office never waits
+  on the photos' upload.
 
 ### Lessons from the developer's other server at ParsPack
 

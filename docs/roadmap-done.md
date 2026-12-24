@@ -4380,3 +4380,78 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - Checked: `scripts/check.ps1`, all 12 passed: .NET 1287 tests, web 479, panel screens 216, contractor 51,
     store 126, the stack 86 checks (the photos' among them); web audit WARN, vite 8.3.5, development tools
     only, as before (3.8d).
+
+- **11.4l The photos given back.** Split from 11.4e in its plan (1405/10/03, ADR 0074 point 1), with its *Done
+  when*. `restore.ps1` gives back the photos the restored database names, from the copies here: each decrypted
+  here, gpg asking for the passphrase, and streamed to the stack, never written as plaintext to a file; put in
+  place whole, as the API's own user, never over a photo already there. On the server it counts against the
+  2 GB daily upload cap (a messenger's photo is about 1 MB with its copies, a camera's 5 to 8 MB), so the
+  photos can be sent again alone, each time only those still missing, until all are there; the database is
+  restored first, whatever the photos' size. To settle in its plan: the service that writes them (the database's
+  image as the API's user, or the API's image itself); the photos a restore lacks (a gap the store shows), said
+  by id; and the photos lost while the database is whole (a folder gone, its row in use), which the night's
+  backup names in `photos/status` (ADR 0074 point 13): given back alone, with no database restore. *Done when:* a restore onto an empty stack shows the photos. **Before the workshop's own photos are put
+  on the server**, with 11.4e; until then it holds test data only. The developer has many photos (1405/10/02):
+  he puts them in himself in the panel, on the server once this is done, never sent to the assistant, since a
+  photo put in a local copy does not reach the server and one sent in a chat only costs tokens.
+  **Chosen 1405/10/03** as the roadmap's next («تسک بعدی رو انجام بده»); its plan accepted the same day («اره شروع
+  کن»). **Done 1405/10/03** (ADR 0075).
+  - Settled in its plan: the API's own image writes them (its command `restore-photos`), so the files are the API's
+    to delete later and a new volume takes its owner from the API image's `/photos` (the database's image has none:
+    a volume first mounted by it would be root's, and the API could write no photo there); only the photos the
+    database uses whose folder is missing, never one taken off, never over one in place; on the server after the
+    database and the stack's start, at most 1500 MB a run (`-PhotoLimitMB`), since uploads are capped at 2 GB a
+    day; a photo still missing named, by id and reason, and the run failed, the database staying restored; `-Photos`
+    the photos alone, for a photo lost while the database is whole or the rest of a restore; a release older than
+    11.4l said plainly.
+  - The API (`src/Yalfan.Infrastructure/Catalog/PhotoRestore.cs`, `Program.cs`): `restore-photos --missing` names
+    the photos in use with no folder; `restore-photos` reads `yalfan-photos 1`, then each photo's line (its id,
+    files, bytes and tar's SHA-256) and tar, then `end`; each checked by its SHA-256, its tar holding only the
+    folder named by the id and in it only regular files named as the API names them, the original once, as many
+    as its manifest counted, at most 256 MB; written in `<id>.making` with the tar's times, its row asked again,
+    moved into place, never over one there; a refused one named and the next read; a stream that is not one, or
+    stops, ending the run with the photos before it kept.
+  - `deploy/compose.yml`: the one-shot `restore-photos` (profile `restore`): the API's image and user, the photos'
+    volume, the data network alone, `yalfan_app`, read only, no capability.
+  - `scripts/restore.ps1`: after the IBANs (on the server after the stack's start), the photos: the stack asked
+    which are missing; each copy here checked against its manifest (size, SHA-256), decrypted by gpg into memory,
+    its tar checked against `tar.sha256`, sent in one stream that starts once the first is decrypted; progress
+    every hundred photos or 50 MB; gpg that decrypts none of the first three stopped; at the end each photo still
+    missing named by id under its reason (no backup here, not sent, refused by the stack, left past the limit,
+    not tried after gpg failed three times in a row, not sent whole when the stream broke off). `-Photos` and
+    `-PhotoLimitMB`; `-Photos` here only into a stack kept by `-Keep`.
+  - The checks: `stack-check.ps1`, after the restore of 3.3b, five: the two photos the restored database uses given
+    back (the API's own byte for byte with their times, owner and modes; D's as written), and no other;
+    then in that stack, R taken off, D lost and a row for X with no backup: past `-PhotoLimitMB` nothing sent; a
+    tar not its manifest's refused here, nothing sent; D given back, never R, X named, the run failing; again
+    nothing sent, and once X is taken off, the run passing. `PhotoRestoreTests`, 21: a lost photo back as it was
+    and shown again by the API; one taken off never back; one in place never written over; eleven kinds of
+    tar refused, nothing written, the next one given back; a stream cut off in a photo, or with no last line,
+    keeping those before it; four streams that are not one; a folder left half made, made again.
+  - Docs: ADR 0075; ADR 0074's consequences; docs/server.md, part 2 (the photos in a restore, a photo lost alone,
+    their upload) and part 3; docs/ARCHITECTURE.md; CLAUDE.md's restore line.
+  - Reviewed by `reviewer` on opus (named in the plan the developer accepted; opus, since it gives back the
+    workshop's data): no blocker; four to fix and two questions, each answered:
+    - A tar whose header claimed more than the tar holds was given that much memory before any check: the whole
+      run would crash instead of refusing one photo. Refused first now, with a test.
+    - A photo whose taking off failed half way (its files deleted, its row not saved) looks lost, and `-Photos`
+      would give it back: the runbook now says to ask the office first and, if so, take it off again in the
+      panel (ADR 0075 point 1).
+    - docs/server.md's check of a backup here did not say it gives back photos now: a backup from a release
+      older than 11.4l needs `-Tag`, and the photos are pulled first. Added.
+    - The photos left past the limit or after a broken stream were counted, not named: named by id now. The
+      report's count of tests corrected.
+    - Two stack-check assertions could not fail: A could not come back, its backup gone before the restore (the
+      claim left to the `-Photos` check with R); a look that failed read as an empty volume (it must have run now).
+    - gpg's agent keeps the passphrase two hours at most, so a long run may ask again mid-stream: gpg is now
+      stopped after three failures in a row anywhere, the photos sent kept, and the runbook says so.
+  - Found on the way: 11.4k's «access denied» on moving a new `.making` folder into place came in these tests too,
+    once in five runs of the class and once three times in a full run, on files .NET wrote itself: libvips is not
+    the cause (added under 11.4k).
+  - Also found by the review's case: a tar header claiming 4 GB makes .NET's `TarReader` itself throw
+    `ArgumentOutOfRangeException` as it seeks past the data, before the size check: caught as a tar that cannot
+    be read, so the photo is refused and the next one read.
+    Caught by the stack check's first run: in `restore.ps1` the gpg process was put in `$gpg`, which PowerShell,
+    whose names ignore case, took for the `[string]` parameter `$Gpg`; renamed.
+  - Not run on the server: it comes with the next release, with 11.4e; a restore there with real photos, its
+    upload timed, is still to see.

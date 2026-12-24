@@ -129,8 +129,10 @@ the second look, ADR 0072); found in its checks: a new photo's folder now and th
 added). **11.4c done 1405/10/03** (a bag's zoom, ADR 0073). **11.4e chosen next the same day** by the developer, and
 split in its plan into 11.4e, 11.4l and 11.4m (reason under 11.4e in docs/roadmap-done.md); **11.4e done 1405/10/03**
 (the photos in the nightly backup, each once, encrypted, and in the pull; ADR 0074), on the server with the next
-release. **Next: 11.4l** (the restore gives the photos back), which the workshop's own photos wait for with 11.4e;
-the developer chooses.
+release. **11.4l done 1405/10/03**, the next of the roadmap at the developer's word («تسک بعدی رو انجام بده»): the
+restore gives back the photos the database uses, and `-Photos` a photo lost alone (ADR 0075); on the server with the
+next release, with 11.4e, after which the workshop's own photos may go on it. **Next:** the developer chooses; 11.4k
+is the likeliest (its fault showed in 11.4l's tests too, without libvips).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1452,19 +1454,13 @@ is applied for with (O.13), which is slow. Decided with it:
   backup by hand, the server check (its two photos' lines are new) and `backup-pull.ps1 -Verify` (the passphrase is
   the developer's). Left open: the restore (11.4l); the files with no row (11.4m). Whole entry and report in
   docs/roadmap-done.md.
-- **11.4l The photos given back.** Split from 11.4e in its plan (1405/10/03, ADR 0074 point 1), with its *Done
-  when*. `restore.ps1` gives back the photos the restored database names, from the copies here: each decrypted
-  here, gpg asking for the passphrase, and streamed to the stack, never written as plaintext to a file; put in
-  place whole, as the API's own user, never over a photo already there. On the server it counts against the
-  2 GB daily upload cap (a messenger's photo is about 1 MB with its copies, a camera's 5 to 8 MB), so the
-  photos can be sent again alone, each time only those still missing, until all are there; the database is
-  restored first, whatever the photos' size. To settle in its plan: the service that writes them (the database's
-  image as the API's user, or the API's image itself); the photos a restore lacks (a gap the store shows), said
-  by id; and the photos lost while the database is whole (a folder gone, its row in use), which the night's
-  backup names in `photos/status` (ADR 0074 point 13): given back alone, with no database restore. *Done when:* a restore onto an empty stack shows the photos. **Before the workshop's own photos are put
-  on the server**, with 11.4e; until then it holds test data only. The developer has many photos (1405/10/02):
-  he puts them in himself in the panel, on the server once this is done, never sent to the assistant, since a
-  photo put in a local copy does not reach the server and one sent in a chat only costs tokens.
+- **11.4l The photos given back.** Done 1405/10/03 (ADR 0075): `restore.ps1` gives back, after the database (on the
+  server once the stack runs), each photo the database uses whose folder is missing, never one taken off, never over
+  one in place; each decrypted here into memory and sent in one stream to the API's own `restore-photos`, which checks
+  it again and moves it into place whole; at most 1500 MB a run on the server; `-Photos` the photos alone (one lost
+  while the database is whole, or the rest the next day); a photo still missing named, and the run failed. On the
+  server with the next release, with 11.4e. Left open: a restore on the server with real photos, its upload timed.
+  Whole entry and report in docs/roadmap-done.md.
 - **11.4m The files with no row.** Split from 11.4e in its plan (1405/10/03, ADR 0074 point 1). A server that
   stops dead while a photo is being made may leave a finished folder whose row was never saved, or a
   `<id>.making` one (ADR 0067): no page names them, and the backup keeps them like any photo. Removed when they
@@ -1509,7 +1505,12 @@ is applied for with (O.13), which is slow. Decided with it:
   server and CI are not touched: it costs a red `check.ps1` now and then, and a photo put in a local copy a
   500. To settle in its plan: what holds the file (the likeliest guess, libvips keeping a saved copy open
   until its object is let go; else the search indexer), then the fix for that cause, not a retry that only
-  hides it.
+  hides it. **Seen again 1405/10/03 in 11.4l's tests**, often: once in five runs of `PhotoRestoreTests`, and in one
+  full run three of its tests and one of the API's own photos (a 500) at once: the same «Access to the path …
+  .making is denied» on a folder whose files .NET wrote and closed itself, no libvips in it, so libvips is not the
+  cause. That day Defender's real-time protection was off (`AMRunningMode: Not running`) though its
+  `MpDefenderCoreService` ran, and so did `SearchIndexer` and `OneDrive.Sync.Service`; the folders are in
+  `%TEMP%`. With 11.4l's tests a red `check.ps1` is more likely, so this is worth taking soon.
 - **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
   may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group
   and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall
