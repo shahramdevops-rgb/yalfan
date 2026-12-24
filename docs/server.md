@@ -475,6 +475,8 @@ and installing the backup's units.
     start, and the panel and the app are down with it while `up` reports success. Then `docker compose up -d`,
     which starts the proxy again, a few seconds without the panel, and the check. The way back: empty the value,
     `docker compose up -d`.
+  - **Its names are set since 1405/10/03** (3.10b), four of them. Its nightly backup runs at 03:45, in the
+    crontab of `yalfan`; Yalfan's own is the systemd timer at 03:00.
   - **It answers 502:** Yalfan's side works and the site's gateway does not answer; look there
     (`docker ps`, its project's runbook).
   - **A rollback of Yalfan to a release before 3.10** takes the site offline until a newer one is deployed; it

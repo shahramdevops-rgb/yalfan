@@ -95,7 +95,8 @@ stand-in attached: the network the same, the site answering again. The other pro
 gateway against the same contract on its own: two visitors counted apart by its login limit.
 
 On the server (3.10b, 1405/10/03, Docker 29.1.3): that release deployed, the proxy alone on the shared network and
-the server with no address on it, Yalfan's sites as before. Not checked there yet: the site itself behind the proxy.
+the server with no address on it, Yalfan's sites as before. Then the site behind it: four certificates at the first try, its pages open from outside,
+and its login limit counting two visitors apart by their own addresses.
 
 ## Review
 

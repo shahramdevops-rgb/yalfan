@@ -3244,6 +3244,27 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     `AuditTests`' first, and passed in the next run of all 1,313 and alone; nothing of .NET changed here; 3.9f, added.
     Not checked: PowerShell 7, which CI runs, and the server.
 
+- **3.10b The personal site on the server.** Split from 3.10, since each step waits for the developer's yes and
+  for the other project's release: 3.10 alone on the release the server runs (`679bf371741f`), deployed; then
+  that project's own stack in `/opt/personalsite` (its folder is his sudo step); then `PERSONAL_HOSTS`, once the
+  DNS of both domains answers. *Done when:* the site opens at its name with a trusted certificate, and the server
+  check passes as before. **Done 1405/10/03**, each step with
+  the developer's yes.
+  - **The door:** `51bf67484e27` deployed, the commit `51bf674` of the branch `release/personal-site`: 106 MiB sent,
+    62 seconds in all, no migration. On the server's Docker 29.1.3 `yalfan_personal-front` holds the proxy and the
+    site's gateway alone, and the server has no address on it.
+  - **The site:** v0.2.0 of its own project, deployed by its own session; four containers, about 150 MB of memory.
+    Its nightly backup runs at 03:45, after Yalfan's 03:00.
+  - **The names:** both domains' records set by the developer at ParsPack. For a while Cloudflare got no answer while
+    Google did, so `PERSONAL_HOSTS` waited until both answered for all four names, names nobody had asked before
+    among them (those come from the domain's own servers, not a cache). Tried with `caddy validate` on the server
+    first; the proxy made again in 6 seconds, four certificates at the first try.
+  - Checked: `stack-check.ps1 -Server yalfan` 78 of 80, the site's names now among them; the two failures are those
+    of before 3.10 (the photos' backup, 11.4e, not released yet). From outside, the panel's and the app's paths on
+    the site's name lead nowhere, and the site's pages open in Chrome at desktop and phone width. The other session
+    saw its login limit count two visitors apart, a claimed address ignored.
+  - Known, of the site's: `curl` on its front page gets a 404, a page for the terminal it has not built yet.
+
 ## Phase 10 — Worker and contractor app, and SMS
 
 - **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*
