@@ -4,8 +4,8 @@ namespace Yalfan.Domain.Catalog;
 
 /// <summary>
 /// A model's name and description in one language. Product text lives in these rows, never in a
-/// single Persian column (ADR 0006). The panel fills only Persian; where Arabic and English are
-/// entered is decided in Phase 11.
+/// single Persian column (ADR 0006). Every model has its Persian row; Arabic and English are optional,
+/// typed in the store's part of its page (ADR 0084).
 /// </summary>
 public sealed class ProductTranslation
 {

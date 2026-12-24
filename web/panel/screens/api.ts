@@ -170,6 +170,45 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
           return (model = { ...model, sizes });
         }),
     ],
+    [
+      'PUT',
+      new RegExp(`^/panel/catalog/products/${uuid}/translations/(ar|en)$`),
+      ([, id, locale], _, body) =>
+        ofModel(id, () => {
+          const { name, description, sizes } = body as Schemas['TranslateProductRequest'];
+          const text = name ? { name, description: description || null } : null;
+          const named = (size: (typeof model.sizes)[number]) => {
+            const typed = sizes?.find((each) => each.id === size.id);
+            return typed ? { ...size, translations: { ...size.translations, [locale!]: typed.name || null } } : size;
+          };
+          return (model = {
+            ...model,
+            translations: { ...model.translations, [locale!]: text },
+            sizes: model.sizes.map(named),
+          });
+        }),
+    ],
+    [
+      'GET',
+      /^\/panel\/catalog\/size-translations\/(ar|en)$/,
+      ([, locale]) => ({ body: locale === 'en' ? sample.sizeOffers : [] }),
+    ],
+    [
+      'PUT',
+      new RegExp(`^/panel/catalog/fabrics/${uuid}/translations/(ar|en)$`),
+      ([, id, locale], _, body) => {
+        const name = (body as Schemas['RenameRequest']).name || null;
+        // Another fabric's name in the language is refused, as the API does.
+        if (name && fabrics.some((each) => each.id !== id && each.translations[locale as 'ar' | 'en'] === name)) {
+          return { status: 409, body: { code: 'catalog.name_taken' } };
+        }
+
+        fabrics = fabrics.map((each) =>
+          each.id === id ? { ...each, translations: { ...each.translations, [locale!]: name } } : each,
+        );
+        return { body: fabrics.find((each) => each.id === id) };
+      },
+    ],
     ['GET', new RegExp(`^/panel/catalog/products/${uuid}/patterns$`), ([, id]) => ofModel(id, () => patterns)],
     [
       'POST',

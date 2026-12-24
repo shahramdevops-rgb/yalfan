@@ -202,6 +202,54 @@
         }
       }
     },
+    "/panel/catalog/categories/{id}/translations/{locale}": {
+      "put": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogListItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/catalog/categories/{id}/deactivate": {
       "post": {
         "tags": [
@@ -324,6 +372,54 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogListItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/catalog/fabrics/{id}/translations/{locale}": {
+      "put": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -738,6 +834,54 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SetMeasuresRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/catalog/products/{id}/translations/{locale}": {
+      "put": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateProductRequest"
               }
             }
           },
@@ -1251,6 +1395,38 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/PatternDetails"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/catalog/size-translations/{locale}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SizeTranslationOffer"
                   }
                 }
               }
@@ -4058,7 +4234,8 @@
         "required": [
           "id",
           "name",
-          "isActive"
+          "isActive",
+          "translations"
         ],
         "type": "object",
         "properties": {
@@ -4071,6 +4248,9 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "translations": {
+            "$ref": "#/components/schemas/NameTranslations"
           }
         }
       },
@@ -4977,7 +5157,11 @@
           "width",
           "height",
           "depth",
-          "strap"
+          "strap",
+          "arabicName",
+          "arabicDescription",
+          "englishName",
+          "englishDescription"
         ]
       },
       "HistoryPage": {
@@ -5422,6 +5606,27 @@
               "integer"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "NameTranslations": {
+        "required": [
+          "ar",
+          "en"
+        ],
+        "type": "object",
+        "properties": {
+          "ar": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "en": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -6082,6 +6287,7 @@
           "number",
           "name",
           "description",
+          "translations",
           "category",
           "isActive",
           "isInStore",
@@ -6107,6 +6313,9 @@
               "null",
               "string"
             ]
+          },
+          "translations": {
+            "$ref": "#/components/schemas/ProductTranslations"
           },
           "category": {
             "oneOf": [
@@ -6328,6 +6537,53 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "ProductText": {
+        "required": [
+          "name",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProductTranslations": {
+        "required": [
+          "ar",
+          "en"
+        ],
+        "type": "object",
+        "properties": {
+          "ar": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProductText"
+              }
+            ]
+          },
+          "en": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProductText"
+              }
+            ]
           }
         }
       },
@@ -6920,6 +7176,7 @@
         "required": [
           "id",
           "name",
+          "translations",
           "measures"
         ],
         "type": "object",
@@ -6931,8 +7188,45 @@
           "name": {
             "type": "string"
           },
+          "translations": {
+            "$ref": "#/components/schemas/NameTranslations"
+          },
           "measures": {
             "$ref": "#/components/schemas/MeasuresDetails"
+          }
+        }
+      },
+      "SizeTranslation": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SizeTranslationOffer": {
+        "required": [
+          "name",
+          "translation"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "translation": {
+            "type": "string"
           }
         }
       },
@@ -7121,6 +7415,37 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "TranslateProductRequest": {
+        "required": [
+          "name",
+          "description",
+          "sizes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sizes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SizeTranslation"
+            }
           }
         }
       },

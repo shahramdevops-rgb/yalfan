@@ -47,6 +47,10 @@ const fieldLabels: Record<HistoryFieldName, MessageKey> = {
   height: 'measures.height',
   depth: 'measures.depth',
   strap: 'measures.strap',
+  arabicName: 'history.field.arabicName',
+  arabicDescription: 'history.field.arabicDescription',
+  englishName: 'history.field.englishName',
+  englishDescription: 'history.field.englishDescription',
 };
 
 type RecordPart = 'model' | 'contractor' | 'worker';
@@ -293,6 +297,10 @@ function shown(name: HistoryFieldName, value: string | null): string {
   switch (name) {
     case 'mobileNumber':
       return leftToRight(formatMobile(value));
+    // The store's English texts (ADR 0084), whose marks would otherwise jump to the line's other end.
+    case 'englishName':
+    case 'englishDescription':
+      return leftToRight(value);
     case 'startDate':
     case 'startsOn':
       return formatDay(value);

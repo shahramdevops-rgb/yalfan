@@ -43,6 +43,7 @@ import { patternsApi, patternsKey, type Pattern, type Photo } from './patternsAp
 import { productsApi, type ProductDetails } from './productsApi';
 import { StoreMeasures } from './StoreMeasures';
 import { StorePrice } from './StorePrice';
+import { StoreTranslations } from './StoreTranslations';
 
 const ignore = () => undefined;
 
@@ -109,6 +110,7 @@ export function StoreSection({ product, write }: { product: ProductDetails; writ
 
       <StorePrice product={product} write={write} />
       <StoreMeasures product={product} write={write} />
+      <StoreTranslations product={product} write={write} />
 
       {patterns.isPending || fabrics.isPending ? (
         <ListSkeleton rows={2} />

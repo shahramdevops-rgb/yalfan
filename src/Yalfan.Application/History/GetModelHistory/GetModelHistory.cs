@@ -44,16 +44,16 @@ internal sealed class GetModelHistoryHandler(IAppDbContext db) : IQueryHandler<G
         var photos = await db.ProductPhotos.AsNoTracking().Where(photo => photo.ProductId == product.Id).ToListAsync(cancellationToken);
 
         // Sizes, the store's bags, photos, parts and rates are never deleted (a photo taken off keeps its row), so today's rows are every row the model
-        // ever had. Only the Persian translation is read: the panel is Persian, and the store's other
-        // languages join the history when they get a screen (Phase 11).
+        // ever had. A text in the store's other languages may be taken off, so its rows are named by the
+        // language and not by what is there today (ADR 0084).
         var sizeKeys = product.Sizes.Select(size => Key(size.Id)).ToList();
         var page = await AuditTrail.ReadAsync(
             db,
             [
                 new AuditedRows(AuditedTables.Products, [Key(product.Id)]),
-                new AuditedRows(AuditedTables.ProductTranslations, [Persian(product.Id)]),
+                new AuditedRows(AuditedTables.ProductTranslations, Translations(product.Id)),
                 new AuditedRows(AuditedTables.ProductSizes, sizeKeys),
-                new AuditedRows(AuditedTables.ProductSizeTranslations, product.Sizes.Select(size => Persian(size.Id)).ToList()),
+                new AuditedRows(AuditedTables.ProductSizeTranslations, product.Sizes.SelectMany(size => Translations(size.Id)).ToList()),
                 new AuditedRows(AuditedTables.ProductPatterns, patterns.Select(pattern => Key(pattern.Id)).ToList()),
                 new AuditedRows(AuditedTables.ProductPhotos, photos.Select(photo => Key(photo.Id)).ToList()),
                 new AuditedRows(AuditedTables.ProductParts, parts.Select(part => Key(part.Id)).ToList()),

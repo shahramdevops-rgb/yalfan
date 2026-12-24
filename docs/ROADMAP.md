@@ -160,7 +160,9 @@ from the order's page, beside the part it is for (ADR 0003 points 28 to 34).
 parts are all built.
 **11.4m done the same day** in a worktree beside 2.12c, chosen since the two share no code: the photos' folders no
 photo uses, removed by the API once a day (ADR 0083).
-**Next:** the developer chooses: 2.12d, 11.5c or 11.5d.
+**11.5c done the same day** in a worktree beside the server's work: the bags', fabrics' and categories' names in
+Arabic and English, typed in the panel (ADR 0084).
+**Next:** the developer chooses: 2.12d or 11.5d.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1564,10 +1566,11 @@ is applied for with (O.13), which is slow. Decided with it:
   page by every staff role, each change in its history; one line under the sizes on the bag's page, each measure
   named, in fa, ar and en. The body's material and colour got no field: each bag's photo has them since 11.4i.
   Whole entry and report in docs/roadmap-done.md.
-- **11.5c Arabic and English names and descriptions.** Split from 11.5. Optional fields on the model's store
-  page, never on the production screens, by whoever knows the language, the Persian showing until then (ADR
-  0060 point 17); the lists' names too (groups, fabrics, sizes). *Done when:* a name typed in English stands in
-  the store's English pages.
+- **11.5c Arabic and English names and descriptions.** Done 1405/10/03 (ADR 0084): a model's name, description and
+  sizes typed one language at a time on its store card, a fabric's and a category's under its name in the lists;
+  each optional, the Persian showing until then; no two alike in a language, a Persian letter refused in English;
+  every change in the model's history. No change in the store, which had its part since 11.1. Whole entry and
+  report in docs/roadmap-done.md.
 - **11.5d The prints, the collections, care and delivery.** Split from 11.5. **A bag's print** («پلنگی»,
   «گلیم»), asked of the developer in 11.3's plan: «میتونه خوب باشه که با طرح هم ببینه مثلا پلنگی مثلا گلیم …
   ولی این ها فقط برای سرچ کردن هستش» (1405/09/28). A word for finding a bag, filtered by in the list and

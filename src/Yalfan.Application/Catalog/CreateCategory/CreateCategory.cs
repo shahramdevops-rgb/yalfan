@@ -40,6 +40,6 @@ internal sealed class CreateCategoryHandler(IAppDbContext db) : ICommandHandler<
         db.Categories.Add(category);
         await db.SaveChangesAsync(cancellationToken);
 
-        return new CatalogListItem(category.Id, name, category.IsActive);
+        return CatalogListItem.Of(category);
     }
 }

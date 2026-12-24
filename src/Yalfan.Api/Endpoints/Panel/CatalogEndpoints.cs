@@ -12,6 +12,7 @@ using Yalfan.Application.Catalog.GetProduct;
 using Yalfan.Application.Catalog.ListCategories;
 using Yalfan.Application.Catalog.ListFabrics;
 using Yalfan.Application.Catalog.ListPatterns;
+using Yalfan.Application.Catalog.ListSizeTranslations;
 using Yalfan.Application.Catalog.RemovePhoto;
 using Yalfan.Application.Catalog.RenameCategory;
 using Yalfan.Application.Catalog.RenameFabric;
@@ -27,6 +28,9 @@ using Yalfan.Application.Catalog.SetMeasures;
 using Yalfan.Application.Catalog.SetProductActive;
 using Yalfan.Application.Catalog.SetProductInStore;
 using Yalfan.Application.Catalog.SetProductPrice;
+using Yalfan.Application.Catalog.TranslateCategory;
+using Yalfan.Application.Catalog.TranslateFabric;
+using Yalfan.Application.Catalog.TranslateProduct;
 using Yalfan.Application.Catalog.UpdateProduct;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Common.Paging;
@@ -48,6 +52,13 @@ public sealed class CatalogEndpoints : IEndpointModule
         MapCategories(catalog.MapGroup("/categories"));
         MapFabrics(catalog.MapGroup("/fabrics"));
         MapProducts(catalog.MapGroup("/products"));
+
+        // What sizes were already called in Arabic or English, offered on the next model (task 11.5c, ADR 0084).
+        catalog.MapGet("/size-translations/{locale}", async Task<Results<Ok<IReadOnlyList<SizeTranslationOffer>>, ProblemHttpResult>> (
+                string locale,
+                IQueryHandler<ListSizeTranslationsQuery, IReadOnlyList<SizeTranslationOffer>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new ListSizeTranslationsQuery(locale), cancellationToken)).ToOk());
     }
 
     private static void MapCategories(RouteGroupBuilder categories)
@@ -69,6 +80,15 @@ public sealed class CatalogEndpoints : IEndpointModule
                 ICommandHandler<RenameCategoryCommand, CatalogListItem> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new RenameCategoryCommand(id, request.Name), cancellationToken)).ToOk());
+
+        // Its name on the store's Arabic or English pages (task 11.5c, ADR 0084).
+        categories.MapPut("/{id:guid}/translations/{locale}", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
+                Guid id,
+                string locale,
+                RenameRequest request,
+                ICommandHandler<TranslateCategoryCommand, CatalogListItem> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new TranslateCategoryCommand(id, locale, request.Name), cancellationToken)).ToOk());
 
         // Not a delete: an inactive one is left out of the pickers for new work (ADR 0022).
         categories.MapPost("/{id:guid}/deactivate", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
@@ -103,6 +123,15 @@ public sealed class CatalogEndpoints : IEndpointModule
                 ICommandHandler<RenameFabricCommand, CatalogListItem> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new RenameFabricCommand(id, request.Name), cancellationToken)).ToOk());
+
+        // Its name on the store's Arabic or English pages (task 11.5c, ADR 0084).
+        fabrics.MapPut("/{id:guid}/translations/{locale}", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
+                Guid id,
+                string locale,
+                RenameRequest request,
+                ICommandHandler<TranslateFabricCommand, CatalogListItem> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new TranslateFabricCommand(id, locale, request.Name), cancellationToken)).ToOk());
 
         // Not a delete: an inactive one is left out of the pickers for new work (ADR 0022).
         fabrics.MapPost("/{id:guid}/deactivate", async Task<Results<Ok<CatalogListItem>, ProblemHttpResult>> (
@@ -190,6 +219,17 @@ public sealed class CatalogEndpoints : IEndpointModule
                 ICommandHandler<SetMeasuresCommand, ProductDetails> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(request.For(id, sizeId: null), cancellationToken)).ToOk());
+
+        // Its texts on the store's Arabic or English pages, its sizes' names among them (task 11.5c, ADR 0084).
+        products.MapPut("/{id:guid}/translations/{locale}", async Task<Results<Ok<ProductDetails>, ProblemHttpResult>> (
+                Guid id,
+                string locale,
+                TranslateProductRequest request,
+                ICommandHandler<TranslateProductCommand, ProductDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(
+                    new TranslateProductCommand(id, locale, request.Name, request.Description, request.Sizes),
+                    cancellationToken)).ToOk());
 
         MapSizes(products.MapGroup("/{id:guid}/sizes"));
         MapPatterns(products.MapGroup("/{id:guid}/patterns"));
@@ -358,6 +398,12 @@ public sealed record SetMeasuresRequest(int? Width, int? Height, int? Depth, int
 {
     internal SetMeasuresCommand For(Guid productId, Guid? sizeId) => new(productId, sizeId, Width, Height, Depth, Strap);
 }
+
+/// <summary>
+/// The body of a model's texts in one of the store's other languages, each null or empty for none; the model's
+/// id and the language are in the path, and a size left out keeps the name it has (ADR 0084).
+/// </summary>
+public sealed record TranslateProductRequest(string? Name, string? Description, IReadOnlyList<SizeTranslation>? Sizes);
 
 /// <summary>The body of putting a model's sizes in a new order: every size, once.</summary>
 public sealed record ReorderSizesRequest(IReadOnlyList<Guid>? SizeIds);

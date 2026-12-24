@@ -33,11 +33,17 @@ public sealed class ProductSize : Entity
 
     public string PersianName => CatalogText.PersianOf(_names);
 
+    /// <summary>Its name on the store's Arabic or English pages, or null while they show the Persian (ADR 0084).</summary>
+    public string? NameIn(Locale locale) => CatalogText.NameIn(_names, locale);
+
     /// <summary>How large a bag of this size is, for the store (ADR 0081).</summary>
     public BagMeasures Measures { get; private set; } = BagMeasures.None;
 
     /// <summary>Changes the Persian name in place; the model has checked it is unique there.</summary>
     internal void Rename(string persianName) => _names.Single(name => name.Locale == Locale.Fa).Rename(persianName);
+
+    /// <summary>Puts a name in another language in, or takes it out; the model has checked it.</summary>
+    internal void Translate(Locale locale, string? name) => CatalogText.Put(_names, locale, name);
 
     internal void MoveTo(int position) => Position = position;
 

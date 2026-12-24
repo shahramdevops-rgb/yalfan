@@ -229,6 +229,46 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
+    public async Task A_text_in_another_language_is_told_as_a_change_of_its_model_or_size_when_typed_changed_and_taken_off()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var (id, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کوله"), sizes = Small });
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        var size = (await (await client.GetAsync($"{Products}/{id}", Cancel)).Body()).GetProperty("sizes")[0].GetProperty("id").GetGuid();
+        var (first, second) = (CatalogApi.UniqueName("City Backpack"), CatalogApi.UniqueName("Town Backpack"));
+
+        await Step(client.PutAsJsonAsync($"{Products}/{id}/translations/en", new { name = first, sizes = new[] { new { id = size, name = "Small" } } }, Cancel));
+        await Step(client.PutAsJsonAsync($"{Products}/{id}/translations/en", new { name = second, description = "Light." }, Cancel));
+        await Step(client.PutAsJsonAsync($"{Products}/{id}/translations/ar", new { name = "حقيبة ظهر", description = "خفيفة" }, Cancel));
+        await Step(client.PutAsJsonAsync($"{Products}/{id}/translations/en", new { sizes = new[] { new { id = size, name = "" } } }, Cancel));
+
+        using var owner = await OwnerAsync();
+        var saves = (await (await owner.GetAsync($"{History}/models/{id}", Cancel)).Body()).GetProperty("saves").EnumerateArray().ToList();
+        Assert.Equal(5, saves.Count);
+
+        // Taken off: the model and its size are still there, so neither was deleted.
+        var off = Changes(saves[0]);
+        Assert.Equal([new Head("model", "updated", null), new Head("size", "updated", "کوچک")], off.Select(HeadOf));
+        Assert.Equal([new Field("englishName", second, null), new Field("englishDescription", "Light.", null)], Fields(off[0]));
+        Assert.Equal([new Field("englishName", "Small", null)], Fields(off[1]));
+
+        var arabic = Assert.Single(Changes(saves[1]));
+        Assert.Equal([new Field("arabicName", null, "حقيبة ظهر"), new Field("arabicDescription", null, "خفيفة")], Fields(arabic));
+
+        Assert.Equal(
+            [new Field("englishName", first, second), new Field("englishDescription", null, "Light.")],
+            Fields(Assert.Single(Changes(saves[2]))));
+
+        // Typed for the first time: a row of its own, and still a change of the model; no description, none told.
+        var typed = Changes(saves[3]);
+        Assert.Equal([new Head("model", "updated", null), new Head("size", "updated", "کوچک")], typed.Select(HeadOf));
+        Assert.Equal([new Field("englishName", null, first)], Fields(typed[0]));
+        Assert.Equal([new Field("englishName", null, "Small")], Fields(typed[1]));
+
+        Assert.Equal("created", HeadOf(Changes(saves[4])[0]).Action);
+    }
+
+    [Fact]
     public async Task A_contractor_history_shows_his_stages_and_the_iban_only_as_set_replaced_or_removed()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);

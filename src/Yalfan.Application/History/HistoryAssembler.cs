@@ -59,13 +59,13 @@ internal static class HistoryAssembler
 
     private static List<HistoryChange> Describe(IReadOnlyList<AuditedChange> changes, HistoryNames names) =>
         changes
-            .Select(change => (Change: change, Vocabulary: HistoryVocabulary.Tables[change.Table]))
+            .Select(change => (Change: change, Vocabulary: HistoryVocabulary.Of(change)))
             .GroupBy(entry => (entry.Vocabulary.Part, Owner: entry.Vocabulary.OwnerOf(entry.Change.Key)))
             .Select(part =>
             {
                 // A model and its name are two rows saved together; the part was created if any
-                // of its rows was.
-                var actions = part.Select(entry => entry.Change.Action).ToList();
+                // of its rows was, but for one that comes and goes, its text in another language.
+                var actions = part.Where(entry => !entry.Vocabulary.IsOptional).Select(entry => entry.Change.Action).ToList();
                 var action = actions.Contains(AuditAction.Created) ? HistoryAction.Created
                     : actions.Contains(AuditAction.Deleted) ? HistoryAction.Deleted
                     : HistoryAction.Updated;
@@ -107,6 +107,12 @@ internal static class HistoryAssembler
             }
 
             if (action == HistoryAction.Created && !SaysSomethingNew(field, value))
+            {
+                continue;
+            }
+
+            // A text typed in another language with no description, or taken off with none, says nothing of it.
+            if (vocabulary.IsOptional && value.Old == value.New)
             {
                 continue;
             }

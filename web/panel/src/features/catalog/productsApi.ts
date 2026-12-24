@@ -2,6 +2,7 @@ import { api } from '../../shared/api/client';
 import { unwrap } from '@yalfan/shared/api/request';
 import type { components } from '../../shared/api/schema';
 import type { Measures } from './measures';
+import type { Language } from './translations';
 
 export type ProductDetails = components['schemas']['ProductDetails'];
 export type ProductListItem = components['schemas']['ProductListItem'];
@@ -63,6 +64,14 @@ export const productsApi = {
             body: measures,
           }),
     ),
+  /** Its texts on the store's pages in the language, each empty for none (ADR 0084). */
+  translate: (id: string, locale: Language, texts: components['schemas']['TranslateProductRequest']) =>
+    unwrap(
+      api.PUT('/panel/catalog/products/{id}/translations/{locale}', { params: { path: { id, locale } }, body: texts }),
+    ),
+  /** What sizes are already called in the language, on any model. */
+  sizeOffers: (locale: Language) =>
+    unwrap(api.GET('/panel/catalog/size-translations/{locale}', { params: { path: { locale } } })),
   addSize: (id: string, name: string) =>
     unwrap(api.POST('/panel/catalog/products/{id}/sizes', { ...at(id), body: { name } })),
   renameSize: (id: string, sizeId: string, name: string) =>
@@ -79,6 +88,7 @@ export const productSearchesKey = ['catalog', 'products'] as const;
 export const productSearchKey = (search: string, page: number) => [...productSearchesKey, search, page] as const;
 export const productInUseSearchKey = (search: string) => [...productSearchesKey, 'in-use', search] as const;
 export const productKey = (id: string) => ['catalog', 'product', id] as const;
+export const sizeOffersKey = (locale: Language) => ['catalog', 'size-translations', locale] as const;
 
 /**
  * Saving one part of the profile, built from the model as the last change left it: the page sends

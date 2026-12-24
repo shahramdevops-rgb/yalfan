@@ -33,17 +33,20 @@ const packing = { id: id(204), name: 'بسته‌بندی', isActive: true };
 const printing = { id: id(205), name: 'چاپ', isActive: false };
 export const stages: Schemas['StageSummary'][] = [cutting, sewing, fitting, printing, packing];
 
-const canvas = { id: id(301), name: 'برزنت', isActive: true };
-const cotton = { id: id(302), name: 'کتان', isActive: true };
-const leatherette = { id: id(303), name: 'چرم مصنوعی', isActive: true };
-const denim = { id: id(304), name: 'جین', isActive: true };
-const velvet = { id: id(305), name: 'مخمل', isActive: false };
+/** Nothing typed for the store's Arabic and English pages (ADR 0084). */
+const untranslated: Schemas['NameTranslations'] = { ar: null, en: null };
+
+const canvas = { id: id(301), name: 'برزنت', isActive: true, translations: { ar: 'قماش مشمّع', en: 'Canvas' } };
+const cotton = { id: id(302), name: 'کتان', isActive: true, translations: untranslated };
+const leatherette = { id: id(303), name: 'چرم مصنوعی', isActive: true, translations: { ar: null, en: 'Faux leather' } };
+const denim = { id: id(304), name: 'جین', isActive: true, translations: { ar: 'جينز', en: 'Denim' } };
+const velvet = { id: id(305), name: 'مخمل', isActive: false, translations: untranslated };
 export const fabrics: Schemas['CatalogListItem'][] = [canvas, denim, leatherette, cotton, velvet];
 
-const backpacks = { id: id(501), name: 'کوله‌پشتی', isActive: true };
-const handbags = { id: id(502), name: 'کیف دستی', isActive: true };
-const schoolBags = { id: id(503), name: 'کیف مدرسه', isActive: true };
-const laptopBags = { id: id(504), name: 'کیف لپ‌تاپ', isActive: true };
+const backpacks = { id: id(501), name: 'کوله‌پشتی', isActive: true, translations: untranslated };
+const handbags = { id: id(502), name: 'کیف دستی', isActive: true, translations: untranslated };
+const schoolBags = { id: id(503), name: 'کیف مدرسه', isActive: true, translations: untranslated };
+const laptopBags = { id: id(504), name: 'کیف لپ‌تاپ', isActive: true, translations: untranslated };
 export const categories: Schemas['CatalogListItem'][] = [backpacks, handbags, schoolBags, laptopBags];
 
 const small = { id: id(601), name: 'کوچک' };
@@ -58,6 +61,8 @@ export const model: Schemas['ProductDetails'] = {
   number: 101,
   name: 'کوله شهری',
   description: 'کوله سبک با جیب لپ‌تاپ و بند قابل تنظیم',
+  // Its name in English, its description and one size not yet; nothing in Arabic (ADR 0084).
+  translations: { ar: null, en: { name: 'City Backpack', description: null } },
   category: backpacks,
   isActive: true,
   isInStore: true,
@@ -65,10 +70,16 @@ export const model: Schemas['ProductDetails'] = {
   measures: unmeasured,
   // One measured, the other not yet.
   sizes: [
-    { ...small, measures: { width: 28, height: 40, depth: 14, strap: 90 } },
-    { ...large, measures: unmeasured },
+    { ...small, translations: { ar: null, en: 'Small' }, measures: { width: 28, height: 40, depth: 14, strap: 90 } },
+    { ...large, translations: untranslated, measures: unmeasured },
   ],
 };
+
+/** What the sizes of other models are already called in English (ADR 0084). */
+export const sizeOffers: Schemas['SizeTranslationOffer'][] = [
+  { name: 'بزرگ', translation: 'Large' },
+  { name: 'کوچک', translation: 'Mini' },
+];
 
 const photo = (n: number): Schemas['PhotoDetails'] => ({
   id: id(7100 + n),
@@ -100,7 +111,12 @@ const photos = patterns.flatMap((pattern) => pattern.photos);
 export const newPhoto = (n: number): Schemas['PhotoDetails'] => ({ ...photo(1), id: id(7200 + n) });
 
 /** A fabric as the API adds one to the list, from the store's card of a model. */
-export const newFabric = (name: string): Schemas['CatalogListItem'] => ({ id: id(390), name, isActive: true });
+export const newFabric = (name: string): Schemas['CatalogListItem'] => ({
+  id: id(390),
+  name,
+  isActive: true,
+  translations: untranslated,
+});
 
 /** A bag of the store as the API makes one, by its first photo. */
 export const newPattern = (n: number, first: Schemas['PhotoDetails']): Schemas['PatternDetails'] => ({

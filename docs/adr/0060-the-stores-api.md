@@ -135,7 +135,8 @@ phase's open list asked in it (points 15 to 18).
     (11.5), by whoever knows the language**; until a field is filled, the Persian text shows (points
     13 and 14). Accepted as proposed. Why: the workshop puts everything the store shows in itself,
     with nothing only the developer can change (1405/09/24). This changes ADR 0006's «no translation
-    is done in the panel» for the store's page only: the production screens stay Persian.
+    is done in the panel» for the store's page only: the production screens stay Persian. *(Built in 11.5c, ADR
+    0084: a group's and a fabric's name in the panel's lists, not on each model's page.)*
 18. **A new model is not in the store until someone turns it on** (point 1). Accepted as proposed.
     The third language stays English, as in the drawings.
 

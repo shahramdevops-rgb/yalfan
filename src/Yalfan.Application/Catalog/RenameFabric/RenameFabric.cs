@@ -43,6 +43,6 @@ internal sealed class RenameFabricHandler(IAppDbContext db) : ICommandHandler<Re
 
         await db.SaveChangesAsync(cancellationToken);
 
-        return new CatalogListItem(fabric.Id, name, fabric.IsActive);
+        return CatalogListItem.Of(fabric);
     }
 }

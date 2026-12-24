@@ -53,7 +53,8 @@ panel; everything there is Persian.**
   typed in the panel after all, but only on a model's store page (11.5), in optional fields, by
   whoever knows the language; the production screens stay Persian. Why: the workshop puts
   everything the store shows in itself, with nothing only the developer can change. A missing row
-  shows the Persian text, with the language it is in, each text on its own.
+  shows the Persian text, with the language it is in, each text on its own. **Built in 11.5c (ADR 0084)**, the
+  fabrics' and categories' names in their own lists; the catalog's own panel routes carry the languages since.
 
 ### Persian names are normalized
 

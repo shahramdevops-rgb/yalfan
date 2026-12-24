@@ -42,4 +42,25 @@ internal static class CatalogReferences
         db.Products.AnyAsync(
             p => p.Id != exceptId && p.Translations.Any(t => t.Locale == Locale.Fa && t.Name == persianName),
             cancellationToken);
+
+    /// <summary>
+    /// Whether another model has this name in one of the store's other languages, «Tote» and «tote» being the
+    /// same to a buyer (ADR 0084).
+    /// </summary>
+    public static async Task<bool> ProductTranslationTakenAsync(
+        IAppDbContext db,
+        string name,
+        Locale locale,
+        Guid exceptId,
+        CancellationToken cancellationToken)
+    {
+        var names = await db.Products.AsNoTracking()
+            .Where(p => p.Id != exceptId)
+            .SelectMany(p => p.Translations)
+            .Where(t => t.Locale == locale)
+            .Select(t => t.Name)
+            .ToListAsync(cancellationToken);
+
+        return names.Contains(name, StringComparer.OrdinalIgnoreCase);
+    }
 }

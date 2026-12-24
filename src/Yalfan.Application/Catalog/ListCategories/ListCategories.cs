@@ -18,6 +18,6 @@ internal sealed class ListCategoriesHandler(IAppDbContext db) : IQueryHandler<Li
     {
         var categories = await db.Categories.AsNoTracking().OrderBy(x => x.Id).ToListAsync(cancellationToken);
 
-        return categories.Select(x => new CatalogListItem(x.Id, x.PersianName, x.IsActive)).ToList();
+        return categories.Select(x => CatalogListItem.Of(x)).ToList();
     }
 }

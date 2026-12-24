@@ -89,6 +89,12 @@ public sealed class Product : Entity
     public string? PersianDescription => PersianTranslation().Description;
 
     /// <summary>
+    /// Its name and description on the store's Arabic or English pages, or null while they show the Persian
+    /// (ADR 0084).
+    /// </summary>
+    public ProductTranslation? TextIn(Locale locale) => _translations.SingleOrDefault(t => t.Locale == locale);
+
+    /// <summary>
     /// A new model with its Persian name and, when it has sizes, their names in order. An empty
     /// <paramref name="sizeNames"/> means the model has no sizes.
     /// </summary>
@@ -165,6 +171,89 @@ public sealed class Product : Entity
         PersianTranslation().Change(persianName.Value, persianDescription);
         CategoryId = categoryId;
         return Result.Success();
+    }
+
+    /// <summary>
+    /// The model's name and description, and its sizes' names, in one of the store's other languages, typed
+    /// together by whoever knows it (task 11.5c, ADR 0084). An empty one is taken off, the store then showing the
+    /// Persian. All of them or none: a refused one leaves the rest as they were. A size not named here keeps
+    /// what it has, since it was added while the page was open. The caller checks that the name is no other
+    /// model's, because that is another row.
+    /// </summary>
+    public Result Translate(Locale locale, string? name, string? description, IReadOnlyDictionary<Guid, string?> sizeNames)
+    {
+        ArgumentNullException.ThrowIfNull(sizeNames);
+
+        var newName = StoreLanguage.Name(name, locale, NameMaxLength);
+        if (newName.IsFailure)
+        {
+            return newName.Error;
+        }
+
+        var newDescription = StoreLanguage.Description(description, locale, DescriptionMaxLength);
+        if (newDescription.IsFailure)
+        {
+            return newDescription.Error;
+        }
+
+        // A page with its text in English under a name in Persian would look half made.
+        if (newName.Value is null && newDescription.Value is not null)
+        {
+            return CatalogErrors.NameRequired;
+        }
+
+        var sizes = _sizes.ToDictionary(size => size, size => size.NameIn(locale));
+        foreach (var (sizeId, sizeName) in sizeNames)
+        {
+            var size = _sizes.SingleOrDefault(s => s.Id == sizeId);
+            if (size is null)
+            {
+                return CatalogErrors.SizeNotFound;
+            }
+
+            var newSizeName = StoreLanguage.Name(sizeName, locale, ProductSize.NameMaxLength);
+            if (newSizeName.IsFailure)
+            {
+                return newSizeName.Error;
+            }
+
+            sizes[size] = newSizeName.Value;
+        }
+
+        // Two sizes a buyer could not tell apart, «Large» and «large» included.
+        var named = sizes.Values.OfType<string>().ToList();
+        if (named.Distinct(StringComparer.OrdinalIgnoreCase).Count() != named.Count)
+        {
+            return CatalogErrors.SizeNameDuplicate;
+        }
+
+        PutText(locale, newName.Value, newDescription.Value);
+        foreach (var (size, sizeName) in sizes)
+        {
+            size.Translate(locale, sizeName);
+        }
+
+        return Result.Success();
+    }
+
+    private void PutText(Locale locale, string? name, string? description)
+    {
+        var row = TextIn(locale);
+        if (name is null)
+        {
+            if (row is not null)
+            {
+                _translations.Remove(row);
+            }
+        }
+        else if (row is null)
+        {
+            _translations.Add(new ProductTranslation(locale, name, description));
+        }
+        else
+        {
+            row.Change(name, description);
+        }
     }
 
     /// <summary>Takes the model out of use: nothing new is made of it, and what it has stays (ADR 0023).</summary>

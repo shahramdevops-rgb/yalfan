@@ -40,6 +40,6 @@ internal sealed class CreateFabricHandler(IAppDbContext db) : ICommandHandler<Cr
         db.Fabrics.Add(fabric);
         await db.SaveChangesAsync(cancellationToken);
 
-        return new CatalogListItem(fabric.Id, name, fabric.IsActive);
+        return CatalogListItem.Of(fabric);
     }
 }

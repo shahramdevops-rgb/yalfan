@@ -95,4 +95,13 @@ public enum HistoryFieldName
     Height,
     Depth,
     Strap,
+
+    /// <summary>
+    /// A text on the store's Arabic or English pages, a model's or one of its sizes', or nothing while they show
+    /// the Persian (ADR 0084). Named by the language, so a line says which.
+    /// </summary>
+    ArabicName,
+    ArabicDescription,
+    EnglishName,
+    EnglishDescription,
 }

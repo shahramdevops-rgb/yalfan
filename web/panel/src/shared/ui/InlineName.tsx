@@ -16,6 +16,10 @@ interface InlineNameProps {
   maxLength?: number;
   /** Larger text, for the name at the top of a page. */
   large?: boolean;
+  /** Smaller and quieter, for a text under another (a fabric's name in English under its own). */
+  small?: boolean;
+  /** The language of a text that is not Persian, which sets its direction too (the store's names, ADR 0084). */
+  written?: 'ar' | 'en';
   /**
    * What the text is, for screen readers, when it is not a name («توضیح مدل»). The field is named
    * by it, and the button is read by its own text.
@@ -50,6 +54,8 @@ export function InlineName({
   placeholder,
   maxLength = 100,
   large = false,
+  small = false,
+  written,
   label,
   display,
   numeric = false,
@@ -96,7 +102,8 @@ export function InlineName({
     }
   }
 
-  const size = large ? 'text-xl font-bold' : 'text-base';
+  const size = large ? 'text-xl font-bold' : small ? 'text-sm' : 'text-base';
+  const direction = written && { lang: written, dir: written === 'en' ? 'ltr' : 'rtl' };
 
   if (draft === null) {
     const empty = value.trim() === '';
@@ -109,6 +116,7 @@ export function InlineName({
         }}
         title={t('list.renameHint')}
         dir={numeric ? 'ltr' : undefined}
+        {...(!empty && direction)}
         aria-label={label || heading ? undefined : empty ? placeholder : t('list.renameButton', { name: value })}
         className={`-mx-2 min-w-0 rounded-md px-2 py-1 text-start hover:bg-fill focus-visible:outline-2 focus-visible:outline-brand ${size} ${
           multiline ? 'whitespace-pre-line' : 'truncate'
@@ -136,7 +144,9 @@ export function InlineName({
     maxLength,
     autoFocus: true,
     ...(numeric && { dir: 'ltr', inputMode: 'tel' as const, autoComplete: 'off' }),
-    className: `w-full rounded-lg border bg-surface px-3 outline-none focus:border-brand-line focus:ring-2 focus:ring-brand-glow ${size} ${
+    ...(written && { ...direction, autoComplete: 'off' }),
+    // Never under 16 px while it is typed in: an iPhone zooms the page into a smaller field.
+    className: `w-full rounded-lg border bg-surface px-3 outline-none focus:border-brand-line focus:ring-2 focus:ring-brand-glow ${small ? 'text-base' : size} ${
       error ? 'border-danger-line' : 'border-line-strong'
     } ${multiline ? 'min-h-24 max-w-xl py-2' : 'h-10 max-w-sm'}`,
   };

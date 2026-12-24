@@ -33,6 +33,6 @@ internal sealed class SetFabricActiveHandler(IAppDbContext db) : ICommandHandler
 
         await db.SaveChangesAsync(cancellationToken);
 
-        return new CatalogListItem(fabric.Id, fabric.PersianName, fabric.IsActive);
+        return CatalogListItem.Of(fabric);
     }
 }

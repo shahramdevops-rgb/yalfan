@@ -10,12 +10,18 @@ public static class CatalogErrors
 
     public static readonly Error DescriptionTooLong = Error.Validation("catalog.description_too_long");
 
+    /// <summary>
+    /// An English text with a letter, digit or mark of the Arabic script in it (ADR 0084): typed with the
+    /// keyboard left on Persian.
+    /// </summary>
+    public static readonly Error TextNotEnglish = Error.Validation("catalog.text_not_english");
+
     /// <summary>Two sizes of one model with the same name.</summary>
     public static readonly Error SizeNameDuplicate = Error.Validation("catalog.size_name_duplicate");
 
     /// <summary>
-    /// Another model, category or fabric already has this Persian name. The screen the
-    /// request came from says which one.
+    /// Another model, category or fabric already has this name, in Persian or in the language it was
+    /// typed in (ADR 0084). The screen the request came from says which one.
     /// </summary>
     public static readonly Error NameTaken = Error.Conflict("catalog.name_taken");
 

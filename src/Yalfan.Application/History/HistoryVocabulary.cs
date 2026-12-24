@@ -22,6 +22,12 @@ internal enum OwnerKey
 /// </summary>
 internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IReadOnlyDictionary<string, HistoryFieldName?> Fields)
 {
+    /// <summary>
+    /// A row that comes and goes while its part stays: a text in Arabic or English (ADR 0084). Its making is a
+    /// change of the part, never the part's own making, nor its deletion the part's.
+    /// </summary>
+    public bool IsOptional { get; private init; }
+
     public static readonly IReadOnlyDictionary<string, HistoryVocabulary> Tables = new Dictionary<string, HistoryVocabulary>
     {
         [AuditedTables.Products] = new(HistoryPart.Model, OwnerKey.Whole, new Dictionary<string, HistoryFieldName?>
@@ -112,6 +118,25 @@ internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IRead
             ["stageId"] = null,
         }),
     };
+
+    /// <summary>The texts in the store's other languages, whose rows stand in the Persian ones' tables, by the table and the language.</summary>
+    private static readonly Dictionary<(string Table, string Locale), HistoryVocabulary> InOtherLanguages = new()
+    {
+        [(AuditedTables.ProductTranslations, "ar")] = Text(HistoryPart.Model, HistoryFieldName.ArabicName, HistoryFieldName.ArabicDescription),
+        [(AuditedTables.ProductTranslations, "en")] = Text(HistoryPart.Model, HistoryFieldName.EnglishName, HistoryFieldName.EnglishDescription),
+        [(AuditedTables.ProductSizeTranslations, "ar")] = Text(HistoryPart.Size, HistoryFieldName.ArabicName, description: null),
+        [(AuditedTables.ProductSizeTranslations, "en")] = Text(HistoryPart.Size, HistoryFieldName.EnglishName, description: null),
+    };
+
+    /// <summary>How an entry of the audit is read: by its table and, for a translation, by its language.</summary>
+    public static HistoryVocabulary Of(AuditedChange change) =>
+        InOtherLanguages.GetValueOrDefault((change.Table, change.Key[(change.Key.LastIndexOf(',') + 1)..])) ?? Tables[change.Table];
+
+    private static HistoryVocabulary Text(HistoryPart part, HistoryFieldName name, HistoryFieldName? description) =>
+        new(part, OwnerKey.First, new Dictionary<string, HistoryFieldName?> { ["name"] = name, ["description"] = description })
+        {
+            IsOptional = true,
+        };
 
     public string OwnerOf(string key) => Owner switch
     {

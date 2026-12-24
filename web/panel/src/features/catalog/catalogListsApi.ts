@@ -1,6 +1,7 @@
 import { api } from '../../shared/api/client';
 import { unwrap } from '@yalfan/shared/api/request';
 import type { components } from '../../shared/api/schema';
+import type { Language } from './translations';
 
 export type CatalogListItem = components['schemas']['CatalogListItem'];
 
@@ -16,6 +17,8 @@ interface ListEndpoints {
   create: (name: string) => Promise<CatalogListItem>;
   rename: (id: string, name: string) => Promise<CatalogListItem>;
   setActive: (id: string, isActive: boolean) => Promise<CatalogListItem>;
+  /** Its name on the store's pages in the language, empty for none (ADR 0084). */
+  translate: (id: string, locale: Language, name: string) => Promise<CatalogListItem>;
 }
 
 const at = (id: string) => ({ params: { path: { id } } });
@@ -33,6 +36,13 @@ export const catalogLists: Record<CatalogKind, ListEndpoints> = {
           ? api.POST('/panel/catalog/fabrics/{id}/activate', at(id))
           : api.POST('/panel/catalog/fabrics/{id}/deactivate', at(id)),
       ),
+    translate: (id, locale, name) =>
+      unwrap(
+        api.PUT('/panel/catalog/fabrics/{id}/translations/{locale}', {
+          params: { path: { id, locale } },
+          body: { name },
+        }),
+      ),
   },
   categories: {
     list: () => unwrap(api.GET('/panel/catalog/categories')),
@@ -43,6 +53,13 @@ export const catalogLists: Record<CatalogKind, ListEndpoints> = {
         isActive
           ? api.POST('/panel/catalog/categories/{id}/activate', at(id))
           : api.POST('/panel/catalog/categories/{id}/deactivate', at(id)),
+      ),
+    translate: (id, locale, name) =>
+      unwrap(
+        api.PUT('/panel/catalog/categories/{id}/translations/{locale}', {
+          params: { path: { id, locale } },
+          body: { name },
+        }),
       ),
   },
 };

@@ -18,6 +18,6 @@ internal sealed class ListFabricsHandler(IAppDbContext db) : IQueryHandler<ListF
     {
         var fabrics = await db.Fabrics.AsNoTracking().OrderBy(x => x.Id).ToListAsync(cancellationToken);
 
-        return fabrics.Select(x => new CatalogListItem(x.Id, x.PersianName, x.IsActive)).ToList();
+        return fabrics.Select(x => CatalogListItem.Of(x)).ToList();
     }
 }

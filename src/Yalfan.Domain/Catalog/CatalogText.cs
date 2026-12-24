@@ -38,4 +38,44 @@ internal static class CatalogText
         names.Single(n => n.Locale == Locale.Fa).Rename(name.Value);
         return Result.Success();
     }
+
+    /// <summary>
+    /// The name in one of the store's other languages, or none when it is empty (ADR 0084). One already there is
+    /// changed in place, so the audit records it as one changed field.
+    /// </summary>
+    public static Result Translate(List<NameTranslation> names, Locale locale, string? value, int maxLength)
+    {
+        var name = StoreLanguage.Name(value, locale, maxLength);
+        if (name.IsFailure)
+        {
+            return name.Error;
+        }
+
+        Put(names, locale, name.Value);
+        return Result.Success();
+    }
+
+    /// <summary>Puts a checked name in, in place of the one there, or takes it out when there is none.</summary>
+    public static void Put(List<NameTranslation> names, Locale locale, string? name)
+    {
+        var row = names.SingleOrDefault(n => n.Locale == locale);
+        if (name is null)
+        {
+            if (row is not null)
+            {
+                names.Remove(row);
+            }
+        }
+        else if (row is null)
+        {
+            names.Add(new NameTranslation(locale, name));
+        }
+        else
+        {
+            row.Rename(name);
+        }
+    }
+
+    public static string? NameIn(IEnumerable<NameTranslation> names, Locale locale) =>
+        names.SingleOrDefault(name => name.Locale == locale)?.Name;
 }

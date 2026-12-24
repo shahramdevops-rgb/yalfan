@@ -33,6 +33,6 @@ internal sealed class SetCategoryActiveHandler(IAppDbContext db) : ICommandHandl
 
         await db.SaveChangesAsync(cancellationToken);
 
-        return new CatalogListItem(category.Id, category.PersianName, category.IsActive);
+        return CatalogListItem.Of(category);
     }
 }

@@ -43,6 +43,6 @@ internal sealed class RenameCategoryHandler(IAppDbContext db) : ICommandHandler<
 
         await db.SaveChangesAsync(cancellationToken);
 
-        return new CatalogListItem(category.Id, name, category.IsActive);
+        return CatalogListItem.Of(category);
     }
 }

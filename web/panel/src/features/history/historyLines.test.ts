@@ -57,6 +57,22 @@ describe('describeSave', () => {
     ).toEqual(['مدل در فروشگاه گذاشته شد', 'مدل از فروشگاه برداشته شد']);
   });
 
+  it("tells a text of the store's other languages by its language, of the model and of a size (ADR 0084)", () => {
+    expect(
+      texts([
+        change('model', 'updated', null, [
+          { name: 'englishName', old: null, new: 'City Backpack' },
+          { name: 'arabicName', old: 'حقيبة', new: 'حقيبة ظهر' },
+        ]),
+        change('size', 'updated', 'بزرگ', [{ name: 'englishName', old: 'Large', new: null }]),
+      ]),
+    ).toEqual([
+      `نام انگلیسی: — ← ${ltr('City Backpack')}`,
+      'نام عربی: حقيبة ← حقيبة ظهر',
+      `سایز «بزرگ»، نام انگلیسی: ${ltr('Large')} ← —`,
+    ]);
+  });
+
   it("tells a model's price typed, changed and taken off, with the amounts to be shown in words (ADR 0079)", () => {
     const price = (old: string | null, now: string | null) =>
       describeSave([change('model', 'updated', null, [{ name: 'price', old, new: now }])]);

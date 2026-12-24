@@ -4,7 +4,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using Yalfan.Api.IntegrationTests.App;
 using Yalfan.Api.IntegrationTests.Catalog;
 using Yalfan.Api.IntegrationTests.Production;
@@ -287,13 +286,11 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/fabric", new { fabricId = canvas }, Cancel);
         await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
 
-        // No screen writes Arabic or English yet (11.5), so their rows are put in as the database
-        // holds them. The model's Arabic row has a description; its English row has none.
-        await ExecuteAsync(
-            "insert into product_translations (product_id, locale, name, description) values (@id, 'ar', 'حقيبة يد', 'جيبان')", id);
-        await ExecuteAsync("insert into product_translations (product_id, locale, name) values (@id, 'en', 'Hand bag')", id);
-        await ExecuteAsync("insert into fabric_translations (fabric_id, locale, name) values (@id, 'ar', 'قماش')", canvas);
-        await ExecuteAsync("insert into category_translations (category_id, locale, name) values (@id, 'en', 'Hand bags')", group);
+        // As the panel types them (11.5c). The model's Arabic text has a description; its English text has none.
+        await office.PutAsJsonAsync($"{Products}/{id}/translations/ar", new { name = "حقيبة يد", description = "جيبان" }, Cancel);
+        await office.PutAsJsonAsync($"{Products}/{id}/translations/en", new { name = "Hand bag" }, Cancel);
+        await office.PutAsJsonAsync($"/panel/catalog/fabrics/{canvas}/translations/ar", new { name = "قماش" }, Cancel);
+        await office.PutAsJsonAsync($"/panel/catalog/categories/{group}/translations/en", new { name = "Hand bags" }, Cancel);
 
         var arabic = await ReadAsync($"/store/ar/bags/{number}");
         AssertText(arabic.GetProperty("name"), "حقيبة يد", "ar");
@@ -326,7 +323,7 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
         var small = (await ReadAsync($"/store/fa/bags/{number}")).GetProperty("sizes")[0].GetProperty("id").GetGuid();
 
-        await ExecuteAsync("insert into product_size_translations (product_size_id, locale, name) values (@id, 'en', 'Small')", small);
+        await office.PutAsJsonAsync($"{Products}/{id}/translations/en", new { sizes = new[] { new { id = small, name = "Small" } } }, Cancel);
 
         var sizes = (await ReadAsync($"/store/en/bags/{number}")).GetProperty("sizes");
         AssertText(sizes[0].GetProperty("name"), "Small", "en");
@@ -553,13 +550,4 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         JsonValueKind.Array => element.EnumerateArray().SelectMany(PropertyNames),
         _ => [],
     };
-
-    private async Task ExecuteAsync(string sql, Guid id)
-    {
-        await using var connection = new NpgsqlConnection(factory.ConnectionString);
-        await connection.OpenAsync(Cancel);
-        await using var command = new NpgsqlCommand(sql, connection);
-        command.Parameters.AddWithValue("id", id);
-        Assert.Equal(1, await command.ExecuteNonQueryAsync(Cancel));
-    }
 }

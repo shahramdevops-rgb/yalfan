@@ -88,7 +88,7 @@ of the workshop's practice: «همه رنگ های یک مدل یه قیمت د�
   the price on the telephone, so an old copy commits nobody.
 - The history has two lines more and the word «قیمت فروش»; the old price stands under the new.
 - The rest of 11.5 is 11.5b (measurements, built, ADR 0081; the body's material and colour, dropped there), 11.5c (Arabic and English names
-  and descriptions) and 11.5d (the prints, the collections, the care and delivery texts).
+  and descriptions, built, ADR 0084) and 11.5d (the prints, the collections, the care and delivery texts).
 
 ## Not decided here
 

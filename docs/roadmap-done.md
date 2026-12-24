@@ -5012,3 +5012,28 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - The checks, on top of 2.12b: .NET 1,352 passed and 1 skipped (the Linux test), web 515, screens 246, 51 and
     145, the stack 102. Two runs before had one red each, not met again and not explained: a .NET test whose name
     was not kept (3.9f) and `give-keyboard` of 2.12b (2.12d, with what was tried).
+- **11.5c Arabic and English names and descriptions.** Split from 11.5. Optional fields on the model's store page,
+  never on the production screens, by whoever knows the language, the Persian showing until then (ADR 0060 point
+  17); the lists' names too (groups, fabrics, sizes).
+  *Done when:* a name typed in English stands in the store's English pages.
+  **Its plan** (1405/10/03: «کیف ها فعلا سایز بندیی ندارن ولی اوکی هستش اینی که میگی بسازش») had one question, whether
+  a size's name typed once is offered on the next model: yes. **Done 1405/10/03** (ADR 0084), in the worktree
+  `D:\Yalfan-wt\11.5c`.
+  - The API: `PUT /panel/catalog/products/{id}/translations/{locale}` (the name, the description and the sizes'
+    names, saved together or not at all), the same under `fabrics` and `categories` for a name, and `GET
+    /panel/catalog/size-translations/{locale}` for the offers; `catalog.text_not_english` on the field, the Arabic
+    yeh and kaf put into an Arabic text; `translations` beside each Persian name in the panel's answers; four
+    names more in the history. No migration, and nothing changed in the store or its contract.
+  - The panel: «زبان‌های دیگر» under «ابعاد» on the store's card, a line for each language, a tap opening its boxes
+    with the Persian over each; a line says when a part is still in Persian; a fabric's and a category's two
+    names under its own in «فهرست‌ها».
+  - `StoreTests` puts its Arabic and English rows in through the API now, not by SQL.
+  - Walked in Chrome against a throwaway database: a Persian word refused in the English box, another model's
+    name refused, «Large» offered on the next model, the history's line; then the store's page in en, ar and fa,
+    its list and its search by the English word, each text still in Persian marked as Persian.
+  - Looked at by the developer on a local copy before the commit: «بکن».
+  - Reviewed by `reviewer` on sonnet (no money, access or login): no blocker, one thing to put right and two notes,
+    all three in ADR 0084's words and none in the code: the word offered for a size is the newest size's and not the
+    one typed last (point 10); two saves in one instant may meet the unique index and its general error, or leave
+    two sizes of one model the same word (point 6), as the Persian names always could.
+  - The checks: .NET 1,366 passed and 1 skipped (the Linux test), web 507, screens 254, 51 and 145, the stack 102.

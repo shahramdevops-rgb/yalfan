@@ -44,6 +44,12 @@ public sealed class Fabric : Entity
 
     public Result Rename(string? name) => CatalogText.Rename(_names, name, NameMaxLength);
 
+    /// <summary>Its name on the store's Arabic or English pages, or null while they show the Persian (ADR 0084).</summary>
+    public string? NameIn(Locale locale) => CatalogText.NameIn(_names, locale);
+
+    /// <summary>Types that name, or takes it off when empty; the Persian one is <see cref="Rename"/>'s.</summary>
+    public Result Translate(Locale locale, string? name) => CatalogText.Translate(_names, locale, name, NameMaxLength);
+
     public void Deactivate() => IsActive = false;
 
     public void Activate() => IsActive = true;
