@@ -333,6 +333,9 @@ public sealed class SmsPageTests(ApiFactory factory) : IClassFixture<ApiFactory>
         using var owner = await OwnerAsync();
         var mobile = ApiFactory.NextMobile();
         await RemoveSwitchAsync(SmsGroups.ContractorWork);
+
+        // The removal above is audited too, by nobody: a moment before the turn, or either could be read as the last.
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
         try
         {
             Assert.True(await QueueAsync(mobile, SmsKinds.WorkOrderIssued, Issued));
