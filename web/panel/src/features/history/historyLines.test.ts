@@ -77,6 +77,25 @@ describe('describeSave', () => {
     expect(price('41500000', null)).toEqual([{ text: 'قیمت فروش برداشته شد', oldAmount: '41500000' }]);
   });
 
+  it("tells a bag's measures typed for the model, and where they went with its first size (ADR 0081)", () => {
+    expect(
+      describeSave([
+        change('model', 'updated', null, [{ name: 'width', old: null, new: '40' }]),
+        change('size', 'updated', 'کوچک', [{ name: 'strap', old: '110', new: null }]),
+      ]),
+    ).toEqual([{ text: 'پهنا: — ← ۴۰ سانتی‌متر' }, { text: 'سایز «کوچک»، بند: ۱۱۰ سانتی‌متر ← —' }]);
+
+    expect(
+      describeSave([
+        change('model', 'updated', null, [{ name: 'width', old: '40', new: null }]),
+        change('size', 'created', 'کوچک', [
+          { name: 'width', old: null, new: '40' },
+          { name: 'position', old: null, new: '1' },
+        ]),
+      ]),
+    ).toEqual([{ text: 'پهنا: ۴۰ سانتی‌متر ← —' }, { text: 'سایز «کوچک» اضافه شد', details: ['پهنا: ۴۰ سانتی‌متر'] }]);
+  });
+
   it('says a bag of the store was made and its fabric said, by its number (11.4i)', () => {
     expect(
       texts([

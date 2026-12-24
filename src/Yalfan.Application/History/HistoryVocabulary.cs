@@ -33,6 +33,10 @@ internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IRead
             ["isInStore"] = HistoryFieldName.InStore,
             ["price"] = HistoryFieldName.Price,
             ["priceCurrency"] = null,
+            ["widthCm"] = HistoryFieldName.Width,
+            ["heightCm"] = HistoryFieldName.Height,
+            ["depthCm"] = HistoryFieldName.Depth,
+            ["strapCm"] = HistoryFieldName.Strap,
             ["createdAt"] = null,
         }),
         [AuditedTables.ProductTranslations] = new(HistoryPart.Model, OwnerKey.First, new Dictionary<string, HistoryFieldName?>
@@ -43,6 +47,10 @@ internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IRead
         [AuditedTables.ProductSizes] = new(HistoryPart.Size, OwnerKey.Whole, new Dictionary<string, HistoryFieldName?>
         {
             ["position"] = HistoryFieldName.Position,
+            ["widthCm"] = HistoryFieldName.Width,
+            ["heightCm"] = HistoryFieldName.Height,
+            ["depthCm"] = HistoryFieldName.Depth,
+            ["strapCm"] = HistoryFieldName.Strap,
             ["productId"] = null,
         }),
         [AuditedTables.ProductSizeTranslations] = new(HistoryPart.Size, OwnerKey.First, new Dictionary<string, HistoryFieldName?>

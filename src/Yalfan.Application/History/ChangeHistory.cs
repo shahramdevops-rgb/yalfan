@@ -92,4 +92,10 @@ public enum HistoryFieldName
 
     /// <summary>What the store sells the model for, in Rial, or nothing (ADR 0079).</summary>
     Price,
+
+    /// <summary>A measure of a bag, in centimetres, or nothing (ADR 0081): of the model's, or of one of its sizes.</summary>
+    Width,
+    Height,
+    Depth,
+    Strap,
 }

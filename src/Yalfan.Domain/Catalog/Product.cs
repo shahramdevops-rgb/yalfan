@@ -66,6 +66,12 @@ public sealed class Product : Entity
     /// </summary>
     public Money? Price { get; private set; }
 
+    /// <summary>
+    /// How large a bag of the model is, for the store (task 11.5b, ADR 0081), while the model has no sizes;
+    /// once it has, each size has its own (<see cref="ProductSize.Measures"/>) and these are empty.
+    /// </summary>
+    public BagMeasures Measures { get; private set; } = BagMeasures.None;
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public IReadOnlyCollection<ProductTranslation> Translations => _translations.AsReadOnly();
@@ -255,6 +261,36 @@ public sealed class Product : Entity
     }
 
     /// <summary>
+    /// How large a bag of one of the model's sizes is, or of the model itself when it has none
+    /// (<paramref name="sizeId"/> null): a model with sizes has no measures of its own, or the store would
+    /// have two answers to one question (ADR 0081).
+    /// </summary>
+    public Result SetMeasures(Guid? sizeId, BagMeasures measures)
+    {
+        ArgumentNullException.ThrowIfNull(measures);
+
+        if (sizeId is null)
+        {
+            if (HasSizes)
+            {
+                return CatalogErrors.MeasuresOfEachSize;
+            }
+
+            Measures = measures;
+            return Result.Success();
+        }
+
+        var size = _sizes.SingleOrDefault(s => s.Id == sizeId);
+        if (size is null)
+        {
+            return CatalogErrors.SizeNotFound;
+        }
+
+        size.Measure(measures);
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Switches one bag on or off: a fabric, colour or size that is no longer made. Never deleted,
     /// because work orders and stock will point at it, and its SKU is never given to another bag.
     /// </summary>
@@ -283,7 +319,8 @@ public sealed class Product : Entity
     /// <list type="bullet">
     /// <item>A model that had no sizes: every variant it already has becomes this size, because a
     /// model with sizes names a size on every variant and the bags made so far were of the size
-    /// the operator adds first. Their SKUs stay, because they are written on paper.</item>
+    /// the operator adds first. Their SKUs stay, because they are written on paper. The model's
+    /// measures become that size's for the same reason (ADR 0081).</item>
     /// <item>A model that had sizes: each fabric and colour it still makes (one of its bags in
     /// them is active) is made in the new size too, because a model is made in all its sizes.
     /// <paramref name="canBeMade"/> leaves out a fabric or colour that is no longer used for new
@@ -334,6 +371,8 @@ public sealed class Product : Entity
                 variant.AssignSize(newSize.Id);
             }
 
+            newSize.Measure(Measures);
+            Measures = BagMeasures.None;
             return newSize;
         }
 

@@ -49,6 +49,7 @@ today, and four points beside it; the developer approved all of it on 1405/09/29
 7. **No care or delivery text yet** (approved by the developer). Why: the drawing's are made up, and a
    wrong washing line ruins a customer's bag. They come when the workshop writes them, once for the
    whole store; the measurements and the material come with 11.5.
+   *Built in 11.5b (ADR 0081):* the measurements; the material has no field, the model's «توضیح» says it.
 
 ### The bags beside it
 

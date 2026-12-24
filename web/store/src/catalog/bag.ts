@@ -1,5 +1,5 @@
 import type { BagCard } from './cards';
-import type { StoreBag, StoreOption, StorePattern } from './catalog';
+import type { StoreBag, StorePattern, StoreSize } from './catalog';
 import { first, type AddressQuery } from './choice';
 import { patternKey, sizeKey } from '../shell/links';
 
@@ -10,7 +10,7 @@ import { patternKey, sizeKey } from '../shell/links';
 
 /** A size of the model, and its place among them, from 1: the address's `s`. */
 export interface ChosenSize {
-  option: StoreOption;
+  option: StoreSize;
   place: number;
 }
 

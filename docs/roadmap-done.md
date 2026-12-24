@@ -4884,3 +4884,37 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - The checks, on top of 3.10: `check.ps1` in its three parts, all passed: .NET 1,329 passed and 1 skipped (the
     Linux test), web 494, screens 228, 51 and 144, the stack 102. A first stack run was void: another session
     ran its own over it, both under the project `yalfan-check`.
+- **11.5b A bag's measurements and its body.** Split from 11.5 (1405/10/03; it held five things, each with a
+  screen, a table and a place in the store, too many for one diff). A model's measurements, per size, and its
+  body's material and colour, typed on the model's page in the panel and shown on its page in the store (ADR
+  0066). To ask in its plan: which measures the workshop gives (width, height, depth, the strap?). One price
+  stands for every size, for now (ADR 0079 point 1).
+  *Done when:* the operator types them and the store shows them.
+  **Its plan** (1405/10/03: «درسته انجام بده») answered what to ask: width, height, depth and the strap, whole
+  centimetres, each optional; and dropped the body's material and colour, since each bag has had its own fabric
+  and colours from its photo since 11.4i. **Done 1405/10/03** (ADR 0081), in the worktree `D:\Yalfan-wt\11.5b`
+  beside 2.12b.
+  - The API: `BagMeasures` on `Product` and `ProductSize` (eight nullable columns, two checks, migration
+    `BagMeasures`), `PUT /panel/catalog/products/{id}/measures` and `.../sizes/{sizeId}/measures`;
+    `catalog.measure_out_of_range` on the field, `catalog.measures_of_each_size` for a model that has sizes; a
+    model's measures move to its first size; four names more in the history; `measures` on a bag and its sizes in
+    the store's answer.
+  - The panel: «ابعاد» under the price, a line for each size, a tap opening four boxes; a fraction refused at its
+    box with its mark kept, not read as ten times more; the label column shared with «قیمت فروش».
+  - The store: one line under the sizes, the unit once at the end, in each language's digits and its own way of
+    joining a list («و» in Arabic); nothing for a bag nobody has measured.
+  - The `web-design-guidelines` audit of the store's changed files: no finding.
+  - Walked in Chrome against a throwaway database: four measures typed on a model with no size, its first size
+    taking them, both in the history; the store's page in fa, ar and en, changing with the size.
+  - Found on the way: the sample-data script wrote into the other session's throwaway copy once, its API having
+    the port this one failed to take. That session was told and made its database again; the one photo folder
+    left in `D:\Yalfan\artifacts\dev-photos` was removed. The script now stops at a database that is not empty.
+  - Looked at by the developer on a local copy before the commit: «بکن».
+  - Reviewed by `reviewer` on sonnet (no money, access or login): no blocker, three notes, each taken:
+    - Two saves in one instant could leave a model its own measures beside its first size's, sent to the store
+      (not shown there): the store's answer leaves them out now, with a test, and ADR 0081 point 9 says so.
+    - No panel test saved the measures of a model with no sizes: added, with the sample API's answer.
+    - The notice that a model had got its sizes stood until the page was left: it goes when a line is opened.
+  - The checks, on top of 2.12b: .NET 1,352 passed and 1 skipped (the Linux test), web 515, screens 246, 51 and
+    145, the stack 102. Two runs before had one red each, not met again and not explained: a .NET test whose name
+    was not kept (3.9f) and `give-keyboard` of 2.12b (2.12d, with what was tried).

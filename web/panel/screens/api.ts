@@ -150,6 +150,26 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       ([, id], _, body) =>
         ofModel(id, () => (model = { ...model, price: (body as Schemas['SetProductPriceRequest']).amount })),
     ],
+    [
+      'PUT',
+      new RegExp(`^/panel/catalog/products/${uuid}/measures$`),
+      ([, id], _, body) => {
+        const measures = body as Schemas['MeasuresDetails'];
+        return id === sample.plainModel.id
+          ? { body: { ...sample.plainModel, measures } }
+          : { status: 409, body: { code: 'catalog.measures_of_each_size' } };
+      },
+    ],
+    [
+      'PUT',
+      new RegExp(`^/panel/catalog/products/${uuid}/sizes/${uuid}/measures$`),
+      ([, id, sizeId], _, body) =>
+        ofModel(id, () => {
+          const measures = body as Schemas['MeasuresDetails'];
+          const sizes = model.sizes.map((size) => (size.id === sizeId ? { ...size, measures } : size));
+          return (model = { ...model, sizes });
+        }),
+    ],
     ['GET', new RegExp(`^/panel/catalog/products/${uuid}/patterns$`), ([, id]) => ofModel(id, () => patterns)],
     [
       'POST',

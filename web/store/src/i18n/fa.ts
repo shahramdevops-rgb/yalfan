@@ -57,6 +57,14 @@ export const fa: Messages = {
     groupDescription: '{group} از یلفان: پارچه‌ای، با نقش‌های ایرانی، دوخت کارگاه یلفان در همدان.',
   },
   price: { amount: '{n} ریال', ask: 'قیمت را از کارگاه بپرسید' },
+  measures: {
+    heading: 'ابعاد',
+    width: 'پهنا {n}',
+    height: 'بلندی {n}',
+    depth: 'عمق {n}',
+    strap: 'بند {n}',
+    unit: '{measures}\u00A0سانتی‌متر',
+  },
   colours: {
     black: 'مشکی',
     white: 'سفید',

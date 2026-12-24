@@ -57,6 +57,9 @@ export const categories: Schemas['CatalogListItem'][] = [backpacks, handbags, sc
 const small = { id: id(601), name: 'کوچک' };
 const large = { id: id(602), name: 'بزرگ' };
 
+/** A model or a size nobody has measured (ADR 0081). */
+export const unmeasured: Schemas['MeasuresDetails'] = { width: null, height: null, depth: null, strap: null };
+
 const bag = (
   number: number,
   fabric: Schemas['CatalogListItem'],
@@ -75,7 +78,12 @@ export const model: Schemas['ProductDetails'] = {
   isActive: true,
   isInStore: true,
   price: 38_000_000,
-  sizes: [small, large],
+  measures: unmeasured,
+  // One measured, the other not yet.
+  sizes: [
+    { ...small, measures: { width: 28, height: 40, depth: 14, strap: 90 } },
+    { ...large, measures: unmeasured },
+  ],
   variants: [
     bag(1, canvas, black, small),
     bag(2, canvas, black, large),

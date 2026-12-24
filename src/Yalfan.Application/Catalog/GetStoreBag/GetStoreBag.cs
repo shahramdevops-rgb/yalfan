@@ -14,7 +14,8 @@ public sealed record GetStoreBagQuery(string? Locale, int Number);
 /// <summary>
 /// A model as its page shows it: its group when that is active, its sizes in their order, every bag
 /// being sold in each of them (task 11.4i), and its bags in the store in the order they were made.
-/// <paramref name="Price"/> as in the catalog (ADR 0079).
+/// <paramref name="Price"/> as in the catalog (ADR 0079). <paramref name="Measures"/> are those of a model
+/// with no sizes; one with sizes has them on each (ADR 0081).
 /// </summary>
 public sealed record StoreBag(
     int Number,
@@ -22,7 +23,8 @@ public sealed record StoreBag(
     StoreText? Description,
     StoreOption? Group,
     long? Price,
-    IReadOnlyList<StoreOption> Sizes,
+    MeasuresDetails? Measures,
+    IReadOnlyList<StoreSize> Sizes,
     IReadOnlyList<StorePattern> Patterns);
 
 /// <summary>
@@ -68,7 +70,9 @@ internal sealed class GetStoreBagHandler(IAppDbContext db) : IQueryHandler<GetSt
             StoreShelf.ModelDescription(model, locale.Value),
             shown.Group is { } group ? StoreShelf.Option(group.Id, group.Names, locale.Value) : null,
             StoreShelf.Price(model, locale.Value),
-            shown.Sizes.Select(size => StoreShelf.Option(size.Id, size.Names, locale.Value)).ToList(),
+            // Never beside the sizes': two saves in one instant may leave a model both (ADR 0081 point 9).
+            shown.Sizes.Count == 0 ? StoreShelf.Measures(model.Measures) : null,
+            shown.Sizes.Select(size => StoreShelf.Size(size, locale.Value)).ToList(),
             patterns);
     }
 }

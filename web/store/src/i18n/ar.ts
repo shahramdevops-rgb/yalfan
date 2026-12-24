@@ -57,6 +57,14 @@ export const ar: Messages = {
     groupDescription: '{group} من يلفان: من القماش، بنقوش إيرانية، من ورشة يلفان في همدان.',
   },
   price: { amount: '{n} ريال إيراني', ask: 'السعر عند الطلب' },
+  measures: {
+    heading: 'الأبعاد',
+    width: 'العرض {n}',
+    height: 'الارتفاع {n}',
+    depth: 'العمق {n}',
+    strap: 'الحزام {n}',
+    unit: '{measures}\u00A0سم',
+  },
   colours: {
     black: 'أسود',
     white: 'أبيض',

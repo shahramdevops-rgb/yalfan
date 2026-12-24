@@ -166,6 +166,27 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("number");
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Measures", "Yalfan.Domain.Catalog.Product.Measures#BagMeasures", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int?>("Depth")
+                                .HasColumnType("integer")
+                                .HasColumnName("depth_cm");
+
+                            b1.Property<int?>("Height")
+                                .HasColumnType("integer")
+                                .HasColumnName("height_cm");
+
+                            b1.Property<int?>("Strap")
+                                .HasColumnType("integer")
+                                .HasColumnName("strap_cm");
+
+                            b1.Property<int?>("Width")
+                                .HasColumnType("integer")
+                                .HasColumnName("width_cm");
+                        });
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Price", "Yalfan.Domain.Catalog.Product.Price#Money", b1 =>
                         {
                             b1.Property<long>("Amount")
@@ -191,6 +212,8 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
                     b.ToTable("products", null, t =>
                         {
+                            t.HasCheckConstraint("ck_products_measures", "width_cm BETWEEN 1 AND 300 AND height_cm BETWEEN 1 AND 300 AND depth_cm BETWEEN 1 AND 300 AND strap_cm BETWEEN 1 AND 300");
+
                             t.HasCheckConstraint("ck_products_price", "(price IS NULL) = (price_currency IS NULL) AND (price IS NULL OR (price > 0 AND price_currency = 'IRR'))");
                         });
                 });
@@ -305,13 +328,37 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Measures", "Yalfan.Domain.Catalog.ProductSize.Measures#BagMeasures", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int?>("Depth")
+                                .HasColumnType("integer")
+                                .HasColumnName("depth_cm");
+
+                            b1.Property<int?>("Height")
+                                .HasColumnType("integer")
+                                .HasColumnName("height_cm");
+
+                            b1.Property<int?>("Strap")
+                                .HasColumnType("integer")
+                                .HasColumnName("strap_cm");
+
+                            b1.Property<int?>("Width")
+                                .HasColumnType("integer")
+                                .HasColumnName("width_cm");
+                        });
+
                     b.HasKey("Id")
                         .HasName("pk_product_sizes");
 
                     b.HasIndex("ProductId", "Position")
                         .HasDatabaseName("ix_product_sizes_product_id_position");
 
-                    b.ToTable("product_sizes", (string)null);
+                    b.ToTable("product_sizes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_product_sizes_measures", "width_cm BETWEEN 1 AND 300 AND height_cm BETWEEN 1 AND 300 AND depth_cm BETWEEN 1 AND 300 AND strap_cm BETWEEN 1 AND 300");
+                        });
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Catalog.Variant", b =>

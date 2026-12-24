@@ -3,20 +3,21 @@ import { messagesFor } from '../i18n/messages';
 import { bagPath, links } from '../shell/links';
 import { cardsBeside, chosenBag } from './bag';
 import { patternText, type BagCard } from './cards';
-import type { StoreBag, StoreOption } from './catalog';
+import type { StoreBag, StoreOption, StoreSize } from './catalog';
 
 const option = (id: string, text = id): StoreOption => ({ id, name: { text, lang: 'fa' } });
 const linen = option('linen');
-const small = option('small');
-const large = option('large');
+const small = { ...option('small'), measures: null };
+const large = { ...option('large'), measures: null };
 
 /** A model with the sizes given and bags by their numbers in it. */
-const bag = (sizes: StoreOption[], keys: number[]): StoreBag => ({
+const bag = (sizes: StoreSize[], keys: number[]): StoreBag => ({
   number: 101,
   name: { text: 'الوند', lang: 'fa' },
   description: null,
   group: null,
   price: null,
+  measures: null,
   sizes,
   patterns: keys.map((key) => ({ key, fabric: linen, colours: ['navy'], photos: [] })),
 });

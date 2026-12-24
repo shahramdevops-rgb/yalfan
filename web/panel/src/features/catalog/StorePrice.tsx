@@ -30,7 +30,7 @@ export function StorePrice({ product, write }: StorePriceProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start gap-2">
-        <span className="shrink-0 pt-1 text-sm text-muted">{t('price.label')}</span>
+        <span className="shrink-0 pt-1 text-sm text-muted sm:w-20">{t('price.label')}</span>
         <button
           ref={line}
           type="button"

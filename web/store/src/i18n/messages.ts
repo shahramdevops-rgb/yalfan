@@ -89,6 +89,11 @@ export interface Messages {
    */
   price: { amount: string; ask: string };
   /**
+   * How large a bag is (ADR 0081): each measure by its name, `{n}` centimetres, joined by `join.between`, and
+   * the unit once after them all. A no-break space before the unit.
+   */
+  measures: { heading: string; width: string; height: string; depth: string; strap: string; unit: string };
+  /**
    * The thirteen colours a bag is found by (ADR 0069), as the filter, a page's title and a photo's words
    * say them; never under a circle, which shows the colour itself. In the case they take inside a sentence.
    */

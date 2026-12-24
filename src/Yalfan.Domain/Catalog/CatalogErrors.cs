@@ -75,6 +75,15 @@ public static class CatalogErrors
     /// </summary>
     public static readonly Error PriceChanged = Error.Conflict("catalog.price_changed");
 
+    /// <summary>A measure of a bag below 1 centimetre or above <see cref="BagMeasures.MaxCentimetres"/>; none is sent as nothing.</summary>
+    public static readonly Error MeasureOutOfRange = Error.Validation("catalog.measure_out_of_range");
+
+    /// <summary>
+    /// The model's own measures, for a model that has sizes, which are measured one by one (ADR 0081): the
+    /// page was opened before its first size was added. The panel reads the model again and shows its sizes.
+    /// </summary>
+    public static readonly Error MeasuresOfEachSize = Error.Conflict("catalog.measures_of_each_size");
+
     /// <summary>The model has no such bag in the store, or every photo of it has been taken off (task 11.4i).</summary>
     public static readonly Error PatternNotFound = Error.NotFound("catalog.pattern_not_found");
 

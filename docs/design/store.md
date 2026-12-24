@@ -62,7 +62,10 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
   its small photos, so the name and the choices are in the first screen (approved in the plan); the chosen
   square and small photo edged in olive, not gold, which on the cream is under the 3 to 1 a state needs; the
   group above the name in the drawing stays under it, since a small label over a heading is one of the tells
-  removed in 11.0b. No measurements yet (11.5b); the zoom is 11.4c.
+  removed in 11.0b. The measurements came with 11.5b; the zoom is 11.4c.
+- **11.5b (1405/10/03, ADR 0081):** how large the bag is, «ابعاد», one line under the sizes, each measure by its
+  name, changing with the size chosen; nothing at all for a bag nobody has measured. It stands above the way to
+  order, not after it as drawn, since it belongs to the size just chosen and is read before calling.
 - **11.3c (1405/10/03, ADR 0077):** the story and contact pages, which this look did not draw, in its rules with
   11.0b's content. The contact page's one bold thing is the workshop's number in large type, a tap dialling it,
   the rest rows on hairlines (Telegram among them in Arabic and English) and the wholesale buyers' box; the story's words beside the newest bag's first photo,
@@ -128,8 +131,8 @@ behind its sign. Until 11.5d it does not look by print, and its hint does not of
 **A bag's page** (11.3b, ADR 0066), in what the catalog has today. Different from the drawing, each
 until its data comes: the photo's frame carries the sewn label, with no small photos and no zoom, and
 the patterns are chips with their names, not circles of their prints (11.4c); no price, no
-measurements and no body's colour (11.5b); none of the four folding details, whose texts were made up
-(care and delivery when the workshop writes them, the rest with 11.5b). Different for good: the patterns
+measurements (since 11.5b, ADR 0081) and no body's colour (dropped there: each bag has its own, in its photo); none of the four folding details, whose texts were made up
+(care and delivery when the workshop writes them; the measurements since 11.5b). Different for good: the patterns
 and sizes are links, not radio buttons, as the list's filters are; the bag's code stands in the
 «به زودی» block, for the telephone (the developer, 1405/09/29).
 **To be drawn again (11.0c):** on seeing the built page the developer called it good for a start but
@@ -345,7 +348,7 @@ Asked in the plan, drawn with a default each, and **the developer kept every def
 ### What it asks of later tasks
 
 - **11.4b and 11.5** (the store's pages in the panel): each model needs a short description and
-  its body's colour; its measurements, per size when it has sizes; and photos per fabric and
+  its body's colour (dropped in 11.5b, ADR 0081); its measurements, per size when it has sizes; and photos per fabric and
   colour, so a print brings its own photos. All of it in translation rows (fa, ar, en). Care and
   delivery are written once for the whole store, not per bag.
 - **O.12 (the photos)**: the developer's photos are at most 1280 px, the size a messenger cuts

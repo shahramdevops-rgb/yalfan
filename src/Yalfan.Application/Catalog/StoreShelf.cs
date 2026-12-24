@@ -16,6 +16,9 @@ public sealed record StoreText(string Text, Locale Lang);
 /// <summary>A group, fabric, colour or size in the store, by its id and its name.</summary>
 public sealed record StoreOption(Guid Id, StoreText Name);
 
+/// <summary>One of a model's sizes, and how large a bag of it is, or null when nobody has measured it (ADR 0081).</summary>
+public sealed record StoreSize(Guid Id, StoreText Name, MeasuresDetails? Measures);
+
 /// <summary>
 /// A bag's photo as the store shows it (ADR 0067, ADR 0068): its own size, and the widths it can be
 /// asked for in, at <c>/photos/{id}/{width}.avif</c> and <c>.jpg</c>, so each page asks for the one it
@@ -118,6 +121,11 @@ internal static class StoreShelf
     }
 
     public static StoreOption Option(Guid id, IEnumerable<NameTranslation> names, Locale locale) => new(id, Name(names, locale));
+
+    public static StoreSize Size(ProductSize size, Locale locale) => new(size.Id, Name(size.Names, locale), Measures(size.Measures));
+
+    /// <summary>A bag's measures in every language, being numbers, or null when none was typed, for the page to say nothing.</summary>
+    public static MeasuresDetails? Measures(BagMeasures measures) => measures == BagMeasures.None ? null : MeasuresDetails.Of(measures);
 
     public static StorePhoto Photo(ProductPhoto photo) =>
         new(photo.Id, photo.Width, photo.Height, ProductPhoto.WidthsOf(photo.Width));

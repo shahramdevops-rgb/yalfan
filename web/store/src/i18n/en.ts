@@ -57,6 +57,14 @@ export const en: Messages = {
     groupDescription: '{group} from Yalfan: fabric, with Persian patterns, sewn in the Yalfan workshop in Hamedan.',
   },
   price: { amount: '{n} Iranian rials', ask: 'Price on request' },
+  measures: {
+    heading: 'Dimensions',
+    width: 'width {n}',
+    height: 'height {n}',
+    depth: 'depth {n}',
+    strap: 'strap {n}',
+    unit: '{measures}\u00A0cm',
+  },
   colours: {
     black: 'black',
     white: 'white',

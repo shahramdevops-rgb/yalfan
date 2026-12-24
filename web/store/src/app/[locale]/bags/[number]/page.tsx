@@ -4,11 +4,13 @@ import { notFound } from 'next/navigation';
 import { cardsBeside, chosenBag } from '../../../../catalog/bag';
 import { BagCards } from '../../../../catalog/BagCards';
 import { BagChoice } from '../../../../catalog/BagChoice';
+import { BagMeasures } from '../../../../catalog/BagMeasures';
 import { cardsOf, patternText } from '../../../../catalog/cards';
 import { bagIn, catalogIn } from '../../../../catalog/catalog';
 import { Gallery } from '../../../../catalog/Gallery';
 import { HowToOrder } from '../../../../catalog/HowToOrder';
 import { LocalText } from '../../../../catalog/LocalText';
+import { measuresOf } from '../../../../catalog/measures';
 import { PatternName } from '../../../../catalog/PatternName';
 import { Price } from '../../../../catalog/Price';
 import { photoName } from '../../../../catalog/transitions';
@@ -61,12 +63,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 /**
  * A bag's page (11.3b, ADR 0066), in the second look (task 11.4f): the chosen bag's photos beside a column
  * that stays in view, with its name, its price (task 11.5), the workshop's words about it, the model's bags
- * as squares and its sizes, and how to order it until it can be bought here; four other bags under them. Its
- * large photo opens the zoom (11.4c); its measurements come with the place to type them (11.5b).
+ * as squares and its sizes, how large it is (task 11.5b), and how to order it until it can be bought here;
+ * four other bags under them. Its large photo opens the zoom (11.4c).
  */
 export default async function BagPage(props: Props) {
   const { locale, words, catalog, bag, chosen } = await bagAt(props);
   const { pattern } = chosen;
+  const measures = measuresOf(bag, chosen);
   const beside = cardsBeside(cardsOf(catalog), bag.number, bagsBeside);
   const name = `${bag.name.text} ${patternText(pattern, locale, words)}`.trim();
   const count = numberIn(locale, pattern.photos.length);
@@ -141,6 +144,7 @@ export default async function BagPage(props: Props) {
             </p>
           )}
           <BagChoice bag={bag} chosen={chosen} locale={locale} words={words} />
+          {measures && <BagMeasures measures={measures} locale={locale} words={words} />}
           <HowToOrder
             locale={locale}
             words={words.bag}

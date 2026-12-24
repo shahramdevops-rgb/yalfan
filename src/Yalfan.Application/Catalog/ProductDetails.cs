@@ -9,6 +9,7 @@ namespace Yalfan.Application.Catalog;
 /// carry their active flag, so the model's page can mark one that has been deactivated since
 /// (ADR 0022); sizes have no flag. <paramref name="IsInStore"/> is the store's switch (ADR 0060), and
 /// <paramref name="Price"/> what the store sells it for, in Rial, or null (ADR 0079).
+/// <paramref name="Measures"/> are the model's own while it has no sizes (ADR 0081).
 /// </summary>
 public sealed record ProductDetails(
     Guid Id,
@@ -19,8 +20,12 @@ public sealed record ProductDetails(
     bool IsActive,
     bool IsInStore,
     long? Price,
-    IReadOnlyList<CatalogOptionSummary> Sizes,
+    MeasuresDetails Measures,
+    IReadOnlyList<SizeDetails> Sizes,
     IReadOnlyList<VariantDetails> Variants);
+
+/// <summary>One of the model's sizes, and how large a bag of it is (ADR 0081).</summary>
+public sealed record SizeDetails(Guid Id, string Name, MeasuresDetails Measures);
 
 /// <summary>One bag of a model, in the order of its SKU.</summary>
 public sealed record VariantDetails(
@@ -60,7 +65,8 @@ internal static class ProductRecords
             .Where(c => colourIds.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => new CatalogListItem(c.Id, c.PersianName, c.IsActive), cancellationToken);
 
-        var sizes = product.Sizes.Select(s => new CatalogOptionSummary(s.Id, s.PersianName)).ToList();
+        var sizes = product.Sizes.Select(s => new SizeDetails(s.Id, s.PersianName, MeasuresDetails.Of(s.Measures))).ToList();
+        var sizeNames = sizes.ToDictionary(size => size.Id, size => new CatalogOptionSummary(size.Id, size.Name));
 
         return new ProductDetails(
             product.Id,
@@ -71,6 +77,7 @@ internal static class ProductRecords
             product.IsActive,
             product.IsInStore,
             product.Price?.Amount,
+            MeasuresDetails.Of(product.Measures),
             sizes,
             product.Variants
                 .Select(v => new VariantDetails(
@@ -78,7 +85,7 @@ internal static class ProductRecords
                     v.Sku,
                     fabrics[v.FabricId],
                     colours[v.ColourId],
-                    v.SizeId is { } sizeId ? sizes.Single(s => s.Id == sizeId) : null,
+                    v.SizeId is { } sizeId ? sizeNames[sizeId] : null,
                     v.IsActive))
                 .ToList());
     }

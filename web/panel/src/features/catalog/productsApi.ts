@@ -2,6 +2,7 @@ import { api } from '../../shared/api/client';
 import { unwrap } from '@yalfan/shared/api/request';
 import type { components } from '../../shared/api/schema';
 import type { BagToAdd, NewBag } from './bags';
+import type { Measures } from './measures';
 
 export type ProductDetails = components['schemas']['ProductDetails'];
 export type ProductListItem = components['schemas']['ProductListItem'];
@@ -55,6 +56,16 @@ export const productsApi = {
    */
   setPrice: (id: string, amount: number | null, shown: number | null) =>
     unwrap(api.PUT('/panel/catalog/products/{id}/price', { ...at(id), body: { amount, shown } })),
+  /** How large a bag is, of one of the model's sizes or, when it has none, of the model itself (ADR 0081). */
+  setMeasures: (id: string, sizeId: string | null, measures: Measures) =>
+    unwrap(
+      sizeId === null
+        ? api.PUT('/panel/catalog/products/{id}/measures', { ...at(id), body: measures })
+        : api.PUT('/panel/catalog/products/{id}/sizes/{sizeId}/measures', {
+            params: { path: { id, sizeId } },
+            body: measures,
+          }),
+    ),
   addVariants: (id: string, variants: BagToAdd[]) =>
     unwrap(api.POST('/panel/catalog/products/{id}/variants', { ...at(id), body: { variants } })),
   setVariantActive: (id: string, variantId: string, isActive: boolean) =>

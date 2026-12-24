@@ -13,6 +13,10 @@ export type StoreCatalog = components['schemas']['StoreCatalog'];
 export type StoreBag = components['schemas']['StoreBag'];
 export type StorePattern = components['schemas']['StorePattern'];
 export type StoreOption = components['schemas']['StoreOption'];
+/** One of a model's sizes, with how large a bag of it is. */
+export type StoreSize = components['schemas']['StoreSize'];
+/** How large a bag is, in centimetres, each null when the workshop has not typed it (ADR 0081). */
+export type StoreMeasures = components['schemas']['MeasuresDetails'];
 export type StoreText = components['schemas']['StoreText'];
 /** One of the thirteen colours a bag is found by, guessed from its photo (ADR 0069); each language has its words. */
 export type ColourCode = components['schemas']['ColourFamily'];

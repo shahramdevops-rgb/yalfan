@@ -166,6 +166,36 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
+    public async Task A_bags_measures_are_told_of_the_model_and_then_of_the_size_that_took_them()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var (id, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+
+        await Step(client.PutAsJsonAsync($"{Products}/{id}/measures", new { width = 40, strap = 110 }, Cancel));
+        var added = await (await client.PostAsJsonAsync($"{Products}/{id}/sizes", new { name = "کوچک" }, Cancel)).Body();
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        var size = added.GetProperty("sizes")[0].GetProperty("id").GetGuid();
+        await Step(client.PutAsJsonAsync($"{Products}/{id}/sizes/{size}/measures", new { width = 42, strap = 110 }, Cancel));
+
+        using var owner = await OwnerAsync();
+        var saves = (await (await owner.GetAsync($"{History}/models/{id}", Cancel)).Body()).GetProperty("saves").EnumerateArray().ToList();
+
+        // Only what changed, and only what is known: a new model's empty measures say nothing.
+        Assert.Equal(4, saves.Count);
+        Assert.Equal([new Field("width", "40", "42")], Fields(Assert.Single(Changes(saves[0]))));
+        Assert.Equal(
+            [new Field("strap", null, "110"), new Field("width", null, "40")],
+            Fields(Assert.Single(Changes(saves[2]))).OrderBy(field => field.Name, StringComparer.Ordinal));
+        Assert.DoesNotContain(Changes(saves[3]).SelectMany(Fields), field => field.Name is "width" or "height" or "depth" or "strap");
+
+        // The model's go to its first size in one save, so the owner reads where they went.
+        var moved = Changes(saves[1]).SelectMany(Fields).ToList();
+        Assert.Contains(new Field("width", "40", null), moved);
+        Assert.Contains(new Field("width", null, "40"), moved);
+    }
+
+    [Fact]
     public async Task A_contractor_history_shows_his_stages_and_the_iban_only_as_set_replaced_or_removed()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);

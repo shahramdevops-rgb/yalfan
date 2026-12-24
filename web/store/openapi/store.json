@@ -99,6 +99,45 @@
           "en"
         ]
       },
+      "MeasuresDetails": {
+        "required": [
+          "width",
+          "height",
+          "depth",
+          "strap"
+        ],
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "height": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "depth": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "strap": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "StoreBag": {
         "required": [
           "number",
@@ -106,6 +145,7 @@
           "description",
           "group",
           "price",
+          "measures",
           "sizes",
           "patterns"
         ],
@@ -145,10 +185,20 @@
             ],
             "format": "int64"
           },
+          "measures": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MeasuresDetails"
+              }
+            ]
+          },
           "sizes": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StoreOption"
+              "$ref": "#/components/schemas/StoreSize"
             }
           },
           "patterns": {
@@ -347,6 +397,33 @@
               "type": "integer",
               "format": "int32"
             }
+          }
+        }
+      },
+      "StoreSize": {
+        "required": [
+          "id",
+          "name",
+          "measures"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "$ref": "#/components/schemas/StoreText"
+          },
+          "measures": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MeasuresDetails"
+              }
+            ]
           }
         }
       },

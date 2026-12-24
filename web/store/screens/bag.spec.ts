@@ -96,6 +96,23 @@ test('a bag says its price in Rial, the same whichever is chosen, or to ask the 
   expect(await page.content()).not.toContain('38000000');
 });
 
+test('a bag says how large it is, each size its own, and nothing when nobody has measured it', async ({ page }) => {
+  phoneOnly();
+  const line = (measures: string) => main(page).getByText(measures, { exact: true });
+  await onPage(page, links.bag('fa', 109, 2), { status: 200, heading: 'الوند کتان کرم' }, async () => {
+    await expect(line('پهنا ۲۸، بلندی ۲۴، عمق ۱۰ سانتی‌متر')).toBeVisible();
+    await choice(page, fa.bag.size, 'بزرگ').click();
+    await expect(line('پهنا ۴۰، بلندی ۳۲، عمق ۱۲، بند ۱۱۰ سانتی‌متر')).toBeVisible();
+    await expect(line('پهنا ۲۸، بلندی ۲۴، عمق ۱۰ سانتی‌متر')).toHaveCount(0);
+  });
+  // A model without sizes has its own, in every language.
+  await page.goto('/en/bags/108');
+  await expect(line('width 26, height 20, depth 8, strap 120 cm')).toBeVisible();
+  await page.goto('/fa/bags/107');
+  await expect(page.getByRole('heading', { level: 1, name: /^کولهٔ دانش‌آموزی/ })).toBeVisible();
+  await expect(main(page).getByRole('heading', { name: fa.measures.heading })).toHaveCount(0);
+});
+
 test('the code reads as on the label in every language', async ({ page }) => {
   phoneOnly();
   const codes = { fa: '۱۰۹-۲', ar: '١٠٩-٢', en: '109-2' };

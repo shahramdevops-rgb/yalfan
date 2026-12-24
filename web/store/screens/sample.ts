@@ -11,6 +11,7 @@ type StoreBag = components['schemas']['StoreBag'];
 type Locale = components['schemas']['Locale'];
 type StoreText = components['schemas']['StoreText'];
 type StorePhoto = components['schemas']['StorePhoto'];
+type StoreMeasures = components['schemas']['MeasuresDetails'];
 type ColourFamily = components['schemas']['ColourFamily'];
 
 /** A name in Persian, and in Arabic and English where the workshop has typed them. */
@@ -83,8 +84,10 @@ interface Model {
   about?: Names;
   /** What the store sells it for, in Rial; none for one the workshop has not priced yet (ADR 0079). */
   price?: number;
-  /** Made in a small and a large size, every bag in each. */
-  sized?: true;
+  /** Made in a small and a large size, every bag in each, and how large a bag of each is. */
+  sized?: Record<keyof typeof sizes, StoreMeasures>;
+  /** How large a bag of a model without sizes is; none for one nobody has measured (ADR 0081). */
+  measures?: StoreMeasures;
   /** Its bags' fabric not said by the workshop yet: the store names none. */
   unsaid?: true;
 }
@@ -103,12 +106,16 @@ const models: readonly Model[] = [
       en: 'A roomy everyday tote.\nA plain top and handles, with the Yalfan label.',
     },
     price: 38_000_000,
-    sized: true,
+    sized: {
+      small: { width: 28, height: 24, depth: 10, strap: null },
+      large: { width: 40, height: 32, depth: 12, strap: 110 },
+    },
   },
   {
     names: { fa: 'گنجنامه', ar: 'كنجنامه', en: 'Ganjnameh' },
     group: 'shoulder',
     price: 29_000_000,
+    measures: { width: 26, height: 20, depth: 8, strap: 120 },
     made: { suede: ['green', 'brown', 'navy', 'grey'], kilim: ['rust', 'brown', 'green'] },
   },
   // A long name, with no Arabic or English yet, and no price.
@@ -265,7 +272,13 @@ export function bagOf(locale: Locale, number: number): StoreBag | null {
     description: model.about ? text(locale, model.about) : null,
     group: model.group === null ? null : option(groups[model.group]),
     price: priceIn(locale, model),
-    sizes: model.sized ? [option(sizes.small), option(sizes.large)] : [],
+    measures: model.measures ?? null,
+    sizes: model.sized
+      ? [
+          { ...option(sizes.small), measures: model.sized.small },
+          { ...option(sizes.large), measures: model.sized.large },
+        ]
+      : [],
     patterns: patternsOf(model).map(({ key, fabric, guessed }, place) => ({
       key,
       fabric: model.unsaid ? null : option(fabrics[fabric]),

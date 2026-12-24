@@ -9,9 +9,11 @@ internal sealed class ProductSizeConfiguration : IEntityTypeConfiguration<Produc
 {
     public void Configure(EntityTypeBuilder<ProductSize> builder)
     {
-        builder.ToTable(AuditedTables.ProductSizes);
+        builder.ToTable(AuditedTables.ProductSizes, table => BagMeasuresMapping.Check(table, "ck_product_sizes_measures"));
         builder.HasKey(size => size.Id);
         builder.Property(size => size.Id).ValueGeneratedNever();
+
+        builder.ComplexProperty(size => size.Measures, BagMeasuresMapping.Map);
 
         // Not unique since 1.6.2 (ADR 0023): sizes are dragged into a new order, which rewrites
         // their positions in one save, and PostgreSQL checks a unique index row by row, so a swap

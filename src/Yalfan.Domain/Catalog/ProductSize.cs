@@ -33,8 +33,13 @@ public sealed class ProductSize : Entity
 
     public string PersianName => CatalogText.PersianOf(_names);
 
+    /// <summary>How large a bag of this size is, for the store (ADR 0081).</summary>
+    public BagMeasures Measures { get; private set; } = BagMeasures.None;
+
     /// <summary>Changes the Persian name in place; the model has checked it is unique there.</summary>
     internal void Rename(string persianName) => _names.Single(name => name.Locale == Locale.Fa).Rename(persianName);
 
     internal void MoveTo(int position) => Position = position;
+
+    internal void Measure(BagMeasures measures) => Measures = measures;
 }

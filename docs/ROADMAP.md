@@ -149,13 +149,14 @@ the number shown is switched off for login (under 11.3c).
 personal site, another project coming to this server (ADR 0078). **3.10b's first step done the same day**: that door
 alone, not Yalfan's unreleased tasks, on the server as `51bf67484e27`; the site itself comes next (under 3.10b).
 **11.5 split 1405/10/03 in its plan** into 11.5 (the price), 11.5b (measurements and the body), 11.5c (Arabic
-and English texts) and 11.5d (the prints, the collections, care and delivery), reason under 11.5b; **11.5 done
+and English texts) and 11.5d (the prints, the collections, care and delivery), too many for one diff; **11.5 done
 the same day** in a worktree beside 3.10: a model's price, from the panel to the store (ADR 0079).
 **2.12 split 1405/10/03 in its plan** into 2.12 (the order), 2.12b (giving work out from its page) and 2.12c (a
 model without fabrics and colours), reason under 2.12b and 2.12c; **2.12 done the same day** in a worktree beside
 them: an order is a model and a count, per size when it has sizes (ADR 0080). **2.12b done the same day**: work given out
 from the order's page, beside the part it is for (ADR 0003 points 28 to 34).
-**Next:** the developer chooses: 2.12c, 11.5b, 11.5c or 11.5d.
+**11.5b done 1405/10/03** in a worktree beside 2.12b: how large a bag is, from the panel to the store (ADR 0081).
+**Next:** the developer chooses: 2.12c, 2.12d, 11.5c or 11.5d.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -814,6 +815,15 @@ reasons in `docs/design/flows.md`):
   out and receiving, and in the contractors' app names the sizes too (found by 2.12's review); what still reads `product_variants`; the audit's and the
   history's words for the rows already written; ADR 0016 and ADR 0023 superseded in part. *Done when:* a new
   model is its name, its sizes if it has any, and its parts.
+- **2.12d Two browser tests red now and then.** Added 1405/10/03, each seen red once, in 11.5b's and 2.12b's last
+  runs, while other test suites ran on the same computer, and green in the run after. `issue.spec.ts`,
+  `give-keyboard` (desktop): the last step stood open with its button, and the Enter on it issued nothing. Not made
+  to happen in 280 more runs (60 as they are, 40 with the processor slowed twelve times, 30 with React's own tasks
+  120 ms late, 150 with 32 browsers at once), so **the cause is not known**; the focus put on the summary after the
+  button is drawn was suspected and is not it, since the delayed runs passed too. The store's `bag.spec.ts`
+  (desktop): the page's scroll read as 0 in place of 120, then 15 of 15 green. To settle in its plan: a trace kept
+  from a failed run (`trace: 'retain-on-failure'`), which would name it the next time. *Done when:* the cause is
+  known, and whether an operator working fast by the keyboard could meet the first one.
 
 ## Phase 3 — First release
 
@@ -1032,7 +1042,8 @@ on, on the day the developer names.
   for a moment and ASP.NET Core starts no activity for a request nobody listens to. The server runs one host, so
   its audit is not touched if that is the cause. To settle in its plan: the cause made to happen first, then each
   host's logger its own (`preserveStaticLogger`) or a listener that always wants the trace id. *Done when:* the test
-  passes while other hosts stop beside it.
+  passes while other hosts stop beside it. In 11.5b one .NET test was red once and green in the seven full runs
+  after it; its name was not kept, so whether it was this one is not known.
 - **3.10 The developer's personal site behind Yalfan's proxy.** Done 1405/10/03 (ADR 0078): the site's names in
   `PERSONAL_HOSTS`, handed by Caddy to that project's one gateway on an internal, isolated network of the two;
   Yalfan's API and store called by names no other project has, since a login reached a neighbour's `api` while
@@ -1523,7 +1534,7 @@ is applied for with (O.13), which is slow. Decided with it:
 - **11.4f A bag's page in the second look.** Done 1405/10/02 (ADR 0072): the photos in a strip swiped by CSS,
   small photos under it on a computer and a dot for each on a phone, each photo drawn one ahead of the one in
   view; the model's bags as squares of their first photo; the way to order a box with one main button; a card's
-  photo growing into the page. Left open: the measurements (11.5b); the zoom was 11.4c. Whole entry
+  photo growing into the page. The measurements came with 11.5b, the zoom with 11.4c. Whole entry
   and report in docs/roadmap-done.md.
 - **11.4g The colours guessed from a bag's photo.** Done 1405/10/01 (ADR 0069): thirteen fixed names, up to
   three a bag, read by the API from a small copy as each photo is stored, its ground set aside; right for a bag
@@ -1556,12 +1567,11 @@ is applied for with (O.13), which is slow. Decided with it:
   showing another price refused; shown on Persian pages alone, with the list's order by price; none yet says
   «قیمت را از کارگاه بپرسید». One price for every size too, for now. Whole entry and report in
   docs/roadmap-done.md.
-- **11.5b A bag's measurements and its body.** Split from 11.5 (1405/10/03; it held five things, each with a
-  screen, a table and a place in the store, too many for one diff). A model's measurements, per size, and its
-  body's material and colour, typed on the model's page in the panel and shown on its page in the store (ADR
-  0066). To ask in its plan: which measures the workshop gives (width, height, depth, the strap?). One price
-  stands for every size, for now (ADR 0079 point 1).
-  *Done when:* the operator types them and the store shows them.
+- **11.5b How large a bag is, in the store.** Done 1405/10/03 (ADR 0081): width, height, depth and strap in
+  whole centimetres, each optional, of each size or of a model with none, typed under the price on the model's
+  page by every staff role, each change in its history; one line under the sizes on the bag's page, each measure
+  named, in fa, ar and en. The body's material and colour got no field: each bag's photo has them since 11.4i.
+  Whole entry and report in docs/roadmap-done.md.
 - **11.5c Arabic and English names and descriptions.** Split from 11.5. Optional fields on the model's store
   page, never on the production screens, by whoever knows the language, the Persian showing until then (ADR
   0060 point 17); the lists' names too (groups, fabrics, sizes). *Done when:* a name typed in English stands in

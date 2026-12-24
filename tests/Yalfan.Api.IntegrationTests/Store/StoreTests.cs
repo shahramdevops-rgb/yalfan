@@ -444,6 +444,10 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/fabric", new { fabricId = await office.CreateFabricAsync() }, Cancel);
         await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
 
+        // A size with its measures, whose names are then in the answer too (ADR 0081).
+        var size = (await ReadAsync($"/store/fa/bags/{number}")).GetProperty("sizes")[0].GetProperty("id").GetGuid();
+        await office.PutAsJsonAsync($"{Products}/{id}/sizes/{size}/measures", new { width = 40 }, Cancel);
+
         var names = PropertyNames(await ReadAsync($"/store/fa/bags/{number}"))
             .Concat(PropertyNames(await ReadAsync("/store/fa/catalog")))
             .ToHashSet();
@@ -454,6 +458,7 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         [
             "number", "name", "description", "group", "groupId", "sizes", "patterns", "key", "fabric", "fabricId", "colours",
             "id", "text", "lang", "groups", "fabrics", "bags", "photos", "width", "height", "widths", "price",
+            "measures", "depth", "strap",
         ];
         Assert.Empty(names.Except(allowed));
 

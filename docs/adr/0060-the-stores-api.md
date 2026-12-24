@@ -161,7 +161,8 @@ phase's open list asked in it (points 15 to 18).
   its address the model's number and the pattern's key.
 - 11.4 and 11.4b add photos per pattern (11.0b); 11.5 adds the price (Rial, Persian pages only,
   point 15), the store's page of a model with its switch and the optional Arabic and English fields
-  (point 17), and whatever else the drawings ask of a model (its measurements, its body's colour).
+  (point 17), and whatever else the drawings ask of a model (its measurements, ADR 0081; its body's
+  colour, dropped there).
 - Every later field added to these answers changes the committed contract and the test of point 7.
 
 ## Not decided here

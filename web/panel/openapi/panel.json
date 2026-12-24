@@ -866,6 +866,46 @@
         }
       }
     },
+    "/panel/catalog/products/{id}/measures": {
+      "put": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMeasuresRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/catalog/products/{id}/variants": {
       "post": {
         "tags": [
@@ -1094,6 +1134,55 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RenameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/catalog/products/{id}/sizes/{sizeId}/measures": {
+      "put": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sizeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMeasuresRequest"
               }
             }
           },
@@ -5194,7 +5283,11 @@
           "inStore",
           "removed",
           "colours",
-          "price"
+          "price",
+          "width",
+          "height",
+          "depth",
+          "strap"
         ]
       },
       "HistoryPage": {
@@ -5543,6 +5636,45 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "MeasuresDetails": {
+        "required": [
+          "width",
+          "height",
+          "depth",
+          "strap"
+        ],
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "height": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "depth": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "strap": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -6295,6 +6427,7 @@
           "isActive",
           "isInStore",
           "price",
+          "measures",
           "sizes",
           "variants"
         ],
@@ -6340,10 +6473,13 @@
             ],
             "format": "int64"
           },
+          "measures": {
+            "$ref": "#/components/schemas/MeasuresDetails"
+          },
           "sizes": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CatalogOptionSummary"
+              "$ref": "#/components/schemas/SizeDetails"
             }
           },
           "variants": {
@@ -6920,6 +7056,45 @@
           }
         }
       },
+      "SetMeasuresRequest": {
+        "required": [
+          "width",
+          "height",
+          "depth",
+          "strap"
+        ],
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "height": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "depth": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "strap": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SetPatternColoursRequest": {
         "required": [
           "colours"
@@ -7091,6 +7266,26 @@
             "items": {
               "$ref": "#/components/schemas/SettledWorkOrderRequest"
             }
+          }
+        }
+      },
+      "SizeDetails": {
+        "required": [
+          "id",
+          "name",
+          "measures"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "measures": {
+            "$ref": "#/components/schemas/MeasuresDetails"
           }
         }
       },

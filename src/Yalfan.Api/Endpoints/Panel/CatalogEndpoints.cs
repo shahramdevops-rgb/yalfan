@@ -28,6 +28,7 @@ using Yalfan.Application.Catalog.SearchProducts;
 using Yalfan.Application.Catalog.SetCategoryActive;
 using Yalfan.Application.Catalog.SetColourActive;
 using Yalfan.Application.Catalog.SetFabricActive;
+using Yalfan.Application.Catalog.SetMeasures;
 using Yalfan.Application.Catalog.SetProductActive;
 using Yalfan.Application.Catalog.SetProductInStore;
 using Yalfan.Application.Catalog.SetProductPrice;
@@ -223,6 +224,14 @@ public sealed class CatalogEndpoints : IEndpointModule
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new SetProductPriceCommand(id, request.Amount, request.Shown), cancellationToken)).ToOk());
 
+        // How large a bag of a model with no sizes is (task 11.5b, ADR 0081); of one with sizes, on each size.
+        products.MapPut("/{id:guid}/measures", async Task<Results<Ok<ProductDetails>, ProblemHttpResult>> (
+                Guid id,
+                SetMeasuresRequest request,
+                ICommandHandler<SetMeasuresCommand, ProductDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(request.For(id, sizeId: null), cancellationToken)).ToOk());
+
         MapVariants(products.MapGroup("/{id:guid}/variants"));
         MapSizes(products.MapGroup("/{id:guid}/sizes"));
         MapPatterns(products.MapGroup("/{id:guid}/patterns"));
@@ -387,6 +396,14 @@ public sealed class CatalogEndpoints : IEndpointModule
                 ICommandHandler<RenameSizeCommand, ProductDetails> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new RenameSizeCommand(id, sizeId, request.Name), cancellationToken)).ToOk());
+
+        sizes.MapPut("/{sizeId:guid}/measures", async Task<Results<Ok<ProductDetails>, ProblemHttpResult>> (
+                Guid id,
+                Guid sizeId,
+                SetMeasuresRequest request,
+                ICommandHandler<SetMeasuresCommand, ProductDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(request.For(id, sizeId), cancellationToken)).ToOk());
     }
 }
 
@@ -398,6 +415,15 @@ public sealed record UpdateProductRequest(string? Name, string? Description, Gui
 /// was showing (ADR 0079). The model's id is in the path.
 /// </summary>
 public sealed record SetProductPriceRequest(long? Amount, long? Shown);
+
+/// <summary>
+/// The body of saying how large a bag is, in whole centimetres, each null when it is not known or not there
+/// (ADR 0081). The model's id, and the size's when it has sizes, are in the path.
+/// </summary>
+public sealed record SetMeasuresRequest(int? Width, int? Height, int? Depth, int? Strap)
+{
+    internal SetMeasuresCommand For(Guid productId, Guid? sizeId) => new(productId, sizeId, Width, Height, Depth, Strap);
+}
 
 /// <summary>The body of adding bags to a model; its id is in the path.</summary>
 public sealed record AddVariantsRequest(IReadOnlyList<VariantToAdd>? Variants);

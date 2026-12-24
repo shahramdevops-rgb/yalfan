@@ -3,6 +3,7 @@ import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { formatMobile } from '@yalfan/shared/format/mobile';
 import { formatRial } from '@yalfan/shared/format/money';
 import { t, type MessageKey } from '../../shared/i18n/fa';
+import { measureNames } from '../catalog/measures';
 import type { HistoryChange, HistoryField, HistoryFieldName } from './historyApi';
 
 /** One line of a save in the history, in the workshop's words. */
@@ -50,6 +51,10 @@ const fieldLabels: Record<HistoryFieldName, MessageKey> = {
   removed: 'history.field.removed',
   colours: 'history.field.colours',
   price: 'history.field.price',
+  width: 'measures.width',
+  height: 'measures.height',
+  depth: 'measures.depth',
+  strap: 'measures.strap',
 };
 
 type RecordPart = 'model' | 'contractor' | 'worker';
@@ -126,11 +131,7 @@ function describeRecord(part: RecordPart, change: HistoryChange): Drafted[] {
     return [
       {
         text: t(`history.created.${part}`),
-        details: change.fields.map((field) =>
-          field.name === 'iban'
-            ? t('history.ibanSet')
-            : t('history.value', { field: label(field.name), value: shown(field.name, field.new) }),
-        ),
+        details: change.fields.map((field) => (field.name === 'iban' ? t('history.ibanSet') : valued(field))),
       },
     ];
   }
@@ -161,7 +162,14 @@ function describeSize(change: HistoryChange): Drafted[] {
   const name = (field: HistoryFieldName) => change.fields.find((f) => f.name === field);
 
   if (change.action === 'created') {
-    return [{ text: t('history.sizeAdded', { name: name('name')?.new ?? change.label ?? '' }) }];
+    // A model's first size takes the measures it had (ADR 0081), so the owner reads where they went.
+    const measures = change.fields.filter((field) => isMeasure(field.name));
+    return [
+      {
+        text: t('history.sizeAdded', { name: name('name')?.new ?? change.label ?? '' }),
+        ...(measures.length > 0 && { details: measures.map(valued) }),
+      },
+    ];
   }
 
   return change.fields.map((field) => {
@@ -306,6 +314,13 @@ function changed(field: HistoryField): string {
   });
 }
 
+/** «پهنا: ۴۰ سانتی‌متر»: what something was made with. */
+function valued(field: HistoryField): string {
+  return t('history.value', { field: label(field.name), value: shown(field.name, field.new) });
+}
+
+const isMeasure = (name: HistoryFieldName) => measureNames.some((measure) => measure === name);
+
 function label(name: HistoryFieldName): string {
   return t(fieldLabels[name]);
 }
@@ -340,6 +355,11 @@ function shown(name: HistoryFieldName, value: string | null): string {
       return t(value === 'true' ? 'list.columnActive' : 'list.inactive');
     case 'position':
       return toPersianDigits(value);
+    case 'width':
+    case 'height':
+    case 'depth':
+    case 'strap':
+      return t('history.centimetres', { value: toPersianDigits(value) });
     case 'place':
       return t(value === 'Inside' ? 'parts.inside' : 'parts.outside');
     default:
