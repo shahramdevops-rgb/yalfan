@@ -165,6 +165,8 @@ Arabic and English, typed in the panel (ADR 0084).
 **11.5d cut in its plan to the prints** (the collections to 11.4h, the care and delivery texts to 11.5e) and **done
 the same day** beside 3.9f: the words a buyer finds a bag by, «پلنگی», «گلیم», from the panel to the store's filters
 and search (ADR 0085).
+**3.9f done the same day** in a worktree beside 11.5c, chosen since the two share no code: the audit test red now
+and then, each host given a logger of its own (ADR 0011).
 **Next:** the developer chooses: 2.12d, 11.5e (once the workshop has its words) or 11.4h.
 Read `docs/ARCHITECTURE.md` first.
 
@@ -1042,15 +1044,11 @@ on, on the day the developer names.
   it is reversed before it asks the account's revision, so a stale page is always told `ledger.account_changed`
   and loads the account again; a test lands the other save before each command of the request in turn. Nothing
   open. Whole entry and report in docs/roadmap-done.md.
-- **3.9f An audit test red now and then.** Added 1405/10/03, seen in 3.10's last run and not in the one after it:
-  `AuditTests.Adding_a_user_records_who_did_it_when_and_the_new_values` found an audit row with no trace id. The
-  likely cause, read in the code and not made to happen: the tests start many hosts of the API in one process, and
-  one that stops closes Serilog's shared logger (`Log.CloseAndFlushAsync`, `Program.cs`), so the others log nothing
-  for a moment and ASP.NET Core starts no activity for a request nobody listens to. The server runs one host, so
-  its audit is not touched if that is the cause. To settle in its plan: the cause made to happen first, then each
-  host's logger its own (`preserveStaticLogger`) or a listener that always wants the trace id. *Done when:* the test
-  passes while other hosts stop beside it. In 11.5b one .NET test was red once and green in the seven full runs
-  after it; its name was not kept, so whether it was this one is not known.
+- **3.9f An audit test red now and then.** Done 1405/10/03 (ADR 0011, "Logging is Serilog"): the tests' many hosts
+  shared one logger, and a host starting just as another stopped was left without one, so its requests had no
+  trace id; each host has its own now, and a test closes the shared one at that moment. The server, with its one
+  host, never met it. Nothing open; whether 11.5b's one red .NET test, whose name was not kept, was this one stays
+  unknown. Whole entry and report in docs/roadmap-done.md.
 - **3.10 The developer's personal site behind Yalfan's proxy.** Done 1405/10/03 (ADR 0078): the site's names in
   `PERSONAL_HOSTS`, handed by Caddy to that project's one gateway on an internal, isolated network of the two;
   Yalfan's API and store called by names no other project has, since a login reached a neighbour's `api` while

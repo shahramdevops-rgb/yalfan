@@ -13,8 +13,10 @@ using Yalfan.Infrastructure.Catalog;
 using Yalfan.Infrastructure.Persistence;
 using Yalfan.Infrastructure.Persistence.Encryption;
 
-// Logs failures that happen before the configured logger exists (bad configuration, a failed
-// migration); without it a crash at start leaves no trace. Replaced once the host is built.
+// Logs what stops the API, from before its configured logger exists (bad configuration) to after it
+// is closed; without it a crash at start leaves no trace. Everything else goes to the host's own
+// logger, `log` below: this one is shared by every host in the process, and the first to stop closes
+// it for all (ADR 0011).
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture)
     .CreateLogger();
@@ -25,9 +27,11 @@ try
 
     // Sinks and levels come from the "Serilog" section of appsettings (console always, Seq in
     // Development).
-    builder.Services.AddSerilog((services, logger) => logger
-        .ReadFrom.Configuration(builder.Configuration)
-        .ReadFrom.Services(services));
+    builder.Services.AddSerilog(
+        (services, logger) => logger
+            .ReadFrom.Configuration(builder.Configuration)
+            .ReadFrom.Services(services),
+        preserveStaticLogger: true);
 
     // Enums travel as camelCase names ("operator"), never numbers: reordering an enum must not
     // change what the API means (ADR 0012).
@@ -50,7 +54,9 @@ try
     builder.Services.AddEndpointModules(typeof(Program).Assembly);
     builder.Services.AddApiDocuments();
 
-    var app = builder.Build();
+    // Disposed at the end, which is what writes out the last lines of its logger.
+    await using var app = builder.Build();
+    var log = app.Services.GetRequiredService<Serilog.ILogger>();
 
     // `migrate`: applies pending migrations and exits without starting the API. It is the
     // deployment's own step, run with the table owner's connection string, which the running
@@ -58,7 +64,7 @@ try
     if (args is ["migrate"])
     {
         await DatabaseMigration.MigrateAsync(app.Services, CancellationToken.None);
-        Log.Information("Database migrations are up to date.");
+        log.Information("Database migrations are up to date.");
         return 0;
     }
 
@@ -71,24 +77,24 @@ try
         var report = await IbanCheck.RunAsync(app.Services, CancellationToken.None);
         foreach (var column in report.Columns)
         {
-            Log.Information(
+            log.Information(
                 "IBANs in {Table}.{Column}: {Read} read, {Unreadable} unreadable",
                 column.Table, column.Column, column.Read, column.Unreadable);
         }
 
         if (report.Unreadable > 0)
         {
-            Log.Error(
+            log.Error(
                 "IBANs read with the configured key: {Read} of {Total}; {Unreadable} unreadable, so the key is not the one they were written with, or they were changed",
                 report.Read, report.Read + report.Unreadable, report.Unreadable);
             return 1;
         }
 
-        Log.Information("IBANs read with the configured key: {Read} of {Total}", report.Read, report.Read);
+        log.Information("IBANs read with the configured key: {Read} of {Total}", report.Read, report.Read);
         if (report.Read == 0)
         {
             // Any well-formed key reads none of nothing, so this proves nothing about the key.
-            Log.Warning("No IBAN is stored, so this does not prove the key");
+            log.Warning("No IBAN is stored, so this does not prove the key");
         }
 
         return 0;
@@ -104,11 +110,11 @@ try
         var check = await PhotoCheck.RunAsync(app.Services, keep, CancellationToken.None);
         if (keep)
         {
-            Log.Information("A photo was made and kept here: {Copies} copies of {Photo}", check.Copies, check.Id);
+            log.Information("A photo was made and kept here: {Copies} copies of {Photo}", check.Copies, check.Id);
         }
         else
         {
-            Log.Information("Photos can be made and kept here: {Copies} copies of one were made and removed", check.Copies);
+            log.Information("Photos can be made and kept here: {Copies} copies of one were made and removed", check.Copies);
         }
 
         return 0;
@@ -125,10 +131,10 @@ try
             var missing = await PhotoRestore.MissingAsync(app.Services, CancellationToken.None);
             foreach (var id in missing)
             {
-                Log.Information("Missing photo {Photo}", id);
+                log.Information("Missing photo {Photo}", id);
             }
 
-            Log.Information("Photos in use with no folder: {Count}", missing.Count);
+            log.Information("Photos in use with no folder: {Count}", missing.Count);
             return 0;
         }
 
@@ -136,21 +142,21 @@ try
         var report = await PhotoRestore.RunAsync(app.Services, input, CancellationToken.None);
         foreach (var refused in report.Refused)
         {
-            Log.Warning("Photo refused {Photo}: {Reason}", refused.Id, refused.Reason);
+            log.Warning("Photo refused {Photo}: {Reason}", refused.Id, refused.Reason);
         }
 
-        Log.Information(
+        log.Information(
             "Photos given back: {GivenBack}; refused: {Refused}; no longer needed (in place already, or taken off): {Skipped}",
             report.GivenBack.Count, report.Refused.Count, report.Skipped.Count);
         foreach (var id in report.StillMissing.Take(20))
         {
-            Log.Information("Still missing photo {Photo}", id);
+            log.Information("Still missing photo {Photo}", id);
         }
 
-        Log.Information("Photos in use with no folder now: {Count}", report.StillMissing.Count);
+        log.Information("Photos in use with no folder now: {Count}", report.StillMissing.Count);
         if (report.Stopped is not null)
         {
-            Log.Error("The photos' stream ended early: {Reason}; the photos given back before it stay", report.Stopped);
+            log.Error("The photos' stream ended early: {Reason}; the photos given back before it stay", report.Stopped);
             return 1;
         }
 

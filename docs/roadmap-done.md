@@ -3218,6 +3218,32 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     skipped (11.4k's Linux test). Web and the stack not run, nothing of theirs changed.
   - `reviewer` on opus: no findings. A limit it named: the moment between the INSERT and its COMMIT is reached only by
     the older test, which sends four at once, by luck of timing.
+- **3.9f An audit test red now and then.** Added 1405/10/03, seen in 3.10's last run and not in the one after it:
+  `AuditTests.Adding_a_user_records_who_did_it_when_and_the_new_values` found an audit row with no trace id. The
+  likely cause, read in the code and not made to happen: the tests start many hosts of the API in one process, and
+  one that stops closes Serilog's shared logger (`Log.CloseAndFlushAsync`, `Program.cs`), so the others log nothing
+  for a moment and ASP.NET Core starts no activity for a request nobody listens to. The server runs one host, so
+  its audit is not touched if that is the cause. To settle in its plan: the cause made to happen first, then each
+  host's logger its own (`preserveStaticLogger`) or a listener that always wants the trace id. *Done when:* the test
+  passes while other hosts stop beside it. In 11.5b one .NET test was red once and green in the seven full runs
+  after it; its name was not kept, so whether it was this one is not known.
+  **Its plan** (1405/10/03: «اره انجامش بده») came with the cause made to happen. **Done 1405/10/03** (ADR 0011,
+  "Logging is Serilog"), in the worktree `D:\Yalfan-wt\3.9f`.
+  - The cause, a little worse than was read: a logger is taken from the shared one as it is made, so a host that
+    started while another closed it had none for its whole life, not for a moment. Closed after the start, nothing
+    happens. Every audit row of that host has no trace id; only this one test looks at it.
+  - `Program.cs` with `preserveStaticLogger`, its commands logging through the host's own logger and the app
+    disposed at the end, which writes out that logger's last lines; the request lines given the same logger.
+  - The test, `An_api_that_starts_while_another_stops_records_the_trace_id_its_log_line_carries`, closes the shared
+    logger at that moment and holds ADR 0013's promise too: the audit's trace id is the one on the request's log
+    line. Red without either half of the change.
+  - `check-photos` prints what it did before, which `restore.ps1` and `stack-check.ps1` need of the commands; a
+    failed start now says «The API stopped because of an unexpected error» too, a line lost until now.
+  - The checks: .NET 1,367 passed and 1 skipped (the Linux test), web 507, screens 254, 51 and 145, the stack 102.
+    Its three parts run at once from three checkouts took under four minutes; the browser tests of 2.12d stayed green.
+    Again on top of 11.5d, before the merge: .NET 1,384 passed and 1 skipped, the stack 102; web is 11.5d's own, unchanged.
+  - `reviewer` on opus (the audit): no findings; one sentence of the ADR made clearer. A limit it named: were the
+    change ever undone, the test could still pass by luck if another host started in that same instant.
 - **3.10 The developer's personal site behind Yalfan's proxy.** Added 1405/10/03 by the developer: his personal
   site, another project, goes on this server, not the one it was first planned for, and alone («فقط میخام که
   الان سایت شخصی رو بفرستم بالا»), without Yalfan's unreleased tasks. Yalfan's part is one door (ADR 0078): the

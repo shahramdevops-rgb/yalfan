@@ -113,6 +113,16 @@ served by the real pipeline.
   compose probe calls it every few seconds.
 - A plain console logger exists before the host is built, so a crash during start (bad
   configuration, failed migration) still leaves a line.
+- **Each host logs through a logger of its own** (`preserveStaticLogger`, task 3.9f, 1405/10/03): the
+  framework's lines, the request lines (`options.Logger`) and the API's own commands. Serilog's shared
+  `Log` keeps the plain console logger alone, for what stops the API. Why: the integration tests run many
+  hosts in one process, and Serilog's default puts them all behind `Log`, which the first to stop closes.
+  A host starting at that moment was given a closed logger for its whole life, and ASP.NET Core gives a
+  request no trace id when nobody listens to it, so its audit had none (ADR 0013). The server runs one
+  host and never met it. Refused: a listener in the tests that always asks for a trace id, since the tests
+  would then pass even if the API itself lost them. With a logger for each host, an API that fails to start
+  says «The API stopped because of an unexpected error» after the host's own line, which used to be lost; in
+  Development that line goes to the console alone, not to Seq.
 - The production log format and where logs go are decided with deployment (3.1) and monitoring
   (14.3).
 

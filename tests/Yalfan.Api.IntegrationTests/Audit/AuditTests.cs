@@ -1,8 +1,15 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Npgsql;
+using Serilog.Core;
+using Serilog.Events;
 using Yalfan.Domain.Audit;
 using Yalfan.Domain.Identity;
 using Yalfan.Infrastructure.Persistence;
@@ -48,6 +55,51 @@ public sealed class AuditTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var numberChanges = Parse(number.Changes);
         Assert.Equal(mobile, numberChanges.GetProperty("mobileNumber").GetProperty("new").GetString());
         Assert.Equal(userId.ToString(), numberChanges.GetProperty("userId").GetProperty("new").GetString());
+    }
+
+    /// <summary>
+    /// The tests run many APIs in one process, and one that stops closes Serilog's shared logger.
+    /// While they all logged through it, an API that was just starting then got no logger, for its
+    /// whole life, and with nobody listening ASP.NET Core gives a request no trace id: its audit had
+    /// none (ADR 0011, task 3.9f). The logger is closed here at that very moment.
+    /// </summary>
+    [Fact]
+    public async Task An_api_that_starts_while_another_stops_records_the_trace_id_its_log_line_carries()
+    {
+        using var client = factory.CreateBrowserClient();
+        await factory.LoginAsync(client, await factory.CreateUserAsync(Role.Owner));
+        var line = new RequestLine("/panel/users");
+
+        using var starting = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Jwt:SigningKey", factory.Services.GetRequiredService<IConfiguration>()["Jwt:SigningKey"]);
+            builder.UseSetting("Serilog:MinimumLevel:Default", "Information");
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<ILogEventSink>(line);
+
+                // First, so it is made before the web server, which asks for its logger as it is made.
+                services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(provider =>
+                {
+                    provider.GetRequiredService<ILoggerFactory>();
+                    Serilog.Log.CloseAndFlush();
+                    return new NoWork();
+                }));
+            });
+        });
+        using var late = starting.CreateClient();
+        late.DefaultRequestHeaders.Authorization = client.DefaultRequestHeaders.Authorization;
+
+        var response = await late.PostAsJsonAsync(
+            "/panel/users", new { fullName = "Zahra Ahmadi", mobileNumber = ApiFactory.NextMobile(), role = "operator" }, Cancel);
+        var userId = (await response.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("id").GetGuid();
+
+        var entry = Assert.Single(await EntriesFor("users", userId));
+        Assert.Matches("^[0-9a-f]{32}$", entry.TraceId);
+
+        // The line is written a moment after the answer is sent.
+        var logged = await line.Written.WaitAsync(TimeSpan.FromSeconds(10), Cancel);
+        Assert.Equal(entry.TraceId, logged.TraceId?.ToHexString());
     }
 
     [Fact]
@@ -141,5 +193,31 @@ public sealed class AuditTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         using var document = JsonDocument.Parse(json);
         return document.RootElement.Clone();
+    }
+
+    /// <summary>The API's log line of the first request to this path.</summary>
+    private sealed class RequestLine(string path) : ILogEventSink
+    {
+        private readonly TaskCompletionSource<LogEvent> _written = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<LogEvent> Written => _written.Task;
+
+        public void Emit(LogEvent logEvent)
+        {
+            if (logEvent.Properties.TryGetValue("RequestPath", out var value)
+                && value is ScalarValue { Value: string requested }
+                && requested == path
+                && logEvent.Properties.ContainsKey("StatusCode"))
+            {
+                _written.TrySetResult(logEvent);
+            }
+        }
+    }
+
+    private sealed class NoWork : IHostedService
+    {
+        public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }
