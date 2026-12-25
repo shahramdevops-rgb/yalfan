@@ -77,6 +77,10 @@ const screens: Screen[] = [
   { name: 'model-new', path: '/models/new', shows: t('model.category') },
   // The store's first page (11.4h): its places with a photo, empty, not in the store yet and switched off.
   { name: 'store-page', path: '/store', shows: sample.storePage.groups[0]!.name },
+  // What the workshop buys and uses up (6.1); the new one's form loads nothing.
+  { name: 'materials', path: '/materials', shows: sample.materialList[0]!.name },
+  { name: 'material', path: `/materials/${sample.materialList[1]!.id}`, shows: sample.materialList[1]!.name },
+  { name: 'material-new', path: '/materials/new', shows: null },
   { name: 'lists', path: '/lists/fabrics', shows: sample.fabrics[0]!.name },
   { name: 'lists-prints', path: '/lists/prints', shows: sample.prints[0]!.name },
   { name: 'stages', path: '/stages', shows: sample.stages[0]!.name },

@@ -500,6 +500,27 @@ export const workerDetails: Schemas['WorkerDetails'] = {
   createdAt: '2026-11-21T10:00:00Z',
 };
 
+const material = (
+  n: number,
+  name: string,
+  unit: string,
+  lowLevel: number | null,
+  isActive = true,
+): Schemas['MaterialDetails'] => ({ id: id(6100 + n), name, unit, lowLevel, isActive });
+
+/** What the workshop buys (6.1), as the API orders it: one of each unit, with and without a low level. */
+export const materialList: Schemas['MaterialDetails'][] = [
+  material(1, 'آرم چرمی یلفان', 'piece', 200),
+  material(2, 'آستر ساتن کرم', 'metre', 12.5),
+  material(3, 'پارچهٔ برزنت', 'roll', 0.5),
+  material(4, 'زیپ نمرهٔ ۵', 'metre', 1500),
+  material(5, 'سر زیپ فلزی', 'piece', 300),
+  material(6, 'سوزن چرخ', 'pack', null),
+  material(7, 'گل‌میخ', 'kilogram', 0.75),
+  material(8, 'نخ دوخت', 'spool', 6),
+  material(9, 'یراق طرح قدیم', 'piece', null, false),
+];
+
 const number = (n: number, isActive = true): Schemas['LoginNumberDetails'] => ({
   id: id(1100 + n),
   mobileNumber: `09120000${String(n).padStart(3, '0')}`,

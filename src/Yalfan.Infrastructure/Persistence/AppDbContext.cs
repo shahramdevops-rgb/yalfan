@@ -3,6 +3,7 @@ using Yalfan.Application.Common;
 using Yalfan.Domain.Audit;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Identity;
+using Yalfan.Domain.Inventory;
 using Yalfan.Domain.Ledger;
 using Yalfan.Domain.Notifications;
 using Yalfan.Domain.Parties;
@@ -49,6 +50,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
     public DbSet<Contractor> Contractors => Set<Contractor>();
 
     public DbSet<Worker> Workers => Set<Worker>();
+
+    public DbSet<Material> Materials => Set<Material>();
 
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
 

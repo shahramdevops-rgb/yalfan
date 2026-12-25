@@ -124,7 +124,7 @@ this (only the colours are checked by a test); the review does.
 | `IbanField` | An IBAN typed (ADR 0025) |
 | `Chip` | A choice ticked by pressing it (a fabric, a stage, a role) |
 | `Switch` | On and off, instead of two buttons |
-| `InlineName` | A text edited where it stands: a tap, Enter or leaving saves, Escape puts it back. `written` is the language of one that is not Persian, which sets its direction; `small` is for one under another (a fabric's or print's name in English, ADR 0084) |
+| `InlineName` | A text edited where it stands: a tap, Enter or leaving saves, Escape puts it back. `written` is the language of one that is not Persian, which sets its direction; `small` is for one under another (a fabric's or print's name in English, ADR 0084); `inputMode` brings a phone's number keys for an amount (a material's low level, ADR 0004) |
 | `NameList`, `SortableList`, `AddNameForm` | The simple lists: a name, a switch, a handle to drag; adding names one after another. `renderDetail` puts one more line under a name (an outside part's kind of work, ADR 0033; a fabric's Arabic and English names, ADR 0084) |
 | `SortableGrid` | Tiles put in order by dragging: a model's photos (ADR 0067). A mouse drags the tile from anywhere on it, a finger its handle, the arrow keys from the handle. `renderItem` is told the tile's place now, so the mark on the first moves while one is dragged; what adds one more stands after the tiles as its `children` |
 | `DataTable` | A list with several things to say about each row (a model's number, name and category): a table from `sm` up, whose header stays at the top of the window, and a card per row on a phone. Each column says its `place` on the card (`lead`, `title`, `detail`, `amount`, `end`), which also sets how it reads in the table. The whole row opens its page, but only the name is a link; an inactive row is greyed and marked (ADR 0032). A column's `cardCell` says how it reads on the card when its bare value needs its word there, and `wrapDetails` lets the card's line wrap when every detail is needed (an order's parts, ADR 0042 point 14). A row whose `rowLink` is undefined opens nothing (a job with no rate, 2.9). A column's `footer` makes the totals row; `tall` is for rows several lines high (an account's ledger, 2.10) |
@@ -275,6 +275,7 @@ rules are added for it, because its people are not the office's:
   `screens/table.spec.ts`, ADR 0032; `screens/orders.spec.ts`, the picker and the orders, ADR
   0034; `screens/issue.spec.ts`, issuing work, ADR 0003; `screens/receive.spec.ts`, receiving it and a work
   order's page, ADR 0035; `screens/store-page.spec.ts`, the photos of the store's first page, ADR 0087;
+  `screens/materials.spec.ts`, a new material and its own page, ADR 0004;
   `screens/work-order.spec.ts`, moving, cancelling and credits on it, ADR 0036
   and ADR 0041; `screens/slip.spec.ts`, the printed slip, ADR 0003; `screens/account.spec.ts`, a
   contractor's account, ADR 0039; `screens/statement.spec.ts`, the printed statement and receipt, ADR

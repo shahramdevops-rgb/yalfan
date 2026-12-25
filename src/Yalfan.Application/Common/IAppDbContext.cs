@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Yalfan.Domain.Audit;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Identity;
+using Yalfan.Domain.Inventory;
 using Yalfan.Domain.Ledger;
 using Yalfan.Domain.Notifications;
 using Yalfan.Domain.Parties;
@@ -60,6 +61,9 @@ public interface IAppDbContext
 
     /// <summary>In-house workers; the stages each one does are reached through the worker (ADR 0020).</summary>
     DbSet<Worker> Workers { get; }
+
+    /// <summary>What the workshop buys and uses up: cloth, zips, hardware, thread (ADR 0004).</summary>
+    DbSet<Material> Materials { get; }
 
     /// <summary>Contractors' accounts: append-only entries, a mistake taken back by a reversal (ADR 0037).</summary>
     DbSet<LedgerEntry> LedgerEntries { get; }

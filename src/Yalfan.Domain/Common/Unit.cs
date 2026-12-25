@@ -24,8 +24,8 @@ public sealed record Unit
     public int DecimalPlaces { get; }
 
     /// <summary>
-    /// Defines a unit. Which units the workshop uses (metre, roll, …) is decided in Phase 6;
-    /// only <see cref="Piece"/> is fixed in code.
+    /// Defines a unit. Those the workshop counts its materials in (metre, roll, …) are defined in
+    /// <see cref="Inventory.MaterialUnits"/> (task 6.1).
     /// </summary>
     public static Result<Unit> Create(string? code, int decimalPlaces)
     {

@@ -12,6 +12,9 @@ import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { HelpPage } from '../features/help/HelpPage';
 import { HelpTopicPage } from '../features/help/HelpTopicPage';
 import { HistoryPage } from '../features/history/HistoryPage';
+import { MaterialPage } from '../features/inventory/MaterialPage';
+import { MaterialsPage } from '../features/inventory/MaterialsPage';
+import { NewMaterialPage } from '../features/inventory/NewMaterialPage';
 import { AccountPage } from '../features/ledger/AccountPage';
 import { NewPartyPage } from '../features/parties/NewPartyPage';
 import { PartyListPage } from '../features/parties/PartyListPage';
@@ -65,6 +68,10 @@ const router = createBrowserRouter([
           { path: 'models/:id/history', element: <HistoryPage key="models" kind="models" /> },
           // The photos of the store's first page (11.4h, ADR 0087), for every staff role.
           { path: 'store', element: <StoreFrontPage /> },
+          // What the workshop buys and uses up (6.1, ADR 0004).
+          { path: 'materials', element: <MaterialsPage /> },
+          { path: 'materials/new', element: <NewMaterialPage /> },
+          { path: 'materials/:id', element: <MaterialPage /> },
           // The key gives each list its own page state: without it, going from one list to the
           // other would keep the search box's text and send it to the other list.
           { path: 'contractors', element: <PartyListPage key="contractors" kind="contractors" /> },

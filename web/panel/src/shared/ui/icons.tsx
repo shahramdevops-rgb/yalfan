@@ -113,6 +113,15 @@ export function StoreIcon({ className = 'size-5' }: { className?: string }) {
   );
 }
 
+/** The materials: a box as it came, its tape across the lid. */
+export function MaterialsIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M4 8l8-4 8 4v8.5L12 21l-8-4.5zM4 8l8 4.2L20 8M12 12.2V21M8 6l8 4.2v3.3" />
+    </svg>
+  );
+}
+
 /** The contractors: one person, and the work going out of the workshop to him. */
 export function ContractorsIcon({ className = 'size-5' }: { className?: string }) {
   return (

@@ -416,6 +416,25 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       ([, id]) =>
         id === sample.workerDetails.id ? { body: sample.workerDetails } : notFound('parties.worker_not_found'),
     ],
+    // The materials (6.1), found by part of the name as the API finds them.
+    [
+      'GET',
+      /^\/panel\/inventory\/materials$/,
+      (_, query) => ({
+        body: paged(
+          activeOnly(sample.materialList, query).filter((each) => each.name.includes(query.get('search') ?? '')),
+          query,
+        ),
+      }),
+    ],
+    [
+      'GET',
+      new RegExp(`^/panel/inventory/materials/${uuid}$`),
+      ([, id]) => {
+        const found = sample.materialList.find((each) => each.id === id);
+        return found ? { body: found } : notFound('inventory.material_not_found');
+      },
+    ],
     ['GET', /^\/panel\/users$/, () => ({ body: sample.users })],
     // The owner's SMS page (10.1d, ADR 0055).
     ['GET', /^\/panel\/sms\/groups$/, () => ({ body: smsGroups })],
@@ -434,6 +453,25 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         id === sample.contractorDetails.id
           ? { body: sample.contractorDetails }
           : notFound('parties.contractor_not_found'),
+    ],
+    // A material as it was sent; one whose name the list has already is refused, as the API refuses it.
+    [
+      'POST',
+      /^\/panel\/inventory\/materials$/,
+      (_, __, body) => {
+        const fields = body as Schemas['CreateMaterialCommand'];
+        return sample.materialList.some((each) => each.name === fields.name)
+          ? { status: 409, body: { code: 'inventory.name_taken' } }
+          : { body: { ...sample.materialList[0]!, ...fields } };
+      },
+    ],
+    [
+      'PUT',
+      new RegExp(`^/panel/inventory/materials/${uuid}$`),
+      ([, id], __, body) => {
+        const found = sample.materialList.find((each) => each.id === id);
+        return found ? { body: { ...found, ...(body as object) } } : notFound('inventory.material_not_found');
+      },
     ],
     ['POST', /^\/panel\/production\/rates$/, () => ({ body: sample.rateHistory[0] })],
     // A new order is not started: no work order is issued from it yet.

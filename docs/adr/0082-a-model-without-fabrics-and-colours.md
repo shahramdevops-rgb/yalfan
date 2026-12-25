@@ -34,7 +34,7 @@ The plan was accepted as written («شروع کن»), its four proposals with it
    hidden. Why: a list nobody reads is one more thing the operator asks about and one more thing every change
    must keep working. The rows are test data (the workshop has not started), so nothing real is lost.
 3. **The fabric list stays**, with its switch: the store's bags name a fabric from it (ADR 0070 point 4), and
-   materials (Phase 6) will need it. «فهرست‌ها» has two tabs, fabrics and categories. The thirteen colours a
+   materials (Phase 6) will need it (they have a list of their own instead, ADR 0004 point 2). «فهرست‌ها» has two tabs, fabrics and categories. The thirteen colours a
    buyer finds a bag by (ADR 0069) are a fixed list in the code and were never this one.
 4. **The note about the count names the sizes too**: «رنگ‌ها و سایزها جدا شمرده نمی‌شوند؛ همین تعداد باید
    برگردد.», on the slip, on giving work out and receiving it, and in the contractors' app. Why: a work order

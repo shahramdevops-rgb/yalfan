@@ -194,8 +194,9 @@ is entered on the server from then on is kept (ADR 0062 point 23). It finishes 1
 server; until it goes, do not offer it as the next task.
 **3.5b done 1405/10/05** in a worktree beside Phase 6's questions, chosen since it needs nothing from outside: the panel's
 how-to, «راهنما», the day's work first (ADR 0091); 3.5c, the rest of it, split from it.
-**Next: Phase 6** (stock and materials), taken up again 1405/10/04 at his word and its questions answered 1405/10/05 (under
-Phase 6, with the smaller shape proposed from the answers): once he approves that shape, 6.1 in a session of its own. After the release, 11.7 (the store public) at his word; 11.5e waits
+**Next: Phase 6** (stock and materials), taken up again 1405/10/04 at his word, its questions answered 1405/10/05 and its
+smaller shape approved the same day (under Phase 6): 6.1 done; then 6.2, whose plan waits for his answer (under it), in a
+session of its own; and then 6.4 asked again. After the release, 11.7 (the store public) at his word; 11.5e waits
 for the workshop's words.
 Read `docs/ARCHITECTURE.md` first.
 
@@ -1243,7 +1244,11 @@ which show the real units better than memory does.
 - **Not clear yet:** whether the bags a metre gives are known before cutting (his «اره» may answer that), and whether a larger size
   is counted as taking more; asked in 6.4's plan.
 
-**The shape proposed from them, not approved yet:** 6.1, then 6.2, then 6.4, whose recipe is per model with no colour, shows
+**The shape proposed from them, approved the same day with one change** («اره توی همین سشن شروعشون کن»): he doubts that stock can
+come down by itself for thread, needles, lining, cloth «و خیلی چیزهای دیگه», and that the whole of it is right. So 6.1 and 6.2 come
+first and must be useful alone: a purchase raises, a count puts right. Whether anything is taken off by itself (6.4) is **asked again
+after them**, since the two may be enough; if it is, only for a material counted per bag (a zip slider, a label, hardware) whose
+number the workshop types. The shape as it was proposed: 6.1, then 6.2, then 6.4, whose recipe is per model with no colour, shows
 what an order needs and what is short before the cutting, and takes the materials out of stock by itself from the two counts
 already typed on an order, the cloth and lining by the pieces cut and the rest by the bags ready (ADR 0042), because then
 nobody types what was used; then 6.7, the count that puts right what such a reckoning misses. Cloth as one number in metres,
@@ -1251,10 +1256,18 @@ whatever its kind, to begin with, because no order says which cloth it is cut fr
 bought and counted, because nobody measures them per bag. 6.3's suppliers and debts beside Phase 7's cheques; 6.6 before Phase
 8, which sells from it.
 
-- **6.1 Materials and units.** Material, unit, category, minimum level. *Done when:* CRUD and
-  search work.
+- **6.1 Materials and units.** Done 1405/10/05 (ADR 0004), with no category. Open: the six units are to be put right by the
+  photos of the purchase invoices the developer sends.
 - **6.2 Stock ledger.** `StockMovement`, warehouses, calculated on-hand, reversal only. ADR 0004.
   *Done when:* stock can never go negative without an explicit, audited override.
+  **The plan put to the developer 1405/10/05, not answered** («چیز جدیدی رو شروع نکن دیگه»; ask it again before building): on a
+  material's page «خریدیم» adds and «شمردیم» makes the stock what was counted, the first count being the opening stock; nobody types
+  what was used, because he said it cannot be known for thread, needles, lining and cloth, so it shows as the difference between two
+  counts; the home page lists what is under its low level, with the day of its last count, because the number is only as true as
+  that count; a mistake is reversed by a row, never deleted; one storehouse, unless he says things are kept and counted in two places;
+  the seller and the price not asked, since they belong to the debt and the cheque (6.3). In it too: a material's unit once it has
+  movements (ADR 0004), what reversing a purchase older than the last count means, and the how-to's piece on the storeroom (ADR
+  0091), not written with 6.1 because the page gets its main buttons here.
 - **6.3 Suppliers and purchases.** Purchase receipt raises stock and posts the debt to the
   supplier's ledger with a cost snapshot. *Done when:* one purchase moves stock and money together
   or not at all.

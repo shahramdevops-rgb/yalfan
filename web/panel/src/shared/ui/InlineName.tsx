@@ -29,6 +29,8 @@ interface InlineNameProps {
   display?: string;
   /** A text that reads left to right, such as a phone number, with the phone's number keyboard. */
   numeric?: boolean;
+  /** The phone's keyboard for a text that is a number with a decimal, which `numeric`'s has no key for. */
+  inputMode?: 'decimal';
   /** Shown under the field while it is edited, saying what saving will do (a user's new number). */
   hint?: string;
   /**
@@ -59,6 +61,7 @@ export function InlineName({
   label,
   display,
   numeric = false,
+  inputMode,
   hint,
   heading = false,
 }: InlineNameProps) {
@@ -144,6 +147,7 @@ export function InlineName({
     maxLength,
     autoFocus: true,
     ...(numeric && { dir: 'ltr', inputMode: 'tel' as const, autoComplete: 'off' }),
+    ...(inputMode && { inputMode, autoComplete: 'off' }),
     ...(written && { ...direction, autoComplete: 'off' }),
     // Never under 16 px while it is typed in: an iPhone zooms the page into a smaller field.
     className: `w-full rounded-lg border bg-surface px-3 outline-none focus:border-brand-line focus:ring-2 focus:ring-brand-glow ${small ? 'text-base' : size} ${

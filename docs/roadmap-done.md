@@ -3407,6 +3407,30 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - `check.ps1`: .NET 1,414 passed, 1 skipped; the frontends' 577; the panel's browser run 284, with six new pictures and 53
     taken again for the one more item in the menu; the contractors' app 51, the store 172; the stack 115.
 
+## Phase 6 — Stock and materials
+
+- **6.1 Materials and units.** Material, unit, category, minimum level. *Done when:* CRUD and search work.
+  **Its plan** (1405/10/05): the phase's smaller shape, approved with «اره توی همین سشن شروعشون کن»; the category left out
+  (ADR 0004 point 1).
+  **Done 1405/10/05** (ADR 0004). A table of its own, `materials`, a route group and three screens; nothing that was there changed.
+  - **«انبار» in the menu**: the list, searched by part of the name from either keyboard; a form for new ones that stays open for the
+    next; and a material's page, where the name, the unit, the low level and the switch are changed where they stand.
+  - **Six units fixed in the code**, each with how finely it is divided. They come from what he named, not from the
+    workshop's paper; the invoices' photos are to put them right.
+  - `InlineName` takes `inputMode`, so a phone shows its number keys for the low level.
+  - Reviewed by `reviewer` on sonnet (no money, access or login in it): two blockers, a should-fix and five smaller, all
+    taken or answered. The two were one mistake, a box that dropped what it did not understand: «1,000» pieces was saved as 1, and
+    «بیست» as an empty box, which took the warning off. Nothing is dropped now; what is no number is refused with a sentence.
+    «زیپ نمرهٔ 5» and «زیپ نمرهٔ ۵» were two materials, since `PersianText` leaves digits as typed: a material's name keeps them in
+    Persian. A unit the level is too fine for says so by name, and its sentence goes when the level is put right.
+    Left, with the reason: two people saving one new name in the same moment, where the second gets a general error, as for
+    stages and fabrics (the index holds); no list of units in the database, since only the code writes there and a new
+    unit would need a migration; and a level typed as a unit is pressed stays in its box to be sent again, nothing wrong saved.
+  - Tried by hand on a running copy, with the API's own answers: each of the above, and one name typed from two keyboards.
+  - `check.ps1`: .NET 1,458 passed, 1 skipped; the frontends' 586; the panel's browser run 293, with six new pictures and 56
+    taken again for the one more item in the menu, compared with the old ones outside it: nothing else moved; the contractors'
+    app 51, the store 172; the stack 115.
+
 ## Phase 10 — Worker and contractor app, and SMS
 
 - **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*

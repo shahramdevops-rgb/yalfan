@@ -16,6 +16,7 @@ import {
   KeyIcon,
   ListIcon,
   LogoutIcon,
+  MaterialsIcon,
   MenuIcon,
   MessageIcon,
   OrdersIcon,
@@ -42,6 +43,8 @@ const navigation: { to: string; label: MessageKey; icon: typeof HomeIcon; ownerO
   { to: '/models', label: 'nav.models', icon: BagIcon },
   // The photos of the store's first page, after the models whose bags fill the rest of it (11.4h).
   { to: '/store', label: 'nav.store', icon: StoreIcon },
+  // What the bags are made from, after the bags themselves (6.1).
+  { to: '/materials', label: 'nav.materials', icon: MaterialsIcon },
   { to: '/contractors', label: 'nav.contractors', icon: ContractorsIcon },
   { to: '/workers', label: 'nav.workers', icon: WorkersIcon },
   { to: '/lists', label: 'nav.lists', icon: ListIcon },
