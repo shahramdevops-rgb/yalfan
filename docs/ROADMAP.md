@@ -177,6 +177,8 @@ workshop puts its own in from the panel (ADR 0087); with it the second look is b
 **11.6 split 1405/10/04 in its plan** into 11.6 (what search engines and messengers read), 11.6b (the pages' speed, after
 11.4h) and 11.6c (short addresses, before the store is public), and **11.6 done the same day** in a worktree beside
 11.4h (ADR 0088).
+**An AI assistant planned 1405/10/04**, the panel's first and then the store's («اول از پنل شروع میکنیم بعد هم به سایت
+فروشگاهی منتقلش میکنیم»): 3.11, 3.11b and 11.8, none before the how-to of 3.5; what comes next is unchanged.
 **Next:** 11.6b, since the first page it waited for is drawn and it needs nobody; 11.5e once the workshop has its words.
 Read `docs/ARCHITECTURE.md` first.
 
@@ -983,6 +985,8 @@ on, on the day the developer names.
   how-to. *Done when:* one full week of real work orders is in the system and paper is kept only
   as a safety copy. **Changed 1405/09/19 with 3.4:** the week's work orders are those of new
   production orders; the old orders finish on paper, which is kept for them until they are done.
+  **Added 1405/10/04:** the how-to is written as text in the repository, one short piece per job («افزودن
+  مدل», «دادن کار»), with the buttons' own words, because the panel's assistant (3.11) answers from it.
   **Open point added 1405/09/21 (3.8, ADR 0058 point 7):** a .NET security fix reaches the server
   only with a deploy of an image built after it (`build-images.ps1 -Save` pulls the base images
   fresh). While the system is built, deploys come every few days; after the go-live they may not
@@ -1072,6 +1076,32 @@ on, on the day the developer names.
   open:** the personal site's half, built in its own repository the same day (said by its session), counts only once
   a release with it runs on the server; until then the two sessions tell each other first, as before. Whole entry and report in
   docs/roadmap-done.md.
+- **3.11 The panel's assistant: how do I do this?** Asked by the developer and agreed 1405/10/04: a place in the panel
+  where the manager or the operator asks «کیف رو چجوری اضافه کنم؟» and gets the steps, with a link that opens the page
+  itself. After 3.5's how-to, which it answers from, and near the go-live, because the screens still change. Decided:
+  - **First of the three**, because it touches no money and sends none of the workshop's records out.
+  - **It answers only from the how-to**, and says it does not know when the answer is not there, because a made-up step
+    misleads an operator who is not technical.
+  - **The whole how-to goes with each question, no RAG**, because it is short: a search over it would add parts and could
+    miss the right piece. RAG comes when the texts outgrow that, perhaps in 11.8.
+  - **A model we can keep using from Iran**, because the server is there (docs/server.md) and Iran is on none of the
+    supported lists of Claude, OpenAI and Gemini (looked up 1405/10/04); a reseller of theirs can be cut off any day,
+    and the server (4 GB, no graphics card) cannot run a useful model itself. The proposal: an open-weight model on an
+    Iranian service.
+  - **Behind an interface of our own** (docs/ARCHITECTURE.md, section 11), so the model is changed in one place and the
+    store uses the same part.
+  - **The panel never waits on it**: with the service down, only the assistant says so.
+
+  To settle in its plan: which service hosts such a model itself, its price and how good its Persian is, tried on about
+  twenty real questions before anything is built; who may use it; whether the questions are kept, to see what the how-to
+  lacks; a monthly ceiling; what the screen says about not typing names and amounts. From then on a task that changes a
+  screen changes its piece of the how-to too. *Done when:* the operator's real questions get the right steps, one whose
+  answer is not in the how-to gets «نمی‌دانم», and the panel works as before with the service off.
+- **3.11b The panel's assistant: questions about the numbers.** «این ماه چقدر به پیمانکارها بدهکاریم؟», after 3.11; the
+  store's (11.8) does not wait for it. The model calls the panel's own read-only reports (tool calling), because a number
+  about money comes from the ledger and never from a model; with the rights of the user who asks, and nothing it can
+  change. To settle first, with the owner: whether contractors' names and amounts may go to the service at all. *Done
+  when:* its answers match the reports' pages, and it gives a user nothing that user cannot open.
 
 ## Phase 4 — Attendance, live
 
@@ -1503,7 +1533,7 @@ is applied for with (O.13), which is slow. Decided with it:
   draft) beside the newest bag's first photo. **Before the push**, the developer's step: the number shown
   switched off for login in «کاربران» on the server and its slot emptied in the server's `.env` (ADR 0077 point
   3). Left open: the story's words, the workshop's to rewrite; Telegram's link, tried from another phone (ADR
-  0077 point 4); the hours, until the assistant that answers people (Later ideas). Whole entry and report in
+  0077 point 4); the hours, until the assistant that answers people (11.8). Whole entry and report in
   docs/roadmap-done.md.
 - **11.4 and 11.4b The photos, in the panel.** Done 1405/09/30 (ADR 0067), as one task: on the model's
   page, under the store's switch, a strip per fabric and colour where the operator puts in photos, drags
@@ -1635,6 +1665,16 @@ is applied for with (O.13), which is slow. Decided with it:
   (docs/design/store-brief.md). To ask as well: whether an English page whose names are still in Persian is kept from
   search engines until it has them (ADR 0088, "Not decided here").
   This is also what eNamad is applied for with (O.13). *Done when:* the site is public and indexed.
+- **11.8 The store's assistant.** The developer, 1405/10/03: «توی این پروژه میخام دستیار هوش مصنوعی بذارم که جواب های
+  مردم رو بده»; agreed 1405/10/04 as the panel's assistant (3.11) moved to the store. After 3.11 and 11.7, and after
+  11.5e, whose care and delivery words it answers from. Last of the three, because anyone can write to it: it needs a
+  limit per visitor, a ceiling on the cost and a guard against misuse, where 3.11 has the panel's login in front of it. It
+  finds bags through the store's own search and filters (tool calling), because a price must be the catalog's; it
+  answers on delivery, care and the workshop from the workshop's texts, with RAG only if they have grown too long to
+  send whole. It reads only what the store already shows, no customer's order and nothing of the panel. The contact
+  page's hours (ADR 0077 point 8) change with it. To settle in its plan: whether it answers in fa, ar and en, and where
+  a question it cannot answer goes. *Done when:* a visitor finds a bag and gets a delivery answer from it, a question
+  outside its texts gets «نمی‌دانم» and the workshop's number, and a flood of questions stops at the limit.
 
 ## Phase 12 — Store: retail orders
 
@@ -1772,9 +1812,6 @@ are paid today and how (cash, card transfer); who besides the owner may approve.
 
 ## Later ideas (not planned)
 
-- An LLM assistant over the reports and the catalog (the architecture leaves room, section 11).
-- An AI assistant on the store that answers people (the developer, 1405/10/03: «توی این پروژه میخام دستیار هوش
-  مصنوعی بذارم که جواب های مردم رو بده»); the contact page's hours (ADR 0077 point 8) change with it.
 - QR labels on work-order batches, scanned on return, so receiving needs no typing.
 - A photo attached to a QC reject, visible to the contractor in the app.
 - The contractor confirms in the app what he was handed, so both sides have the same record.

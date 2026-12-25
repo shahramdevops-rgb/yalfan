@@ -53,7 +53,7 @@ workshop's details and three choices; he gave the details and kept the three pro
    it, a code for every bag), until the workshop writes its own. Nothing that is not known: no year, no
    number of people, no claim about the cloth (`docs/design/store.md`, "What was changed in the page he gave").
 8. **The hours are "working days, 8 to 8"** for now: the developer means to put an AI assistant on the store to
-   answer people (1405/10/03; "Later ideas" in the roadmap), when this line changes.
+   answer people (1405/10/03; task 11.8 in the roadmap), when this line changes.
 
 ## Consequences
 

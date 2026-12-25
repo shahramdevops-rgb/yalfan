@@ -573,14 +573,18 @@ start; translating real content waits until foreign selling is real.
 
 ## 11. Room for an LLM later
 
-Nothing is built for it now. The door stays open because:
+Nothing is built for it now. Planned 1405/10/04, the panel's first and then the store's: tasks 3.11, 3.11b and 11.8
+in docs/ROADMAP.md, with their reasons. The door stays open because:
 - every capability is an Application use case behind the API, with permissions checked there, so an
   assistant can only do what its user may do;
 - the API is described by OpenAPI, which maps directly to tool definitions;
 - Reports are read-only queries, the natural first thing to expose ("how much do we owe
   contractors this month?").
 
-A future `Assistant` module would call existing handlers. It needs no change to the layers.
+A future `Assistant` module would call existing handlers. It needs no change to the layers. The model is reached
+through an interface in Application with its adapter in Infrastructure, as the SMS provider is (ADR 0044), because
+which service can be used from Iran may change; the module knows neither the panel nor the store, and each gives it
+its own texts and tools, so the store's assistant is the panel's with other ones.
 
 ## 12. Cross-cutting rules
 
