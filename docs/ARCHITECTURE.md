@@ -146,7 +146,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 ```
 ProductionOrder (one model, its pieces per size, or one number without sizes; open or closed)
    └── WorkOrder (one part of the model, one contractor; one count for all its sizes)
-          ├── issued:    quantity + materials handed over
+          ├── issued:    quantity (the cut cloth of its pieces, nothing else; 7.3)
           ├── delivered: one or many deliveries, each checked as it arrives:
           │              accepted / rework / rejected; a wrong check reversed (ADR 0035)
           ├── taken back: unfinished pieces moved to another contractor's new work order,
@@ -315,9 +315,8 @@ ProductionOrder (one model, its pieces per size, or one number without sizes; op
 ### 7.3 Stock
 
 - Stock is also a ledger: `StockMovement(item, warehouse, quantity, reason, reference)`.
-- A contractor is a **warehouse**. Handing 100 metres of fabric to a contractor moves it from the
-  main store to that contractor's location; it leaves when finished pieces come back, when unused
-  material is returned, or when waste is recorded. Missing material is then visible per contractor.
+- A contractor is **not** a warehouse (the developer, 1405/10/05; planned as one until then): he is handed the cut
+  cloth alone, counted already as his work order's pieces, and a shortfall is a deduction in his account.
 - **BOM** per product gives expected usage, so real usage, waste and the material cost of each
   bag can be compared. A model and an order name no fabric and no colour (ADR 0082), so where a recipe
   takes them from is asked in Phase 6, with whether a size changes the quantities.
@@ -916,7 +915,7 @@ server in the developer's (both domains are in the developer's name until they a
 | 0001 | Modular monolith with Clean Architecture | 0.1 |
 | 0002 | Money: stored unit, currency code; the Toman words shown under every amount | 0.3 (amended 1405/09/02 and 1405/09/04) |
 | 0003 | Rates and prices are copied onto the document; work orders issued: the model's rate or another, both copied, what was issued never changed; the printed slip; giving work out from an order's page | 2.2, 2.9, 2.9d, 2.12b (written) |
-| 0004 | Stock as a movement ledger; a contractor is a warehouse | 6.2 |
+| 0004 | Stock as a movement ledger | 6.2 |
 | 0005 | Gregorian UTC storage, localized display | 0.3 |
 | 0006 | Three-language store, Persian-only panels, catalog text in translation rows | 1.1 (written) |
 | 0007 | Attendance device: push protocol and chosen model | 4.0 |

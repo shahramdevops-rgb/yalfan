@@ -192,8 +192,8 @@ his ssh key opens it.
 put its photos, names and prices in, or he asks for it. Why: nothing waits on it, filling the store is its main gain, and what
 is entered on the server from then on is kept (ADR 0062 point 23). It finishes 11.2d and takes everything since 1405/10/02 to the
 server; until it goes, do not offer it as the next task.
-**Next: Phase 6** (stock and materials), taken up again the same day at his word: its questions are with him for the workshop
-(under Phase 6), and 6.1 is planned once they are answered. After the release, 11.7 (the store public) at his word; 11.5e waits
+**Next: Phase 6** (stock and materials), taken up again the same day at his word and its questions answered 1405/10/05 (under
+Phase 6, with the smaller shape proposed from the answers): once he approves that shape, 6.1 in a session of its own. After the release, 11.7 (the store public) at his word; 11.5e waits
 for the workshop's words.
 Read `docs/ARCHITECTURE.md` first.
 
@@ -582,7 +582,8 @@ Answered by the developer on 1405/09/06, first round (the rest is asked again be
 - **A contractor receives cut pieces and the hardware (یراق‌آلات)**, sews the parts given to him
   at their set rate and brings the work back (Q.4). The materials and hardware handed over are
   tracked with stock in Phase 6, not here; a Phase 2 work order holds the number of pieces,
-  because a stock built half now would be rebuilt in Phase 6.
+  because a stock built half now would be rebuilt in Phase 6. **Changed 1405/10/05:** the cut cloth alone, no
+  hardware, and not tracked apart from the work order (Phase 6, 6.5 dropped).
 - **A person checks the work brought back and marks it checked on a phone**; only checked work
   is credited to the contractor's account and can then be paid. So receiving and QC (2.3, 2.9)
   are designed for a phone first. **Changed 1405/09/08:** the work is done mostly on a computer
@@ -1213,6 +1214,26 @@ today, a material that runs out in the middle of work, not knowing what each con
 takes, because the answer says which tasks come first and how small the first step can be; and who decides the cloth and colour of
 an order, and when, because an order names neither (6.4). Asked for with them: photos of two or three recent purchase invoices,
 which show the real units better than memory does.
+**Answered 1405/10/05 by the developer:**
+- **What hurts most:** nothing in particular that he knows of. What runs out and what a bag takes, the two together, would be
+  «خیلی خوب»; what each contractor holds is known already and is not needed («ب مشخصه و نیازی بهش نیست»).
+- **What a contractor receives:** the cut cloth and nothing else, so the hardware and its fitting are the workshop's, as ADR 0033
+  says, and Q.4's «and the hardware» no longer holds.
+- **A contractor's shortfall** is taken from his account: a deduction typed there, built in 2.6.
+- **What is used:** cloth, lining, zip, zip slider, hardware of many kinds, the label, thread, needles and more, bought in cash and
+  by cheque. The units are not said yet: the invoices' photos are to come (never committed, the repository is public).
+- **The cloth and its colour:** the manager says which cloths are laid out for cutting; the colour is chosen by those who cut,
+  whenever they like, and matters little («خیلی مهم نیست رنگ»).
+- **Not clear yet:** whether the bags a metre gives are known before cutting (his «اره» may answer that), and whether a larger size
+  is counted as taking more; asked in 6.4's plan.
+
+**The shape proposed from them, not approved yet:** 6.1, then 6.2, then 6.4, whose recipe is per model with no colour, shows
+what an order needs and what is short before the cutting, and takes the materials out of stock by itself from the two counts
+already typed on an order, the cloth and lining by the pieces cut and the rest by the bags ready (ADR 0042), because then
+nobody types what was used; then 6.7, the count that puts right what such a reckoning misses. Cloth as one number in metres,
+whatever its kind, to begin with, because no order says which cloth it is cut from. Thread and needles with no recipe, only
+bought and counted, because nobody measures them per bag. 6.3's suppliers and debts beside Phase 7's cheques; 6.6 before Phase
+8, which sells from it.
 
 - **6.1 Materials and units.** Material, unit, category, minimum level. *Done when:* CRUD and
   search work.
@@ -1224,9 +1245,9 @@ which show the real units better than memory does.
 - **6.4 Recipes (BOM).** Materials per product and per colour. *Done when:* the material need of
   a production order is calculated. An order names no colour or fabric since 2.12 (ADR 0080), and a model
   none since 2.12c (ADR 0082), so where the colour of a material comes from is asked in its plan.
-- **6.5 Issue to contractors.** A contractor is a warehouse; material handed over with a work
-  order, returned, or written off as waste. *Done when:* each contractor's material in hand and
-  shortfall are reported.
+- **6.5 Issue to contractors.** ~~A contractor is a warehouse; material handed over with a work
+  order, returned, or written off as waste.~~ **Dropped 1405/10/05 by the developer:** a contractor is handed the cut
+  cloth alone, counted already as his work order's pieces, and what he holds is known.
 - **6.6 Finished goods.** Accepted final-stage pieces enter finished stock per SKU. *Done when:*
   finished stock equals accepted minus sold in tests. A SKU was a fabric × colour × size, which is
   gone (ADR 0080, ADR 0082): the proposal for its plan is to count by the store's bag (made by its photos,
@@ -1234,7 +1255,7 @@ which show the real units better than memory does.
 - **6.7 Stock count.** Count sheet, differences posted as adjustments. *Done when:* a count
   corrects on-hand and leaves an audit trail.
 - **6.8 Panel screens and reports.** Stock on hand, low stock, material flow, waste per
-  contractor. *Done when:* the opening stock (O.10) is entered and matches the count.
+  contractor (the last one gone with 6.5). *Done when:* the opening stock (O.10) is entered and matches the count.
 
 ## Phase 7 — Cash, cheques, expenses
 
@@ -1863,7 +1884,7 @@ are paid today and how (cash, card transfer); who besides the owner may approve.
 | Q.1 | Real stages of making a bag, and which are done outside. **Answered 1405/09/01:** cutting (in-house only), sewing (contractors or in-house day-wage workers), packing; one shared list, no route per model (ADR 0018) | Phase 1 |
 | Q.2 | Contractor pay method and rates; what happens to rejects. **Method answered 1405/09/02:** by the piece, per model and stage (ADR 0021). **Rejects answered 1405/09/06:** a bad piece goes back to be fixed and only pieces done right are paid; a payment warns while pieces are out for rework, but is not refused. **Answered 1405/09/08:** a rate per model and part, not stage (parts in 2.0b, ADR 0033; rates in 2.0c); another rate may be given to one contractor on one work order | Phase 2 |
 | Q.3 | Stored money unit: Toman or Rial. **Answered 1405/08/24: Rial, everywhere** (stored and shown), ADR 0002. **Added 1405/09/02:** under every Rial amount shown, its Toman equivalent and its words in Toman (ADR 0002 point 9). **Changed 1405/09/04:** only the words in Toman, no Toman figure (ADR 0024) | 0.3 |
-| Q.4 | Do contractors receive raw material or cut pieces. **Answered 1405/09/06:** cut pieces and the hardware; what is handed over is tracked with stock in Phase 6 | Phase 2 / 6 |
+| Q.4 | Do contractors receive raw material or cut pieces. **Answered 1405/09/06:** cut pieces and the hardware; what is handed over is tracked with stock in Phase 6. **Changed 1405/10/05:** the cut cloth alone, no hardware, and not tracked apart from the work order (6.5, dropped) | Phase 2 / 6 |
 | Q.5 | Shift hours, grace period, overtime, leave rules. **Partly answered 1405/09/08:** a number of leave days per worker (not given yet); each minute late takes three minutes off the pay; the pay is calculated by the system | Phase 4 |
 | Q.6 | In-house pay types; legal deductions in scope or not. **Pay type answered 1405/09/02: a day wage**; legal deductions still open | Phase 5 |
 | Q.7 | Wholesale price tiers, credit and return policy | Phase 8 |
