@@ -1082,8 +1082,18 @@ on, on the day the developer names.
   - **First of the three**, because it touches no money and sends none of the workshop's records out.
   - **It answers only from the how-to**, and says it does not know when the answer is not there, because a made-up step
     misleads an operator who is not technical.
-  - **The whole how-to goes with each question, no RAG**, because it is short: a search over it would add parts and could
-    miss the right piece. RAG comes when the texts outgrow that, perhaps in 11.8.
+  - **A ready answer first, the model second**: the how-to is searched in our own database and a piece that answers is
+    shown as it is, because that costs nothing and works with the service down. Only what is left goes to the model.
+  - **RAG: the model gets the two or three pieces found, not the whole how-to.** **Changed the same day:** first written
+    as "the whole how-to with each question, no RAG", for simplicity and with no monthly cost worked out; the developer
+    asked for the cost, and it was several times higher. The search is built for the ready answers anyway, and the store
+    (11.8) then takes a part already tried. The price of it: a search can miss the right piece, so the real questions
+    below test the search too.
+  - **What it costs a month, an estimate** (1405/10/04): 20 questions a day (520 a month), all sent to the model, 2,500
+    tokens in and 1,000 out, a dollar at 290,000 Toman: about 77,000 Toman with a cheap model ($0.06 in and $0.36 out per
+    million tokens) and about 200,000 with a middle one ($0.29 and $0.59). The whole how-to, taken as 20,000 tokens, would
+    be about 235,000 and 960,000. The prices are AvalAI's list, a reseller, and stand for the size of the cost, not for a
+    choice of service; they move with the dollar.
   - **A model we can keep using from Iran**, because the server is there (docs/server.md) and Iran is on none of the
     supported lists of Claude, OpenAI and Gemini (looked up 1405/10/04); a reseller of theirs can be cut off any day,
     and the server (4 GB, no graphics card) cannot run a useful model itself. The proposal: an open-weight model on an
@@ -1092,10 +1102,14 @@ on, on the day the developer names.
     store uses the same part.
   - **The panel never waits on it**: with the service down, only the assistant says so.
 
-  To settle in its plan: which service hosts such a model itself, its price and how good its Persian is, tried on about
-  twenty real questions before anything is built; who may use it; whether the questions are kept, to see what the how-to
-  lacks; a monthly ceiling; what the screen says about not typing names and amounts. From then on a task that changes a
-  screen changes its piece of the how-to too. *Done when:* the operator's real questions get the right steps, one whose
+  To settle in its plan: **first, where a service runs its models**, asked of it before it is chosen, because one that
+  passes them on from abroad can be cut off like the resellers above (AvalAI's price page, as far as it was read, does
+  not say); its price, with the cost above worked out again, and how good its Persian is, tried on about twenty real
+  questions before anything is built; whether the search goes by words, which PostgreSQL does itself, or by meaning, whose
+  vectors (embeddings) need a service too; who may use it; whether the questions are kept, to see what the how-to lacks;
+  the monthly ceiling (200,000 Toman proposed, not yet agreed; past it the ready answers still work); what the screen
+  says about not typing names and amounts. From then on a task that changes a screen changes its piece of the how-to
+  too. *Done when:* the operator's real questions get the right steps, one whose
   answer is not in the how-to gets «نمی‌دانم», and the panel works as before with the service off.
 - **3.11b The panel's assistant: questions about the numbers.** «این ماه چقدر به پیمانکارها بدهکاریم؟», after 3.11; the
   store's (11.8) does not wait for it. The model calls the panel's own read-only reports (tool calling), because a number
@@ -1670,10 +1684,15 @@ is applied for with (O.13), which is slow. Decided with it:
   11.5e, whose care and delivery words it answers from. Last of the three, because anyone can write to it: it needs a
   limit per visitor, a ceiling on the cost and a guard against misuse, where 3.11 has the panel's login in front of it. It
   finds bags through the store's own search and filters (tool calling), because a price must be the catalog's; it
-  answers on delivery, care and the workshop from the workshop's texts, with RAG only if they have grown too long to
-  send whole. It reads only what the store already shows, no customer's order and nothing of the panel. The contact
-  page's hours (ADR 0077 point 8) change with it. To settle in its plan: whether it answers in fa, ar and en, and where
-  a question it cannot answer goes. *Done when:* a visitor finds a bag and gets a delivery answer from it, a question
+  answers on delivery, care and the workshop with 3.11's own way: a ready answer first, then the pieces found by the
+  search (RAG), never the texts whole, because here the number of questions has no bound (changed 1405/10/04 with 3.11).
+  An answer given once is kept and shown again to the same question. What it costs a month, an estimate on 3.11's
+  prices and tokens: 100 questions a day, half of them answered ready, about 220,000 to 440,000 Toman with a cheap model
+  and 570,000 to 1,100,000 with a middle one, the higher figure when each question calls the model twice, as finding a
+  bag does. It reads only what the store already shows, no customer's order and nothing of the panel. The contact
+  page's hours (ADR 0077 point 8) change with it. To settle in its plan: its monthly ceiling and each visitor's limit, on
+  the questions 3.11 really got; how long a kept answer lives when a text or a price changes; whether it answers in fa,
+  ar and en, and where a question it cannot answer goes. *Done when:* a visitor finds a bag and gets a delivery answer from it, a question
   outside its texts gets «نمی‌دانم» and the workshop's number, and a flood of questions stops at the limit.
 
 ## Phase 12 — Store: retail orders

@@ -584,7 +584,8 @@ in docs/ROADMAP.md, with their reasons. The door stays open because:
 A future `Assistant` module would call existing handlers. It needs no change to the layers. The model is reached
 through an interface in Application with its adapter in Infrastructure, as the SMS provider is (ADR 0044), because
 which service can be used from Iran may change; the module knows neither the panel nor the store, and each gives it
-its own texts and tools, so the store's assistant is the panel's with other ones.
+its own texts and tools, so the store's assistant is the panel's with other ones. The texts are searched in our own
+PostgreSQL and only the pieces found go to the model (RAG), because the cost follows what is sent with each question.
 
 ## 12. Cross-cutting rules
 
