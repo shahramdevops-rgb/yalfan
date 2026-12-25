@@ -188,8 +188,13 @@ shows in 1.2 to 1.4 seconds, and neither way of bringing it sooner helped (ADR 0
 **11.2d taken at the developer's word and built the same day** (the assistant's proposal, his «تایید میکنم هر دو رو»): the
 store ready for the server, kept from search engines (ADR 0062 points 17 to 23); the release itself waits for him, since
 his ssh key opens it.
-**Next: that release**, which finishes 11.2d and takes everything since 1405/10/02 to the server. Then 11.7 (the store public) at
-his word, and 11.5e for the workshop's words.
+**That release postponed the same day by the developer** («ریلیس اگه لازم نیست برا بعدا بذار»), until the workshop is ready to
+put its photos, names and prices in, or he asks for it. Why: nothing waits on it, filling the store is its main gain, and what
+is entered on the server from then on is kept (ADR 0062 point 23). It finishes 11.2d and takes everything since 1405/10/02 to the
+server; until it goes, do not offer it as the next task.
+**Next: Phase 6** (stock and materials), taken up again the same day at his word: its questions are with him for the workshop
+(under Phase 6), and 6.1 is planned once they are answered. After the release, 11.7 (the store public) at his word; 11.5e waits
+for the workshop's words.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1202,6 +1207,12 @@ account; (4) whether cutting has an expected yield (bags per roll or per metre) 
 (5) whether a size changes the quantities of the recipe (ADR 0016). O.10, the owner's list and
 count, is needed only by 6.8. Warehouses (6.2), suppliers and how they are paid (6.3) and where
 finished bags go (6.6) are asked in their tasks' plans.
+**Taken up again 1405/10/04** at the developer's word («اره انجام بده»), the release of 11.2d left for later. The five above were
+given to him in plain words to ask the workshop, not answered yet, (4) and (5) as one question, with two more: which hurts most
+today, a material that runs out in the middle of work, not knowing what each contractor still holds, or not knowing what a bag
+takes, because the answer says which tasks come first and how small the first step can be; and who decides the cloth and colour of
+an order, and when, because an order names neither (6.4). Asked for with them: photos of two or three recent purchase invoices,
+which show the real units better than memory does.
 
 - **6.1 Materials and units.** Material, unit, category, minimum level. *Done when:* CRUD and
   search work.
