@@ -1,14 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type DragEvent,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useId, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
 import { FieldError } from '@yalfan/shared/ui/FieldError';
@@ -17,10 +8,10 @@ import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import { attempt, refusalMessage } from '../../shared/api/refusal';
 import { useSerialWrites, type Write } from '../../shared/api/serialWrites';
 import { byPersianName } from '../../shared/format/persianOrder';
-import { errorMessage, t } from '../../shared/i18n/fa';
+import { t } from '../../shared/i18n/fa';
 import { Chip } from '../../shared/ui/Chip';
 import { ConfirmDialog } from '../../shared/ui/Dialog';
-import { CheckIcon, CloseIcon, PlusIcon } from '../../shared/ui/icons';
+import { CheckIcon, CloseIcon } from '../../shared/ui/icons';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { moveItem } from '../../shared/ui/sortable';
 import { SortableGrid } from '../../shared/ui/SortableGrid';
@@ -28,19 +19,19 @@ import { Switch } from '../../shared/ui/Switch';
 import { catalogListKey, catalogLists, type CatalogListItem } from './catalogListsApi';
 import {
   colourFamilies,
-  maxPhotoBytes,
   mostColours,
   newestPattern,
   patternCode,
-  photoAddress,
   photoTypes,
   withOne,
   type ColourFamily,
 } from './photos';
+import { AddTile, Picture, Refusals, SendingTile, SendState } from './PhotoParts';
 import { NewListName } from './NewListName';
 import { patternsApi, patternsKey, type Pattern, type Photo } from './patternsApi';
 import { PrintChoice } from './PrintChoice';
 import { productsApi, type ProductDetails } from './productsApi';
+import { dropping, useDrop, useFilesKeptOff, useSending } from './sendPhotos';
 import { StoreMeasures } from './StoreMeasures';
 import { StorePrice } from './StorePrice';
 import { StoreTranslations } from './StoreTranslations';
@@ -75,21 +66,7 @@ export function StoreSection({ product, write }: { product: ProductDetails; writ
     setBusy(false);
   }
 
-  // A photo dropped beside its place would otherwise open in the browser, in place of the panel.
-  useEffect(() => {
-    const keepThePage = (event: globalThis.DragEvent) => {
-      if (event.dataTransfer?.types.includes('Files')) {
-        event.preventDefault();
-      }
-    };
-
-    window.addEventListener('dragover', keepThePage);
-    window.addEventListener('drop', keepThePage);
-    return () => {
-      window.removeEventListener('dragover', keepThePage);
-      window.removeEventListener('drop', keepThePage);
-    };
-  }, []);
+  useFilesKeptOff();
 
   return (
     <Card labelledBy={headingId}>
@@ -150,114 +127,6 @@ export function StoreSection({ product, write }: { product: ProductDetails; writ
     </Card>
   );
 }
-
-/** A file on its way, shown as a tile until its photo takes the place. */
-interface Sending {
-  key: number;
-  name: string;
-}
-
-/** How long «ذخیره شد» stays once the last photo of a choice is in. */
-const savedShownMs = 4000;
-
-/**
- * Files sent one by one, each a request of its own (ADR 0067 point 8), so one refused does not take the
- * others with it and is named by its file, and each photo shows as soon as it is ready. Each is saved once its
- * photo shows, with nothing more to press (ADR 0071, the developer's «ذخیره» asked for in 11.4i): while some
- * are on their way the page says so and the browser asks before it is closed or reloaded, which would lose
- * them; once they are all in, «ذخیره شد» says it for a moment.
- */
-function useSending() {
-  const nextKey = useRef(0);
-  const onTheWay = useRef(0);
-  const anyKept = useRef(false);
-  const [sending, setSending] = useState<Sending[]>([]);
-  const [refusals, setRefusals] = useState<string[]>([]);
-  const [saved, setSaved] = useState(false);
-  const busy = sending.length > 0;
-
-  useEffect(() => {
-    if (!busy) {
-      return;
-    }
-
-    const stay = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', stay);
-    return () => window.removeEventListener('beforeunload', stay);
-  }, [busy]);
-
-  useEffect(() => {
-    if (!saved) {
-      return;
-    }
-
-    const timer = window.setTimeout(() => setSaved(false), savedShownMs);
-    return () => window.clearTimeout(timer);
-  }, [saved]);
-
-  function send(files: readonly File[], sendOne: (file: File) => Promise<unknown>) {
-    setRefusals([]);
-    setSaved(false);
-    for (const file of files) {
-      const refuse = (message: string) =>
-        setRefusals((current) => [...current, t('photos.refused', { file: file.name, message })]);
-
-      if (file.size > maxPhotoBytes) {
-        refuse(errorMessage('catalog.photo_too_large'));
-        continue;
-      }
-
-      const place = { key: nextKey.current++, name: file.name };
-      onTheWay.current++;
-      setSending((current) => [...current, place]);
-      void attempt(() => sendOne(file), ignore).then((message) => {
-        onTheWay.current--;
-        setSending((current) => current.filter((each) => each.key !== place.key));
-        if (message) {
-          refuse(message);
-        } else {
-          anyKept.current = true;
-        }
-
-        if (onTheWay.current === 0 && anyKept.current) {
-          anyKept.current = false;
-          setSaved(true);
-        }
-      });
-    }
-  }
-
-  return { sending, refusals, setRefusals, saved, send };
-}
-
-/** Whether something dragged over the page is files from the computer. */
-const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
-
-/** Where files are dropped from the computer's own folder, lit while they are over it. */
-function useDrop(onFiles: (files: File[]) => void) {
-  const [over, setOver] = useState(false);
-  return {
-    over,
-    handlers: {
-      onDragOver: (event: DragEvent) => {
-        if (hasFiles(event)) {
-          event.preventDefault();
-          setOver(true);
-        }
-      },
-      onDragLeave: () => setOver(false),
-      onDrop: (event: DragEvent) => {
-        setOver(false);
-        if (hasFiles(event)) {
-          event.preventDefault();
-          onFiles([...event.dataTransfer.files]);
-        }
-      },
-    },
-  };
-}
-
-const dropping = 'bg-brand-soft outline-2 outline-offset-4 outline-brand-line';
 
 /**
  * A new bag, made by its photos: the first file makes it, the others join it, in the order chosen. Chosen
@@ -655,80 +524,5 @@ function ColourChoice({
       </p>
       {error && <FieldError>{error}</FieldError>}
     </div>
-  );
-}
-
-/** The dashed tile that takes new photos, chosen from the computer. */
-function AddTile({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="grid aspect-[4/5] cursor-pointer content-center justify-items-center gap-2 rounded-lg border-2 border-dashed border-line-strong p-2 text-center text-sm text-body hover:border-brand-line hover:bg-subtle has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
-      <PlusIcon />
-      {label}
-      {children}
-    </label>
-  );
-}
-
-function SendingTile({ name, order }: { name: string; order?: number }) {
-  return (
-    <li
-      style={order === undefined ? undefined : { order }}
-      className="grid aspect-[4/5] w-36 animate-pulse place-items-center rounded-lg bg-fill p-2 text-center text-xs text-body"
-    >
-      <span role="status">
-        <span className="sr-only">{name} </span>
-        {t('photos.sending')}
-      </span>
-    </li>
-  );
-}
-
-/**
- * Whether the photos chosen are in: how many are still on their way, with a word not to close the page, then
- * «ذخیره شد» for a moment. Nothing while there is nothing to say. A screen reader hears each file's own tile
- * while it is sent, and «ذخیره شد» from a region that is always there, since one added with its words is not
- * read; out of the flow, so it takes no room on the strip.
- */
-function SendState({ onTheWay, saved }: { onTheWay: number; saved: boolean }) {
-  return (
-    <>
-      <p role="status" className="sr-only">
-        {saved && onTheWay === 0 ? t('photos.saved') : ''}
-      </p>
-      {onTheWay > 0 ? (
-        <p aria-hidden="true" className="text-sm text-body">
-          {t('photos.onTheWay', { count: digits(onTheWay) })}
-        </p>
-      ) : saved ? (
-        <p aria-hidden="true" className="inline-flex items-center gap-1 text-sm font-medium text-success">
-          <CheckIcon />
-          {t('photos.saved')}
-        </p>
-      ) : null}
-    </>
-  );
-}
-
-function Refusals({ refusals }: { refusals: readonly string[] }) {
-  return refusals.map((refusal, index) => (
-    <Notice key={index} tone="danger">
-      {refusal}
-    </Notice>
-  ));
-}
-
-/** A photo in the 4:5 frame the store gives it, so what is cut off there is cut off here. */
-function Picture({ photo, alt }: { photo: Photo; alt: string }) {
-  return (
-    <picture>
-      <source type="image/avif" srcSet={photoAddress(photo, 288, 'avif')} />
-      <img
-        src={photoAddress(photo, 288, 'jpg')}
-        alt={alt}
-        loading="lazy"
-        draggable={false}
-        className="aspect-[4/5] w-full rounded-lg bg-fill object-cover"
-      />
-    </picture>
   );
 }

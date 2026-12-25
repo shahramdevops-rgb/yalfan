@@ -13,6 +13,10 @@ export type StoreCatalog = components['schemas']['StoreCatalog'];
 export type StoreBag = components['schemas']['StoreBag'];
 export type StorePattern = components['schemas']['StorePattern'];
 export type StoreOption = components['schemas']['StoreOption'];
+/** A group of bags, with the photo the workshop put in for it on the first page (ADR 0087), or none. */
+export type StoreGroup = components['schemas']['StoreGroup'];
+/** The workshop's own photos on the first page, each null while the page shows the bags' in its place. */
+export type StorePage = components['schemas']['StorePage'];
 /** One of a model's sizes, with how large a bag of it is. */
 export type StoreSize = components['schemas']['StoreSize'];
 /** How large a bag is, in centimetres, each null when the workshop has not typed it (ADR 0081). */

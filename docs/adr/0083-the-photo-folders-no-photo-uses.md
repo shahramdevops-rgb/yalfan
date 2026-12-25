@@ -38,7 +38,7 @@ restore of an older backup (point 8).
 4. **What the database does not use goes: a folder with no row, and one whose row was taken off.** The second
    should not exist, since taking a photo off deletes its files first; a volume copied back by hand could bring
    it, and it may show a person who asked for it to be gone (ADR 0067 point 20). «In use» is so the same
-   everywhere: here, in the backup and in the restore. Only a directory named as the API names them is
+   everywhere: here, in the backup and in the restore (a photo of the store's first page too, since 11.4h: ADR 0087). Only a directory named as the API names them is
    looked at (an id in small letters with its dashes, or that and `.making`); anything else is left.
 
 ### The brake

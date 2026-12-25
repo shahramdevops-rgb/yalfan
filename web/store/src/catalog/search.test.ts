@@ -52,7 +52,8 @@ const catalogs = locales.map((locale): StoreCatalog => {
   const options = (list: Record<string, Names>): StoreOption[] =>
     Object.entries(list).map(([id, names]) => ({ id, name: text(names) }));
   return {
-    groups: options(groups),
+    page: { top: null, cutting: null, sewing: null, checking: null },
+    groups: options(groups).map((group) => ({ ...group, photo: null })),
     fabrics: options(fabrics),
     prints: options(prints),
     colours: ['cream', 'green', 'blue', 'navy'],

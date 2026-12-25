@@ -51,10 +51,7 @@ internal sealed partial class PhotoSweep(
 
         // The folders first, then the rows: a photo stored in between is a row whose folder is not among these.
         var folders = FoldersIn(directory);
-        var inUse = (await db.ProductPhotos.AsNoTracking()
-            .Where(photo => photo.RemovedAt == null)
-            .Select(photo => photo.Id)
-            .ToListAsync(cancellationToken)).ToHashSet();
+        var inUse = (await PhotosInUse.Of(db).ToListAsync(cancellationToken)).ToHashSet();
 
         var missing = inUse
             .Where(id => !Directory.Exists(PhotoFiles.FolderOf(directory, id)))
@@ -90,7 +87,7 @@ internal sealed partial class PhotoSweep(
             foreach (var folder in old)
             {
                 // Asked again just before: a database restored since the rows were read uses it now.
-                if (!await db.ProductPhotos.AnyAsync(photo => photo.Id == folder.Id && photo.RemovedAt == null, cancellationToken)
+                if (!await PhotosInUse.Of(db).AnyAsync(id => id == folder.Id, cancellationToken)
                     && Delete(folder))
                 {
                     removed.Add(folder.Id);

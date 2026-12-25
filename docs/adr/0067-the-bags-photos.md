@@ -129,4 +129,4 @@ The store itself shows the photos in 11.4d.
 - NetVips' native part is under the LGPL, used unchanged as its own library, which asks nothing more of
   the project.
 - Left for their own tasks: the photos in the store (11.4d) and their gallery and zoom (11.4c); the photo
-  of a cloth from close up, of a group and of the first page (11.4d's plan); videos, after 11.7.
+  of a cloth from close up, of a group and of the first page (11.4d's plan; the last two built, ADR 0087); videos, after 11.7.

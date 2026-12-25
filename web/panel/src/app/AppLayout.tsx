@@ -21,6 +21,7 @@ import {
   ReceiveIcon,
   ReportsIcon,
   StagesIcon,
+  StoreIcon,
   WorkersIcon,
 } from '../shared/ui/icons';
 import { BagMark } from '@yalfan/shared/ui/BagMark';
@@ -38,6 +39,8 @@ const navigation: { to: string; label: MessageKey; icon: typeof HomeIcon; ownerO
   // for every role, as the reports' API is (ADR 0043 point 7).
   { to: '/reports', label: 'nav.reports', icon: ReportsIcon },
   { to: '/models', label: 'nav.models', icon: BagIcon },
+  // The photos of the store's first page, after the models whose bags fill the rest of it (11.4h).
+  { to: '/store', label: 'nav.store', icon: StoreIcon },
   { to: '/contractors', label: 'nav.contractors', icon: ContractorsIcon },
   { to: '/workers', label: 'nav.workers', icon: WorkersIcon },
   { to: '/lists', label: 'nav.lists', icon: ListIcon },

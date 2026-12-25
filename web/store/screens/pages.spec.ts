@@ -28,8 +28,9 @@ const screens: Screen[] = locales.flatMap((locale) => {
   const words = messagesFor(locale);
   const shoulder = catalogs[locale].groups.find((group) => group.id === ids.group('shoulder'))!;
   return [
-    // The header with the groups, the first page's band, the newest bags, the workshop, the footer; on
-    // the English page a group and a model have no English yet and show in Persian (screens/sample.ts).
+    // The headline beside the newest bag's photo, the groups, the newest bags, the workshop's steps, the
+    // prints (task 11.4h); on the English page the workshop's own photos in some of the places, and a group and
+    // a model with no English yet, shown in Persian (screens/sample.ts).
     { name: `home-${locale}`, path: `/${locale}`, status: 200, heading: words.home.headline },
     // The list with a group and two colours chosen.
     {
@@ -108,6 +109,16 @@ screens.push(
 for (const screen of screens) {
   test(screen.name, async ({ page }) => {
     await onPage(page, screen.path, screen, async () => {
+      // A photo far down the page is asked for only as it comes near (`loading="lazy"`), which a picture of the
+      // whole page never waits for: asked for now, and drawn.
+      await page.evaluate(() =>
+        Promise.all(
+          Array.from(document.images, (image) => {
+            image.loading = 'eager';
+            return image.decode();
+          }),
+        ),
+      );
       await expect(page).toHaveScreenshot(`${screen.name}.png`, { fullPage: true });
     });
   });

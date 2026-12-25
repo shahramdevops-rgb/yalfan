@@ -250,6 +250,7 @@
       },
       "StoreCatalog": {
         "required": [
+          "page",
           "groups",
           "fabrics",
           "prints",
@@ -258,10 +259,13 @@
         ],
         "type": "object",
         "properties": {
+          "page": {
+            "$ref": "#/components/schemas/StorePage"
+          },
           "groups": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StoreOption"
+              "$ref": "#/components/schemas/StoreGroup"
             }
           },
           "fabrics": {
@@ -290,6 +294,33 @@
           }
         }
       },
+      "StoreGroup": {
+        "required": [
+          "id",
+          "name",
+          "photo"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "$ref": "#/components/schemas/StoreText"
+          },
+          "photo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorePhoto"
+              }
+            ]
+          }
+        }
+      },
       "StoreOption": {
         "required": [
           "id",
@@ -303,6 +334,57 @@
           },
           "name": {
             "$ref": "#/components/schemas/StoreText"
+          }
+        }
+      },
+      "StorePage": {
+        "required": [
+          "top",
+          "cutting",
+          "sewing",
+          "checking"
+        ],
+        "type": "object",
+        "properties": {
+          "top": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorePhoto"
+              }
+            ]
+          },
+          "cutting": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorePhoto"
+              }
+            ]
+          },
+          "sewing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorePhoto"
+              }
+            ]
+          },
+          "checking": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorePhoto"
+              }
+            ]
           }
         }
       },

@@ -128,6 +128,24 @@ const photos = patterns.flatMap((pattern) => pattern.photos);
 /** A photo as the API makes one, for a file the page sends. */
 export const newPhoto = (n: number): Schemas['PhotoDetails'] => ({ ...photo(1), id: id(7200 + n) });
 
+/**
+ * The store's first page (task 11.4h, ADR 0087) in each of its states: a photo of the workshop's own at the top,
+ * on a group and on a step; a group with none; one the store has no bag of yet; and one switched off that still
+ * has its photo.
+ */
+export const storePage: Schemas['StorePageDetails'] = {
+  top: newPhoto(90),
+  groups: [
+    { categoryId: backpacks.id, name: backpacks.name, isActive: true, isShown: true, photo: newPhoto(91) },
+    { categoryId: handbags.id, name: handbags.name, isActive: true, isShown: true, photo: null },
+    { categoryId: schoolBags.id, name: schoolBags.name, isActive: true, isShown: false, photo: null },
+    { categoryId: laptopBags.id, name: laptopBags.name, isActive: false, isShown: false, photo: newPhoto(92) },
+  ],
+  cutting: newPhoto(93),
+  sewing: null,
+  checking: null,
+};
+
 /** A fabric as the API adds one to the list, from the store's card of a model. */
 export const newFabric = (name: string): Schemas['CatalogListItem'] => ({
   id: id(390),

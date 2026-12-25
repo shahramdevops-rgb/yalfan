@@ -37,6 +37,9 @@ public interface IAppDbContext
     /// <summary>The photos of each bag in the store, those taken off included (ADR 0067).</summary>
     DbSet<ProductPhoto> ProductPhotos { get; }
 
+    /// <summary>The workshop's own photos on the store's first page, those taken off included (ADR 0087).</summary>
+    DbSet<StorePagePhoto> StorePagePhotos { get; }
+
     /// <summary>The shared list of stages (ADR 0018).</summary>
     DbSet<Stage> Stages { get; }
 

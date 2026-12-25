@@ -162,6 +162,20 @@ test("a card's photo grows into its bag's page, and no other photo moves", async
   });
 });
 
+test('the photo at the top of the first page grows into the page of its bag', async ({ page }) => {
+  desktopOnly();
+  await watchTransitions(page);
+  await onPage(page, '/fa', { status: 200, heading: fa.home.headline }, async () => {
+    await main(page)
+      .getByRole('region', { name: fa.home.headline })
+      .getByRole('link', { name: `${fa.home.newestBag} الوند`, exact: true })
+      .click();
+    await waitUntilDrawn(page, 'الوند کتان طوسی');
+    await expect(page).toHaveURL(links.bag('fa', 109, 1));
+    await expect.poll(() => photosMoved(page)).toEqual(['home-bag-109-1']);
+  });
+});
+
 test('between the first page and the list, which show the same bags, no photo moves', async ({ page }) => {
   desktopOnly();
   await watchTransitions(page);

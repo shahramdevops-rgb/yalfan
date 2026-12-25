@@ -43,16 +43,29 @@ export interface Messages {
     copyright: string;
   };
   home: {
+    /** Its words that belong together are joined by `\u00a0`, so a line never ends between them. */
     headline: string;
     lead: string;
+    /** The second way on at the top, beside `seeAllBags`: to the story. */
+    meet: string;
+    /** The workshop's own photo at the top, for one who cannot see it: whatever it shows of the bags. */
+    topPhoto: string;
+    /** On the label sewn on the top photo, over the name of the bag it shows. */
+    newestBag: string;
+    /** On that label over the brand's name, when the photo is the workshop's own. */
+    labelKind: string;
+    /** Over the groups. */
+    groups: string;
     /** Over the first page's bags when there are more than it shows; `shell.all` when it shows them all. */
     latest: string;
     /** Beside that heading. */
     seeAll: string;
-    /** After the last card, where a visitor who has seen them all goes on. */
+    /** The first page's main way on, and the way back to every bag from a list or a page with none. */
     seeAllBags: string;
     /** The way to the list when the first page shows every bag: there they can be filtered. */
     filter: string;
+    /** Over the prints, each opening the bags of it (ADR 0085). */
+    prints: string;
   };
   /** The list of bags. `{group}`, `{title}`, `{search}`, `{page}` and `{pages}` are filled in. */
   list: {

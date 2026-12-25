@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Yalfan.Api.IntegrationTests.Catalog;
+using Yalfan.Api.IntegrationTests.Store;
 using Yalfan.Domain.Identity;
 using Yalfan.Infrastructure.Catalog;
 using static Yalfan.Api.IntegrationTests.Auth.AuthTestHelpers;
@@ -52,6 +53,28 @@ public sealed class PhotoRestoreTests(ApiFactory factory) : IClassFixture<ApiFac
         var copy = await _visitor.GetAsync($"/photos/{lost}/360.jpg", Cancel);
         Assert.Equal(HttpStatusCode.OK, copy.StatusCode);
         Assert.Equal(await File.ReadAllBytesAsync(Path.Combine(FolderOf(lost), "360.jpg"), Cancel), await copy.Content.ReadAsByteArrayAsync(Cancel));
+    }
+
+    [Fact]
+    public async Task A_photo_of_the_stores_first_page_comes_back_and_one_another_replaced_never()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var replaced = await office.NewPagePhotoAsync("top");
+        var replacedBackup = Backup(replaced);
+        var lost = await office.NewPagePhotoAsync("top");
+        var backup = Backup(lost);
+        var before = Snapshot(lost);
+        Directory.Delete(FolderOf(lost), recursive: true);
+
+        var missing = await PhotoRestore.MissingAsync(factory.Services, Cancel);
+        Assert.Contains(lost, missing);
+        Assert.DoesNotContain(replaced, missing);
+        var report = await RestoreAsync(replacedBackup.Frame(), backup.Frame());
+
+        Assert.Equal([lost], report.GivenBack);
+        Assert.Equal([replaced], report.Skipped);
+        Assert.Equal(before, Snapshot(lost));
+        Assert.False(Directory.Exists(FolderOf(replaced)));
     }
 
     [Fact]

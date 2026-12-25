@@ -47,3 +47,44 @@ export const rowSizes = '(min-width: 82.5rem) 280px, (min-width: 43.75rem) 21vw,
  * 650 px in the widest column; the whole screen's width on a phone, where it reaches its edges.
  */
 export const pageSizes = '(min-width: 82.5rem) 650px, (min-width: 56.25rem) 49vw, 100vw';
+
+/** A frame a photo fills whole, cut by it: its width to its height, and how wide it is by the store's steps. */
+interface Frame {
+  ratio: number;
+  /** In the widest column, 82.5rem and over. */
+  px: number;
+  /** From the store's `wide` step, and below it, each in hundredths of the screen's width. */
+  wide: number;
+  phone: number;
+}
+
+/**
+ * `sizes` for a photo that fills a frame of another shape (the first page's, task 11.4h): one wider than its
+ * frame is drawn as high as the frame and wider than it, the ends cut off, so it is asked for that much larger.
+ * Else a photo taken on its side would be blurred in a tall frame.
+ */
+export function sizesIn({ ratio, px, wide, phone }: Frame, photo: StorePhoto): string {
+  const over = Math.max(1, photo.width / photo.height / ratio);
+  const drawn = (width: number) => Math.round(width * over);
+  return `(min-width: 82.5rem) ${drawn(px)}px, (min-width: 56.25rem) ${drawn(wide)}vw, ${drawn(phone)}vw`;
+}
+
+/** The first page's photo at its top, 4:5, beside the headline. */
+export const topFrame: Frame = { ratio: 4 / 5, px: 540, wide: 43, phone: 92 };
+
+/** One of the workshop's steps, 16:10, three across in the tint box. */
+export const stepFrame: Frame = { ratio: 16 / 10, px: 340, wide: 27, phone: 80 };
+
+/**
+ * A group's wide frame on the first page, 4:3, by how many stand across, whole or its half with one bag of
+ * the pair.
+ */
+export function groupFrame(across: number, half: boolean): Frame {
+  const whole = { ratio: 4 / 3, px: 1210 / across, wide: 91 / across, phone: across > 3 ? 45 : 92 };
+  return half ? { ratio: 2 / 3, px: whole.px / 2, wide: whole.wide / 2, phone: whole.phone / 2 } : whole;
+}
+
+/** How much closer than its frame a print's square shows the bag, so its cloth fills it (globals.css, `cloth`). */
+const clothZoom = 2.6;
+/** A print's square on the first page, six across, three on a phone, on the cloth of a bag's own photo. */
+export const clothFrame: Frame = { ratio: 1, px: 190 * clothZoom, wide: 15 * clothZoom, phone: 30 * clothZoom };

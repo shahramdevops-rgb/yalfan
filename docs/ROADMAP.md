@@ -172,8 +172,9 @@ a store test that scrolled too early (ADR 0031, ADR 0063); 2.12e split from it. 
 count's step no longer seen again for a moment after a work order is issued (ADR 0003 point 21).
 **3.10c done the same day** in a worktree beside 2.12e, chosen since the two share no code: one deploy at a time on the
 server Yalfan shares with the personal site (ADR 0086); that site's half is its own project's.
-**Next:** 11.4h, its drawing kept as it is (the developer, 1405/10/04), since it waits for nobody; 11.5e once the
-workshop has its words.
+**11.4h done the same day** beside 11.6: the store's first page in the second look, its photos the bags' own until the
+workshop puts its own in from the panel (ADR 0087); with it the second look is built on every page.
+**Next:** 11.6, begun in a worktree beside 11.4h; 11.5e once the workshop has its words.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1558,17 +1559,12 @@ is applied for with (O.13), which is slow. Decided with it:
   `.making` folder waits it out on Windows, for about a second, each wait logged, then throws as before; Linux,
   the server and CI unchanged. Left open: what holds the file, unnamed (Process Monitor run as an administrator
   would name it). Whole entry and report in docs/roadmap-done.md.
-- **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
-  may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group
-  and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall
-  photo; the three groups, each a wide photo; the eight newest bags; the workshop's steps on the tint with a
-  photo beside them; the prints as squares, each opening its list (ADR 0064 point 12; the
-  list by print is there since 11.5d, ADR 0085). **The drawing stays, said 1405/10/04**: built as above, and drawn
-  again later only if he asks («اگه بعدا نیاز به باز طراحی بود میگم که عوضش کنی»), so its plan does not ask about it
-  again. **The collections** came here from 11.5d (1405/10/03), since the
-  look he chose has none and this page is where one would be seen: to ask in its plan whether he wants them at all;
-  if so, their photo and words typed in the panel (ADR 0064 point 13). *Done when:* it matches the drawing chosen
-  then, in fa, ar and en at both widths.
+- **11.4h The first page in the second look.** Done 1405/10/04 (ADR 0087): as drawn, in fa, ar and en at both
+  widths, each photo a bag's own until the workshop puts its own in on the panel's page «فروشگاه» (the top, each
+  group, each of the three steps), backed up, given back and looked after with the bags'; the prints as squares of
+  the cloth, each opening its list. Not built: the collections, asked in its plan and not answered, so for now none
+  (ADR 0087 point 18). A release rolled back past it loses the workshop's photos there within a day (docs/server.md,
+  "Roll back"). Whole entry and report in docs/roadmap-done.md.
 - **11.5 A model's price in the store.** Done 1405/10/03 (ADR 0079): one Rial price for all a model's bags,
   typed in the store's part of its page by every staff role, each change in its history, a save from a page
   showing another price refused; shown on Persian pages alone, with the list's order by price; none yet says

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Domain.Catalog;
@@ -16,14 +17,21 @@ public sealed record GetStoreCatalogQuery(string? Locale);
 /// The shown bags, newest first, and the groups, fabrics, prints and colours they use, for the filters: the
 /// groups, fabrics and prints in the order they were added (their ids are time-ordered), the store sorting them
 /// in its own language; the colours by their code (ADR 0069), in the fixed order of the thirteen, each
-/// frontend having its own words for them.
+/// frontend having its own words for them. <paramref name="Page"/> is the first page's photos of the workshop's own.
 /// </summary>
 public sealed record StoreCatalog(
-    IReadOnlyList<StoreOption> Groups,
+    StorePage Page,
+    IReadOnlyList<StoreGroup> Groups,
     IReadOnlyList<StoreOption> Fabrics,
     IReadOnlyList<StoreOption> Prints,
     IReadOnlyList<ColourFamily> Colours,
     IReadOnlyList<StoreBagSummary> Bags);
+
+/// <summary>
+/// The workshop's own photos on the store's first page (task 11.4h, ADR 0087), beside each group's own: the top
+/// one, and one of each of its three steps, which the story's page shows too. Null where it has put none.
+/// </summary>
+public sealed record StorePage(StorePhoto? Top, StorePhoto? Cutting, StorePhoto? Sewing, StorePhoto? Checking);
 
 /// <summary>
 /// A model as a list shows it: one card per pattern (11.0b). <paramref name="GroupId"/> and each
@@ -69,12 +77,23 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
         var shelf = await StoreShelf.LoadAsync(db, number: null, cancellationToken);
         var models = shelf.Models;
 
+        // Of a group the store does not show, its photo is never named, as a hidden model's are not (ADR 0068).
+        var pagePhotos = await StorePagePlaces.InUse(db).ToListAsync(cancellationToken);
+        var page = new StorePage(
+            PagePhoto(StorePagePlace.Top),
+            PagePhoto(StorePagePlace.Cutting),
+            PagePhoto(StorePagePlace.Sewing),
+            PagePhoto(StorePagePlace.Checking));
+
         var groups = models
             .Where(m => m.Group is not null)
             .Select(m => m.Group!)
             .DistinctBy(group => group.Id)
             .OrderBy(group => group.Id)
-            .Select(group => StoreShelf.Option(group.Id, group.Names, locale.Value))
+            .Select(group => new StoreGroup(
+                group.Id,
+                StoreShelf.Name(group.Names, locale.Value),
+                PagePhoto(StorePagePlace.Group, group.Id)))
             .ToList();
 
         var patterns = models.SelectMany(m => m.Patterns).ToList();
@@ -112,6 +131,11 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
                     .ToList()))
             .ToList();
 
-        return new StoreCatalog(groups, fabrics, prints, colours, bags);
+        return new StoreCatalog(page, groups, fabrics, prints, colours, bags);
+
+        StorePhoto? PagePhoto(StorePagePlace place, Guid? categoryId = null) =>
+            pagePhotos.SingleOrDefault(photo => photo.Place == place && photo.CategoryId == categoryId) is { } photo
+                ? StoreShelf.Photo(photo)
+                : null;
     }
 }

@@ -1,5 +1,5 @@
 import type { components } from '../src/shared/api/schema';
-import type { Drawing } from './drawings.ts';
+import type { Drawing, WorkshopDrawing } from './drawings.ts';
 
 // The catalog the stand-in API answers with (ADR 0063), typed by the store's contract, so a change of
 // the API it no longer fits fails the store's build. Made up, as the drawing's is
@@ -219,7 +219,7 @@ const shapes = { hand: 'tote', shoulder: 'shoulder', backpack: 'backpack' } as c
 const photoCounts = [2, 1, 3, 1, 2, 1];
 
 /** Every sample photo by its id, with what it shows (screens/drawings.ts). */
-const drawings = new Map<string, Drawing>();
+const drawings = new Map<string, Drawing | WorkshopDrawing>();
 
 /** A pattern's photos in their order, as the API answers them: drawn 1600 by 2000, so in every width. */
 function photosOf(index: number, model: Model, key: number, fabric: Fabric, colour: Colour): StorePhoto[] {
@@ -248,9 +248,43 @@ function photos(index: number, place: number): StorePhoto[] {
 }
 
 /** What a sample photo shows, or nothing when no pattern has it. */
-export function drawingFor(id: string): Drawing | undefined {
+export function drawingFor(id: string): Drawing | WorkshopDrawing | undefined {
   return drawings.get(id);
 }
+
+/** A photo the workshop took for a place of the first page, on its side, 1800 by 1200. */
+function workshopPhoto(serial: number, bags: WorkshopDrawing['bags']): StorePhoto {
+  const id = `00000000-0000-4000-9000-${serial.toString(16).padStart(12, '0')}`;
+  drawings.set(id, { bags });
+  return { id, width: 1800, height: 1200, widths: [360, 540, 720, 1080, 1440, 1800] };
+}
+
+/**
+ * The workshop's own photos on the first page (ADR 0087), on its English pages alone, so the pictures show the
+ * page both ways: in Persian and Arabic each place filled from the bags, in English the top, a group and two of
+ * the three steps the workshop's. The real API's answer has the same photos in every language.
+ */
+const own = {
+  page: {
+    top: workshopPhoto(1, [
+      { shape: 'shoulder', cloth: 'kilim', colour: 'rust' },
+      { shape: 'tote', cloth: 'linen', colour: 'navy' },
+    ]),
+    cutting: workshopPhoto(2, [
+      { shape: 'tote', cloth: 'kilim', colour: 'green' },
+      { shape: 'tote', cloth: 'suede', colour: 'brown' },
+    ]),
+    sewing: workshopPhoto(3, [
+      { shape: 'backpack', cloth: 'linen', colour: 'grey' },
+      { shape: 'shoulder', cloth: 'suede', colour: 'green' },
+    ]),
+    checking: null,
+  },
+  shoulder: workshopPhoto(4, [
+    { shape: 'shoulder', cloth: 'suede', colour: 'navy' },
+    { shape: 'shoulder', cloth: 'kilim', colour: 'mustard' },
+  ]),
+};
 
 /** A model's price as the API sends it: on Persian pages alone (ADR 0060 point 15). */
 const priceIn = (locale: Locale, model: Model) => (locale === 'fa' ? (model.price ?? null) : null);
@@ -259,7 +293,11 @@ function catalogIn(locale: Locale): StoreCatalog {
   const options = (list: Record<string, readonly [id: string, names: Names]>) =>
     Object.values(list).map(([id, names]) => ({ id, name: text(locale, names) }));
   return {
-    groups: options(groups),
+    page: locale === 'en' ? own.page : { top: null, cutting: null, sewing: null, checking: null },
+    groups: options(groups).map((group) => ({
+      ...group,
+      photo: locale === 'en' && group.id === groups.shoulder[0] ? own.shoulder : null,
+    })),
     fabrics: options(fabrics),
     prints: options(prints),
     colours: [...coloursUsed],

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Yalfan.Api.IntegrationTests.Infrastructure;
+using Yalfan.Api.IntegrationTests.Store;
 using Yalfan.Application.Common;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Identity;
@@ -129,6 +130,24 @@ public sealed class PhotoSweepTests(ApiFactory factory) : IClassFixture<ApiFacto
         Assert.Equal(goes ? old.Order() : [], report.Removed.Order());
         Assert.Equal(goes ? [] : old.Order(), report.Left);
         Assert.Equal(inUse + 1 + (goes ? 0 : old.Count), Remaining().Count);
+    }
+
+    [Fact]
+    public async Task A_photo_of_the_stores_first_page_is_in_use_until_another_takes_its_place()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var used = await PhotosInUseHereAsync(2);
+        var before = Folder(await office.NewPagePhotoAsync("top"), Old);
+        var top = Folder(await office.NewPagePhotoAsync("top"), Old);
+        var lost = await office.NewPagePhotoAsync("sewing");
+
+        var report = await SweepAsync();
+
+        // Its row taken off as the other came, `before` goes; the page's own stays, and its lost one is said.
+        Assert.Equal([before], report.Removed);
+        Assert.Equal([.. used.Append(top).Order()], Remaining());
+        Assert.Contains(lost, report.Missing);
+        Assert.DoesNotContain(top, report.Missing);
     }
 
     [Fact]

@@ -396,7 +396,11 @@ and installing the backup's units.
   this: a release whose migration changed the schema needs a restore instead (3.3b), so take a
   backup by hand (below) before deploying one. A release older than 3.3 has no backup in its
   images or its compose, so the nightly backup fails, and the check says so, until a newer one
-  is deployed again: roll back past 3.3 only for as long as it takes. A dated tag
+  is deployed again: roll back past 3.3 only for as long as it takes. **A release older than 11.4h does not know
+  the photos of the store's first page** (ADR 0087): within a day of starting, its API deletes them as photos nobody uses,
+  and its nightly backup begins to let their copies on the server go. So pull the backups first
+  (`./scripts/backup-pull.ps1`), and after the newer release is back,
+  `./scripts/restore.ps1 -Server yalfan -Photos` puts back what is missing. A dated tag
   (`<commit>-<yyyymmdd>`, below) rolls back the same way.
 - **The monthly rebuild** (ADR 0008 points 45 to 50): the base images (.NET, PostgreSQL, Caddy)
   get security fixes the server takes only from images built after them. Once a month, in the
@@ -606,7 +610,7 @@ and installing the backup's units.
     which the office puts in again; then remove them by hand, at an hour nobody is putting photos in,
     on the server in `/opt/yalfan`:
     ```
-    docker compose exec -T db psql -qAt -v ON_ERROR_STOP=1 -U yalfan -d yalfan -c "SELECT id FROM product_photos WHERE removed_at IS NULL" | LC_ALL=C sort > /tmp/photos-used
+    docker compose exec -T db psql -qAt -v ON_ERROR_STOP=1 -U yalfan -d yalfan -c "SELECT id FROM product_photos WHERE removed_at IS NULL UNION ALL SELECT id FROM store_page_photos WHERE removed_at IS NULL" | LC_ALL=C sort > /tmp/photos-used
     docker compose exec -T api ls /photos | grep -E '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' | LC_ALL=C sort > /tmp/photos-there
     wc -l /tmp/photos-used /tmp/photos-there
     LC_ALL=C comm -13 /tmp/photos-used /tmp/photos-there

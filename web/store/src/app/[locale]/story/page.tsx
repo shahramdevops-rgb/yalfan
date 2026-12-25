@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The story (task 11.3c, ADR 0077), in the second look: its words beside one tall photo, then the workshop's
- * steps, as the first page ends. The photo is the newest bag's first, its link opening it, so the page
+ * steps, as on the first page. The photo is the newest bag's first, its link opening it, so the page
  * shows the workshop's own bags and changes with them, with no photo of its own to keep. The words are a
  * draft until the workshop writes its own.
  */
@@ -39,7 +39,7 @@ export default async function StoryPage() {
   const card = catalog && cardsOf(catalog).find((each) => each.photos.length > 0);
   const photo = card?.photos[0];
   return (
-    <>
+    <div className="pb-page-end">
       <section
         aria-labelledby="story"
         className="wrap grid items-start gap-x-[clamp(2rem,6vw,5rem)] gap-y-8 pt-[clamp(1.5rem,3.5vw,2.75rem)] wide:grid-cols-[1.1fr_1fr]"
@@ -59,7 +59,7 @@ export default async function StoryPage() {
           <Link href={links.bag(locale, card.number, card.key)} className="group block">
             <figure className="grid gap-3">
               <div className="relative aspect-[4/5] overflow-hidden rounded-panel bg-tint shadow-lift">
-                <div className="absolute inset-0 transition-transform duration-550 ease-store group-hover:scale-[1.04] group-has-focus-visible:scale-[1.04]">
+                <div className="absolute inset-0 transition-transform duration-550 ease-store group-hover:scale-[1.04] group-focus-visible:scale-[1.04]">
                   {/* Its name is the caption under it, in the same link: said once. */}
                   <BagPhoto
                     photo={photo}
@@ -84,8 +84,9 @@ export default async function StoryPage() {
       <Workshop
         locale={locale}
         words={words.workshop}
+        photos={catalog && catalog.page}
         next={{ href: links.bags(locale), text: words.home.seeAllBags }}
       />
-    </>
+    </div>
   );
 }

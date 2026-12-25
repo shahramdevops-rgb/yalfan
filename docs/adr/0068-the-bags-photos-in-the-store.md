@@ -121,6 +121,6 @@ cloth from close up 11.4g (if the workshop can take them), the first page 11.4h,
   some 20 KB each, only near them. A photo of each cloth (11.4g) would make that one file per cloth for every
   model sewn from it.
 - A bag's page shows only its pattern's main photo, in the first look's layout, until 11.4f (its small photos,
-  the zoom, the cloths as squares); the first page keeps the first look's band until 11.4h.
+  the zoom, the cloths as squares); the first page keeps the first look's band until 11.4h (built, ADR 0087).
 - The server needs nothing new in its `.env`: Caddy's rule is in its image, and the API's `AllowedHosts`
   takes `store.localhost` until `STORE_HOST` is set there (11.2d), a name no visitor reaches.

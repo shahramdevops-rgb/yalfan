@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bagsPath, leadsHere, links } from '../shell/links';
 import { cardsForHome, cardsOf } from './cards';
-import type { ColourCode, StoreCatalog, StoreOption } from './catalog';
+import type { ColourCode, StoreCatalog, StoreGroup, StoreOption } from './catalog';
 import {
   canonicalQuery,
   cardsIn,
@@ -25,8 +25,8 @@ import {
 
 const option = (id: string, text: string): StoreOption => ({ id, name: { text, lang: 'fa' } });
 
-const hand = option('hand', 'کیف دستی');
-const backpack = option('backpack', 'کوله‌پشتی');
+const hand: StoreGroup = { ...option('hand', 'کیف دستی'), photo: null };
+const backpack: StoreGroup = { ...option('backpack', 'کوله‌پشتی'), photo: null };
 const suede = option('suede', 'جیر');
 const linen = option('linen', 'کتان');
 const navy: ColourCode = 'navy';
@@ -53,6 +53,7 @@ const bag = (
 });
 
 const catalog: StoreCatalog = {
+  page: { top: null, cutting: null, sewing: null, checking: null },
   groups: [hand, backpack],
   fabrics: [suede, linen],
   prints: [],

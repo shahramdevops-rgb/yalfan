@@ -55,10 +55,7 @@ public static partial class PhotoRestore
         var directory = DirectoryOf(services);
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
-        var inUse = await db.ProductPhotos.AsNoTracking()
-            .Where(photo => photo.RemovedAt == null)
-            .Select(photo => photo.Id)
-            .ToListAsync(cancellationToken);
+        var inUse = await PhotosInUse.Of(db).ToListAsync(cancellationToken);
         return [.. inUse
             .Where(id => !Directory.Exists(PhotoFiles.FolderOf(directory, id)))
             .OrderBy(id => id.ToString("D"), StringComparer.Ordinal)];
@@ -192,8 +189,7 @@ public static partial class PhotoRestore
 
             // Asked again just before it is moved into place: a photo taken off in the panel while the
             // stream ran, or put in place by another run, is left as it is.
-            var inUse = await db.ProductPhotos.AsNoTracking()
-                .AnyAsync(photo => photo.Id == frame.Id && photo.RemovedAt == null, cancellationToken);
+            var inUse = await PhotosInUse.Of(db).AnyAsync(id => id == frame.Id, cancellationToken);
             if (!inUse || Directory.Exists(folder))
             {
                 return (Outcome.Skipped, null);

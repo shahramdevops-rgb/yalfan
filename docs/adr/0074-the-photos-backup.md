@@ -91,7 +91,8 @@ taken off stays in the developer's encrypted copies, and the server keeps a seco
 12. **A photo taken off keeps its backup while a database backup kept on the server was made before it
     went**, then it goes, manifest first. Taken off means its folder is gone and its row, in the dump the
     same run just made, is taken off too or not there; a folder gone whose row is still in use is a photo
-    lost, never let go of, and said (point 13). Why the dump decides and not the folder alone: an empty
+    lost, never let go of, and said (point 13). *Since 11.4h its row is in one of two tables, a bag's or the first
+    page's, and a dump without either stops the run (ADR 0087).* Why the dump decides and not the folder alone: an empty
     volume, mounted by mistake or lost, would otherwise read as every photo taken off, and fourteen nights
     later every backup of them would be gone (the review's one blocker). The run that first finds a photo
     taken off writes its own time beside it (`<id>.gone`); once the oldest database backup kept is newer

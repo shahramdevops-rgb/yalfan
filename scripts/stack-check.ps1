@@ -882,8 +882,9 @@ function Invoke-BackupChecks {
     # The photos (ADR 0074). R, a real one the API makes and keeps (check-photos --keep), so its files
     # have the owner and the modes the API really gives them, which the backup, another user, must read
     # (found by the review); A, D and E, and one being made, written by the API's own container. What a
-    # missing folder means is read from the night's dump: R, A and D have rows in use, on a model and a
-    # bag of their own, and E none.
+    # missing folder means is read from the night's dump: R and A have rows in use, on a model and a bag
+    # of their own, D one on the store's first page, the other table that holds photos (ADR 0087), and
+    # E none.
     $keptPhoto = Invoke-Compose @('exec', '-T', 'api', 'dotnet', 'Yalfan.Api.dll', 'check-photos', '--keep')
     $photoR = [regex]::Match($keptPhoto.Output, 'copies of ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})').Groups[1].Value
     if ($keptPhoto.ExitCode -ne 0 -or -not $photoR) { Add-Result 'the API makes a photo and keeps it' $false $keptPhoto.Output; return }
@@ -902,7 +903,8 @@ function Invoke-BackupChecks {
     $photoRows = "INSERT INTO products (id, created_at, is_active, is_in_store, number) VALUES ('$model', now(), true, false, 9001); " +
     "INSERT INTO product_patterns (id, product_id, number, created_at) VALUES ('$bag', '$model', 1, now()); " +
     "INSERT INTO product_photos (id, product_id, pattern_id, position, width, height, colours, added_at) " +
-    "SELECT photo.id::uuid, '$model', '$bag', photo.n, 1, 1, '{}', now() FROM (VALUES ('$photoR', 0), ('$photoA', 1), ('$photoD', 2)) AS photo (id, n)"
+    "SELECT photo.id::uuid, '$model', '$bag', photo.n, 1, 1, '{}', now() FROM (VALUES ('$photoR', 0), ('$photoA', 1)) AS photo (id, n); " +
+    "INSERT INTO store_page_photos (id, place, width, height, added_at) VALUES ('$photoD', 'Top', 1, 1, now())"
     $rowsMade = Invoke-Compose @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--username', 'yalfan', '--dbname', 'yalfan', '-v', 'ON_ERROR_STOP=1', '--command', $photoRows)
     if ($photosMade.ExitCode -ne 0 -or $rowsMade.ExitCode -ne 0) { Add-Result 'photos and their rows are put in' $false "$($photosMade.Output) $($rowsMade.Output)"; return }
     # The restore's checks give back the ones the restored database uses (task 11.4l).
@@ -1193,8 +1195,9 @@ function Invoke-RestoreCompose([string[]]$Arguments) {
 
 function Invoke-PhotoRestoreChecks($Restored, [string]$BackupDir) {
     # The photos given back (task 11.4l, ADR 0075). The restored database uses R, the API's own photo,
-    # and D, whose folder was lost in the first stack; the backups here hold R and D. (A, taken off,
-    # has no backup left by now: that a photo taken off never comes back is the -Photos check's, with R.)
+    # and D, the store's first page's (ADR 0087), whose folder was lost in the first stack; the backups here
+    # hold R and D. (A, taken off, has no backup left by now: that a photo taken off never comes back is the
+    # -Photos check's, with R.)
     $photoR = $script:checkPhotos.R
     $photoD = $script:checkPhotos.D
     $photoX = '019b4f00-0000-7000-8000-000000000011'

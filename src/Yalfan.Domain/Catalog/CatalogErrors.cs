@@ -102,7 +102,7 @@ public static class CatalogErrors
     /// <summary>A bag's colours name one of them twice: a request the panel never makes.</summary>
     public static readonly Error ColoursRepeated = Error.Validation("catalog.colours_repeated");
 
-    /// <summary>The photo is not one of this model's, or was taken off.</summary>
+    /// <summary>The photo is not one of this model's, or of the store's first page, or was taken off.</summary>
     public static readonly Error PhotoNotFound = Error.NotFound("catalog.photo_not_found");
 
     /// <summary>The file is not a whole JPEG, PNG or WebP picture, or has more pixels than any camera makes.</summary>
@@ -110,6 +110,12 @@ public static class CatalogErrors
 
     /// <summary>The file is heavier than the API takes.</summary>
     public static readonly Error PhotoTooLarge = Error.Validation("catalog.photo_too_large");
+
+    /// <summary>
+    /// Another photo has been put in this place of the store's first page since the panel read it, or in the same
+    /// moment (task 11.4h). This one was not kept; the panel shows the one that is there.
+    /// </summary>
+    public static readonly Error PagePhotoPutMeanwhile = Error.Conflict("catalog.page_photo_put_meanwhile");
 
     /// <summary>The bag already has <see cref="ProductPhoto.MaxPerPattern"/> photos.</summary>
     public static readonly Error TooManyPhotos = Error.Rule("catalog.too_many_photos");

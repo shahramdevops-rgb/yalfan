@@ -108,6 +108,28 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
   const ofModel = (id: string | undefined, answer: () => unknown): Answer =>
     id === model.id ? { body: answer() } : notFound('catalog.product_not_found');
 
+  // The store's first page (ADR 0087), as this page's own changes left it.
+  let storePage = sample.storePage;
+  let pagePhotosMade = 0;
+  const changeStorePage = (
+    change: (
+      photo: Schemas['PhotoDetails'] | null,
+      place: string,
+      categoryId?: string,
+    ) => Schemas['PhotoDetails'] | null,
+  ): Answer => ({
+    body: (storePage = {
+      top: change(storePage.top, 'top'),
+      // A group switched off is listed only while it has a photo to take off, as the API does.
+      groups: storePage.groups
+        .map((group) => ({ ...group, photo: change(group.photo, 'group', group.categoryId) }))
+        .filter((group) => group.isActive || group.photo),
+      cutting: change(storePage.cutting, 'cutting'),
+      sewing: change(storePage.sewing, 'sewing'),
+      checking: change(storePage.checking, 'checking'),
+    }),
+  });
+
   // The SMS groups as this page's own turns left them.
   let smsGroups = sample.smsGroups;
 
@@ -297,6 +319,22 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
               .map((pattern) => ({ ...pattern, photos: pattern.photos.filter((each) => each.id !== photoId) }))
               .filter((pattern) => pattern.photos.length > 0)),
         ),
+    ],
+    ['GET', /^\/panel\/store-page$/, () => ({ body: storePage })],
+    [
+      'PUT',
+      /^\/panel\/store-page\/photos\/(top|group|cutting|sewing|checking)$/,
+      ([, asked], query) => {
+        const made = sample.newPhoto(pagePhotosMade++);
+        return changeStorePage((photo, place, categoryId) =>
+          place === asked && (categoryId ?? null) === query.get('categoryId') ? made : photo,
+        );
+      },
+    ],
+    [
+      'DELETE',
+      new RegExp(`^/panel/store-page/photos/${uuid}$`),
+      ([, photoId]) => changeStorePage((photo) => (photo?.id === photoId ? null : photo)),
     ],
     ['GET', /^\/panel\/production\/stages$/, () => ({ body: sample.stages })],
     [

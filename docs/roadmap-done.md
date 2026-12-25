@@ -5196,3 +5196,49 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     from the page. A tap is now put on what the save before it left; the colours of 11.4j had the same gap and are
     saved the same way. A test for each holds the answers back, red on the code as it was.
   - The checks: .NET 1,383 passed and 1 skipped (the Linux test), web 518, screens 259, 51 and 150, the stack 102.
+- **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
+  may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group
+  and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall
+  photo; the three groups, each a wide photo; the eight newest bags; the workshop's steps on the tint with a
+  photo beside them; the prints as squares, each opening its list (ADR 0064 point 12; the
+  list by print is there since 11.5d, ADR 0085). **The drawing stays, said 1405/10/04**: built as above, and drawn
+  again later only if he asks («اگه بعدا نیاز به باز طراحی بود میگم که عوضش کنی»), so its plan does not ask about it
+  again. **The collections** came here from 11.5d (1405/10/03), since the
+  look he chose has none and this page is where one would be seen: to ask in its plan whether he wants them at all;
+  if so, their photo and words typed in the panel (ADR 0064 point 13). *Done when:* it matches the drawing chosen
+  then, in fa, ar and en at both widths.
+  **Its plan** (1405/10/04) proposed the store's page first and the panel's screen for the workshop's own photos after
+  it; he took it whole and in one task: «آره شروعش کن ولی این رو بدون که همه رو توی یه تسک انجام بده و به دوقسمت تبدیلش
+  نکن». The question about the collections he did not answer, so the plan's proposal stands: none for now.
+  **Done 1405/10/04** (ADR 0087), in `D:\Yalfan` beside 11.6.
+  - The API: `StorePagePhoto`, a photo in a place (the top, a group, cutting, sewing, checking), one in each, a table
+    of its own (migration `StorePagePhotos`, nothing changed in the others); `GET /panel/store-page`, `PUT
+    /panel/store-page/photos/{place}` and `DELETE /panel/store-page/photos/{photoId}`, for every staff role, each
+    change in the audit log; `catalog.page_photo_put_meanwhile` for two in one place in one instant; `page` and each
+    group's `photo` in the store's catalog.
+  - The photos kept with the bags': the daily look at unused folders, the nightly backup and the restore count both
+    tables, and the stack's check holds each of the three to a photo of the first page.
+  - The panel: the page «فروشگاه» in the menu; a frame for each place in the shape it has in the store, a photo chosen
+    or dropped put in at once, another in its place, the cross asked first; under an empty one what the store shows
+    instead. What it shares with a bag's strip is in `PhotoParts.tsx` and `sendPhotos.ts`.
+  - The store: the headline beside the newest bag's photo, its sewn label naming the bag and the photo growing into its
+    page; the groups as two bags side by side; the eight newest bags, each model once before any twice; the three steps
+    on the tint; the prints as close looks at the cloth. The story's page has the same steps.
+  - Found on the way: ASP.NET reads an enum in a path by its exact capitals, so `top` was 400 (the route holds the five
+    names itself now); a photo on its side in the tall frame was asked for by the frame's width and came soft; the
+    headline broke inside «جانِ پارچه»; after a photo was taken off, the focus was lost.
+  - The print's crop was chosen by eye on fifteen of the workshop's own photos, laid side by side at several places.
+  - The `web-design-guidelines` audit: one finding, taken. A photo came closer under the pointer but not under the
+    keyboard's focus wherever the link itself held the group (`group-has-focus-visible` asks for a focus inside it),
+    on the first page and, since 11.3c, on the story's. A test for it.
+  - Walked in Chrome against a throwaway database with the workshop's own photos, in both apps: a photo put in, changed,
+    refused and taken off; the store's page built for production in the three languages at both widths.
+  - Looked at by the developer on a local copy before the commit: «اره خوبه».
+  - Reviewed by `reviewer` on opus (the developer: «اجرا کن»; opus, since it deletes photos and changes their backup and
+    restore, where a mistake loses the workshop's photos): no blocker, six findings, all taken. A photo put in from a
+    page read before a colleague's would have deleted that one unseen: the panel now says which photo the new one takes
+    the place of, and the API refuses when another is there. One dropped on a photo asks first, since a drop can miss
+    its frame and the old one is gone for good. With only one group in the store the panel promised a place the first page
+    does not have. The focus after a photo is taken off was given a moment late, and lost with a group switched off, whose
+    place goes too. Two sentences of the ADR and a comment said what the code did not.
+  - The checks: .NET 1,400 passed and 1 skipped (the Linux test), web 525, screens 270, 51 and 156, the stack 106.

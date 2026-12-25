@@ -7,7 +7,7 @@ import { desktopOnly, onPage, phoneOnly, waitUntilDrawn } from './open';
 import { storeApiDown } from './ports';
 import { cardCount, catalogs, ids } from './sample';
 
-// The first page's bags and the list (11.3, ADR 0064): the choice lives in the address, so it can be
+// The list of bags (11.3, ADR 0064): the choice lives in the address, so it can be
 // sent, Back returns to it, and the server draws it whole for a search engine or a visitor with no
 // script.
 
@@ -234,12 +234,7 @@ test('on a phone whose font comes late, the chosen one is still brought whole in
 
 test('a card is one stop of the keyboard, and opens its own bag of the model', async ({ page }) => {
   desktopOnly();
-  await onPage(page, '/fa', { status: 200, heading: fa.home.headline }, async () => {
-    await expect(cards(page)).toHaveCount(20);
-    // Every model is on the first page, though some have seven bags.
-    for (const bag of catalogs.fa.bags) {
-      await expect(cards(page).filter({ hasText: bag.name.text }).first()).toBeVisible();
-    }
+  await onPage(page, '/fa/bags', { status: 200, heading: fa.shell.all }, async () => {
     const first = cards(page).nth(0).getByRole('link');
     await expect(first).toHaveAccessibleName('الوند کتان طوسی');
     await first.focus();

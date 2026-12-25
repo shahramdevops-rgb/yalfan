@@ -9,8 +9,6 @@ interface ChoiceLinkProps {
   href: string;
   /** Chosen already. */
   chosen?: boolean;
-  /** On a band in the store's colour it fills with the band's light under the pointer. */
-  onBand?: boolean;
   /** Not a choice but a way to take them off: an outline, as the second look's `.btn--outline`. */
   outlined?: boolean;
   /** The page stays where it is when what it shows changes. */
@@ -31,7 +29,6 @@ interface ChoiceLinkProps {
 export function ChoiceLink({
   href,
   chosen = false,
-  onBand = false,
   outlined = false,
   stay = false,
   replace = false,
@@ -40,12 +37,12 @@ export function ChoiceLink({
   children,
 }: ChoiceLinkProps) {
   // On the cream of the page, as on the tint of the list's filters, an unchosen one is a pill of the cream
-  // (the second look); on the band, an outline.
+  // (the second look).
   const look = outlined
     ? 'border-hair-strong text-ink hover:border-olive hover:bg-canvas'
     : chosen
       ? 'border-accent bg-accent text-on-accent'
-      : `border-hair-strong text-ink-soft ${onBand ? 'hover:bg-on-accent hover:text-accent' : 'bg-canvas hover:border-olive hover:text-ink'}`;
+      : 'border-hair-strong bg-canvas text-ink-soft hover:border-olive hover:text-ink';
   return (
     <Link
       href={href}
@@ -62,7 +59,7 @@ export function ChoiceLink({
   );
 }
 
-interface ChipProps extends Pick<ChoiceLinkProps, 'chosen' | 'onBand' | 'stay' | 'children'> {
+interface ChipProps extends Pick<ChoiceLinkProps, 'chosen' | 'stay' | 'children'> {
   /** The list it leads to. */
   to: ListQuery;
   locale: Locale;

@@ -60,7 +60,7 @@ workshop's details and three choices; he gave the details and kept the three pro
 - `/fa/story`, `/fa/contact` and their Arabic and English pages answer, each with its title, description and
   other languages, and the sitemap lists them.
 - The workshop's band (`Workshop.tsx`) takes the link under its heading: the story on the first page, every bag
-  on the story's own.
+  on the story's own. *Since 11.4h it has a photo of each step on both pages, once the workshop puts one in (ADR 0087).*
 - The store's screens hold both pages in three languages at both widths, and the story with the catalog
   unreadable; the menu's test opens the story itself, no longer "not found".
 - The Arabic words, like the rest of the store's, are read by a native reader before 11.7.

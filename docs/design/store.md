@@ -1,13 +1,14 @@
 # The store's look: the prototypes and the choices
 
 **Two looks were drawn. The second (11.0c, 1405/09/30) is the one the store is to have** and is described
-first. The first, «کاتالوگ آرام» (11.0 and 11.0b), is what is built today; its part of this file still holds
+first. The first, «کاتالوگ آرام» (11.0 and 11.0b), was built first and is replaced since 11.4h; its part of this file still holds
 for the colours, for what each page holds and for the four questions answered.
 
 ## The second look (11.0c)
 
 **Accepted for now, not settled:** the developer said it is fine for the moment, that he did not take to its
-look, and that he may change the first page later (1405/09/30). So the first page is built last (11.4d), and
+look, and that he may change the first page later (1405/09/30). So the first page was built last (11.4h), as
+drawn, since he kept its drawing (1405/10/04: «اگه بعدا نیاز به باز طراحی بود میگم که عوضش کنی»), and
 nothing else should lean on its layout.
 
 **A page the developer brought himself** («از این استفاده کن فقط», 1405/09/30), kept as he gave it. Before it
@@ -49,7 +50,7 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
   box, not wrapped (wrapped, they took most of a phone's first screen; ADR 0064 point 10); the circles are cut
   from each bag's own photo until there is a photo of each cloth (11.4g); no «جدید» on a card until the
   workshop says how long a bag is new. A bag's page shows its pattern's photo in the first look's layout until
-  11.4f; the first page is 11.4h.
+  11.4f (built); the first page is 11.4h (built).
 - **11.4i (1405/10/01, ADR 0070):** the bags come from their photos. A card shows the model and its fabric
   when the workshop has said it, never its colours, which the photo shows (its link's name has them, for a
   screen reader). The colour filter offers the thirteen guessed from the photos (ADR 0069), in their own
@@ -78,6 +79,16 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
   drawing, each for a reason: the figures in their own widths, not equal ones, since a Persian zero made as
   wide as the rest stands apart from its number; and a card with no price says so only beside others that have
   one, so Arabic and English cards say nothing of prices and the bag's page says «Price on request» once.
+
+- **11.4h (1405/10/04, ADR 0087):** the first page as drawn, and its photos: the bags' own until the workshop puts
+  one in on the panel's page «فروشگاه». The sewn label, once on the page, names the newest bag and opens it; over the
+  workshop's own photo it says who sews and where. The groups are two bags side by side, a hairline of the page
+  between them. A step has no photo until the workshop has one, then the woven ground stands in for the ones
+  missing. A print is a close look at a bag's cloth, not a photo of the cloth (11.4g). The story's page has the
+  same steps on the same tint. Differences from the drawing, each for a reason: no small label over a heading (one
+  of the tells removed in 11.0b); no «جدید» (nobody has said how long a bag is new); «آشنایی با کارگاه» opens the
+  story, not the part below, which the page shows anyway; one way to all the bags beside the heading and no button after
+  the grid; the headline in Persian and Arabic breaks between its two halves, never inside «جانِ پارچه».
 
 ### What was changed in the page he gave, and why
 

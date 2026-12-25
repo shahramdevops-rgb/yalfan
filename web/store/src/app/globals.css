@@ -63,7 +63,8 @@
   --shadow-button: 0 4px 14px rgb(60 72 41 / 0.22);
   --shadow-button-up: 0 8px 20px rgb(60 72 41 / 0.28);
 
-  /* The room above a band, and between a page's end and the footer: `mt-page-end`, `pb-page-end`. */
+  /* The room between the parts of the first page, and between a page's end and the footer: `pt-page-end`,
+     `pb-page-end`. */
   --spacing-page-end: clamp(3.5rem, 8vw, 7rem);
 
   /* One width where the store changes its layout, the drawing's: a phone's below it, a computer's
@@ -161,6 +162,14 @@
     linear-gradient(90deg, color-mix(in srgb, var(--color-olive-deep) 12%, transparent) 1px, transparent 1px);
   background-size: 1rem 1rem;
   background-position: center;
+}
+
+/* A bag's photo brought close, so its cloth fills a square: low in the photo, where the front of a bag is once
+   its straps are above it. Chosen by eye on fifteen of the workshop's photos (task 11.4h). How close is also
+   `clothZoom` in src/catalog/photos.ts, which asks for a file as large. */
+@utility cloth {
+  transform-origin: 50% 88%;
+  scale: 2.6;
 }
 
 /* A block in the store's colour: its words and lines turn light, so every part inside it still

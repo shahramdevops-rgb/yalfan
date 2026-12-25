@@ -361,6 +361,59 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Catalog.StorePagePhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer")
+                        .HasColumnName("height");
+
+                    b.Property<string>("Place")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("place");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer")
+                        .HasColumnName("width");
+
+                    b.HasKey("Id")
+                        .HasName("pk_store_page_photos");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_store_page_photos_category_id");
+
+                    b.HasIndex("Place", "CategoryId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_store_page_photos_place_category_id")
+                        .HasFilter("removed_at IS NULL");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("Place", "CategoryId"), false);
+
+                    b.ToTable("store_page_photos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_store_page_photos_group_named", "(place = 'Group') = (category_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_store_page_photos_size_positive", "width > 0 AND height > 0");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Identity.OtpCode", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1638,6 +1691,15 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Names");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Catalog.StorePagePhoto", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Catalog.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_store_page_photos_categories_category_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Identity.OtpCode", b =>

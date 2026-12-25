@@ -161,26 +161,29 @@ done
 # none; a row still in use whose folder is missing is a fault to repair (a volume lost, a removal
 # stopped half way), and its backup is what repairs it, so it is never let go (found by the review).
 # The dump is the night's own, in memory, so the rows and the folders are read the same night.
-if ! pg_restore --data-only --table=product_photos --file=- "$work/dump" | awk '
+# Two tables hold photos, the bags' and the store's first page's (ADR 0087), and both must be read: a
+# photo of a table left out would look like one with no row, and be let go once its folder is lost.
+if ! pg_restore --data-only --table=product_photos --table=store_page_photos --file=- "$work/dump" | awk '
     !inside && /^COPY / && / FROM stdin;$/ {
         columns = $0
         sub(/^[^(]*\(/, "", columns)
         sub(/\) FROM stdin;$/, "", columns)
         n = split(columns, names, ", ")
+        idc = rc = 0
         for (i = 1; i <= n; i++) {
             gsub(/"/, "", names[i])
             if (names[i] == "id") idc = i
             if (names[i] == "removed_at") rc = i
         }
-        found = 1
+        if (idc && rc) seen++
         inside = 1
         next
     }
     inside && $0 == "\\." { inside = 0; next }
     inside { split($0, field, "\t"); print field[idc], (field[rc] == "\\N" ? "used" : "removed") }
-    END { if (!found || !idc || !rc) exit 3 }
+    END { if (seen != 2) exit 3 }
 ' > "$work/photo-rows"; then
-    fail "the dump holds no table product_photos with the columns id and removed_at"
+    fail "the dump does not hold both tables product_photos and store_page_photos with the columns id and removed_at"
 fi
 declare -A row
 while read -r id state; do row[$id]="$state"; done < "$work/photo-rows"

@@ -10,7 +10,7 @@ const at = (id: string) => ({ params: { path: { id } } });
 const ofPattern = (id: string, patternId: string) => ({ params: { path: { id, patternId } } });
 
 /** A file is the request's whole body, as it is on the disk; the API makes the sizes. */
-const asFile = (file: File) => ({
+export const asFile = (file: File) => ({
   headers: { 'Content-Type': 'application/octet-stream' },
   // The contract calls a file a string; it is sent as it is, never read into one.
   body: file as unknown as string,

@@ -26,7 +26,8 @@ The plan was accepted on 1405/10/03 («اره شروع کن») with its four pro
 
 ### Which photos
 
-1. **The database decides: a photo it uses (its row not taken off) whose folder is missing.** Only those
+1. **The database decides: a photo it uses (its row not taken off; a bag's or, since 11.4h, the first page's, ADR
+   0087) whose folder is missing.** Only those
    are sent and only those are written. Why: a photo taken off was deleted on purpose, perhaps because a
    person asked (ADR 0067 point 20); its backup stays while a database backup may name it (ADR 0074 point
    12), and a restore must not bring it back. A photo in place is never touched, so a run can be repeated

@@ -299,16 +299,14 @@ public sealed class CatalogEndpoints : IEndpointModule
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new ListPatternsQuery(id), cancellationToken)).ToOk());
 
-        // A new bag, made by its first photo, so none exists with no photo. The file itself is the body,
-        // not a form: one file and the ids in the path need none. What it is, is read from its bytes, so
-        // its declared type is always the same.
+        // A new bag, made by its first photo, so none exists with no photo. The file itself is the body.
         patterns.MapPost("/", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
                 Guid id,
                 HttpRequest request,
                 ICommandHandler<AddPhotoCommand, IReadOnlyList<PatternDetails>> handler,
                 CancellationToken cancellationToken) =>
                 await AddPhotoAsync(request, handler, id, patternId: null, cancellationToken))
-            .Accepts<Stream>("application/octet-stream");
+            .Accepts<Stream>(PhotoUpload.ContentType);
 
         patterns.MapPost("/{patternId:guid}/photos", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
                 Guid id,
@@ -317,7 +315,7 @@ public sealed class CatalogEndpoints : IEndpointModule
                 ICommandHandler<AddPhotoCommand, IReadOnlyList<PatternDetails>> handler,
                 CancellationToken cancellationToken) =>
                 await AddPhotoAsync(request, handler, id, patternId, cancellationToken))
-            .Accepts<Stream>("application/octet-stream");
+            .Accepts<Stream>(PhotoUpload.ContentType);
 
         patterns.MapPut("/{patternId:guid}/photos/order", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
                 Guid id,
@@ -370,41 +368,10 @@ public sealed class CatalogEndpoints : IEndpointModule
         Guid? patternId,
         CancellationToken cancellationToken)
     {
-        var picture = await ReadPhotoAsync(request, cancellationToken);
+        var picture = await PhotoUpload.ReadAsync(request, cancellationToken);
         return picture.IsFailure
             ? Result.Failure<IReadOnlyList<PatternDetails>>(picture.Error).ToOk()
             : (await handler.Handle(new AddPhotoCommand(productId, patternId, picture.Value), cancellationToken)).ToOk();
-    }
-
-    /// <summary>
-    /// The heaviest photo taken, 25 MB: a phone's largest JPEG is about 15. Under the server's own
-    /// limit of 30 MB, so what is a little too heavy is refused with a code the panel has words for.
-    /// </summary>
-    private const int MaxPhotoBytes = 25 * 1024 * 1024;
-
-    /// <summary>The whole file in memory, never more than the limit whatever its length was said to be.</summary>
-    private static async Task<Result<ReadOnlyMemory<byte>>> ReadPhotoAsync(HttpRequest request, CancellationToken cancellationToken)
-    {
-        if (request.ContentLength > MaxPhotoBytes)
-        {
-            return CatalogErrors.PhotoTooLarge;
-        }
-
-        using var picture = new MemoryStream((int)(request.ContentLength ?? 0));
-        var buffer = new byte[81920];
-        int read;
-        while ((read = await request.Body.ReadAsync(buffer, cancellationToken)) > 0)
-        {
-            if (picture.Length + read > MaxPhotoBytes)
-            {
-                return CatalogErrors.PhotoTooLarge;
-            }
-
-            picture.Write(buffer, 0, read);
-        }
-
-        // The stream's own memory, not a copy of it: two photos' worth would be held for one.
-        return new ReadOnlyMemory<byte>(picture.GetBuffer(), 0, (int)picture.Length);
     }
 
     private static void MapSizes(RouteGroupBuilder sizes)

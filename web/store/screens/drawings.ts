@@ -13,6 +13,14 @@ export interface Drawing {
   place: number;
 }
 
+/**
+ * A photo the workshop took itself for the first page (ADR 0087), on its side as a camera takes one: two bags on
+ * a warm ground, edge to edge, so a picture shows what a frame cuts off.
+ */
+export interface WorkshopDrawing {
+  bags: readonly [Omit<Drawing, 'place'>, Omit<Drawing, 'place'>];
+}
+
 const colours: Record<Drawing['colour'], { base: string; deep: string }> = {
   grey: { base: '#8d8f8a', deep: '#5f615c' },
   cream: { base: '#e3d7bf', deep: '#b9a989' },
@@ -26,7 +34,7 @@ const colours: Record<Drawing['colour'], { base: string; deep: string }> = {
 const grounds = ['#f1eee8', '#e9e1d4', '#dde2da'];
 
 /** The cloth as an SVG pattern in the bag's colour: a weave, a plain nap, or a kilim's diamonds. */
-function clothPattern({ cloth, colour }: Drawing): string {
+function clothPattern({ cloth, colour }: Omit<Drawing, 'place'>): string {
   const { base, deep } = colours[colour];
   switch (cloth) {
     case 'linen':
@@ -39,7 +47,7 @@ function clothPattern({ cloth, colour }: Drawing): string {
 }
 
 /** The bag's outline and its parts, drawn in a 400 by 500 frame, the cloth filling the body. */
-function bag({ shape, colour }: Drawing): string {
+function bag({ shape, colour }: Omit<Drawing, 'place'>): string {
   const strap = colours[colour].deep;
   const plain = '#3d3a33';
   switch (shape) {
@@ -55,8 +63,25 @@ function bag({ shape, colour }: Drawing): string {
 /** Where the bag stands in each photo: whole, closer, then whole again on another ground. */
 const framings = ['', '<g transform="translate(-130 -170) scale(1.6)">', ''];
 
-/** The drawing as an SVG of the photos' 4:5. */
-export function drawingOf(drawing: Drawing): string {
+/** The workshop's photo as an SVG of 3:2, each bag in a frame of its own, as their cloths have one name. */
+function workshopDrawing({ bags }: WorkshopDrawing): string {
+  const framed = bags.map(
+    (each, index) =>
+      `<svg x="${index * 300}" y="0" width="300" height="400" viewBox="40 60 320 400"><defs>${clothPattern(each).replace('id="cloth"', `id="cloth-${index}"`)}</defs>${bag(each).replace('url(#cloth)', `url(#cloth-${index})`)}</svg>`,
+  );
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">`,
+    `<rect width="600" height="400" fill="#d9c7ab"/><rect y="330" width="600" height="70" fill="#b99f7a"/>`,
+    ...framed,
+    `</svg>`,
+  ].join('');
+}
+
+/** The drawing as an SVG of the photos' 4:5, or of the workshop's own 3:2. */
+export function drawingOf(drawing: Drawing | WorkshopDrawing): string {
+  if ('bags' in drawing) {
+    return workshopDrawing(drawing);
+  }
   const place = drawing.place % framings.length;
   const framing = framings[place];
   return [

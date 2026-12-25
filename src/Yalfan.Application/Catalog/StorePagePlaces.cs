@@ -1,0 +1,69 @@
+using Microsoft.EntityFrameworkCore;
+using Yalfan.Application.Common;
+using Yalfan.Domain.Catalog;
+using Yalfan.Domain.Common;
+
+namespace Yalfan.Application.Catalog;
+
+/// <summary>
+/// The places of the store's first page that take a photo of the workshop's own, as the panel shows them
+/// (task 11.4h, ADR 0087), each with its photo or null: the top; each group; and the workshop's three steps.
+/// </summary>
+public sealed record StorePageDetails(
+    PhotoDetails? Top,
+    IReadOnlyList<StorePageGroup> Groups,
+    PhotoDetails? Cutting,
+    PhotoDetails? Sewing,
+    PhotoDetails? Checking);
+
+/// <summary>
+/// A group's place: the group by its Persian name, whether it is switched on, and whether the store shows it now,
+/// which it does once it has a bag of it (on the first page only beside another group).
+/// </summary>
+public sealed record StorePageGroup(Guid CategoryId, string Name, bool IsActive, bool IsShown, PhotoDetails? Photo);
+
+/// <summary>
+/// Reads the first page's places. Every change answers all of them, so the panel shows exactly what was saved.
+/// </summary>
+internal static class StorePagePlaces
+{
+    public static async Task<StorePageDetails> ReadAsync(IAppDbContext db, CancellationToken cancellationToken)
+    {
+        var photos = await InUse(db).ToListAsync(cancellationToken);
+        var ofGroups = photos.Where(photo => photo.CategoryId is not null).ToDictionary(photo => photo.CategoryId!.Value);
+
+        // A group switched off is on no page and offered no photo, but one it still has can be taken off here,
+        // as an inactive bag's could be (ADR 0067 point 7).
+        var withPhoto = ofGroups.Keys.ToList();
+        var categories = await db.Categories.AsNoTracking()
+            .Where(category => category.IsActive || withPhoto.Contains(category.Id))
+            .OrderBy(category => category.Id)
+            .ToListAsync(cancellationToken);
+
+        var shelf = await StoreShelf.LoadAsync(db, number: null, cancellationToken);
+        var shown = shelf.Models.Select(model => model.Group?.Id).OfType<Guid>().ToHashSet();
+
+        return new StorePageDetails(
+            At(StorePagePlace.Top),
+            categories
+                .Select(category => new StorePageGroup(
+                    category.Id,
+                    category.PersianName,
+                    category.IsActive,
+                    shown.Contains(category.Id),
+                    ofGroups.TryGetValue(category.Id, out var photo) ? Details(photo) : null))
+                .ToList(),
+            At(StorePagePlace.Cutting),
+            At(StorePagePlace.Sewing),
+            At(StorePagePlace.Checking));
+
+        PhotoDetails? At(StorePagePlace place) => photos.SingleOrDefault(photo => photo.Place == place) is { } photo ? Details(photo) : null;
+    }
+
+    /// <summary>The photos on the page now, those taken off left out.</summary>
+    public static IQueryable<StorePagePhoto> InUse(IAppDbContext db) =>
+        db.StorePagePhotos.AsNoTracking().Where(photo => photo.RemovedAt == null);
+
+    private static PhotoDetails Details(StorePagePhoto photo) =>
+        new(photo.Id, photo.Width, photo.Height, ProductPhoto.WidthsOf(photo.Width));
+}

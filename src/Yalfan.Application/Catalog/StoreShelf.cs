@@ -16,6 +16,12 @@ public sealed record StoreText(string Text, Locale Lang);
 /// <summary>A group, fabric, print or size in the store, by its id and its name.</summary>
 public sealed record StoreOption(Guid Id, StoreText Name);
 
+/// <summary>
+/// A group in the store, with the wide photo the workshop put on the first page for it, or null while it has
+/// none and the page shows the group's own bags (task 11.4h, ADR 0087).
+/// </summary>
+public sealed record StoreGroup(Guid Id, StoreText Name, StorePhoto? Photo);
+
 /// <summary>One of a model's sizes, and how large a bag of it is, or null when nobody has measured it (ADR 0081).</summary>
 public sealed record StoreSize(Guid Id, StoreText Name, MeasuresDetails? Measures);
 
@@ -135,6 +141,9 @@ internal static class StoreShelf
     public static MeasuresDetails? Measures(BagMeasures measures) => measures == BagMeasures.None ? null : MeasuresDetails.Of(measures);
 
     public static StorePhoto Photo(ProductPhoto photo) =>
+        new(photo.Id, photo.Width, photo.Height, ProductPhoto.WidthsOf(photo.Width));
+
+    public static StorePhoto Photo(StorePagePhoto photo) =>
         new(photo.Id, photo.Width, photo.Height, ProductPhoto.WidthsOf(photo.Width));
 
     /// <summary>The model's name in <paramref name="locale"/>, or in Persian.</summary>

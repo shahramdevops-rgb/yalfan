@@ -90,8 +90,8 @@ He accepted this plan (1405/10/03, «اره خوبه همین روشروع کن�
 ## Not decided here
 
 - **The prints as squares on the first page**, each opening its list (docs/design/store.md): with the page, 11.4h. The
-  address they need is there.
+  address they need is there. *Built (ADR 0087 point 5).*
 - **The collections**: moved to 11.4h with the first page, since the second look he chose has none and the only place
-  one would be seen is that page.
+  one would be seen is that page. *Not built there either (ADR 0087 point 18).*
 - **The care and delivery texts, and the story's and contact page's words**: 11.5e. They are the workshop's own to
   write (ADR 0077 point 1), so they wait for it and not for code.

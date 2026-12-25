@@ -7,6 +7,7 @@ import { CatalogListsPage } from '../features/catalog/CatalogListsPage';
 import { ModelPage } from '../features/catalog/ModelPage';
 import { ModelsPage } from '../features/catalog/ModelsPage';
 import { NewModelPage } from '../features/catalog/NewModelPage';
+import { StoreFrontPage } from '../features/catalog/StoreFrontPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { AccountPage } from '../features/ledger/AccountPage';
@@ -60,6 +61,8 @@ const router = createBrowserRouter([
           { path: 'models/:id', element: <ModelPage /> },
           // Owner only, like the users screen: the change history of a record (ADR 0027).
           { path: 'models/:id/history', element: <HistoryPage key="models" kind="models" /> },
+          // The photos of the store's first page (11.4h, ADR 0087), for every staff role.
+          { path: 'store', element: <StoreFrontPage /> },
           // The key gives each list its own page state: without it, going from one list to the
           // other would keep the search box's text and send it to the other list.
           { path: 'contractors', element: <PartyListPage key="contractors" kind="contractors" /> },

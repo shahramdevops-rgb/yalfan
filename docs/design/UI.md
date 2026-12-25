@@ -271,7 +271,8 @@ rules are added for it, because its people are not the office's:
   (`screens/overlays.spec.ts`, ADR 0030; `screens/keyboard.spec.ts`, ADR 0031;
   `screens/table.spec.ts`, ADR 0032; `screens/orders.spec.ts`, the picker and the orders, ADR
   0034; `screens/issue.spec.ts`, issuing work, ADR 0003; `screens/receive.spec.ts`, receiving it and a work
-  order's page, ADR 0035; `screens/work-order.spec.ts`, moving, cancelling and credits on it, ADR 0036
+  order's page, ADR 0035; `screens/store-page.spec.ts`, the photos of the store's first page, ADR 0087;
+  `screens/work-order.spec.ts`, moving, cancelling and credits on it, ADR 0036
   and ADR 0041; `screens/slip.spec.ts`, the printed slip, ADR 0003; `screens/account.spec.ts`, a
   contractor's account, ADR 0039; `screens/statement.spec.ts`, the printed statement and receipt, ADR
   0040; `screens/reports.spec.ts`, the reports' tabs and the home page's late work orders, ADR 0043);

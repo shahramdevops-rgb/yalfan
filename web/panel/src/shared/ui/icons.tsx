@@ -104,6 +104,15 @@ export function BagIcon({ className = 'size-5' }: { className?: string }) {
   );
 }
 
+/** The store: a shop's front, its awning over the door. */
+export function StoreIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M4 9.5 5.5 4h13L20 9.5a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0 2.7 2.7 0 0 1-5.3 0M5.5 12v8h13v-8M10 20v-4.5h4V20" />
+    </svg>
+  );
+}
+
 /** The contractors: one person, and the work going out of the workshop to him. */
 export function ContractorsIcon({ className = 'size-5' }: { className?: string }) {
   return (

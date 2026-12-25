@@ -74,6 +74,8 @@ const screens: Screen[] = [
   { name: 'model', path: `/models/${sample.model.id}`, shows: sample.model.name },
   // The category's own box: its list has loaded.
   { name: 'model-new', path: '/models/new', shows: t('model.category') },
+  // The store's first page (11.4h): its places with a photo, empty, not in the store yet and switched off.
+  { name: 'store-page', path: '/store', shows: sample.storePage.groups[0]!.name },
   { name: 'lists', path: '/lists/fabrics', shows: sample.fabrics[0]!.name },
   { name: 'lists-prints', path: '/lists/prints', shows: sample.prints[0]!.name },
   { name: 'stages', path: '/stages', shows: sample.stages[0]!.name },

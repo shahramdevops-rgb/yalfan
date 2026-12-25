@@ -72,8 +72,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           {words.shell.skip}
         </a>
         <Header locale={locale} words={words.shell} groups={groups} />
-        {/* Each page leaves its own room before the footer (`pb-page-end`), since the first page ends
-            in a band that meets it, as drawn. */}
+        {/* Each page leaves its own room before the footer (`pb-page-end`). */}
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
           {children}
         </main>

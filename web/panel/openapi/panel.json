@@ -4048,6 +4048,111 @@
         }
       }
     },
+    "/panel/store-page": {
+      "get": {
+        "tags": [
+          "StorePage"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorePageDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/store-page/photos/{place}": {
+      "put": {
+        "tags": [
+          "StorePage"
+        ],
+        "parameters": [
+          {
+            "name": "place",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^(top|group|cutting|sewing|checking)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "replaces",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "$ref": "#/components/schemas/Stream"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorePageDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/store-page/photos/{photoId}": {
+      "delete": {
+        "tags": [
+          "StorePage"
+        ],
+        "parameters": [
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorePageDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/users": {
       "get": {
         "tags": [
@@ -7632,6 +7737,99 @@
           }
         }
       },
+      "StorePageDetails": {
+        "required": [
+          "top",
+          "groups",
+          "cutting",
+          "sewing",
+          "checking"
+        ],
+        "type": "object",
+        "properties": {
+          "top": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoDetails"
+              }
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorePageGroup"
+            }
+          },
+          "cutting": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoDetails"
+              }
+            ]
+          },
+          "sewing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoDetails"
+              }
+            ]
+          },
+          "checking": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoDetails"
+              }
+            ]
+          }
+        }
+      },
+      "StorePageGroup": {
+        "required": [
+          "categoryId",
+          "name",
+          "isActive",
+          "isShown",
+          "photo"
+        ],
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "isShown": {
+            "type": "boolean"
+          },
+          "photo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoDetails"
+              }
+            ]
+          }
+        }
+      },
       "Stream": {
         "type": "string",
         "format": "binary"
@@ -8448,6 +8646,9 @@
     },
     {
       "name": "Sms"
+    },
+    {
+      "name": "StorePage"
     },
     {
       "name": "Users"

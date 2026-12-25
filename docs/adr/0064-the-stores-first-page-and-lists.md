@@ -51,7 +51,8 @@ pages. The search was split off in the same plan (11.3d).
 8. **The first page shows every bag when there are twenty or fewer, as drawn; otherwise twenty, with
    the way to the rest** beside its heading and after the last card. **Each model gives its first
    pattern before any gives its second**, because one new model in a dozen patterns would otherwise
-   fill the page. A model's patterns still stand together.
+   fill the page. A model's patterns still stand together. *Eight since 11.4h, as the second look draws it, the way
+   to the rest beside the heading alone (ADR 0087).*
 9. **Cards, chips and page links are not fetched ahead** (`prefetch={false}`): a page holds tens of
    them, each a request on a phone's connection. A chip's words go quiet while its page is on its way.
 10. **On a phone the filters' rows are swiped sideways** to the screen's edge, as drawn; on a computer
@@ -64,10 +65,11 @@ pages. The search was split off in the same plan (11.3d).
 11. **The photo's frame, 4:5, stands in every card**, so nothing moves when a photo comes. Until then it
     carries the small label sewn on every Yalfan bag, which is the product's own mark, not a grey box.
 12. **With the photos (11.4)**: the prints as circles in the first page's band, and the photo beside the
-    workshop's steps, whose heading stands in its place.
+    workshop's steps, whose heading stands in its place. *Built in the second look instead, the prints as squares
+    and a photo of each step (ADR 0087).*
 13. **With 11.5**: the price and the order by it (built, ADR 0079); the collections among
-    the bags, since their photo and words must be the workshop's own to change (Phase 11; with the first page,
-    11.4h); and **a bag's print** («پلنگی», «گلیم»), a filter beside the colours (built, ADR 0085). The developer, 1405/09/28: «میتونه خوب باشه که با طرح هم ببینه … ولی
+    the bags, since their photo and words must be the workshop's own to change (Phase 11; not built with the first page
+    either, ADR 0087 point 18); and **a bag's print** («پلنگی», «گلیم»), a filter beside the colours (built, ADR 0085). The developer, 1405/09/28: «میتونه خوب باشه که با طرح هم ببینه … ولی
     این ها فقط برای سرچ کردن هستش». So a print is a word for finding a bag, not a part of it: it does
     not change what a bag is (fabric, colour, size; ADR 0016) and production never asks for it.
 
