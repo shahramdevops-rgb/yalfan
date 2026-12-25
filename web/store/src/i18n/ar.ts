@@ -62,6 +62,9 @@ export const ar: Messages = {
     pageTitle: '{title}، الصفحة {page}',
     description: 'كل حقائب يلفان القماشية بنقوش إيرانية، من ورشة يلفان في همدان.',
     groupDescription: '{group} من يلفان: من القماش، بنقوش إيرانية، من ورشة يلفان في همدان.',
+    subjectDescription: '{title} من يلفان: من القماش، من ورشة يلفان في همدان.',
+    printTitle: 'حقائب {print}',
+    colourTitle: 'حقائب بلون {colour}',
   },
   price: { amount: '{n} ريال إيراني', ask: 'السعر عند الطلب' },
   measures: {

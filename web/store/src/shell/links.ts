@@ -34,6 +34,21 @@ export function bagsPath({ search, group, prints = [], colours = [], sort, page 
   return query.length > 0 ? `/bags?${query.join('&')}` : '/bags';
 }
 
+/**
+ * What a list's address holds, read back from its query as it is written, for a part of the page that has the
+ * address alone (the language switch). Several prints or colours stand in one value, a comma between them.
+ */
+export function listQueryIn(query: URLSearchParams): ListQuery {
+  const several = (name: string) => (query.get(name) ?? '').split(',').filter((each) => each !== '');
+  return {
+    search: query.get(searchKey) ?? undefined,
+    group: query.get('group') ?? undefined,
+    prints: several('print'),
+    colours: several('colour'),
+    sort: query.get('sort') ?? undefined,
+  };
+}
+
 /** In a bag's address, the name of the bag of the model chosen, by its number in the model. */
 export const patternKey = 'p';
 /** In a bag's address, the name of the size chosen, by its place among the model's sizes, from 1. */

@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { connection } from 'next/server';
-import type { ReactNode } from 'react';
-import { catalogIn, type StoreOption } from '../../catalog/catalog';
+import { cache, type ReactNode } from 'react';
+import { cardsOf } from '../../catalog/cards';
+import { catalogIn, type StoreCatalog } from '../../catalog/catalog';
 import { storeOrigin } from '../../i18n/alternates';
 import { frameLocale } from '../../i18n/current';
 import { directionOf, type Locale } from '../../i18n/locales';
 import { messagesFor } from '../../i18n/messages';
+import { sharedAs } from '../../seo/share';
 import { Footer } from '../../shell/Footer';
 import { Header } from '../../shell/Header';
 import browser from '../browser-colour.json';
@@ -22,7 +24,11 @@ import '../globals.css';
 export const viewport: Viewport = { themeColor: browser.themeColor };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const words = messagesFor(await frameLocale()).meta;
+  const locale = await frameLocale();
+  const messages = messagesFor(locale);
+  const words = messages.meta;
+  const catalog = await frameCatalog(locale);
+  const newest = catalog && cardsOf(catalog).find((card) => card.photos.length > 0);
   return {
     // Each page's own address and its other languages are relative (src/i18n/alternates.ts); this is
     // what they are relative to.
@@ -32,32 +38,35 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: words.brand,
     // A phone would otherwise turn any run of digits into a link to call.
     formatDetection: { telephone: false },
+    // A page with no photo of its own to be shared with (the story, the contact page) is shared with the newest
+    // bag's.
+    openGraph: sharedAs(locale, messages, newest?.photos[0]),
   };
 }
 
 /**
- * The groups for the header, the menu and the footer. When the catalog cannot be read (the API is
- * down and the store has no copy yet), the frame is drawn without them rather than not at all: a page
- * that needs the catalog then fails on its own, inside the frame, with the store's error page
- * ([locale]/error.tsx, which a failure in this layout would skip), and a page that does not need it
- * (the story, the contact page) still opens.
+ * The catalog for the frame: the groups in the header, the menu and the footer, and the photo a page is shared
+ * with. When it cannot be read (the API is down and the store has no copy yet), the frame is drawn without them
+ * rather than not at all: a page that needs the catalog then fails on its own, inside the frame, with the
+ * store's error page ([locale]/error.tsx, which a failure in this layout would skip), and a page that does not
+ * need it (the story, the contact page) still opens. Read once for each visit, so its failure is said once.
  */
-async function groupsIn(locale: Locale): Promise<StoreOption[]> {
+const frameCatalog = cache(async (locale: Locale): Promise<StoreCatalog | null> => {
   // Outside the `try`: Next.js stops a page drawn at build by throwing from here, and a `catch` would
   // swallow that.
   await connection();
   try {
-    return (await catalogIn(locale)).groups;
+    return await catalogIn(locale);
   } catch (error) {
     console.error(`The ${locale} catalog could not be read; the frame is drawn without its groups.`, error);
-    return [];
+    return null;
   }
-}
+});
 
 export default async function StoreLayout({ children }: { children: ReactNode }) {
   const locale = await frameLocale();
   const words = messagesFor(locale);
-  const groups = await groupsIn(locale);
+  const groups = (await frameCatalog(locale))?.groups ?? [];
   return (
     <html
       lang={locale}

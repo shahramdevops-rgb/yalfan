@@ -77,7 +77,7 @@ phase's open list asked in it (points 15 to 18).
      («مدل ۱۰۳»), so the number stays.
    - **When a group, fabric, colour or size was entered**: every id is time-ordered (version 7),
      its first 48 bits the moment the row was made. That moment says nothing of production or
-     money, and the store needs an id to filter by, so the ids stay; 11.6 may give groups an
+     money, and the store needs an id to filter by, so the ids stay; 11.6c may give groups an
      address of their own for search engines, which would then be sent in their place.
 8. **Who reaches it from outside is not decided here.** The proxy forwards only `/panel` and `/app`
    (ADR 0052), so the door is reachable only inside the stack until 11.2b decides where the store is
@@ -115,7 +115,7 @@ phase's open list asked in it (points 15 to 18).
     asked language's row, or the Persian one when it has none (every catalog item has its Persian
     row, ADR 0006). Why: the store puts `lang`, and so the direction, on the element that shows it
     (a Persian name on an English page reads right to left), and 11.6 can tell a translated page
-    from one that is not.
+    from one that is not (not used there: asked before 11.7, ADR 0088).
 14. **Each text falls back on its own**: the model's name and its description apart, so a model
     whose Arabic row has a name and no description shows the Persian description, not none; each
     group, fabric, colour and size by its own row.
@@ -170,6 +170,6 @@ phase's open list asked in it (points 15 to 18).
 
 - Where the store is served from, whether `/store` is forwarded by the proxy, and a request limit on
   it: 11.2b (ADR 0008 point 15).
-- Slugs or a group's own address for search engines: 11.6.
+- Slugs or a group's own address for search engines: 11.6c (split from 11.6 in its plan, ADR 0088).
 - A switch per pattern rather than per model, if the workshop wants to show only some of a model's
   prints: asked in 11.5, if it comes up.

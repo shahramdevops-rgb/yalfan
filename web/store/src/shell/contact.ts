@@ -11,14 +11,17 @@ const phone = { country: '98', national: '9124250954' };
 /** The workshop's page on Instagram (the developer, 1405/10/03: «فعلا»). */
 export const instagram = 'yalfan_bag';
 
+/** The number as it is dialled from anywhere, with no spaces, for a search engine. */
+export const phoneNumber = `+${phone.country}${phone.national}`;
+
 /** The number for a `tel:` link, which a phone dials as it is. */
-export const phoneHref = `tel:+${phone.country}${phone.national}`;
+export const phoneHref = `tel:${phoneNumber}`;
 
 /**
  * A chat with the same number on Telegram, Telegram's own form of a link to a number. It opens only while
  * that account lets anyone find it by its number (Telegram's privacy settings; ADR 0077 point 4).
  */
-export const telegramHref = `https://t.me/+${phone.country}${phone.national}`;
+export const telegramHref = `https://t.me/${phoneNumber}`;
 
 /**
  * Whether a language's page offers Telegram: it is for the visitors from abroad (the developer, 1405/10/03);

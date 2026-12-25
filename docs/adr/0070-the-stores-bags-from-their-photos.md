@@ -110,7 +110,8 @@ with the store moved to them; 11.4j is the operator putting a wrong colour right
 - 11.4j narrows to the panel: the thirteen circles on each bag's strip and the operator's correction kept
   apart from the guess. The colours' words in the search, the titles and the photos' words, planned there,
   are done here, since the contract's change touched every one of those places.
-- A colour's list as a page for search engines («کیف زرد یلفان») is 11.6's, with the titles and the sitemap.
+- A colour's list as a page for search engines («کیف زرد یلفان») is 11.6's, with the titles and the sitemap
+  (built, ADR 0088).
 - A bag of one model may now look like another of the same model in words alone (two prints, one colour):
   the store tells them by their numbers and their circles.
 - The store's sample (`web/store/screens/sample.ts`) has every bag with a photo, a model with no fabric

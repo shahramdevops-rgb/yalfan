@@ -4,6 +4,8 @@ import { alternatesFor } from '../../../i18n/alternates';
 import { currentLocale } from '../../../i18n/current';
 import { messagesFor } from '../../../i18n/messages';
 import { instagram, instagramHref, offersTelegram, phoneHref, phoneIn, telegramHref } from '../../../shell/contact';
+import { StructuredData } from '../../../seo/StructuredData';
+import { workshopOf } from '../../../seo/structured';
 import { contactPath } from '../../../shell/links';
 import { textLink } from '../../../shell/linkStyles';
 
@@ -26,12 +28,14 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function ContactPage() {
   const locale = await currentLocale();
-  const { contact: words, shell } = messagesFor(locale);
+  const messages = messagesFor(locale);
+  const { contact: words, shell } = messages;
   return (
     <section
       aria-labelledby="contact"
       className="wrap grid items-start gap-x-[clamp(2rem,6vw,5rem)] gap-y-8 pt-[clamp(1.5rem,3.5vw,2.75rem)] pb-page-end wide:grid-cols-[1fr_1.1fr] wide:pt-[clamp(2.5rem,6vw,5.5rem)]"
     >
+      <StructuredData data={workshopOf(locale, messages)} />
       <div className="grid content-start gap-4">
         <h1
           id="contact"

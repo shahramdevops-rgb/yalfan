@@ -9,12 +9,20 @@ import { HomeTop } from '../../catalog/HomeTop';
 import { alternatesFor } from '../../i18n/alternates';
 import { currentLocale } from '../../i18n/current';
 import { messagesFor } from '../../i18n/messages';
+import { sharedAs } from '../../seo/share';
 import { links } from '../../shell/links';
 import { SectionHead } from '../../shell/SectionHead';
 import { Workshop } from '../../shell/Workshop';
 
+/** Shared with the photo at its top, the workshop's own when it has put one there (ADR 0088). */
 export async function generateMetadata(): Promise<Metadata> {
-  return { alternates: alternatesFor(await currentLocale()) };
+  const locale = await currentLocale();
+  const catalog = await catalogIn(locale);
+  const top = topPhotoOf(catalog, cardsOf(catalog));
+  return {
+    alternates: alternatesFor(locale),
+    ...(top && { openGraph: sharedAs(locale, messagesFor(locale), top.photo) }),
+  };
 }
 
 /**

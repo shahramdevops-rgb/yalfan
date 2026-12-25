@@ -79,6 +79,8 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
   drawing, each for a reason: the figures in their own widths, not equal ones, since a Persian zero made as
   wide as the rest stands apart from its number; and a card with no price says so only beside others that have
   one, so Arabic and English cards say nothing of prices and the bag's page says «Price on request» once.
+- **11.6 (1405/10/04, ADR 0088):** a list of one print or one colour is headed by it, «کیف پلنگی», «کیف زرد», where it
+  said «همهٔ کیف‌ها», which is now the way back above it. Nothing else seen changes: the rest of the task is what search engines and messengers read.
 
 - **11.4h (1405/10/04, ADR 0087):** the first page as drawn, and its photos: the bags' own until the workshop puts
   one in on the panel's page «فروشگاه». The sewn label, once on the page, names the newest bag and opens it; over the

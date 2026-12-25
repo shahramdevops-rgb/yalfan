@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bagsPath, leadsHere, links } from '../shell/links';
+import { bagsPath, leadsHere, links, listQueryIn } from '../shell/links';
+import { messagesFor } from '../i18n/messages';
 import { cardsForHome, cardsOf } from './cards';
 import type { ColourCode, StoreCatalog, StoreGroup, StoreOption } from './catalog';
 import {
@@ -8,6 +9,7 @@ import {
   cardsPerPage,
   choiceIn,
   coloursToChoose,
+  fewestOfASubject,
   groupsToChoose,
   inOrder,
   offersOrder,
@@ -15,6 +17,8 @@ import {
   printsToChoose,
   queryOf,
   relOf,
+  subjectLists,
+  subjectOf,
   withColour,
   withGroup,
   withOrder,
@@ -22,6 +26,7 @@ import {
   withoutFilters,
   withoutSearch,
 } from './choice';
+import { listDescription, listTitle, titleParts } from './titles';
 
 const option = (id: string, text: string): StoreOption => ({ id, name: { text, lang: 'fa' } });
 
@@ -174,8 +179,10 @@ describe('the choice in an address', () => {
 
   it('is one page for search engines: its group’s, whatever the colours', () => {
     const group = choiceIn({ group: 'hand' }, catalog);
-    expect(bagsPath(canonicalQuery(group, 2))).toBe('/bags?group=hand&page=2');
-    expect(bagsPath(canonicalQuery(choiceIn({ group: 'hand', colour: 'red' }, catalog), 2))).toBe('/bags?group=hand');
+    expect(bagsPath(canonicalQuery(group, 2, 80))).toBe('/bags?group=hand&page=2');
+    expect(bagsPath(canonicalQuery(choiceIn({ group: 'hand', colour: 'red' }, catalog), 2, 80))).toBe(
+      '/bags?group=hand',
+    );
   });
 });
 
@@ -262,21 +269,109 @@ describe('the prints and the choice of them (task 11.5d)', () => {
     expect(withoutFilters(choice)).toMatchObject({ search: 'کیف', prints: [], colours: [] });
   });
 
-  it('are the same bags again for a search engine: the group’s list, and links it does not follow', () => {
+  it('several, or with a group, are the same bags again for a search engine, and links it does not follow', () => {
     const choice = chosen({ group: 'hand', print: 'kilim,leopard' });
     expect(bagsPath(queryOf(choice, 2))).toBe('/bags?group=hand&print=kilim,leopard&page=2');
-    expect(bagsPath(canonicalQuery(choice, 2))).toBe('/bags?group=hand');
+    expect(bagsPath(canonicalQuery(choice, 2, 80))).toBe('/bags?group=hand');
+    expect(bagsPath(canonicalQuery(chosen({ print: 'kilim,leopard' }), 2, 80))).toBe('/bags');
     expect(relOf(queryOf(choice))).toBe('nofollow');
+    expect(relOf(queryOf(chosen({ group: 'hand', print: 'kilim' })))).toBe('nofollow');
     expect(relOf(withPrint(printedCards, printed, chosen({ print: 'kilim' }), kilim))).toBeUndefined();
+  });
+
+  describe('one alone, or one colour, of every bag (task 11.6)', () => {
+    const kilims = chosen({ print: 'kilim' });
+    const creams = chosen({ colour: 'cream' });
+
+    it('is what the list is of, and nothing else chosen is', () => {
+      expect(subjectOf(kilims)).toEqual({ print: kilim });
+      expect(subjectOf(creams)).toEqual({ colour: 'cream' });
+      // The same bags in another order.
+      expect(subjectOf({ ...kilims, sort: 'cheap' })).toEqual({ print: kilim });
+      const others: Record<string, string>[] = [
+        {},
+        { group: 'hand' },
+        { group: 'hand', print: 'kilim' },
+        { print: 'kilim', colour: 'cream' },
+        { print: 'kilim,leopard' },
+        { print: 'kilim', q: 'کیف' },
+      ];
+      for (const query of others) {
+        expect(subjectOf(chosen(query)), JSON.stringify(query)).toBeNull();
+      }
+    });
+
+    it('names the list in each language, a colour with a capital in English', () => {
+      const titles = (choice: typeof kilims) =>
+        (['fa', 'ar', 'en'] as const).map((locale) => listTitle(choice, messagesFor(locale)));
+      expect(titles(chosen({ print: 'leopard' }))).toEqual(['کیف پلنگی', 'حقائب پلنگی', 'پلنگی bags']);
+      expect(titles(chosen({ colour: 'navy' }))).toEqual(['کیف سرمه‌ای', 'حقائب بلون كحلي', 'Navy bags']);
+      expect(titles(chosen({ group: 'hand', print: 'kilim' }))).toEqual(['کیف دستی', 'کیف دستی', 'کیف دستی']);
+      expect(titles(chosen({ print: 'kilim,leopard' }))[0]).toBe('همهٔ کیف‌ها');
+      // A print typed small in English opens the title with a capital, in the heading as in the browser's tab.
+      const small = { ...kilims, prints: [{ id: 'leopard', name: { text: 'leopard', lang: 'en' as const } }] };
+      expect(listTitle(small, messagesFor('en'))).toBe('Leopard bags');
+      expect(titleParts(small, messagesFor('en')).name).toEqual({ text: 'Leopard', lang: 'en' });
+    });
+
+    it('says nothing of Persian patterns of a print or a colour, as every bag’s and a group’s list do', () => {
+      const described = (query: Record<string, string>) => listDescription(chosen(query), messagesFor('fa'));
+      expect(described({ print: 'leopard' })).toBe('کیف پلنگی از یلفان: پارچه‌ای، دوخت کارگاه یلفان در همدان.');
+      expect(described({ colour: 'navy' })).toMatch(/^کیف سرمه‌ای از یلفان: پارچه‌ای، دوخت/);
+      expect(described({ group: 'hand' })).toMatch(/^کیف دستی از یلفان: پارچه‌ای، با نقش‌های ایرانی/);
+      expect(described({})).toBe(messagesFor('fa').list.description);
+    });
+
+    it('is a page of its own to a search engine when it has a row of bags, each further page too', () => {
+      expect(bagsPath(canonicalQuery(kilims, 1, fewestOfASubject))).toBe('/bags?print=kilim');
+      expect(bagsPath(canonicalQuery(creams, 2, 80))).toBe('/bags?colour=cream&page=2');
+      expect(bagsPath(canonicalQuery(kilims, 1, fewestOfASubject - 1))).toBe('/bags');
+      // Ordered by price: the same list in the newest's order.
+      expect(bagsPath(canonicalQuery({ ...kilims, sort: 'dear' }, 2, 80))).toBe('/bags?print=kilim');
+      expect(relOf(queryOf(kilims))).toBeUndefined();
+      expect(relOf(queryOf(creams, 2))).toBeUndefined();
+      expect(relOf(queryOf({ ...kilims, sort: 'dear' }))).toBe('nofollow');
+    });
+
+    it('is in the sitemap then, and only then', () => {
+      // Three kilims and three creams; a model of two more of each fills their row.
+      expect(subjectLists(printed, printedCards)).toEqual([]);
+      const more = bag(104, null, [
+        ['linen', cream],
+        ['linen', cream],
+      ]);
+      const fuller: StoreCatalog = {
+        ...printed,
+        bags: [{ ...more, patterns: more.patterns.map((each) => ({ ...each, printIds: ['kilim'] })) }, ...printed.bags],
+      };
+      expect(subjectLists(fuller, cardsOf(fuller)).map((list) => bagsPath(list))).toEqual([
+        '/bags?print=kilim',
+        '/bags?colour=cream',
+      ]);
+    });
+  });
+});
+
+describe('a list’s address read back by the language switch', () => {
+  it('holds what it was written with, several prints and colours apart', () => {
+    const read = (query: string) => listQueryIn(new URLSearchParams(query));
+    const list = { search: 'کیف سبز', group: 'hand', prints: ['kilim', 'leopard'], colours: ['cream'], sort: 'cheap' };
+    expect(read(bagsPath({ ...list, page: 2 }).split('?')[1]!)).toEqual(list);
+    expect(read('')).toEqual({ prints: [], colours: [] });
+    // Two in one value are two: not a page of its own.
+    expect(relOf(read('print=kilim,leopard'))).toBe('nofollow');
+    expect(relOf(read('group=hand&colour=cream'))).toBe('nofollow');
+    expect(relOf(read('print=kilim'))).toBeUndefined();
   });
 });
 
 describe('a link to a list', () => {
-  it('is for a search engine to follow only when no colour is chosen in it', () => {
+  it('is for a search engine to follow only when no colour is chosen in it beside a group or another', () => {
     const choice = choiceIn({ group: 'hand', colour: 'cream' }, catalog);
     expect(relOf(withColour(catalog, choice, red))).toBe('nofollow');
-    expect(relOf(withGroup(cards, choice, null))).toBe('nofollow');
     expect(relOf(queryOf(choice, 2))).toBe('nofollow');
+    // The group taken off: the colour's own list.
+    expect(relOf(withGroup(cards, choice, null))).toBeUndefined();
     // The one colour taken off: the group's own list.
     expect(relOf(withColour(catalog, choice, cream))).toBeUndefined();
     expect(relOf(queryOf({ search: '', group: hand, prints: [], colours: [], sort: null }, 2))).toBeUndefined();
@@ -430,7 +525,7 @@ describe('the prices and the order by them (task 11.5)', () => {
 
   it('is the same bags again for a search engine: its group’s list, and links it does not follow', () => {
     const choice = choiceIn({ group: 'hand', sort: 'cheap' }, priced);
-    expect(bagsPath(canonicalQuery(choice, 2))).toBe('/bags?group=hand');
+    expect(bagsPath(canonicalQuery(choice, 2, 80))).toBe('/bags?group=hand');
     expect(relOf(queryOf(choice))).toBe('nofollow');
     expect(relOf(withOrder(choice, null))).toBeUndefined();
   });

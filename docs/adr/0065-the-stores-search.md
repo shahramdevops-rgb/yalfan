@@ -81,7 +81,8 @@ letter, as the drawing had it.
 
 16. **A search is kept by none: `noindex`, no canonical, no `hreflang`, and every link that keeps one is
     `nofollow`** (`relOf`), the language switch's included, which keeps the address; that covers a choice of
-    colours too, whose language links ADR 0064 point 14 had missed (found by the review). Why not a
+    colours too, whose language links ADR 0064 point 14 had missed (found by the review; *since ADR 0088 one colour or
+    one print alone is followed*). Why not a
     canonical to the list, as a choice of colours has: every word is a new address, and anyone can make one
     with words of his own in the store's title.
 
@@ -96,4 +97,4 @@ letter, as the drawing had it.
 
 - Suggestions while typing: without the photos (11.4) they would be a list of names; asked again after.
 - A record of what visitors search for: it would be useful and is data about visitors, so it is the
-  developer's to decide, with the store's analytics (11.6).
+  developer's to decide, with the store's analytics (11.7, ADR 0088).

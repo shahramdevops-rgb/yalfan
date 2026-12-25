@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { longestSearch } from '../src/catalog/search';
 import { locales } from '../src/i18n/locales';
 import { messagesFor } from '../src/i18n/messages';
+import { fill } from '../src/i18n/numbers';
 import { links } from '../src/shell/links';
 import { desktopOnly, onPage, phoneOnly, waitUntilDrawn } from './open';
 import { storeApiDown } from './ports';
@@ -70,7 +71,7 @@ test('another group keeps only the colours it is made in, so no choice offered i
   });
 });
 
-test('the workshop’s prints narrow the list, several at once, and are named nowhere else', async ({ page }) => {
+test('the workshop’s prints narrow the list, several at once, and are named on no card', async ({ page }) => {
   desktopOnly();
   const [leopard, floral] = [ids.print('leopard'), ids.print('floral')];
   await onPage(page, '/fa/bags', { status: 200, heading: fa.shell.all }, async () => {
@@ -160,8 +161,10 @@ test('on a phone, a colour chosen far along its row is in sight when the page op
     const words = messagesFor(locale);
     // The last of the thirteen's order the sample has, in every language: navy.
     const path = links.bags(locale, { colours: ['navy'] });
-    await onPage(page, path, { status: 200, heading: words.shell.all }, async () => {
-      await expect(chip(page, words.list.colour, locale === 'fa' ? 'سرمه‌ای' : 'Navy')).toBeInViewport({ ratio: 1 });
+    const navy = locale === 'fa' ? 'سرمه‌ای' : 'Navy';
+    const heading = fill(words.list.colourTitle, { colour: navy });
+    await onPage(page, path, { status: 200, heading }, async () => {
+      await expect(chip(page, words.list.colour, navy)).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
     });
   }
@@ -278,23 +281,49 @@ test.describe('what the server sends, before any script', () => {
     await expect(chip(page, en.list.groups, 'Handbags')).not.toHaveAttribute('rel');
   });
 
-  test('narrows by print with its links, which a search engine does not follow', async ({ page }) => {
+  test('narrows by print with its links, and one print’s list is a page of its own to a search engine', async ({
+    page,
+  }) => {
     desktopOnly();
     await page.goto('/en/bags');
     // A print the workshop has not named in English shows in Persian, marked as such.
     await expect(chip(page, en.list.print, 'بته‌جقه').locator('[lang=fa]')).toHaveCount(1);
-    await expect(chip(page, en.list.print, 'Leopard')).toHaveAttribute('rel', 'nofollow');
+    await expect(chip(page, en.list.print, 'Leopard')).not.toHaveAttribute('rel');
     await chip(page, en.list.print, 'Leopard').click();
     await expect(page).toHaveURL(links.bags('en', { prints: [ids.print('leopard')] }));
     await expect(cards(page)).toHaveCount(5);
-    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://yalfan.ir/en/bags');
+    await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Leopard bags');
+    await expect(page).toHaveTitle('Leopard bags | Yalfan');
+    await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /^Leopard bags from Yalfan/);
+    const address = (locale: string) => `https://yalfan.ir/${locale}/bags?print=${ids.print('leopard')}`;
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', address('en'));
+    await expect(page.locator('link[rel=alternate][hreflang=fa]')).toHaveAttribute('href', address('fa'));
+    // A second choice beside it is the same bags again.
     await expect(chip(page, en.list.groups, 'Handbags')).toHaveAttribute('rel', 'nofollow');
+    await expect(chip(page, en.list.print, 'Kilim')).toHaveAttribute('rel', 'nofollow');
     // The same choice in another language.
     const persian = page.getByRole('banner').getByRole('link', { name: 'فارسی' });
-    await expect(persian).toHaveAttribute('rel', 'nofollow');
+    await expect(persian).not.toHaveAttribute('rel');
     await persian.click();
     await expect(page).toHaveURL(links.bags('fa', { prints: [ids.print('leopard')] }));
     await expect(cards(page)).toHaveCount(5);
+    // Two of them, in one value of the address.
+    await chip(page, fa.list.print, 'گلیم').click();
+    await expect(page.getByRole('banner').getByRole('link', { name: 'English' })).toHaveAttribute('rel', 'nofollow');
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://yalfan.ir/fa/bags');
+    await expect(page).toHaveTitle('همهٔ کیف‌ها | یلفان');
+  });
+
+  test('is of one colour by its name, a page of its own when it has a row of bags', async ({ page }) => {
+    phoneOnly();
+    await page.goto(links.bags('fa', { colours: ['navy'] }));
+    await expect(page).toHaveTitle('کیف سرمه‌ای | یلفان');
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://yalfan.ir/fa/bags?colour=navy');
+    // Two bags alone: its title still, and every bag's list to a search engine.
+    await page.goto(links.bags('fa', { prints: [ids.print('floral')] }));
+    await expect(cards(page)).toHaveCount(2);
+    await expect(page).toHaveTitle('کیف گل‌دار | یلفان');
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://yalfan.ir/fa/bags');
   });
 
   test('orders the list by its links, and points a search engine at the list itself', async ({ page }) => {
@@ -322,7 +351,7 @@ test.describe('what the server sends, before any script', () => {
   });
 });
 
-test('the sitemap lists the first page, the list, each group’s, each model, the story and contact, in every language', async ({
+test('the sitemap lists every page, one print’s and one colour’s list with bags enough, in every language', async ({
   request,
 }) => {
   phoneOnly();
@@ -332,6 +361,10 @@ test('the sitemap lists the first page, the list, each group’s, each model, th
     '',
     '/bags',
     ...catalogs.fa.groups.map((group) => `/bags?group=${group.id}`),
+    // Floral and paisley are on two bags each.
+    `/bags?print=${ids.print('kilim')}`,
+    `/bags?print=${ids.print('leopard')}`,
+    ...['grey', 'cream', 'brown', 'red', 'yellow', 'green', 'navy'].map((colour) => `/bags?colour=${colour}`),
     ...catalogs.fa.bags.map((bag) => `/bags/${bag.number}`),
     '/story',
     '/contact',
@@ -341,12 +374,25 @@ test('the sitemap lists the first page, the list, each group’s, each model, th
   expect((await request.get(`${storeApiDown}/sitemap.xml`)).status()).toBe(500);
 });
 
+test('robots.txt lets every page be read and names the sitemap', async ({ request }) => {
+  phoneOnly();
+  const robots = await (await request.get('/robots.txt')).text();
+  expect(robots).toMatch(/^User-Agent: \*$/m);
+  expect(robots).toMatch(/^Sitemap: https:\/\/yalfan\.ir\/sitemap\.xml$/m);
+  expect(robots).not.toMatch(/^Disallow: ./m);
+});
+
 for (const locale of locales) {
   test(`the headings, names and landmarks of the pages are in order (${locale})`, async ({ page }) => {
     const words = messagesFor(locale);
     const pages = [
       { path: `/${locale}`, heading: words.home.headline },
       { path: `/${locale}/bags`, heading: words.shell.all },
+      // One print's, its name in Persian on every page.
+      {
+        path: links.bags(locale, { prints: [ids.print('paisley')] }),
+        heading: fill(words.list.printTitle, { print: 'بته‌جقه' }),
+      },
       { path: links.bags(locale, { search: words.shell.search }), heading: words.shell.all },
       // One word as long as is read, wider than a phone.
       { path: links.bags(locale, { search: 'س'.repeat(longestSearch) }), heading: words.shell.all },

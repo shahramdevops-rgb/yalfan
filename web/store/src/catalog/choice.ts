@@ -211,23 +211,67 @@ export function queryOf({ search, group, prints, colours, sort }: Choice, page =
 }
 
 /**
- * The list's address for search engines: the group and the page. A choice of prints or colours is the same
- * bags again, fewer of them, and an order by price the same bags moved about, so each points to its
- * group's list rather than being a page of its own. A search has none: its page asks not to be kept at
- * all (the list's metadata).
+ * What the list is of, when that is one print or one colour of every bag and nothing else is chosen: «کیف
+ * پلنگی», «کیف زرد», the words people search for (task 11.6, ADR 0088). An order by price changes the bags'
+ * places, not what they are, so it is still that list.
  */
-export function canonicalQuery({ group, prints, colours, sort }: Choice, page: number): ListQuery {
-  const narrowed = prints.length > 0 || colours.length > 0;
-  return queryOf({ search: '', group, prints: [], colours: [], sort: null }, narrowed || sort !== null ? 1 : page);
+export type Subject = { print: StoreOption } | { colour: ColourCode };
+
+export function subjectOf({ search, group, prints, colours }: Choice): Subject | null {
+  const [print] = prints;
+  const [colour] = colours;
+  if (search !== '' || group || prints.length + colours.length !== 1) {
+    return null;
+  }
+  return print ? { print } : colour ? { colour } : null;
 }
 
 /**
- * What a link to a list tells a search engine: not to follow one that has prints or colours chosen, an order by
- * price or a search, whichever link it is (a colour, a group that keeps the colours, the next page, another language),
- * since every mix of them and every word would be an address to crawl for the same bags.
+ * The fewest bags for which one print's or one colour's list is a page of its own to a search engine: a full row
+ * of the grid. Fewer would say little more than those bags' own pages do.
  */
-export function relOf({ search, prints = [], colours = [], sort }: ListQuery): 'nofollow' | undefined {
-  return search || sort || prints.length > 0 || colours.length > 0 ? 'nofollow' : undefined;
+export const fewestOfASubject = 4;
+
+/**
+ * The lists of one print and of one colour that are pages of their own, for the sitemap: the prints, then the
+ * colours, each in the catalog's order.
+ */
+export function subjectLists(catalog: StoreCatalog, cards: readonly BagCard[]): ListQuery[] {
+  const nothing: Choice = { search: '', group: null, prints: [], colours: [], sort: null };
+  return [
+    ...catalog.prints.map((print) => ({ ...nothing, prints: [print] })),
+    ...catalog.colours.map((colour) => ({ ...nothing, colours: [colour] })),
+  ]
+    .filter((choice) => cardsIn(cards, choice).length >= fewestOfASubject)
+    .map((choice) => queryOf(choice));
+}
+
+/**
+ * The list's address for search engines: the group and the page, or one print or one colour of every bag, when
+ * it has bags enough (`subjectOf`). Any other choice of prints or colours is the same bags again, fewer of them,
+ * and an order by price the same bags moved about, so each points to the list without it rather than being a page
+ * of its own. A search has none: its page asks not to be kept at all (the list's metadata). `count` is how many
+ * bags the choice leaves.
+ */
+export function canonicalQuery(choice: Choice, page: number, count: number): ListQuery {
+  const { group, prints, colours, sort } = choice;
+  const own = subjectOf(choice) !== null && count >= fewestOfASubject;
+  const narrowed = !own && prints.length + colours.length > 0;
+  return queryOf(
+    { search: '', group, prints: own ? prints : [], colours: own ? colours : [], sort: null },
+    narrowed || sort !== null ? 1 : page,
+  );
+}
+
+/**
+ * What a link to a list tells a search engine: to follow it to every bag, a group's, and one print's or one
+ * colour's; not one that has more of them chosen, or a group with them, an order by price or a search, whichever
+ * link it is (a colour, a group that keeps the colours, the next page, another language), since every mix of them
+ * and every word would be an address to crawl for the same bags.
+ */
+export function relOf({ search, group, prints = [], colours = [], sort }: ListQuery): 'nofollow' | undefined {
+  const chosen = prints.length + colours.length;
+  return search || sort || chosen > 1 || (group && chosen > 0) ? 'nofollow' : undefined;
 }
 
 export interface ListPage {

@@ -62,6 +62,9 @@ export const en: Messages = {
     pageTitle: '{title}, page {page}',
     description: 'Every Yalfan fabric bag with Persian patterns, sewn in the Yalfan workshop in Hamedan.',
     groupDescription: '{group} from Yalfan: fabric, with Persian patterns, sewn in the Yalfan workshop in Hamedan.',
+    subjectDescription: '{title} from Yalfan: fabric, sewn in the Yalfan workshop in Hamedan.',
+    printTitle: '{print} bags',
+    colourTitle: '{colour} bags',
   },
   price: { amount: '{n} Iranian rials', ask: 'Price on request' },
   measures: {

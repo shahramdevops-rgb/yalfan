@@ -85,7 +85,7 @@ streets and prints of many colours, can be read at all.
   stores them with each bag's photos, shows them on the model's page to be put right, and gives them to the
   store's filter and search.
 - A colour's list becomes a page for search engines («کیف زرد یلفان»), which ADR 0064 said it would not
-  be: with the store's half of 11.4i or in 11.6. The colour's word goes where the eye cannot help: a page's
+  be: with the store's half of 11.4i or in 11.6 (built there, ADR 0088). The colour's word goes where the eye cannot help: a page's
   title, a photo's words for one who cannot see it, and what search engines read; never under a circle.
 - The thirteen names are the store's: a fourteenth is a change here and in both frontends' words.
 - The photos already stored have no guess; they are test data only, and 11.4i guesses them again from their

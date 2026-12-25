@@ -79,7 +79,8 @@ He accepted this plan (1405/10/03, «اره خوبه همین روشروع کن�
     mistake: his words, and the photo shows it better.
 18. **Not for a search engine**: a list with a print chosen has its group's list as its canonical, and its links are
     `nofollow`, as with the colours: every mix would be an address for the same bags. A print's own page, «کیف گلیم»,
-    is a question for 11.6, which knows what people search for.
+    is a question for 11.6, which knows what people search for. *Answered by ADR 0088:* one print alone, with four bags
+    or more, is a page of its own.
 
 ## Consequences
 

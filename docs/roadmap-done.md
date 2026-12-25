@@ -5242,3 +5242,31 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     does not have. The focus after a photo is taken off was given a moment late, and lost with a group switched off, whose
     place goes too. Two sentences of the ADR and a comment said what the code did not.
   - The checks: .NET 1,400 passed and 1 skipped (the Linux test), web 525, screens 270, 51 and 156, the stack 106.
+- **11.6 SEO foundation (asked by the developer 1405/08/24).** Structured product data, titles
+  and descriptions per locale, clean URLs, sitemap per language, page-speed budget, Google Search
+  Console and analytics set up. *Done when:* every product page passes Google's rich-results
+  test and the sitemap is accepted.
+  **Its plan** (1405/10/04: «اره») kept what needs nobody and split the rest: the pages' speed to 11.6b, after 11.4h
+  draws the first page again; short addresses to 11.6c, before the store is public; Search Console and the count of
+  visits to 11.7, which has the public site they need. Taken since 11.4h, the next, was with another session.
+  **Done 1405/10/04** (ADR 0088), in a worktree beside 11.4h. No API, database or panel change.
+  - A model with a price is told to search engines as a product, on Persian pages alone; every bag's page and list
+    tells the way to it; the contact page the workshop. Nothing that is not on the page or was not said by the
+    workshop: no stock, no rating.
+  - A list of one print or one colour is headed by it, «کیف پلنگی», «کیف زرد», and is a page of its own to search engines
+    from four bags on, in the sitemap with the rest.
+  - A link sent in a messenger opens with that very bag's photo and name; the first page with
+    the photo at its top (ADR 0087), and a page with none of its own with the newest bag's.
+  - `/robots.txt`; one sitemap for the three languages, as it was.
+  - Found on the way: the language switch counted two prints in an address as one (harmless until now), put right with
+    a test. Next.js may send a page's title and preview into its body for a robot it does not know, as Eitaa's, Bale's
+    and Rubika's are; measured, the store did not, and a setting now promises it.
+  - The `web-design-guidelines` audit of the changed files: no finding.
+  - Looked at by the developer on a local copy before the commit: «اره ثبتش کن». Google's rich-results test of a sample
+    page was handed to him and its result is not known here; on the public site it is part of 11.7.
+  - Reviewed by `reviewer` on sonnet (no money, access or login): no blocker, three findings. Two taken, each with a
+    test: a print typed small in English opened the browser's title with a capital and the heading without; a leopard
+    list's description spoke of Persian patterns. The third answered in ADR 0088 point 15: the test of the page's head
+    is green without the setting too. Its notes on older ADRs overtaken by this one are taken as well.
+  - The checks, with 11.4h in it: .NET 1,400 passed and 1 skipped (the Linux test), web 542, screens 270, 51 and 167, the
+    stack 106.

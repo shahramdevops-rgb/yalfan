@@ -75,7 +75,7 @@ today, and four points beside it; the developer approved all of it on 1405/09/29
 12. **One address per model**, `/fa/bags/109`, is canonical for its patterns, and the one in the sitemap.
     Why: a model's patterns are the same words again. Its title names the model; the title with a
     pattern chosen names the pattern too, for a link sent to someone. 11.6 adds the product's structured
-    data.
+    data (built, ADR 0088: with a price only).
 13. **The description is the workshop's own words when they are in the page's language**, else a line of
     the store's, since a Persian line under an English title says nothing to the one it is for.
 

@@ -10,11 +10,13 @@ import {
   inOrder,
   pageIn,
   relOf,
+  subjectOf,
   withoutFilters,
   withoutSearch,
 } from '../../../catalog/choice';
 import { Filters } from '../../../catalog/Filters';
-import { LocalText } from '../../../catalog/LocalText';
+import { listDescription, listTitle } from '../../../catalog/titles';
+import { ListTitle } from '../../../catalog/ListTitle';
 import { Pager } from '../../../catalog/Pager';
 import { cardsFound, searchWords } from '../../../catalog/search';
 import { alternatesFor } from '../../../i18n/alternates';
@@ -22,6 +24,9 @@ import { currentLocale } from '../../../i18n/current';
 import { locales } from '../../../i18n/locales';
 import { messagesFor } from '../../../i18n/messages';
 import { countIn, fill, numberIn } from '../../../i18n/numbers';
+import { sharedAs } from '../../../seo/share';
+import { wayTo } from '../../../seo/structured';
+import { StructuredData } from '../../../seo/StructuredData';
 import { bagsPath, links } from '../../../shell/links';
 import { boxLink, crumbLink, textLink } from '../../../shell/linkStyles';
 
@@ -55,7 +60,7 @@ async function listAt({ searchParams }: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { locale, words, choice, page } = await listAt(props);
+  const { locale, words, choice, count, shown, page } = await listAt(props);
   const numbered = (title: string) =>
     page > 1 ? fill(words.list.pageTitle, { title, page: numberIn(locale, page) }) : title;
   if (choice.search) {
@@ -63,11 +68,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     // would be a page of the store. So it has no canonical or other languages either.
     return { title: numbered(fill(words.list.searchTitle, { search: choice.search })), robots: { index: false } };
   }
-  const title = choice.group?.name.text ?? words.shell.all;
+  const photo = shown.find((card) => card.photos.length > 0)?.photos[0];
   return {
-    title: numbered(title),
-    description: choice.group ? fill(words.list.groupDescription, { group: title }) : words.list.description,
-    alternates: alternatesFor(locale, bagsPath(canonicalQuery(choice, page))),
+    title: numbered(listTitle(choice, words)),
+    description: listDescription(choice, words),
+    alternates: alternatesFor(locale, bagsPath(canonicalQuery(choice, page, count))),
+    // A choice that leaves no bag is shared as a page with none of its own, the layout's way.
+    ...(photo && { openGraph: sharedAs(locale, words, photo) }),
   };
 }
 
@@ -80,9 +87,19 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
  */
 export default async function BagsPage(props: Props) {
   const { locale, words, catalog, empty, cards, choice, count, shown, page, pages } = await listAt(props);
-  const narrowed = choice.group !== null || choice.search !== '';
+  const narrowed = choice.group !== null || choice.search !== '' || subjectOf(choice) !== null;
   return (
     <div className="wrap pb-page-end">
+      {/* The way back under it, in a search engine's terms. A search is kept by none. */}
+      {!choice.search && (
+        <StructuredData
+          data={wayTo(locale, [
+            { name: words.shell.homePage, path: '' },
+            ...(narrowed ? [{ name: words.shell.all, path: bagsPath() }] : []),
+            { name: listTitle(choice, words) },
+          ])}
+        />
+      )}
       <nav aria-label={words.bag.path} className="pt-[clamp(1.5rem,3.5vw,2.75rem)] text-caption text-muted">
         <ol className="flex flex-wrap items-center gap-x-2">
           <li>
@@ -103,7 +120,7 @@ export default async function BagsPage(props: Props) {
       <div className="grid gap-[0.3rem] pt-4 pb-[clamp(1.5rem,3vw,2.25rem)]">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h1 className="display text-page-title leading-[1.3] text-balance">
-            {choice.group ? <LocalText value={choice.group.name} locale={locale} /> : words.shell.all}
+            <ListTitle choice={choice} locale={locale} words={words} />
           </h1>
           {/* Read out when a choice changes it. Only beside the filters: with no bag to choose from, the
               page says so itself. */}

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { instagramHref, offersTelegram, phoneHref, phoneIn, telegramHref } from './contact';
+import { instagramHref, offersTelegram, phoneHref, phoneIn, phoneNumber, telegramHref } from './contact';
 
 describe('the workshop’s number', () => {
   it('is dialled whole, with the country’s code, wherever the phone is', () => {
+    expect(phoneNumber).toBe('+989124250954');
     expect(phoneHref).toBe('tel:+989124250954');
   });
 

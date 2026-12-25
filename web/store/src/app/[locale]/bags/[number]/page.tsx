@@ -6,7 +6,7 @@ import { BagCards } from '../../../../catalog/BagCards';
 import { BagChoice } from '../../../../catalog/BagChoice';
 import { BagMeasures } from '../../../../catalog/BagMeasures';
 import { cardsOf, patternText } from '../../../../catalog/cards';
-import { bagIn, catalogIn } from '../../../../catalog/catalog';
+import { bagIn, catalogIn, type StoreBag } from '../../../../catalog/catalog';
 import { Gallery } from '../../../../catalog/Gallery';
 import { HowToOrder } from '../../../../catalog/HowToOrder';
 import { LocalText } from '../../../../catalog/LocalText';
@@ -16,9 +16,12 @@ import { Price } from '../../../../catalog/Price';
 import { photoName } from '../../../../catalog/transitions';
 import { alternatesFor } from '../../../../i18n/alternates';
 import { currentLocale } from '../../../../i18n/current';
-import { directionOf } from '../../../../i18n/locales';
-import { messagesFor } from '../../../../i18n/messages';
+import { directionOf, type Locale } from '../../../../i18n/locales';
+import { messagesFor, type Messages } from '../../../../i18n/messages';
 import { fill, numberIn } from '../../../../i18n/numbers';
+import { sharedAs } from '../../../../seo/share';
+import { productOf, wayToBag } from '../../../../seo/structured';
+import { StructuredData } from '../../../../seo/StructuredData';
 import { bagPath, links, patternKey } from '../../../../shell/links';
 import { crumbLink } from '../../../../shell/linkStyles';
 
@@ -42,8 +45,16 @@ async function bagAt({ params, searchParams }: Props) {
 }
 
 /**
+ * A bag in one line for a search engine and a messenger: the workshop's own words when they are in the page's
+ * language; a Persian line under an English title would say nothing to the one it is for.
+ */
+function describe(bag: StoreBag, locale: Locale, words: Messages): string {
+  return bag.description?.lang === locale ? bag.description.text : fill(words.bag.description, { name: bag.name.text });
+}
+
+/**
  * One address per model for a search engine: its bags are the same words again, so each points to it
- * (ADR 0066). A link sent to someone still says the bag it opens, by its fabric and colours.
+ * (ADR 0066). A link sent to someone still says the bag it opens, by its fabric and colours, and shows its photo.
  */
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { locale, words, query, bag, chosen } = await bagAt(props);
@@ -53,10 +64,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       query[patternKey] === undefined
         ? fill(words.bag.title, { name })
         : `${name} ${patternText(chosen.pattern, locale, words)}`.trim(),
-    // The workshop's own words when they are in the page's language; a Persian line under an English
-    // title would say nothing to the one it is for.
-    description: bag.description?.lang === locale ? bag.description.text : fill(words.bag.description, { name }),
+    description: describe(bag, locale, words),
     alternates: alternatesFor(locale, bagPath(bag.number)),
+    openGraph: sharedAs(locale, words, chosen.pattern.photos[0]),
   };
 }
 
@@ -74,8 +84,11 @@ export default async function BagPage(props: Props) {
   const name = `${bag.name.text} ${patternText(pattern, locale, words)}`.trim();
   const count = numberIn(locale, pattern.photos.length);
   const which = (place: number) => ({ name, n: numberIn(locale, place + 1), count });
+  const product = productOf(locale, words, bag, describe(bag, locale, words));
   return (
     <div className="wrap pb-page-end">
+      <StructuredData data={wayToBag(locale, words, bag)} />
+      {product && <StructuredData data={product} />}
       <nav aria-label={words.bag.path} className="py-3 text-caption text-muted">
         <ol className="flex flex-wrap items-center gap-x-2">
           <li>

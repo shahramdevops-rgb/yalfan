@@ -9,6 +9,11 @@ export function storeOrigin(): URL {
   return new URL(process.env.YALFAN_STORE_URL ?? 'https://yalfan.ir');
 }
 
+/** A path of the store as a whole address, as a search engine and a messenger must have it. */
+export function absoluteUrl(path: string): string {
+  return new URL(path, storeOrigin()).href;
+}
+
 /**
  * A page's own address and its versions in the store's three languages, for `hreflang`, with
  * Persian as the one for a visitor whose language is none of them (`x-default`), as `/` sends him

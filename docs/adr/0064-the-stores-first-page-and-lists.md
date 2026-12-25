@@ -80,7 +80,8 @@ pages. The search was split off in the same plan (11.3d).
     reached by the page links, not listed in the sitemap. **A choice of colours is not a page of its
     own**: its canonical is its group's list, and every chip or page link that keeps a colour is
     `nofollow` (`relOf`, the one place that says so; *the language links too, since ADR 0065 point 16*), since it is the same bags again, and every mix of
-    colours would be an address to crawl.
+    colours would be an address to crawl. *Changed by ADR 0088 (11.6):* one colour or one print with nothing
+    else chosen is a page of its own, «کیف زرد», when it has four bags or more.
 15. **`/sitemap.xml` is drawn from the catalog when asked, and fails when there is none to read**,
     because a search engine asks again later, while a list without the groups would say they are gone.
 

@@ -174,7 +174,10 @@ count's step no longer seen again for a moment after a work order is issued (ADR
 server Yalfan shares with the personal site (ADR 0086); that site's half is its own project's.
 **11.4h done the same day** beside 11.6: the store's first page in the second look, its photos the bags' own until the
 workshop puts its own in from the panel (ADR 0087); with it the second look is built on every page.
-**Next:** 11.6, begun in a worktree beside 11.4h; 11.5e once the workshop has its words.
+**11.6 split 1405/10/04 in its plan** into 11.6 (what search engines and messengers read), 11.6b (the pages' speed, after
+11.4h) and 11.6c (short addresses, before the store is public), and **11.6 done the same day** in a worktree beside
+11.4h (ADR 0088).
+**Next:** 11.6b, since the first page it waited for is drawn and it needs nobody; 11.5e once the workshop has its words.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1591,10 +1594,21 @@ is applied for with (O.13), which is slow. Decided with it:
   change them itself. The words are the workshop's, never made up: asked of them before its plan. *Done when:* the
   care and delivery texts the workshop wrote stand on a bag's page in fa, ar and en, and it can change them without
   the developer.
-- **11.6 SEO foundation (asked by the developer 1405/08/24).** Structured product data, titles
-  and descriptions per locale, clean URLs, sitemap per language, page-speed budget, Google Search
-  Console and analytics set up. *Done when:* every product page passes Google's rich-results
-  test and the sitemap is accepted.
+- **11.6 SEO foundation (asked by the developer 1405/08/24).** Done 1405/10/04 (ADR 0088): a priced model told to
+  search engines as a product, each page the way to it, one print's or one colour's list a page of its own from four
+  bags on, a link opening in a messenger with its bag's photo and name, `robots.txt`, one sitemap. Split in its plan
+  into 11.6b and 11.6c, with Search Console and the count of visits to 11.7. Left open for 11.7: Google's own word on
+  the sitemap and on a page of the public site. Whole entry and report in docs/roadmap-done.md.
+- **11.6b The pages' weight and speed kept under a budget.** Split from 11.6 in its plan (1405/10/04), after 11.4h,
+  which draws the first page again: a budget measured before it would be measured twice. *Done when:* the first page, a
+  list and a bag's page each have a limit on what they send and on how soon their photo shows, and a check that goes
+  red past it.
+- **11.6c Short addresses for the groups and the prints.** Split from 11.6 in its plan (1405/10/04), before the store is
+  public, since an address sent to people or kept by a search engine cannot be changed after. Today a group and a print
+  are in the address by a 36-character id (`/fa/bags?group=0b9d5c1e-…`), which also says when the row was made (ADR
+  0060 point 7). To settle in its plan: the word in the address, typed in the panel or made from the English name, and
+  what an old address does when the word is changed. *Done when:* a group's and a print's list open at a short address a
+  person can read, in fa, ar and en, and the ids are in no address of the store.
 - **11.2d The store on the server.** Before 11.7, at the developer's word (split from 11.2b in its
   plan, 1405/09/25, because he keeps the store off the server until it goes public). **Set aside again the
   same day, after the panel's release, at his word (1405/10/02):** «فعلا نیازی نیستش که سایت اصلی رو بفرستیم
@@ -1615,7 +1629,11 @@ is applied for with (O.13), which is slow. Decided with it:
   ARCHITECTURE 13.1 planned 8 GB from Phase 11. *Done when:* `stack-check.ps1 -Server yalfan` passes
   with the store's site at `yalfan.ir` and its Let's Encrypt certificate.
 - **11.7 Showcase release.** The catalog goes live on `yalfan.ir` without online payment
-  («به زودی» where it will be).
+  («به زودی» where it will be). **From 11.6** (1405/10/04), since both need the public site: Google Search Console, with
+  the sitemap given to it and a bag's page passed through Google's rich-results test, and the count of visits, with a
+  question for the developer first: what is counted and by what, since the store asks no other domain for anything
+  (docs/design/store-brief.md). To ask as well: whether an English page whose names are still in Persian is kept from
+  search engines until it has them (ADR 0088, "Not decided here").
   This is also what eNamad is applied for with (O.13). *Done when:* the site is public and indexed.
 
 ## Phase 12 — Store: retail orders

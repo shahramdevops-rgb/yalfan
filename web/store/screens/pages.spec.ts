@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { locales } from '../src/i18n/locales';
 import { messagesFor } from '../src/i18n/messages';
 import { links } from '../src/shell/links';
+import { fill } from '../src/i18n/numbers';
 import { onPage } from './open';
 import { storeApiDown } from './ports';
 import { catalogs, ids } from './sample';
@@ -86,6 +87,19 @@ screens.push(
     path: links.bags('fa', { prints: [ids.print('leopard'), ids.print('floral')] }),
     status: 200,
     heading: fa.shell.all,
+  },
+  // One print's list, by its name (task 11.6), in Persian and, not named in English yet, on an English page.
+  {
+    name: 'list-print-fa',
+    path: links.bags('fa', { prints: [ids.print('leopard')] }),
+    status: 200,
+    heading: fill(fa.list.printTitle, { print: 'پلنگی' }),
+  },
+  {
+    name: 'list-print-persian-name-en',
+    path: links.bags('en', { prints: [ids.print('paisley')] }),
+    status: 200,
+    heading: fill(messagesFor('en').list.printTitle, { print: 'بته‌جقه' }),
   },
   { name: 'list-last-fa', path: '/fa/bags?page=2', status: 200, heading: fa.shell.all },
   {

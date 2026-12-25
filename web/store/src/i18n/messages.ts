@@ -67,7 +67,7 @@ export interface Messages {
     /** Over the prints, each opening the bags of it (ADR 0085). */
     prints: string;
   };
-  /** The list of bags. `{group}`, `{title}`, `{search}`, `{page}` and `{pages}` are filled in. */
+  /** The list of bags. `{group}`, `{title}`, `{print}`, `{colour}`, `{search}`, `{page}` and `{pages}` are filled in. */
   list: {
     groups: string;
     /** What is drawn on the cloth, «گلیم» (ADR 0085), not the bag's own «طرح» of its page (`bag.pattern`). */
@@ -96,7 +96,13 @@ export interface Messages {
     /** The browser tab's title of the second page and on. */
     pageTitle: string;
     description: string;
+    /** Of a list of one group, `{group}` being its name. */
     groupDescription: string;
+    /** Of the list of one print or one colour, `{title}` being its title: no word of Persian patterns, which a leopard print is not. */
+    subjectDescription: string;
+    /** The title of the list of one print, «کیف پلنگی», and of one colour, «کیف زرد» (ADR 0088). */
+    printTitle: string;
+    colourTitle: string;
   };
   /**
    * A bag's price (ADR 0079): the amount, `{n}` in the page's digits, on Persian pages alone for now; and

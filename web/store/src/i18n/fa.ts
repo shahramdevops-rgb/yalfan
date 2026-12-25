@@ -62,6 +62,9 @@ export const fa: Messages = {
     pageTitle: '{title}، صفحهٔ {page}',
     description: 'همهٔ کیف‌های پارچه‌ای یلفان با نقش‌های ایرانی، دوخت کارگاه یلفان در همدان.',
     groupDescription: '{group} از یلفان: پارچه‌ای، با نقش‌های ایرانی، دوخت کارگاه یلفان در همدان.',
+    subjectDescription: '{title} از یلفان: پارچه‌ای، دوخت کارگاه یلفان در همدان.',
+    printTitle: 'کیف {print}',
+    colourTitle: 'کیف {colour}',
   },
   price: { amount: '{n} ریال', ask: 'قیمت را از کارگاه بپرسید' },
   measures: {

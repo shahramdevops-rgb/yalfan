@@ -71,7 +71,8 @@ measures below, and no field for the body.
 - The store's contract has `measures` on a bag and on each of its sizes, null when nothing was typed, and the
   test of the names it may send (ADR 0060 point 7) has them.
 - A measure typed shows in the store within about a minute, as every change does (ADR 0066).
-- 11.6's structured data can give a bag's size to search engines from here.
+- 11.6's structured data can give a bag's size to search engines from here. *It does not (ADR 0088):* nothing Google
+  shows of a product uses it.
 
 ## Not decided here
 

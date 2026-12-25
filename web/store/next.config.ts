@@ -21,6 +21,11 @@ const config: NextConfig = {
   // `next dev` started by a coding agent would write its own AGENTS.md into the store. Off: the
   // project's rules are in CLAUDE.md, and a file nobody asked for shows in every diff.
   agentRules: false,
+  // Every page's title and link preview in its head, whoever asks (ADR 0088). Next.js may otherwise
+  // send them after the page's first part, into its body, except to the search engines and messengers
+  // it knows by name; Eitaa, Bale and Rubika are not among them, and what they read is not promised to
+  // run a script. It delays nothing: a page waits for the same bags its title does.
+  htmlLimitedBots: /.*/,
   experimental: {
     // Next.js 16 asks npm's registry for advisories against itself on every build and start, to
     // offer an upgrade (`security`, its default). Off: the store requests no other domain, and a flaw
