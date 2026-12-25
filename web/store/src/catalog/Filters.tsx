@@ -46,7 +46,7 @@ interface FiltersProps {
 export function Filters({ locale, words, catalog, cards, choice, count }: FiltersProps) {
   const groups = groupsToChoose(cards, choice, catalog);
   const prints = printsToChoose(cards, choice, catalog);
-  const chosenPrints = new Set(choice.prints.map((print) => print.id));
+  const chosenPrints = new Set(choice.prints.map((print) => print.number));
   const colours = coloursToChoose(cards, choice, catalog);
   const chosen = new Set(choice.colours);
   // One colour is no choice, unless it is the one chosen, which can be taken off.
@@ -71,10 +71,10 @@ export function Filters({ locale, words, catalog, cards, choice, count }: Filter
           </Chip>
           {groups.map((group) => (
             <Chip
-              key={group.id}
+              key={group.number}
               to={withGroup(cards, choice, group)}
               locale={locale}
-              chosen={group.id === choice.group?.id}
+              chosen={group.number === choice.group?.number}
               stay
             >
               <LocalText value={group.name} locale={locale} />
@@ -86,10 +86,10 @@ export function Filters({ locale, words, catalog, cards, choice, count }: Filter
         <Row label={words.list.print} end={last === 'prints' && clear}>
           {prints.map((print) => (
             <Chip
-              key={print.id}
+              key={print.number}
               to={withPrint(cards, catalog, choice, print)}
               locale={locale}
-              chosen={chosenPrints.has(print.id)}
+              chosen={chosenPrints.has(print.number)}
               stay
             >
               <LocalText value={print.name} locale={locale} />

@@ -5298,3 +5298,29 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     fetched by English pages for nothing, now said in ADR 0089; a test holds the letters the piece was cut for; a comment
     said more of `check.ps1` than it does.
   - The checks: .NET 1,400 passed and 1 skipped (the Linux test), web 546, screens 270, 51 and 170, the stack 106.
+- **11.6c Short addresses for the groups and the prints.** Split from 11.6 in its plan (1405/10/04), before the store is
+  public, since an address sent to people or kept by a search engine cannot be changed after. Today a group and a print
+  are in the address by a 36-character id (`/fa/bags?group=0b9d5c1e-…`), which also says when the row was made (ADR
+  0060 point 7). To settle in its plan: the word in the address, typed in the panel or made from the English name, and
+  what an old address does when the word is changed. *Done when:* a group's and a print's list open at a short address a
+  person can read, in fa, ar and en, and the ids are in no address of the store.
+  **Its plan** (1405/10/04: «بکن»): a word from the English name and a number after it, `handbags-1`, in the address's
+  query as before; not the word alone, whose old ones would each have to be kept and no two be alike.
+  **Done 1405/10/04** (ADR 0090). No panel change; one migration, `StoreAddressNumbers`.
+  - The number: a column of the groups and of the prints, from a sequence of each, given once; those already there
+    numbered in the order they were added. The word: `AddressWord`, small letters, digits and hyphens.
+  - The API sends the two in place of the id, in the three languages (`store.json` changed so; the panel's contract not).
+  - The store: links, filters, sitemap and canonical by `addressOf`; read back by the number, whatever word is before it;
+    the header knows the open group by an older word too; the search keeps the groups' and the prints' names apart,
+    since a group and a print may have one number.
+  - Tried end to end, the real API and store on a throwaway database: each list opens at its short address in fa, ar and
+    en, no id in any page looked at; «کیف دستی» named anew in English kept opening at the old address, whose canonical
+    was the new word 61 seconds later, the store's copy being kept a minute.
+  - Reviewed by `reviewer` on sonnet (no money, access or login): no blocker, four findings, three taken. The migration's
+    test had no print stored before it, so a broken half for the prints would have passed here and failed on a database
+    that has some; it has two now, and goes red with that half's `setval` taken out. The audit's number is checked for a
+    print as for a group, and ADR 0090 says the migration writes no audit entry. Answered: the screens' «an id in no
+    link» cannot fail for a group or a print, whose ids its stand-in API no longer has; kept for a fabric's, a size's and
+    a photo's, the groups' and prints' being held by `StoreTests`.
+  - The checks: .NET 1,414 passed and 1 skipped (the Linux test), web 550, screens 270, 51 and 172 with no picture changed,
+    the stack 106.

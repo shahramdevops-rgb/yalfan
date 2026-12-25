@@ -22,7 +22,7 @@ import { fill, numberIn } from '../../../../i18n/numbers';
 import { sharedAs } from '../../../../seo/share';
 import { productOf, wayToBag } from '../../../../seo/structured';
 import { StructuredData } from '../../../../seo/StructuredData';
-import { bagPath, links, patternKey } from '../../../../shell/links';
+import { addressOf, bagPath, links, patternKey } from '../../../../shell/links';
 import { crumbLink } from '../../../../shell/linkStyles';
 
 type Props = PageProps<'/[locale]/bags/[number]'>;
@@ -99,7 +99,7 @@ export default async function BagPage(props: Props) {
           {bag.group && (
             <li className="flex items-center gap-x-2">
               <span aria-hidden="true">/</span>
-              <Link href={links.bags(locale, { group: bag.group.id })} className={crumbLink}>
+              <Link href={links.bags(locale, { group: addressOf(bag.group) })} className={crumbLink}>
                 <LocalText value={bag.group.name} locale={locale} />
               </Link>
             </li>

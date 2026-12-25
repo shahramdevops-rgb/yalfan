@@ -1,6 +1,6 @@
 import type { Messages } from '../i18n/messages';
 import type { BagCard } from './cards';
-import type { ColourCode, StoreCatalog, StoreOption } from './catalog';
+import type { ColourCode, StoreCatalog } from './catalog';
 
 // The store's search (11.3d, ADR 0065): the cards whose names hold every word a visitor typed, in any
 // of the store's languages and however the words are spelled. Run by the store's server over its own
@@ -106,14 +106,17 @@ export function cardsFound(
   }
 
   const models = new Map<number, string[]>();
-  const options = new Map<string, string[]>();
+  // Each kind apart: a group and a print may have one number.
+  const groups = new Map<number, string[]>();
+  const fabrics = new Map<string, string[]>();
+  const prints = new Map<number, string[]>();
   for (const catalog of catalogs) {
     for (const bag of catalog.bags) {
       add(models, bag.number, bag.name.text);
     }
-    for (const option of [...catalog.groups, ...catalog.fabrics, ...catalog.prints]) {
-      add(options, option.id, option.name.text);
-    }
+    catalog.groups.forEach((group) => add(groups, group.number, group.name.text));
+    catalog.fabrics.forEach((fabric) => add(fabrics, fabric.id, fabric.name.text));
+    catalog.prints.forEach((print) => add(prints, print.number, print.name.text));
   }
   const colours = new Map<ColourCode, string[]>();
   for (const names of colourNames) {
@@ -122,14 +125,13 @@ export function cardsFound(
     }
   }
   const ofEvery = new Set(everyBag.flatMap((list) => list.split('،')).map((word) => wordsOf(word).join('')));
-  const of = (option: StoreOption | null) => (option && options.get(option.id)) ?? [];
 
   return cards.filter((card) => {
     const starts = [
       ...(models.get(card.number) ?? []),
-      ...of(card.group),
-      ...of(card.fabric),
-      ...card.prints.flatMap(of),
+      ...((card.group && groups.get(card.group.number)) ?? []),
+      ...((card.fabric && fabrics.get(card.fabric.id)) ?? []),
+      ...card.prints.flatMap((print) => prints.get(print.number) ?? []),
       ...card.colours.flatMap((colour) => colours.get(colour) ?? []),
     ];
     const number = String(card.number);

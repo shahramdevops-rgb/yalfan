@@ -3,7 +3,7 @@ import { messagesFor } from '../i18n/messages';
 import { bagPath, links } from '../shell/links';
 import { cardsBeside, chosenBag } from './bag';
 import { patternText, type BagCard } from './cards';
-import type { StoreBag, StoreOption, StoreSize } from './catalog';
+import type { StoreBag, StoreOption, StoreSize, StoreTag } from './catalog';
 
 const option = (id: string, text = id): StoreOption => ({ id, name: { text, lang: 'fa' } });
 const linen = option('linen');
@@ -63,9 +63,9 @@ describe('the bag an address names', () => {
 });
 
 describe('the bags beside a bag', () => {
-  const hand = option('hand');
-  const shoulder = option('shoulder');
-  const card = (number: number, key: number, group: StoreOption | null): BagCard => ({
+  const tag = (number: number): StoreTag => ({ number, word: null, name: { text: String(number), lang: 'fa' } });
+  const [hand, shoulder] = [tag(1), tag(2)];
+  const card = (number: number, key: number, group: StoreTag | null): BagCard => ({
     number,
     key,
     group,

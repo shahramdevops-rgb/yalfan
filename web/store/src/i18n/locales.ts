@@ -30,7 +30,7 @@ export const languageNames: Record<Locale, { short: string; full: string }> = {
 
 /**
  * The same page in another language: the language, the first part of the path, is replaced and the
- * rest kept, the query too, so a filtered list stays filtered (its filters are ids, the same in
+ * rest kept, the query too, so a filtered list stays filtered (its filters are named the same in
  * every language). A path with no language of the store's gets the language in front.
  */
 export function pathIn(locale: Locale, pathname: string, search = ''): string {

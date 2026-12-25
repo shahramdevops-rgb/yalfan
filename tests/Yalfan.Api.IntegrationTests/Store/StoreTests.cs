@@ -268,30 +268,28 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (id, number) = await office.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
         await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
         var (bag, _) = await office.NewBagAsync(id);
-        // In the order they are answered in, since two ids made in the same millisecond are in none.
-        Guid[] prints = [await office.CreatePrintAsync(), await office.CreatePrintAsync()];
-        Array.Sort(prints);
-        var (kilim, leopard) = (prints[0], prints[1]);
-        var unused = await office.CreatePrintAsync();
+        var (kilimId, leopardId) = (await office.CreatePrintAsync(), await office.CreatePrintAsync());
+        var (kilim, leopard) = (await factory.PrintNumberAsync(kilimId), await factory.PrintNumberAsync(leopardId));
+        var unused = await factory.PrintNumberAsync(await office.CreatePrintAsync());
         var english = CatalogApi.UniqueName("Leopard");
 
         Assert.Empty(PrintsOf(PatternsOf(Summary(await ReadAsync("/store/fa/catalog"), number))[0]));
 
-        await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/prints", new { printIds = new[] { leopard, kilim } }, Cancel);
-        await office.PutAsJsonAsync($"/panel/catalog/prints/{leopard}/translations/en", new { name = english }, Cancel);
+        await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/prints", new { printIds = new[] { leopardId, kilimId } }, Cancel);
+        await office.PutAsJsonAsync($"/panel/catalog/prints/{leopardId}/translations/en", new { name = english }, Cancel);
 
         var catalog = await ReadAsync("/store/en/catalog");
         Assert.Equal([kilim, leopard], PrintsOf(PatternsOf(Summary(catalog, number))[0]));
-        AssertText(Option(catalog, "prints", leopard).GetProperty("name"), english, "en");
-        Assert.Equal("fa", Option(catalog, "prints", kilim).GetProperty("name").GetProperty("lang").GetString());
-        Assert.DoesNotContain(unused, Ids(catalog, "prints"));
+        AssertText(Tag(catalog, "prints", leopard).GetProperty("name"), english, "en");
+        Assert.Equal("fa", Tag(catalog, "prints", kilim).GetProperty("name").GetProperty("lang").GetString());
+        Assert.DoesNotContain(unused, Numbers(catalog, "prints"));
 
         // Switched off, it is neither offered nor on the bag; back on, the bag has it again, told by nobody.
-        await office.DeactivateAsync($"/panel/catalog/prints/{kilim}");
+        await office.DeactivateAsync($"/panel/catalog/prints/{kilimId}");
         catalog = await ReadAsync("/store/fa/catalog");
         Assert.Equal([leopard], PrintsOf(PatternsOf(Summary(catalog, number))[0]));
-        Assert.DoesNotContain(kilim, Ids(catalog, "prints"));
-        await office.PostAsync($"/panel/catalog/prints/{kilim}/activate", null, Cancel);
+        Assert.DoesNotContain(kilim, Numbers(catalog, "prints"));
+        await office.PostAsync($"/panel/catalog/prints/{kilimId}/activate", null, Cancel);
         Assert.Equal([kilim, leopard], PrintsOf(PatternsOf(Summary(await ReadAsync("/store/fa/catalog"), number))[0]));
 
         // Only for finding a bag (the developer, 1405/09/28), so its page is not sent them.
@@ -347,7 +345,7 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var catalog = await ReadAsync("/store/ar/catalog");
         AssertText(Summary(catalog, number).GetProperty("name"), "حقيبة يد", "ar");
         AssertText(Option(catalog, "fabrics", canvas).GetProperty("name"), "قماش", "ar");
-        Assert.Equal("fa", Option(catalog, "groups", group).GetProperty("name").GetProperty("lang").GetString());
+        Assert.Equal("fa", Tag(catalog, "groups", await factory.GroupNumberAsync(group)).GetProperty("name").GetProperty("lang").GetString());
         AssertText(Summary(await ReadAsync("/store/fa/catalog"), number).GetProperty("name"), persianName, "fa");
     }
 
@@ -381,9 +379,9 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var catalog = await ReadAsync("/store/fa/catalog");
 
-        Assert.DoesNotContain(group, Ids(catalog, "groups"));
+        Assert.DoesNotContain(await factory.GroupNumberAsync(group), Numbers(catalog, "groups"));
         Assert.DoesNotContain(fabric, Ids(catalog, "fabrics"));
-        Assert.DoesNotContain(print, Ids(catalog, "prints"));
+        Assert.DoesNotContain(await factory.PrintNumberAsync(print), Numbers(catalog, "prints"));
     }
 
     [Fact]
@@ -394,14 +392,72 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (id, number) = await office.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف"), categoryId = group });
         await office.NewBagAsync(id);
         await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
-        Assert.Equal(group, Summary(await ReadAsync("/store/fa/catalog"), number).GetProperty("groupId").GetGuid());
+        var groupNumber = await factory.GroupNumberAsync(group);
+        Assert.Equal(groupNumber, Summary(await ReadAsync("/store/fa/catalog"), number).GetProperty("groupNumber").GetInt32());
 
         await office.DeactivateAsync($"/panel/catalog/categories/{group}");
 
         var catalog = await ReadAsync("/store/fa/catalog");
-        Assert.Equal(JsonValueKind.Null, Summary(catalog, number).GetProperty("groupId").ValueKind);
-        Assert.DoesNotContain(group, Ids(catalog, "groups"));
+        Assert.Equal(JsonValueKind.Null, Summary(catalog, number).GetProperty("groupNumber").ValueKind);
+        Assert.DoesNotContain(groupNumber, Numbers(catalog, "groups"));
         Assert.Equal(JsonValueKind.Null, (await ReadAsync($"/store/fa/bags/{number}")).GetProperty("group").ValueKind);
+
+        // Back on, it has the number it had, so an address sent before opens it again.
+        await office.PostAsync($"/panel/catalog/categories/{group}/activate", null, Cancel);
+        Assert.Equal(groupNumber, Summary(await ReadAsync("/store/fa/catalog"), number).GetProperty("groupNumber").GetInt32());
+    }
+
+    [Fact]
+    public async Task A_group_and_a_print_have_a_number_that_stays_and_a_word_from_their_english_name_in_every_language()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var group = await office.CreateCategoryAsync();
+        var print = await office.CreatePrintAsync();
+        var (id, number) = await office.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف"), categoryId = group });
+        var (bag, _) = await office.NewBagAsync(id);
+        await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/prints", new { printIds = new[] { print } }, Cancel);
+        await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
+        var (groupNumber, printNumber) = (await factory.GroupNumberAsync(group), await factory.PrintNumberAsync(print));
+
+        // No English name yet: the number alone.
+        await AssertWordsAsync(null, null);
+
+        await office.PutAsJsonAsync($"/panel/catalog/categories/{group}/translations/en", new { name = "Men's Bags" }, Cancel);
+        await office.PutAsJsonAsync($"/panel/catalog/prints/{print}/translations/en", new { name = "Tiger & Leopard" }, Cancel);
+        await AssertWordsAsync("mens-bags", "tiger-leopard");
+
+        // Another name is another word before the same number, and none is none again.
+        await office.PutAsJsonAsync($"/panel/catalog/categories/{group}/translations/en", new { name = "For men" }, Cancel);
+        await office.PutAsJsonAsync($"/panel/catalog/prints/{print}/translations/en", new { name = "" }, Cancel);
+        await AssertWordsAsync("for-men", null);
+        Assert.Equal((groupNumber, printNumber), (await factory.GroupNumberAsync(group), await factory.PrintNumberAsync(print)));
+
+        // The next ones added have the numbers after, and the audit has the number each was given.
+        Assert.True(await factory.GroupNumberAsync(await office.CreateCategoryAsync()) > groupNumber);
+        Assert.True(await factory.PrintNumberAsync(await office.CreatePrintAsync()) > printNumber);
+        Assert.Equal((groupNumber, printNumber), (await AuditedNumberAsync("categories", group), await AuditedNumberAsync("prints", print)));
+
+        async Task<int> AuditedNumberAsync(string entityType, Guid id)
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var entityId = id.ToString();
+            var made = await scope.ServiceProvider.GetRequiredService<AppDbContext>().AuditEntries.AsNoTracking()
+                .SingleAsync(e => e.Action == AuditAction.Created && e.EntityType == entityType && e.EntityId == entityId, Cancel);
+            using var changes = JsonDocument.Parse(made.Changes);
+            return changes.RootElement.GetProperty("number").GetProperty("new").GetInt32();
+        }
+
+        async Task AssertWordsAsync(string? groupWord, string? printWord)
+        {
+            foreach (var locale in new[] { "fa", "ar", "en" })
+            {
+                var catalog = await ReadAsync($"/store/{locale}/catalog");
+                Assert.Equal(groupWord, Tag(catalog, "groups", groupNumber).GetProperty("word").GetString());
+                Assert.Equal(printWord, Tag(catalog, "prints", printNumber).GetProperty("word").GetString());
+                var onPage = (await ReadAsync($"/store/{locale}/bags/{number}")).GetProperty("group");
+                Assert.Equal((groupNumber, groupWord), (onPage.GetProperty("number").GetInt32(), onPage.GetProperty("word").GetString()));
+            }
+        }
     }
 
     [Fact]
@@ -469,16 +525,17 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task The_store_sends_nothing_of_the_workshops_own()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var (group, print) = (await office.CreateCategoryAsync(), await office.CreatePrintAsync());
         var (id, number) = await office.CreateProductAsync(new
         {
             name = CatalogApi.UniqueName("کیف"),
             description = "دو جیب",
-            categoryId = await office.CreateCategoryAsync(),
+            categoryId = group,
             sizes = SmallAndLarge,
         });
         var (bag, _) = await office.NewBagAsync(id);
         await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/fabric", new { fabricId = await office.CreateFabricAsync() }, Cancel);
-        await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/prints", new { printIds = new[] { await office.CreatePrintAsync() } }, Cancel);
+        await office.PutAsJsonAsync($"{Products}/{id}/patterns/{bag}/prints", new { printIds = new[] { print } }, Cancel);
         await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
 
         // A size with its measures, whose names are then in the answer too (ADR 0081).
@@ -493,16 +550,18 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // committed contract (web/store/openapi/store.json), never a quiet addition.
         string[] allowed =
         [
-            "number", "name", "description", "group", "groupId", "sizes", "patterns", "key", "fabric", "fabricId", "colours",
+            "number", "word", "name", "description", "group", "groupNumber", "sizes", "patterns", "key", "fabric", "fabricId", "colours",
             "id", "text", "lang", "groups", "fabrics", "bags", "photos", "width", "height", "widths", "price",
-            "measures", "depth", "strap", "prints", "printIds", "page", "top", "cutting", "sewing", "checking", "photo",
+            "measures", "depth", "strap", "prints", "printNumbers", "page", "top", "cutting", "sewing", "checking", "photo",
         ];
         Assert.Empty(names.Except(allowed));
 
-        // Neither the model's id nor its bag's: the bag is named by its number alone.
+        // Neither the model's id nor its bag's, nor its group's or a print's: each is named by its number alone.
         var answers = await _visitor.GetStringAsync($"/store/fa/bags/{number}", Cancel) + await _visitor.GetStringAsync("/store/fa/catalog", Cancel);
         Assert.DoesNotContain(id.ToString(), answers, StringComparison.Ordinal);
         Assert.DoesNotContain(bag.ToString(), answers, StringComparison.Ordinal);
+        Assert.DoesNotContain(group.ToString(), answers, StringComparison.Ordinal);
+        Assert.DoesNotContain(print.ToString(), answers, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -570,10 +629,17 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private static List<Guid> Ids(JsonElement catalog, string list) =>
         catalog.GetProperty(list).EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).ToList();
 
+    /// <summary>A group or a print of the catalog's lists, by its number (ADR 0090).</summary>
+    private static JsonElement Tag(JsonElement catalog, string list, int number) =>
+        catalog.GetProperty(list).EnumerateArray().Single(item => item.GetProperty("number").GetInt32() == number);
+
+    private static List<int> Numbers(JsonElement catalog, string list) =>
+        catalog.GetProperty(list).EnumerateArray().Select(item => item.GetProperty("number").GetInt32()).ToList();
+
     private static List<JsonElement> PatternsOf(JsonElement bag) => bag.GetProperty("patterns").EnumerateArray().ToList();
 
-    private static List<Guid> PrintsOf(JsonElement pattern) =>
-        pattern.GetProperty("printIds").EnumerateArray().Select(print => print.GetGuid()).ToList();
+    private static List<int> PrintsOf(JsonElement pattern) =>
+        pattern.GetProperty("printNumbers").EnumerateArray().Select(print => print.GetInt32()).ToList();
 
     private static List<string> ColoursOf(JsonElement pattern) =>
         pattern.GetProperty("colours").EnumerateArray().Select(colour => colour.GetString()!).ToList();

@@ -1,5 +1,5 @@
 import { cardsForHome, type BagCard } from './cards';
-import type { StoreCatalog, StoreOption } from './catalog';
+import type { StoreCatalog, StoreTag } from './catalog';
 import type { StorePhoto } from './photos';
 
 // What the first page shows of the store's bags (task 11.4h, ADR 0087), chosen from the photos the workshop
@@ -40,15 +40,15 @@ export function newestFor(cards: readonly BagCard[], top: BagCard | null): BagCa
  * since one bag's tall photo in a wide frame loses its strap and its foot. Not the bag at the top of the page
  * while the group has two others; one photo for a group of one bag, none for one with no photo.
  */
-export function pairFor(cards: readonly BagCard[], group: StoreOption, top: BagCard | null): StorePhoto[] {
-  const candidates = cards.filter((card) => card.group?.id === group.id && card.photos.length > 0);
+export function pairFor(cards: readonly BagCard[], group: StoreTag, top: BagCard | null): StorePhoto[] {
+  const candidates = cards.filter((card) => card.group?.number === group.number && card.photos.length > 0);
   const others = candidates.filter((card) => card !== top);
   return cardsForHome(others.length > 1 ? others : candidates, 2).flatMap((card) => card.photos.slice(0, 1));
 }
 
 /** A print and the bag whose photo shows its cloth. */
 export interface PrintCloth {
-  print: StoreOption;
+  print: StoreTag;
   photo: StorePhoto;
 }
 
@@ -62,7 +62,7 @@ export function printsForHome(catalog: StoreCatalog, cards: readonly BagCard[]):
   return catalog.prints
     .map((print) => ({
       print,
-      bags: cards.filter((card) => card.photos.length > 0 && card.prints.some((each) => each.id === print.id)),
+      bags: cards.filter((card) => card.photos.length > 0 && card.prints.some((each) => each.number === print.number)),
     }))
     .sort((a, b) => b.bags.length - a.bags.length)
     .slice(0, homePrints)

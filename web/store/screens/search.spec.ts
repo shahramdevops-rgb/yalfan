@@ -4,7 +4,7 @@ import { messagesFor } from '../src/i18n/messages';
 import { links } from '../src/shell/links';
 import { desktopOnly, onPage, phoneOnly } from './open';
 import { storeApiDown } from './ports';
-import { ids } from './sample';
+import { named } from './sample';
 
 // The search (11.3d, ADR 0065): the header's field on a computer, a sheet on a phone, and what it finds
 // in the list, kept in the address beside the filters. What finds what is src/catalog/search.test.ts's.
@@ -58,7 +58,7 @@ test('the filters narrow what a search found, and a new search looks among every
     // No hand bag is green, so that group is not offered.
     await expect(chip(page, fa.list.groups, 'کیف دستی')).toHaveCount(0);
     await chip(page, fa.list.groups, 'کیف دوشی').click();
-    await expect(page).toHaveURL(links.bags('fa', { search, group: ids.group('shoulder') }));
+    await expect(page).toHaveURL(links.bags('fa', { search, group: named.group('shoulder') }));
     await expect(count(page)).toHaveText('۵ کیف');
     await expect(field(page)).toHaveValue(search);
 
@@ -132,7 +132,7 @@ test('a search that finds nothing says so and leads to every bag', async ({ page
 
 test('filters that leave nothing of a search are cleared without it', async ({ page }) => {
   phoneOnly();
-  const none = { search: 'کوله', group: ids.group('hand') };
+  const none = { search: 'کوله', group: named.group('hand') };
   await onPage(page, links.bags('fa', none), { status: 200, heading: 'کیف دستی' }, async () => {
     await expect(main(page).getByText(fa.list.none)).toBeVisible();
     await main(page).getByRole('link', { name: fa.list.clear }).click();

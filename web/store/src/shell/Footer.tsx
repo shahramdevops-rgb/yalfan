@@ -1,19 +1,19 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { StoreOption } from '../catalog/catalog';
+import type { StoreTag } from '../catalog/catalog';
 import { LocalText } from '../catalog/LocalText';
 import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
 import { instagramHref } from './contact';
 import { LanguageSwitch } from './LanguageSwitch';
-import { links } from './links';
+import { addressOf, links } from './links';
 import { Wordmark } from './Wordmark';
 
 interface FooterProps {
   locale: Locale;
   words: Messages['shell'];
   brand: string;
-  groups: StoreOption[];
+  groups: StoreTag[];
 }
 
 /**
@@ -35,7 +35,7 @@ export function Footer({ locale, words, brand, groups }: FooterProps) {
           </div>
           <FooterColumn id="footer-shop" title={words.shop}>
             {groups.map((group) => (
-              <FooterLink key={group.id} href={links.bags(locale, { group: group.id })}>
+              <FooterLink key={group.number} href={links.bags(locale, { group: addressOf(group) })}>
                 <LocalText value={group.name} locale={locale} />
               </FooterLink>
             ))}

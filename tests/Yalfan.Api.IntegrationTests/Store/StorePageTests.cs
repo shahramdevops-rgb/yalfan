@@ -136,7 +136,8 @@ public sealed class StorePageTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         Assert.True(GroupOf(await PageAsync(office), group).GetProperty("isShown").GetBoolean());
         var catalog = await CatalogAsync("en");
-        var shown = catalog.GetProperty("groups").EnumerateArray().Single(each => each.GetProperty("id").GetGuid() == group);
+        var number = await factory.GroupNumberAsync(group);
+        var shown = catalog.GetProperty("groups").EnumerateArray().Single(each => each.GetProperty("number").GetInt32() == number);
         Assert.Equal(photo, shown.GetProperty("photo").GetProperty("id").GetGuid());
         Assert.DoesNotContain(othersPhoto.ToString(), catalog.ToString(), StringComparison.Ordinal);
 

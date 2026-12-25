@@ -62,7 +62,7 @@ He accepted this plan (1405/10/03, «اره خوبه همین روشروع کن�
 
 11. **A row «طرح پارچه» between «نوع کیف» and «رنگ»**, as drawn, any number chosen, a bag with any of them found. Not
     «طرح» alone: that is what a bag's page calls the choice among a model's bags. Arabic «النقشة», English "Print".
-12. **In the address as `print=<id>,<id>`**, in the catalog's order, so one choice has one address and the language
+12. **In the address as `print=<id>,<id>`** (*`print=kilim-1,leopard-2` since ADR 0090*), in the catalog's order, so one choice has one address and the language
     switch keeps it, as the group's is (ADR 0064).
 13. **No choice offered is empty** (ADR 0064). The prints offered are those of the group's bags; the colours those of
     the bags with the chosen group and prints; another group, or a print taken off, drops what its bags do not have.

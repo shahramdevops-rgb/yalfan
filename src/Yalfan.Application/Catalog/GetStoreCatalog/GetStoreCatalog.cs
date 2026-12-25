@@ -15,15 +15,15 @@ public sealed record GetStoreCatalogQuery(string? Locale);
 
 /// <summary>
 /// The shown bags, newest first, and the groups, fabrics, prints and colours they use, for the filters: the
-/// groups, fabrics and prints in the order they were added (their ids are time-ordered), the store sorting them
-/// in its own language; the colours by their code (ADR 0069), in the fixed order of the thirteen, each
+/// groups, fabrics and prints in the order they were added (by their numbers, the fabrics by their time-ordered ids),
+/// the store sorting them in its own language; the colours by their code (ADR 0069), in the fixed order of the thirteen, each
 /// frontend having its own words for them. <paramref name="Page"/> is the first page's photos of the workshop's own.
 /// </summary>
 public sealed record StoreCatalog(
     StorePage Page,
     IReadOnlyList<StoreGroup> Groups,
     IReadOnlyList<StoreOption> Fabrics,
-    IReadOnlyList<StoreOption> Prints,
+    IReadOnlyList<StoreTag> Prints,
     IReadOnlyList<ColourFamily> Colours,
     IReadOnlyList<StoreBagSummary> Bags);
 
@@ -34,14 +34,14 @@ public sealed record StoreCatalog(
 public sealed record StorePage(StorePhoto? Top, StorePhoto? Cutting, StorePhoto? Sewing, StorePhoto? Checking);
 
 /// <summary>
-/// A model as a list shows it: one card per pattern (11.0b). <paramref name="GroupId"/> and each
+/// A model as a list shows it: one card per pattern (11.0b). <paramref name="GroupNumber"/> and each
 /// pattern's fabric and prints name an item of the catalog's lists. <paramref name="Price"/> is in Rial, the same for
 /// all its patterns; null until the workshop has typed it, and always in Arabic and English (ADR 0079).
 /// </summary>
 public sealed record StoreBagSummary(
     int Number,
     StoreText Name,
-    Guid? GroupId,
+    int? GroupNumber,
     long? Price,
     IReadOnlyList<StorePatternSummary> Patterns);
 
@@ -49,7 +49,7 @@ public sealed record StoreBagSummary(
 /// One of a model's bags in the store (task 11.4i). <paramref name="Key"/> is its number in the model,
 /// which names it in the store's address and in the code said on the telephone: short, and never given to
 /// another. <paramref name="FabricId"/> is null when the workshop has not said what it is made of;
-/// <paramref name="PrintIds"/> are the prints a buyer finds it by, none to three, on no page's words (ADR 0085);
+/// <paramref name="PrintNumbers"/> are the prints a buyer finds it by, none to three, on no page's words (ADR 0085);
 /// <paramref name="Colours"/> are guessed from its main photo (ADR 0069), up to three, most first.
 /// <paramref name="Photos"/> are its first two, or one: the card's, and the one shown under the pointer
 /// (ADR 0068); its page answers them all.
@@ -57,7 +57,7 @@ public sealed record StoreBagSummary(
 public sealed record StorePatternSummary(
     int Key,
     Guid? FabricId,
-    IReadOnlyList<Guid> PrintIds,
+    IReadOnlyList<int> PrintNumbers,
     IReadOnlyList<ColourFamily> Colours,
     IReadOnlyList<StorePhoto> Photos);
 
@@ -89,9 +89,10 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
             .Where(m => m.Group is not null)
             .Select(m => m.Group!)
             .DistinctBy(group => group.Id)
-            .OrderBy(group => group.Id)
+            .OrderBy(group => group.Number)
             .Select(group => new StoreGroup(
-                group.Id,
+                group.Number,
+                group.AddressWord,
                 StoreShelf.Name(group.Names, locale.Value),
                 PagePhoto(StorePagePlace.Group, group.Id)))
             .ToList();
@@ -103,14 +104,14 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
             .Select(p => p.Fabric!)
             .DistinctBy(fabric => fabric.Id)
             .OrderBy(fabric => fabric.Id)
-            .Select(fabric => StoreShelf.Option(fabric.Id, fabric.Names, locale.Value))
+            .Select(fabric => StoreShelf.Option(fabric, locale.Value))
             .ToList();
 
         var prints = patterns
             .SelectMany(p => p.Prints)
             .DistinctBy(print => print.Id)
-            .OrderBy(print => print.Id)
-            .Select(print => StoreShelf.Option(print.Id, print.Names, locale.Value))
+            .OrderBy(print => print.Number)
+            .Select(print => StoreShelf.Tag(print, locale.Value))
             .ToList();
 
         var colours = patterns.SelectMany(p => p.Colours).Distinct().Order().ToList();
@@ -119,13 +120,13 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
             .Select(m => new StoreBagSummary(
                 m.Model.Number,
                 StoreShelf.ModelName(m.Model, locale.Value),
-                m.Group?.Id,
+                m.Group?.Number,
                 StoreShelf.Price(m.Model, locale.Value),
                 m.Patterns
                     .Select(p => new StorePatternSummary(
                         p.Key,
                         p.Fabric?.Id,
-                        p.Prints.Select(print => print.Id).ToList(),
+                        p.Prints.Select(print => print.Number).ToList(),
                         p.Colours,
                         p.Photos.Take(CardPhotos).Select(StoreShelf.Photo).ToList()))
                     .ToList()))

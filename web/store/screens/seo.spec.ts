@@ -3,7 +3,7 @@ import { messagesFor } from '../src/i18n/messages';
 import { links } from '../src/shell/links';
 import { phoneOnly } from './open';
 import { storeApiDown } from './ports';
-import { bagOf, catalogs, ids } from './sample';
+import { bagOf, catalogs, named } from './sample';
 
 // What the store tells a search engine and a messenger of its pages (task 11.6, ADR 0088), read from the
 // server's own answer with no script run, as they read it.
@@ -74,7 +74,7 @@ test('a list says the way to it, and a search nothing', async ({ page }) => {
     return steps((await told(page)).BreadcrumbList);
   };
   expect(await wayTo('/en/bags')).toEqual(['Home', 'All bags']);
-  expect(await wayTo(links.bags('en', { group: ids.group('hand') }))).toEqual(['Home', 'All bags', 'Handbags']);
+  expect(await wayTo(links.bags('en', { group: named.group('hand') }))).toEqual(['Home', 'All bags', 'Handbags']);
   expect(await wayTo(links.bags('en', { colours: ['navy'] }))).toEqual(['Home', 'All bags', 'Navy bags']);
   await page.goto(links.bags('fa', { search: 'کتان' }));
   expect(await told(page)).toEqual({});
@@ -111,7 +111,7 @@ test('a link sent to someone opens with the photo and the name of what it leads 
   await expect(meta(page, 'og:url')).toHaveCount(0);
 
   // A list by its first bag's.
-  await page.goto(links.bags('fa', { group: ids.group('shoulder') }));
+  await page.goto(links.bags('fa', { group: named.group('shoulder') }));
   await expect(meta(page, 'og:title')).toHaveAttribute('content', /^کیف دوشی/);
   expect(await picture()).toContain(catalogs.fa.bags[1]!.patterns[0]!.photos[0]!.id);
 
@@ -123,7 +123,7 @@ test('a link sent to someone opens with the photo and the name of what it leads 
   expect(await picture()).toBe(bagPhoto(1));
 
   // A choice that leaves no bag, and a page with none of its own, by the newest one's, the title still their own.
-  await page.goto(links.bags('fa', { group: ids.group('hand'), colours: ['green'] }));
+  await page.goto(links.bags('fa', { group: named.group('hand'), colours: ['green'] }));
   await expect(meta(page, 'og:title')).toHaveAttribute('content', /^کیف دستی/);
   expect(await picture()).toBe(bagPhoto(1));
   await page.goto(links.story('en'));

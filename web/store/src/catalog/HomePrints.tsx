@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
-import { links } from '../shell/links';
+import { addressOf, links } from '../shell/links';
 import { SectionHead } from '../shell/SectionHead';
 import { BagPhoto } from './BagPhoto';
 import { relOf } from './choice';
@@ -37,9 +37,9 @@ export function HomePrints({ prints, locale, words }: HomePrintsProps) {
       <SectionHead id="prints">{words.home.prints}</SectionHead>
       <ul className={`grid gap-x-4 gap-y-6 ${grids[prints.length] ?? 'grid-cols-3 wide:grid-cols-4'}`}>
         {prints.map(({ print, photo }) => {
-          const list = { prints: [print.id] };
+          const list = { prints: [addressOf(print)] };
           return (
-            <li key={print.id}>
+            <li key={print.number}>
               <Link
                 href={links.bags(locale, list)}
                 rel={relOf(list)}

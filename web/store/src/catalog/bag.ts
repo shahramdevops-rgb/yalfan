@@ -47,6 +47,6 @@ export function cardsBeside(cards: readonly BagCard[], number: number, limit: nu
   const here = models.findIndex((card) => card.number === number);
   const group = models[here]?.group;
   const others = [...models.slice(here + 1), ...models.slice(0, Math.max(here, 0))];
-  const alike = (card: BagCard) => group != null && card.group?.id === group.id;
+  const alike = (card: BagCard) => group != null && card.group?.number === group.number;
   return [...others.filter(alike), ...others.filter((card) => !alike(card))].slice(0, limit);
 }

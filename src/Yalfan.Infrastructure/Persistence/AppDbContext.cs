@@ -78,6 +78,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
         // never get the same number.
         modelBuilder.HasSequence<int>(ProductNumberSequence.Name).StartsAt(Product.FirstNumber);
 
+        // The groups' and the prints' numbers in the store's addresses, for the same reason (ADR 0090).
+        modelBuilder.HasSequence<int>(StoreNumberSequences.Categories);
+        modelBuilder.HasSequence<int>(StoreNumberSequences.Prints);
+
         // Production order numbers, for the same reason (ADR 0034).
         modelBuilder.HasSequence<int>(ProductionOrderNumberSequence.Name).StartsAt(ProductionOrder.FirstNumber);
 

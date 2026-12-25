@@ -23,6 +23,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence<int>("category_numbers");
+
+            modelBuilder.HasSequence<int>("print_numbers");
+
             modelBuilder.HasSequence<int>("product_numbers")
                 .StartsAt(101L);
 
@@ -102,8 +106,16 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
                     b.HasKey("Id")
                         .HasName("pk_categories");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_categories_number");
 
                     b.ToTable("categories", (string)null);
                 });
@@ -134,8 +146,16 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
                     b.HasKey("Id")
                         .HasName("pk_prints");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_prints_number");
 
                     b.ToTable("prints", (string)null);
                 });

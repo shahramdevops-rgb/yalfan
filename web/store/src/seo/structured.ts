@@ -4,7 +4,7 @@ import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
 import { fill } from '../i18n/numbers';
 import { instagramHref, phoneNumber } from '../shell/contact';
-import { bagPath, bagsPath, links } from '../shell/links';
+import { addressOf, bagPath, bagsPath, links } from '../shell/links';
 import { pictureOf } from './share';
 
 // What the pages say of themselves to a search engine in its own terms (schema.org, written as JSON-LD; task
@@ -40,7 +40,7 @@ export function wayTo(locale: Locale, steps: readonly Step[]) {
 export function wayToBag(locale: Locale, words: Messages, bag: StoreBag) {
   return wayTo(locale, [
     { name: words.shell.all, path: bagsPath() },
-    ...(bag.group ? [{ name: bag.group.name.text, path: bagsPath({ group: bag.group.id }) }] : []),
+    ...(bag.group ? [{ name: bag.group.name.text, path: bagsPath({ group: addressOf(bag.group) }) }] : []),
     { name: bag.name.text },
   ]);
 }

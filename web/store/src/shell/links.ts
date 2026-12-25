@@ -3,7 +3,10 @@ import type { Locale } from '../i18n/locales';
 // The store's addresses, in one place, so every part of it leads to the same pages. The store is not
 // public before 11.7.
 
-/** What the address of the list of bags holds: a search, the choice of a group, prints and colours, its order, the page. */
+/**
+ * What the address of the list of bags holds: a search, the choice of a group, prints and colours, its order, the page.
+ * The group and the prints as an address names them (`addressOf`).
+ */
 export interface ListQuery {
   search?: string;
   group?: string;
@@ -18,8 +21,25 @@ export interface ListQuery {
 export const searchKey = 'q';
 
 /**
- * The list's address after the language: every bag, or those a choice leaves. The ids are the API's
- * own, the same in every language, so the language switch keeps the choice. The first page has no
+ * A group or a print as an address names it (task 11.6c, ADR 0090): `handbags-1`, its word to be read and its number to
+ * be found by, or the number alone while it has no English name. The same in every language, so the language switch
+ * keeps the choice.
+ */
+export function addressOf({ number, word }: { number: number; word: string | null }): string {
+  return word === null ? String(number) : `${word}-${number}`;
+}
+
+/**
+ * The number of the group or the print an address names, whatever word stands before it, so an address sent before its
+ * name was changed opens it still; nothing when the address ends in no number.
+ */
+export function numberNamed(address: string): number | null {
+  const number = /(?:^|-)([1-9]\d{0,8})$/.exec(address)?.[1];
+  return number === undefined ? null : Number(number);
+}
+
+/**
+ * The list's address after the language: every bag, or those a choice leaves. The first page has no
  * number, so it has one address.
  */
 export function bagsPath({ search, group, prints = [], colours = [], sort, page = 1 }: ListQuery = {}): string {
@@ -82,9 +102,11 @@ export const links = {
 
 /**
  * Whether a link of the header leads to the page that is open: the same path and, in the list, the
- * same group, whatever is searched for in it and whatever prints, colours and page are chosen.
+ * same group, whatever word the address has for it, is searched for in it, and whatever prints, colours and page are
+ * chosen.
  */
 export function leadsHere(href: string, pathname: string, query: URLSearchParams): boolean {
   const [path, search] = href.split('?');
-  return path === pathname && (new URLSearchParams(search).get('group') ?? '') === (query.get('group') ?? '');
+  const groupIn = (each: URLSearchParams) => numberNamed(each.get('group') ?? '');
+  return path === pathname && groupIn(new URLSearchParams(search)) === groupIn(query);
 }

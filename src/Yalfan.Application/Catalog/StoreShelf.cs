@@ -13,14 +13,21 @@ namespace Yalfan.Application.Catalog;
 /// </summary>
 public sealed record StoreText(string Text, Locale Lang);
 
-/// <summary>A group, fabric, print or size in the store, by its id and its name.</summary>
+/// <summary>A fabric in the store, by its id and its name.</summary>
 public sealed record StoreOption(Guid Id, StoreText Name);
 
 /// <summary>
-/// A group in the store, with the wide photo the workshop put on the first page for it, or null while it has
-/// none and the page shows the group's own bags (task 11.4h, ADR 0087).
+/// A group or a print: what a buyer finds bags by, whose list has an address of its own (task 11.6c, ADR 0090).
+/// <paramref name="Number"/> is what the address names it by and never changes; <paramref name="Word"/> stands before it
+/// to be read, <c>handbags-1</c>, made from its English name and the same in every language; null while it has none.
 /// </summary>
-public sealed record StoreGroup(Guid Id, StoreText Name, StorePhoto? Photo);
+public sealed record StoreTag(int Number, string? Word, StoreText Name);
+
+/// <summary>
+/// A group in the store, as a <see cref="StoreTag"/>, with the wide photo the workshop put on the first page for it, or
+/// null while it has none and the page shows the group's own bags (task 11.4h, ADR 0087).
+/// </summary>
+public sealed record StoreGroup(int Number, string? Word, StoreText Name, StorePhoto? Photo);
 
 /// <summary>One of a model's sizes, and how large a bag of it is, or null when nobody has measured it (ADR 0081).</summary>
 public sealed record StoreSize(Guid Id, StoreText Name, MeasuresDetails? Measures);
@@ -133,7 +140,11 @@ internal static class StoreShelf
         return new StoreText(row.Name, row.Locale);
     }
 
-    public static StoreOption Option(Guid id, IEnumerable<NameTranslation> names, Locale locale) => new(id, Name(names, locale));
+    public static StoreOption Option(Fabric fabric, Locale locale) => new(fabric.Id, Name(fabric.Names, locale));
+
+    public static StoreTag Tag(Category group, Locale locale) => new(group.Number, group.AddressWord, Name(group.Names, locale));
+
+    public static StoreTag Tag(Print print, Locale locale) => new(print.Number, print.AddressWord, Name(print.Names, locale));
 
     public static StoreSize Size(ProductSize size, Locale locale) => new(size.Id, Name(size.Names, locale), Measures(size.Measures));
 
@@ -198,7 +209,7 @@ internal static class StoreShelf
                 return new ShelfPattern(
                     pattern.Number,
                     pattern.FabricId is { } fabricId ? fabrics.GetValueOrDefault(fabricId) : null,
-                    pattern.PrintIds.Where(prints.ContainsKey).Select(id => prints[id]).ToList(),
+                    pattern.PrintIds.Where(prints.ContainsKey).Select(id => prints[id]).OrderBy(print => print.Number).ToList(),
                     pattern.ColoursShown(inOrder[0].Colours),
                     inOrder);
             })

@@ -17,18 +17,11 @@ public sealed class CreatePrintValidator : AbstractValidator<CreatePrintCommand>
     }
 }
 
-internal sealed class CreatePrintHandler(IAppDbContext db) : ICommandHandler<CreatePrintCommand, CatalogListItem>
+internal sealed class CreatePrintHandler(IAppDbContext db, IStoreNumbers numbers) : ICommandHandler<CreatePrintCommand, CatalogListItem>
 {
     public async Task<Result<CatalogListItem>> Handle(CreatePrintCommand command, CancellationToken cancellationToken)
     {
-        var created = Print.Create(command.Name);
-        if (created.IsFailure)
-        {
-            return created.Error;
-        }
-
-        var print = created.Value;
-        var name = print.PersianName;
+        var name = PersianText.Normalize(command.Name);
 
         // Checked here for a coded answer; the unique index stops a duplicate that slips past at
         // the same moment.
@@ -37,6 +30,14 @@ internal sealed class CreatePrintHandler(IAppDbContext db) : ICommandHandler<Cre
             return CatalogErrors.NameTaken;
         }
 
+        // Taken last, so a refused name rarely uses up a number.
+        var created = Print.Create(await numbers.NextPrintAsync(cancellationToken), command.Name);
+        if (created.IsFailure)
+        {
+            return created.Error;
+        }
+
+        var print = created.Value;
         db.Prints.Add(print);
         await db.SaveChangesAsync(cancellationToken);
 

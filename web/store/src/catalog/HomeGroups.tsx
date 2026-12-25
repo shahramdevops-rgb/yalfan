@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
 import { countIn } from '../i18n/numbers';
-import { links } from '../shell/links';
+import { addressOf, links } from '../shell/links';
 import { SectionHead } from '../shell/SectionHead';
 import { BagPhoto } from './BagPhoto';
 import type { BagCard } from './cards';
@@ -46,8 +46,11 @@ export function HomeGroups({ catalog, cards, top, locale, words }: HomeGroupsPro
         className={`grid gap-[clamp(1.25rem,2.5vw,1.75rem)] ${grids[groups.length] ?? 'grid-cols-2 wide:grid-cols-3'}`}
       >
         {groups.map((group) => (
-          <li key={group.id}>
-            <Link href={links.bags(locale, { group: group.id })} className="group block rounded-card outline-offset-4">
+          <li key={group.number}>
+            <Link
+              href={links.bags(locale, { group: addressOf(group) })}
+              className="group block rounded-card outline-offset-4"
+            >
               <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-tint">
                 <GroupPhoto group={group} pair={pairFor(cards, group, top)} across={across} />
               </div>
@@ -57,7 +60,11 @@ export function HomeGroups({ catalog, cards, top, locale, words }: HomeGroupsPro
                   <LocalText value={group.name} locale={locale} />
                 </h3>
                 <span className="text-caption text-muted">
-                  {countIn(locale, words.counts.bags, cards.filter((card) => card.group?.id === group.id).length)}
+                  {countIn(
+                    locale,
+                    words.counts.bags,
+                    cards.filter((card) => card.group?.number === group.number).length,
+                  )}
                 </span>
               </div>
             </Link>

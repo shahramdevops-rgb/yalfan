@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
-import type { ColourCode, StoreCatalog, StoreOption, StoreText } from './catalog';
+import type { ColourCode, StoreCatalog, StoreOption, StoreTag, StoreText } from './catalog';
 import type { StorePhoto } from './photos';
 
 /**
@@ -13,11 +13,11 @@ export interface BagCard {
   number: number;
   key: number;
   name: StoreText;
-  group: StoreOption | null;
+  group: StoreTag | null;
   /** What it is made of, or nothing when the workshop has not said. */
   fabric: StoreOption | null;
   /** What is drawn on its cloth, or nothing said (ADR 0085): found and filtered by, never written on the card. */
-  prints: readonly StoreOption[];
+  prints: readonly StoreTag[];
   /** Guessed from its main photo (ADR 0069), most first: found and filtered by, never written on the card. */
   colours: readonly ColourCode[];
   /** Its main photo and the one under the pointer, or fewer (ADR 0068). */
@@ -42,13 +42,13 @@ export interface Cloth {
 
 /** Every card of the store, in the catalog's order: the newest model first, its patterns together. */
 export function cardsOf(catalog: StoreCatalog): BagCard[] {
-  const groups = byId(catalog.groups);
-  const fabrics = byId(catalog.fabrics);
-  const prints = byId(catalog.prints);
+  const groups = byNumber(catalog.groups);
+  const fabrics = new Map(catalog.fabrics.map((fabric) => [fabric.id, fabric]));
+  const prints = byNumber(catalog.prints);
   const priced = hasPrices(catalog);
   return catalog.bags.flatMap((bag) => {
     const cloths = bag.patterns.map((pattern) => ({ key: pattern.key, photo: pattern.photos[0] ?? null }));
-    const group = bag.groupId === null ? null : (groups.get(bag.groupId) ?? null);
+    const group = bag.groupNumber === null ? null : (groups.get(bag.groupNumber) ?? null);
     return bag.patterns.map((pattern) => ({
       price: bag.price ?? (priced ? 'ask' : null),
       number: bag.number,
@@ -57,7 +57,7 @@ export function cardsOf(catalog: StoreCatalog): BagCard[] {
       group,
       // The API lists every fabric its bags name (ADR 0060 point 9).
       fabric: pattern.fabricId === null ? null : (fabrics.get(pattern.fabricId) ?? null),
-      prints: pattern.printIds.flatMap((id) => prints.get(id) ?? []),
+      prints: pattern.printNumbers.flatMap((number) => prints.get(number) ?? []),
       colours: pattern.colours,
       photos: pattern.photos,
       cloths,
@@ -140,6 +140,6 @@ export function upperFirst(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function byId(options: readonly StoreOption[]): Map<string, StoreOption> {
-  return new Map(options.map((option) => [option.id, option]));
+function byNumber(tags: readonly StoreTag[]): Map<number, StoreTag> {
+  return new Map(tags.map((tag) => [tag.number, tag]));
 }

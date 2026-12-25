@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { locales } from '../i18n/locales';
 import { messagesFor } from '../i18n/messages';
 import { cardsOf } from './cards';
-import type { ColourCode, StoreCatalog, StoreOption } from './catalog';
+import type { ColourCode, StoreCatalog, StoreOption, StoreTag } from './catalog';
 import { cardsFound, longestSearch, searchText, searchWords, wordsOf } from './search';
 
 type Names = { fa: string; ar?: string; en?: string };
@@ -43,6 +43,9 @@ const models: {
   },
 ];
 
+/** The number a group or a print has in the lists above, as the workshop added them. */
+const numberIn = (list: Record<string, Names>, name: string) => Object.keys(list).indexOf(name) + 1;
+
 /** The catalog as the API answers it in a language: a name not typed in it yet is the Persian one. */
 const catalogs = locales.map((locale): StoreCatalog => {
   const text = (names: Names) => ({
@@ -51,21 +54,24 @@ const catalogs = locales.map((locale): StoreCatalog => {
   });
   const options = (list: Record<string, Names>): StoreOption[] =>
     Object.entries(list).map(([id, names]) => ({ id, name: text(names) }));
+  // Numbered from 1 in each list, so a group and a print have one number, as they do in the store.
+  const tags = (list: Record<string, Names>): StoreTag[] =>
+    Object.values(list).map((names, index) => ({ number: index + 1, word: null, name: text(names) }));
   return {
     page: { top: null, cutting: null, sewing: null, checking: null },
-    groups: options(groups).map((group) => ({ ...group, photo: null })),
+    groups: tags(groups).map((group) => ({ ...group, photo: null })),
     fabrics: options(fabrics),
-    prints: options(prints),
+    prints: tags(prints),
     colours: ['cream', 'green', 'blue', 'navy'],
     bags: models.map(({ number, names, group, made }) => ({
       number,
       name: text(names),
-      groupId: group,
+      groupNumber: group === null ? null : numberIn(groups, group),
       price: null,
       patterns: made.map(([fabricId, ...colours], index) => ({
         key: index + 1,
         fabricId,
-        printIds: said[`${number}-${index + 1}`] ?? [],
+        printNumbers: (said[`${number}-${index + 1}`] ?? []).map((print) => numberIn(prints, print)),
         colours,
         photos: [],
       })),

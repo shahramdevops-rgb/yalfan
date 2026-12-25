@@ -59,6 +59,7 @@ public static class DependencyInjection
             .AddInterceptors(provider.GetRequiredService<AuditInterceptor>()));
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IProductNumbers, ProductNumberSequence>();
+        services.AddScoped<IStoreNumbers, StoreNumberSequences>();
         services.AddScoped<IProductionOrderNumbers, ProductionOrderNumberSequence>();
         services.AddScoped<IWorkOrderNumbers, WorkOrderNumberSequence>();
         services.AddScoped<ISettlementNumbers, SettlementNumberSequence>();

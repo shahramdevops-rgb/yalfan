@@ -4,7 +4,7 @@ import { messagesFor } from '../src/i18n/messages';
 import { links } from '../src/shell/links';
 import { desktopOnly, onPage, phoneOnly, waitUntilDrawn } from './open';
 import { storeApiDown } from './ports';
-import { ids } from './sample';
+import { named } from './sample';
 
 // A bag's page (11.3b, ADR 0066): the bag of the model and the size are chosen by links and live in
 // the address, `?p=2&s=2` (task 11.4i); a choice takes the place of the one before it; the code is the
@@ -141,7 +141,7 @@ test('the way back, and the bags beside it', async ({ page }) => {
     await expect(path.getByRole('link', { name: en.shell.all })).toHaveAttribute('href', '/en/bags');
     await expect(path.getByRole('link', { name: 'Shoulder bags' })).toHaveAttribute(
       'href',
-      links.bags('en', { group: ids.group('shoulder') }),
+      links.bags('en', { group: named.group('shoulder') }),
     );
     // One per model, the rest of its group first.
     const beside = main(page).getByRole('region', { name: en.bag.more }).getByRole('link');

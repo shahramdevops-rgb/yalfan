@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { StoreBag, StoreOption } from '../catalog/catalog';
+import type { StoreBag, StoreTag } from '../catalog/catalog';
 import type { StorePhoto } from '../catalog/photos';
 import { locales } from '../i18n/locales';
 import { messagesFor } from '../i18n/messages';
@@ -13,7 +13,7 @@ const photo = (id: string, widths = [360, 540, 720, 1080, 1440, 1600]): StorePho
   widths,
 });
 
-const hand: StoreOption = { id: 'hand', name: { text: 'کیف دستی', lang: 'fa' } };
+const hand: StoreTag = { number: 1, word: 'handbags', name: { text: 'کیف دستی', lang: 'fa' } };
 const bag: StoreBag = {
   number: 109,
   name: { text: 'الوند', lang: 'fa' },
@@ -63,7 +63,7 @@ describe('the way to a page', () => {
   it('names each step in order with its whole address, but for the page itself', () => {
     expect(wayToBag('fa', fa, bag).itemListElement).toEqual([
       { '@type': 'ListItem', position: 1, name: 'همهٔ کیف‌ها', item: 'https://yalfan.ir/fa/bags' },
-      { '@type': 'ListItem', position: 2, name: 'کیف دستی', item: 'https://yalfan.ir/fa/bags?group=hand' },
+      { '@type': 'ListItem', position: 2, name: 'کیف دستی', item: 'https://yalfan.ir/fa/bags?group=handbags-1' },
       { '@type': 'ListItem', position: 3, name: 'الوند', item: undefined },
     ]);
     expect(wayTo('en', [{ name: 'Home', path: '' }, { name: 'All bags' }]).itemListElement[0]?.item).toBe(

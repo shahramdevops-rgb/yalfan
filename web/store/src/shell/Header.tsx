@@ -1,9 +1,9 @@
-import type { StoreOption } from '../catalog/catalog';
+import type { StoreTag } from '../catalog/catalog';
 import { LocalText } from '../catalog/LocalText';
 import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
 import { LanguageSwitch } from './LanguageSwitch';
-import { links } from './links';
+import { addressOf, links } from './links';
 import { MenuSheet } from './MenuSheet';
 import { MenuLink, NavLink } from './NavLink';
 import { SearchField } from './SearchField';
@@ -14,7 +14,7 @@ interface HeaderProps {
   locale: Locale;
   words: Messages['shell'];
   /** The bags' groups the store shows, in the order the workshop added them (ADR 0060 point 9). */
-  groups: StoreOption[];
+  groups: StoreTag[];
 }
 
 /**
@@ -32,7 +32,7 @@ export function Header({ locale, words, groups }: HeaderProps) {
           <MenuSheet label={words.menu} closeLabel={words.close} head={wordmark}>
             <nav aria-label={words.nav} className="grid">
               {groups.map((group) => (
-                <MenuLink key={group.id} href={links.bags(locale, { group: group.id })}>
+                <MenuLink key={group.number} href={links.bags(locale, { group: addressOf(group) })}>
                   <LocalText value={group.name} locale={locale} />
                 </MenuLink>
               ))}
@@ -48,7 +48,7 @@ export function Header({ locale, words, groups }: HeaderProps) {
             className="ms-6 hidden min-w-0 flex-wrap gap-x-[clamp(1rem,2vw,2rem)] text-sm wide:flex"
           >
             {groups.map((group) => (
-              <NavLink key={group.id} href={links.bags(locale, { group: group.id })}>
+              <NavLink key={group.number} href={links.bags(locale, { group: addressOf(group) })}>
                 <LocalText value={group.name} locale={locale} />
               </NavLink>
             ))}

@@ -17,18 +17,11 @@ public sealed class CreateCategoryValidator : AbstractValidator<CreateCategoryCo
     }
 }
 
-internal sealed class CreateCategoryHandler(IAppDbContext db) : ICommandHandler<CreateCategoryCommand, CatalogListItem>
+internal sealed class CreateCategoryHandler(IAppDbContext db, IStoreNumbers numbers) : ICommandHandler<CreateCategoryCommand, CatalogListItem>
 {
     public async Task<Result<CatalogListItem>> Handle(CreateCategoryCommand command, CancellationToken cancellationToken)
     {
-        var created = Category.Create(command.Name);
-        if (created.IsFailure)
-        {
-            return created.Error;
-        }
-
-        var category = created.Value;
-        var name = category.PersianName;
+        var name = PersianText.Normalize(command.Name);
 
         // Checked here for a coded answer; the unique index stops a duplicate that slips past at
         // the same moment.
@@ -37,6 +30,14 @@ internal sealed class CreateCategoryHandler(IAppDbContext db) : ICommandHandler<
             return CatalogErrors.NameTaken;
         }
 
+        // Taken last, so a refused name rarely uses up a number.
+        var created = Category.Create(await numbers.NextCategoryAsync(cancellationToken), command.Name);
+        if (created.IsFailure)
+        {
+            return created.Error;
+        }
+
+        var category = created.Value;
         db.Categories.Add(category);
         await db.SaveChangesAsync(cancellationToken);
 

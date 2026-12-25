@@ -67,7 +67,7 @@ public class StoreLanguageTests
         Assert.Equal("قماش", fabric.NameIn(Locale.Ar));
         Assert.Equal("برزنت", fabric.PersianName);
 
-        var category = Category.Create("کوله").Value;
+        var category = Category.Create(1, "کوله").Value;
         Assert.Equal(CatalogErrors.NameTooLong, category.Translate(Locale.En, new string('a', Category.NameMaxLength + 1)).Error);
         Assert.Null(category.NameIn(Locale.En));
     }

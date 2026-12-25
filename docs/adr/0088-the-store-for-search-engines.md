@@ -22,7 +22,7 @@ it.
 1. **Split in its plan into three.** 11.6 is what needs nobody: the code below. 11.6b, the pages' weight and speed kept
    under a budget, comes after 11.4h, which draws the first page again. 11.6c, short addresses for the groups and the
    prints, which are 36-character ids today, comes before the store is public, since an address sent to people cannot
-   be changed after. Search Console and the count of visits go to 11.7: both need the public site.
+   be changed after *(built, ADR 0090)*. Search Console and the count of visits go to 11.7: both need the public site.
 
 ### What a page says to a search engine
 

@@ -182,7 +182,11 @@ workshop puts its own in from the panel (ADR 0087); with it the second look is b
 **11.6b done the same day**: a check that goes red when the first page, a list or a bag's page grows heavier or its photo
 comes later on a phone's slow line, and 60 KB less on every Persian page (ADR 0089); found by it: the photo still comes
 late on a slow line (11.6d, waits for the developer's word).
-**Next:** 11.6c, before the store is public; 11.5e once the workshop has its words.
+**11.6c done the same day**: a group's and a print's list at an address a person can read, `handbags-1`, that a changed
+name never breaks (ADR 0090).
+**Next: the developer's word**, since none left of Phase 11 before the public store is ready without it: 11.6d (the photo
+sooner on a slow line) needs nobody but his yes; 11.2d and 11.7 (the store on the server, then public) wait for his
+word; 11.5e for the workshop's words.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1651,12 +1655,11 @@ is applied for with (O.13), which is slow. Decided with it:
   store's screenshots, so in `check.ps1` and CI; 60 KB of Latin letters taken off every Persian and Arabic page, nothing
   looking different; the first page's picture, red now and then since 11.4h, put right. Left open: whether CI's slower
   machines keep inside the times, seen after the next push. Whole entry and report in docs/roadmap-done.md.
-- **11.6c Short addresses for the groups and the prints.** Split from 11.6 in its plan (1405/10/04), before the store is
-  public, since an address sent to people or kept by a search engine cannot be changed after. Today a group and a print
-  are in the address by a 36-character id (`/fa/bags?group=0b9d5c1e-…`), which also says when the row was made (ADR
-  0060 point 7). To settle in its plan: the word in the address, typed in the panel or made from the English name, and
-  what an old address does when the word is changed. *Done when:* a group's and a print's list open at a short address a
-  person can read, in fa, ar and en, and the ids are in no address of the store.
+- **11.6c Short addresses for the groups and the prints.** Done 1405/10/04 (ADR 0090): `/fa/bags?group=handbags-1`,
+  `?print=leopard-2`, the word from the English name and a number that never changes, the same in fa, ar and en; the
+  number alone while there is no English name; an address with an older word opens the same list and points a search
+  engine at today's; the ids sent to nobody. Nothing in the panel changed. Left for 11.7: an English name for each group
+  and print. Whole entry and report in docs/roadmap-done.md.
 - **11.6d The photo sooner on a slow line.** Found in 11.6b (1405/10/04), waits for the developer's word. On a slow 4G a
   first visitor sees the first page's photo after about 2 seconds and a bag's after 2.75, on an ordinary one after 0.65:
   the brief's 1.5 s is met on the second alone. The photo shares the line with 160 KB of scripts it does not need. To
@@ -1686,7 +1689,8 @@ is applied for with (O.13), which is slow. Decided with it:
   the sitemap given to it and a bag's page passed through Google's rich-results test, and the count of visits, with a
   question for the developer first: what is counted and by what, since the store asks no other domain for anything
   (docs/design/store-brief.md). To ask as well: whether an English page whose names are still in Persian is kept from
-  search engines until it has them (ADR 0088, "Not decided here").
+  search engines until it has them (ADR 0088, "Not decided here"). Before it: an English name for each group and print
+  in «فهرست‌ها», since without one its address is a number alone, `?group=3` (ADR 0090).
   This is also what eNamad is applied for with (O.13). *Done when:* the site is public and indexed.
 - **11.8 The store's assistant.** The developer, 1405/10/03: «توی این پروژه میخام دستیار هوش مصنوعی بذارم که جواب های
   مردم رو بده»; agreed 1405/10/04 as the panel's assistant (3.11) moved to the store. After 3.11 and 11.7, and after

@@ -1,4 +1,5 @@
 import type { components } from '../src/shared/api/schema';
+import { addressOf } from '../src/shell/links.ts';
 import type { Drawing, WorkshopDrawing } from './drawings.ts';
 
 // The catalog the stand-in API answers with (ADR 0063), typed by the store's contract, so a change of
@@ -23,12 +24,16 @@ function text(locale: Locale, names: Names): StoreText {
   return translated === undefined ? { text: names.fa, lang: 'fa' } : { text: translated, lang: locale };
 }
 
+/** A group or a print: its number, and its word in an address, made by the API from its English name (ADR 0090). */
+type Tags = Record<string, readonly [number: number, word: string | null, names: Names]>;
+
 const groups = {
-  hand: ['0b9d5c1e-4a2f-4c3e-9b1a-2f6d8e0c7a11', { fa: 'کیف دستی', ar: 'حقائب اليد', en: 'Handbags' }],
-  shoulder: ['1c8e6d2f-5b3a-4d4f-8c2b-3a7e9f1d8b22', { fa: 'کیف دوشی', ar: 'حقائب الكتف', en: 'Shoulder bags' }],
-  // No English yet: the English pages show it in Persian, marked as Persian (ADR 0060 point 13).
-  backpack: ['2d7f5e3a-6c4b-4e5a-9d3c-4b8f0a2e9c33', { fa: 'کوله‌پشتی', ar: 'حقائب الظهر' }],
-} as const satisfies Record<string, readonly [id: string, names: Names]>;
+  hand: [1, 'handbags', { fa: 'کیف دستی', ar: 'حقائب اليد', en: 'Handbags' }],
+  shoulder: [2, 'shoulder-bags', { fa: 'کیف دوشی', ar: 'حقائب الكتف', en: 'Shoulder bags' }],
+  // No English yet: the English pages show it in Persian, marked as Persian (ADR 0060 point 13), and its address is
+  // its number alone.
+  backpack: [3, null, { fa: 'کوله‌پشتی', ar: 'حقائب الظهر' }],
+} as const satisfies Tags;
 
 const fabrics = {
   suede: ['3e6a4f4b-7d5c-4f6b-8e4d-5c9a1b3f0d44', { fa: 'جیر', ar: 'شمواه', en: 'suede' }],
@@ -38,11 +43,11 @@ const fabrics = {
 
 /** What the workshop says is drawn on a cloth (ADR 0085): no Arabic for one, neither for another. */
 const prints = {
-  kilim: ['a1c5d9e3-1b7f-4a2c-8d6e-9f0b1c2d3e61', { fa: 'گلیم', ar: 'كليم', en: 'Kilim' }],
-  leopard: ['a2d6e0f4-2c80-4b3d-9e7f-0a1c2d3e4f72', { fa: 'پلنگی', ar: 'نقشة الفهد', en: 'Leopard' }],
-  floral: ['a3e7f1a5-3d91-4c4e-8f80-1b2d3e4f5a83', { fa: 'گل‌دار', en: 'Floral' }],
-  paisley: ['a4f8a2b6-4ea2-4d5f-9091-2c3e4f5a6b94', { fa: 'بته‌جقه' }],
-} as const satisfies Record<string, readonly [id: string, names: Names]>;
+  kilim: [1, 'kilim', { fa: 'گلیم', ar: 'كليم', en: 'Kilim' }],
+  leopard: [2, 'leopard', { fa: 'پلنگی', ar: 'نقشة الفهد', en: 'Leopard' }],
+  floral: [3, 'floral', { fa: 'گل‌دار', en: 'Floral' }],
+  paisley: [4, null, { fa: 'بته‌جقه' }],
+} as const satisfies Tags;
 
 /**
  * The cloths' own colours, as the drawings paint them, and the families the API would guess from such a
@@ -292,24 +297,26 @@ const priceIn = (locale: Locale, model: Model) => (locale === 'fa' ? (model.pric
 function catalogIn(locale: Locale): StoreCatalog {
   const options = (list: Record<string, readonly [id: string, names: Names]>) =>
     Object.values(list).map(([id, names]) => ({ id, name: text(locale, names) }));
+  const tags = (list: Tags) =>
+    Object.values(list).map(([number, word, names]) => ({ number, word, name: text(locale, names) }));
   return {
     page: locale === 'en' ? own.page : { top: null, cutting: null, sewing: null, checking: null },
-    groups: options(groups).map((group) => ({
+    groups: tags(groups).map((group) => ({
       ...group,
-      photo: locale === 'en' && group.id === groups.shoulder[0] ? own.shoulder : null,
+      photo: locale === 'en' && group.number === groups.shoulder[0] ? own.shoulder : null,
     })),
     fabrics: options(fabrics),
-    prints: options(prints),
+    prints: tags(prints),
     colours: [...coloursUsed],
     bags: models.map((model, index) => ({
       number: newest - index,
       name: text(locale, model.names),
-      groupId: model.group === null ? null : groups[model.group][0],
+      groupNumber: model.group === null ? null : groups[model.group][0],
       price: priceIn(locale, model),
       patterns: patternsOf(model).map(({ key, fabric, colour, guessed }, place) => ({
         key,
         fabricId: model.unsaid ? null : fabrics[fabric][0],
-        printIds: printsOf(fabric, colour).map((print) => prints[print][0]),
+        printNumbers: printsOf(fabric, colour).map((print) => prints[print][0]),
         colours: guessed,
         // The card's two, as the API sends them.
         photos: photos(index, place).slice(0, 2),
@@ -326,11 +333,12 @@ export function bagOf(locale: Locale, number: number): StoreBag | null {
     return null;
   }
   const option = ([id, names]: readonly [id: string, names: Names]) => ({ id, name: text(locale, names) });
+  const tag = ([number, word, names]: Tags[string]) => ({ number, word, name: text(locale, names) });
   return {
     number,
     name: text(locale, model.names),
     description: model.about ? text(locale, model.about) : null,
-    group: model.group === null ? null : option(groups[model.group]),
+    group: model.group === null ? null : tag(groups[model.group]),
     price: priceIn(locale, model),
     measures: model.measures ?? null,
     sizes: model.sized
@@ -355,10 +363,10 @@ export const catalogs: Record<Locale, StoreCatalog> = {
   en: catalogIn('en'),
 };
 
-/** The ids a test writes into an address, by the names above. */
-export const ids = {
-  group: (name: keyof typeof groups) => groups[name][0],
-  print: (name: keyof typeof prints) => prints[name][0],
+/** A group and a print as an address names them (ADR 0090), by the names above. */
+export const named = {
+  group: (name: keyof typeof groups) => addressOf({ number: groups[name][0], word: groups[name][1] }),
+  print: (name: keyof typeof prints) => addressOf({ number: prints[name][0], word: prints[name][1] }),
 };
 
 /** How many cards the store has of these bags, one per bag of a model. */

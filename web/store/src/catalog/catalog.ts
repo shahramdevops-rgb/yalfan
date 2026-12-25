@@ -13,6 +13,8 @@ export type StoreCatalog = components['schemas']['StoreCatalog'];
 export type StoreBag = components['schemas']['StoreBag'];
 export type StorePattern = components['schemas']['StorePattern'];
 export type StoreOption = components['schemas']['StoreOption'];
+/** A group or a print, known by its number, with the word its address is read by (ADR 0090), or none. */
+export type StoreTag = components['schemas']['StoreTag'];
 /** A group of bags, with the photo the workshop put in for it on the first page (ADR 0087), or none. */
 export type StoreGroup = components['schemas']['StoreGroup'];
 /** The workshop's own photos on the first page, each null while the page shows the bags' in its place. */

@@ -174,7 +174,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/StoreOption"
+                "$ref": "#/components/schemas/StoreTag"
               }
             ]
           },
@@ -213,7 +213,7 @@
         "required": [
           "number",
           "name",
-          "groupId",
+          "groupNumber",
           "price",
           "patterns"
         ],
@@ -226,12 +226,12 @@
           "name": {
             "$ref": "#/components/schemas/StoreText"
           },
-          "groupId": {
+          "groupNumber": {
             "type": [
               "null",
-              "string"
+              "integer"
             ],
-            "format": "uuid"
+            "format": "int32"
           },
           "price": {
             "type": [
@@ -277,7 +277,7 @@
           "prints": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StoreOption"
+              "$ref": "#/components/schemas/StoreTag"
             }
           },
           "colours": {
@@ -296,15 +296,22 @@
       },
       "StoreGroup": {
         "required": [
-          "id",
+          "number",
+          "word",
           "name",
           "photo"
         ],
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "word": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "name": {
             "$ref": "#/components/schemas/StoreText"
@@ -429,7 +436,7 @@
         "required": [
           "key",
           "fabricId",
-          "printIds",
+          "printNumbers",
           "colours",
           "photos"
         ],
@@ -446,11 +453,11 @@
             ],
             "format": "uuid"
           },
-          "printIds": {
+          "printNumbers": {
             "type": "array",
             "items": {
-              "type": "string",
-              "format": "uuid"
+              "type": "integer",
+              "format": "int32"
             }
           },
           "colours": {
@@ -521,6 +528,29 @@
                 "$ref": "#/components/schemas/MeasuresDetails"
               }
             ]
+          }
+        }
+      },
+      "StoreTag": {
+        "required": [
+          "number",
+          "word",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "word": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/StoreText"
           }
         }
       },

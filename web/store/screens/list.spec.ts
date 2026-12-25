@@ -3,10 +3,10 @@ import { longestSearch } from '../src/catalog/search';
 import { locales } from '../src/i18n/locales';
 import { messagesFor } from '../src/i18n/messages';
 import { fill } from '../src/i18n/numbers';
-import { links } from '../src/shell/links';
+import { addressOf, links } from '../src/shell/links';
 import { desktopOnly, onPage, phoneOnly, waitUntilDrawn } from './open';
 import { storeApiDown } from './ports';
-import { cardCount, catalogs, ids } from './sample';
+import { cardCount, catalogs, named } from './sample';
 
 // The list of bags (11.3, ADR 0064): the choice lives in the address, so it can be
 // sent, Back returns to it, and the server draws it whole for a search engine or a visitor with no
@@ -28,7 +28,7 @@ test('a group and colours are chosen in place, kept in the address, and Back und
     await expect(count).toHaveText('۴۵ کیف');
 
     await chip(page, fa.list.groups, 'کیف دوشی').click();
-    await expect(page).toHaveURL(links.bags('fa', { group: ids.group('shoulder') }));
+    await expect(page).toHaveURL(links.bags('fa', { group: named.group('shoulder') }));
     await expect(page.getByRole('heading', { level: 1, name: 'کیف دوشی' })).toBeVisible();
     await expect(count).toHaveText('۲۲ کیف');
     await expect(cards(page)).toHaveCount(22);
@@ -46,7 +46,7 @@ test('a group and colours are chosen in place, kept in the address, and Back und
     await chip(page, fa.list.colour, 'سرمه‌ای').click();
     await expect(count).toHaveText('۸ کیف');
     // In the catalog's order, whichever was chosen first.
-    const both = { group: ids.group('shoulder'), colours: ['green', 'navy'] };
+    const both = { group: named.group('shoulder'), colours: ['green', 'navy'] };
     await expect(page).toHaveURL(links.bags('fa', both));
     await expect(cards(page)).toHaveCount(8);
 
@@ -61,11 +61,11 @@ test('a group and colours are chosen in place, kept in the address, and Back und
 
 test('another group keeps only the colours it is made in, so no choice offered is empty', async ({ page }) => {
   desktopOnly();
-  const chosen = { group: ids.group('shoulder'), colours: ['green', 'navy'] };
+  const chosen = { group: named.group('shoulder'), colours: ['green', 'navy'] };
   await onPage(page, links.bags('fa', chosen), { status: 200, heading: 'کیف دوشی' }, async () => {
     // No hand bag is green.
     await chip(page, fa.list.groups, 'کیف دستی').click();
-    await expect(page).toHaveURL(links.bags('fa', { group: ids.group('hand'), colours: ['navy'] }));
+    await expect(page).toHaveURL(links.bags('fa', { group: named.group('hand'), colours: ['navy'] }));
     await expect(chip(page, fa.list.colour, 'سبز')).toHaveCount(0);
     await expect(cards(page)).toHaveCount(2);
   });
@@ -73,7 +73,7 @@ test('another group keeps only the colours it is made in, so no choice offered i
 
 test('the workshop’s prints narrow the list, several at once, and are named on no card', async ({ page }) => {
   desktopOnly();
-  const [leopard, floral] = [ids.print('leopard'), ids.print('floral')];
+  const [leopard, floral] = [named.print('leopard'), named.print('floral')];
   await onPage(page, '/fa/bags', { status: 200, heading: fa.shell.all }, async () => {
     const count = main(page).getByRole('status');
     const top = async () => (await cards(page).first().boundingBox())!.y + (await page.evaluate(() => window.scrollY));
@@ -105,7 +105,7 @@ test('the workshop’s prints narrow the list, several at once, and are named on
 
     // Another group keeps a print its bags have, and the choice is taken off at once.
     await chip(page, fa.list.groups, 'کیف دستی').click();
-    await expect(page).toHaveURL(links.bags('fa', { group: ids.group('hand'), prints: [leopard] }));
+    await expect(page).toHaveURL(links.bags('fa', { group: named.group('hand'), prints: [leopard] }));
     await expect(chip(page, fa.list.print, 'گل‌دار')).toHaveCount(0);
     await cards(page).getByRole('link').click();
     await expect(page.getByRole('heading', { level: 1, name: 'هگمتانه جیر قهوه‌ای' })).toBeVisible();
@@ -119,7 +119,7 @@ test('the workshop’s prints narrow the list, several at once, and are named on
 
 test('an address with a choice that has no bag says so and clears it', async ({ page }) => {
   phoneOnly();
-  const none = { group: ids.group('hand'), colours: ['green'] };
+  const none = { group: named.group('hand'), colours: ['green'] };
   await onPage(page, links.bags('fa', none), { status: 200, heading: 'کیف دستی' }, async () => {
     await expect(main(page).getByText(fa.list.none)).toBeVisible();
     await main(page).getByRole('link', { name: fa.list.clear }).click();
@@ -132,7 +132,7 @@ test('what the store does not have is left out of an address, and a page past th
   page,
 }) => {
   phoneOnly();
-  const path = '/fa/bags?group=gone&print=gone,x&colour=%3Cscript%3E,x&page=99&other=1';
+  const path = '/fa/bags?group=gone-99&print=gone,x-99&colour=%3Cscript%3E,x&page=99&other=1';
   await onPage(page, path, { status: 200, heading: fa.shell.all }, async () => {
     await expect(main(page).getByRole('status')).toHaveText('۴۵ کیف');
     await expect(main(page).getByText('صفحهٔ ۲ از ۲')).toBeVisible();
@@ -192,7 +192,7 @@ test('the list is put in order by price, kept as the choice goes on, and the unp
 
     // A group keeps the order; the filters taken off, it stays, since it hides nothing.
     await chip(page, fa.list.groups, 'کیف دوشی').click();
-    await expect(page).toHaveURL(links.bags('fa', { group: ids.group('shoulder'), sort: 'cheap' }));
+    await expect(page).toHaveURL(links.bags('fa', { group: named.group('shoulder'), sort: 'cheap' }));
     await expect(cards(page)).toHaveCount(22);
     await main(page).getByRole('link', { name: fa.list.clear }).click();
     await expect(page).toHaveURL('/fa/bags?sort=cheap');
@@ -221,7 +221,7 @@ test('on a phone whose font comes late, the chosen one is still brought whole in
     await new Promise((resolve) => setTimeout(resolve, 1000));
     await route.continue();
   });
-  const path = links.bags('fa', { group: ids.group('shoulder') });
+  const path = links.bags('fa', { group: named.group('shoulder') });
   await onPage(page, path, { status: 200, heading: 'کیف دوشی' }, async () => {
     // In the middle of its row, as with the font there from the start.
     const middle = async (of: ReturnType<Page['locator']>) => {
@@ -259,7 +259,7 @@ test.describe('what the server sends, before any script', () => {
 
   test('is the whole list, its filters as links, its title and its addresses for search engines', async ({ page }) => {
     phoneOnly();
-    const group = ids.group('shoulder');
+    const group = named.group('shoulder');
     await page.goto(links.bags('en', { group, colours: ['navy'] }));
     await expect(cards(page)).toHaveCount(3);
     await expect(page).toHaveTitle('Shoulder bags | Yalfan');
@@ -281,6 +281,45 @@ test.describe('what the server sends, before any script', () => {
     await expect(chip(page, en.list.groups, 'Handbags')).not.toHaveAttribute('rel');
   });
 
+  test('opens a group and a print by their numbers, whatever word an older address has for them', async ({ page }) => {
+    desktopOnly();
+    // As the developer writes them, not as `links` does: what a buyer sees and sends (ADR 0090).
+    await page.goto('/fa/bags?group=shoulder-bags-2');
+    await expect(cards(page)).toHaveCount(22);
+    const list = 'https://yalfan.ir/fa/bags?group=shoulder-bags-2';
+    const canonical = page.locator('link[rel=canonical]');
+    await expect(canonical).toHaveAttribute('href', list);
+    for (const old of ['satchels-2', '2']) {
+      await page.goto(`/fa/bags?group=${old}`);
+      await expect(page).toHaveTitle('کیف دوشی | یلفان');
+      await expect(canonical).toHaveAttribute('href', list);
+      // The header knows the group that is open, and every link of the page has its word of today.
+      const header = page.getByRole('banner').getByRole('navigation').getByRole('link', { name: 'کیف دوشی' });
+      await expect(header).toHaveAttribute('aria-current', 'page');
+      await expect(chip(page, fa.list.colour, 'سبز')).toHaveAttribute(
+        'href',
+        '/fa/bags?group=shoulder-bags-2&colour=green',
+      );
+    }
+    await page.goto('/ar/bags?print=tiger-2');
+    await expect(canonical).toHaveAttribute('href', 'https://yalfan.ir/ar/bags?print=leopard-2');
+    // One with no English name has its number alone.
+    await page.goto('/en/bags');
+    await expect(chip(page, en.list.groups, 'کوله‌پشتی')).toHaveAttribute('href', '/en/bags?group=3');
+  });
+
+  test('has an id in no link of its pages', async ({ page }) => {
+    desktopOnly();
+    for (const path of ['/fa', links.bags('fa', { group: named.group('shoulder') }), links.bag('fa', 109, 5)]) {
+      await page.goto(path);
+      const addresses = await page
+        .locator('a[href]')
+        .evaluateAll((all) => all.map((link) => link.getAttribute('href')));
+      expect(addresses.length).toBeGreaterThan(10);
+      expect(addresses.filter((address) => /[0-9a-f]{8}-[0-9a-f]{4}-/.test(address ?? ''))).toEqual([]);
+    }
+  });
+
   test('narrows by print with its links, and one print’s list is a page of its own to a search engine', async ({
     page,
   }) => {
@@ -290,12 +329,12 @@ test.describe('what the server sends, before any script', () => {
     await expect(chip(page, en.list.print, 'بته‌جقه').locator('[lang=fa]')).toHaveCount(1);
     await expect(chip(page, en.list.print, 'Leopard')).not.toHaveAttribute('rel');
     await chip(page, en.list.print, 'Leopard').click();
-    await expect(page).toHaveURL(links.bags('en', { prints: [ids.print('leopard')] }));
+    await expect(page).toHaveURL(links.bags('en', { prints: [named.print('leopard')] }));
     await expect(cards(page)).toHaveCount(5);
     await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Leopard bags');
     await expect(page).toHaveTitle('Leopard bags | Yalfan');
     await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /^Leopard bags from Yalfan/);
-    const address = (locale: string) => `https://yalfan.ir/${locale}/bags?print=${ids.print('leopard')}`;
+    const address = (locale: string) => `https://yalfan.ir/${locale}/bags?print=${named.print('leopard')}`;
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', address('en'));
     await expect(page.locator('link[rel=alternate][hreflang=fa]')).toHaveAttribute('href', address('fa'));
     // A second choice beside it is the same bags again.
@@ -305,7 +344,7 @@ test.describe('what the server sends, before any script', () => {
     const persian = page.getByRole('banner').getByRole('link', { name: 'فارسی' });
     await expect(persian).not.toHaveAttribute('rel');
     await persian.click();
-    await expect(page).toHaveURL(links.bags('fa', { prints: [ids.print('leopard')] }));
+    await expect(page).toHaveURL(links.bags('fa', { prints: [named.print('leopard')] }));
     await expect(cards(page)).toHaveCount(5);
     // Two of them, in one value of the address.
     await chip(page, fa.list.print, 'گلیم').click();
@@ -320,7 +359,7 @@ test.describe('what the server sends, before any script', () => {
     await expect(page).toHaveTitle('کیف سرمه‌ای | یلفان');
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://yalfan.ir/fa/bags?colour=navy');
     // Two bags alone: its title still, and every bag's list to a search engine.
-    await page.goto(links.bags('fa', { prints: [ids.print('floral')] }));
+    await page.goto(links.bags('fa', { prints: [named.print('floral')] }));
     await expect(cards(page)).toHaveCount(2);
     await expect(page).toHaveTitle('کیف گل‌دار | یلفان');
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://yalfan.ir/fa/bags');
@@ -360,10 +399,10 @@ test('the sitemap lists every page, one print’s and one colour’s list with b
   const paths = [
     '',
     '/bags',
-    ...catalogs.fa.groups.map((group) => `/bags?group=${group.id}`),
+    ...catalogs.fa.groups.map((group) => `/bags?group=${addressOf(group)}`),
     // Floral and paisley are on two bags each.
-    `/bags?print=${ids.print('kilim')}`,
-    `/bags?print=${ids.print('leopard')}`,
+    `/bags?print=${named.print('kilim')}`,
+    `/bags?print=${named.print('leopard')}`,
     ...['grey', 'cream', 'brown', 'red', 'yellow', 'green', 'navy'].map((colour) => `/bags?colour=${colour}`),
     ...catalogs.fa.bags.map((bag) => `/bags/${bag.number}`),
     '/story',
@@ -390,7 +429,7 @@ for (const locale of locales) {
       { path: `/${locale}/bags`, heading: words.shell.all },
       // One print's, its name in Persian on every page.
       {
-        path: links.bags(locale, { prints: [ids.print('paisley')] }),
+        path: links.bags(locale, { prints: [named.print('paisley')] }),
         heading: fill(words.list.printTitle, { print: 'بته‌جقه' }),
       },
       { path: links.bags(locale, { search: words.shell.search }), heading: words.shell.all },

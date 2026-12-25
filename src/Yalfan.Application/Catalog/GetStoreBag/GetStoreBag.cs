@@ -21,7 +21,7 @@ public sealed record StoreBag(
     int Number,
     StoreText Name,
     StoreText? Description,
-    StoreOption? Group,
+    StoreTag? Group,
     long? Price,
     MeasuresDetails? Measures,
     IReadOnlyList<StoreSize> Sizes,
@@ -59,7 +59,7 @@ internal sealed class GetStoreBagHandler(IAppDbContext db) : IQueryHandler<GetSt
         var patterns = shown.Patterns
             .Select(pattern => new StorePattern(
                 pattern.Key,
-                pattern.Fabric is { } fabric ? StoreShelf.Option(fabric.Id, fabric.Names, locale.Value) : null,
+                pattern.Fabric is { } fabric ? StoreShelf.Option(fabric, locale.Value) : null,
                 pattern.Colours,
                 pattern.Photos.Select(StoreShelf.Photo).ToList()))
             .ToList();
@@ -68,7 +68,7 @@ internal sealed class GetStoreBagHandler(IAppDbContext db) : IQueryHandler<GetSt
             model.Number,
             StoreShelf.ModelName(model, locale.Value),
             StoreShelf.ModelDescription(model, locale.Value),
-            shown.Group is { } group ? StoreShelf.Option(group.Id, group.Names, locale.Value) : null,
+            shown.Group is { } group ? StoreShelf.Tag(group, locale.Value) : null,
             StoreShelf.Price(model, locale.Value),
             // Never beside the sizes': two saves in one instant may leave a model both (ADR 0081 point 9).
             shown.Sizes.Count == 0 ? StoreShelf.Measures(model.Measures) : null,

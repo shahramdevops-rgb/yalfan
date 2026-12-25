@@ -21,7 +21,8 @@ pages. The search was split off in the same plan (11.3d).
 
 ### The choice
 
-1. **What a visitor chooses lives in the address alone**: `/fa/bags?group=<id>&colour=<id>,<id>&page=2`.
+1. **What a visitor chooses lives in the address alone**: `/fa/bags?group=<id>&colour=<id>,<id>&page=2`
+   (*since ADR 0069 and ADR 0090 `?group=handbags-1&colour=green,navy&page=2`*).
    No state in the browser, so a filtered list can be sent to someone, Back returns to it, the language
    switch keeps it (the ids are the same in every language), and the server draws it whole. One choice
    has one address: the colours stand in the catalog's order whichever was chosen first, and the first

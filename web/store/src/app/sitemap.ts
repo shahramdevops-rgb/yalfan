@@ -4,7 +4,7 @@ import { catalogIn } from '../catalog/catalog';
 import { subjectLists } from '../catalog/choice';
 import { firstLocale } from '../i18n/locales';
 import { sitemapEntries } from '../i18n/sitemap';
-import { bagPath, bagsPath, contactPath, storyPath } from '../shell/links';
+import { addressOf, bagPath, bagsPath, contactPath, storyPath } from '../shell/links';
 
 /**
  * /sitemap.xml: every page of the store a search engine should know, each with its other languages
@@ -14,13 +14,13 @@ import { bagPath, bagsPath, contactPath, storyPath } from '../shell/links';
  * it: a search engine asks again later, where a list without the groups and the bags would tell it they are gone.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // The groups' ids and the models' numbers are the same in every language (ADR 0060).
+  // The groups', the prints' and the models' addresses are the same in every language (ADR 0060, ADR 0090).
   const catalog = await catalogIn(firstLocale);
   const { groups, bags } = catalog;
   return sitemapEntries([
     '',
     bagsPath(),
-    ...groups.map((group) => bagsPath({ group: group.id })),
+    ...groups.map((group) => bagsPath({ group: addressOf(group) })),
     ...subjectLists(catalog, cardsOf(catalog)).map((list) => bagsPath(list)),
     ...bags.map((bag) => bagPath(bag.number)),
     storyPath,

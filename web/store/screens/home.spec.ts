@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { messagesFor } from '../src/i18n/messages';
 import { links } from '../src/shell/links';
 import { desktopOnly, onPage, phoneOnly, waitUntilDrawn } from './open';
-import { catalogs, ids } from './sample';
+import { catalogs, named } from './sample';
 
 // The first page (task 11.4h, ADR 0087): each part filled from the bags until the workshop puts its own photo
 // in, each photo leading where it says, and nothing shown twice.
@@ -53,7 +53,7 @@ test('a group shows its two newest bags, of two models, and opens its list', asy
       ].map(([number, key]) => photoOf(number!, key!)),
     );
     await part(page, fa.home.groups).getByRole('link', { name: 'کیف دوشی ۲۲ کیف' }).click();
-    await expect(page).toHaveURL(links.bags('fa', { group: ids.group('shoulder') }));
+    await expect(page).toHaveURL(links.bags('fa', { group: named.group('shoulder') }));
     await waitUntilDrawn(page, 'کیف دوشی');
   });
 });
@@ -84,7 +84,7 @@ test('a print is a close look at its cloth, and opens the bags of it', async ({ 
     expect(new Set(shown).size).toBe(4);
 
     await prints.first().click();
-    await expect(page).toHaveURL(links.bags('fa', { prints: [ids.print('kilim')] }));
+    await expect(page).toHaveURL(links.bags('fa', { prints: [named.print('kilim')] }));
     const chosen = page.getByRole('main').getByRole('group', { name: fa.list.print });
     await expect(chosen.getByRole('link', { name: 'گلیم', exact: true })).toHaveAttribute('aria-current', 'true');
   });

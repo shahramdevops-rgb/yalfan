@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { locales } from '../src/i18n/locales';
 import { messagesFor } from '../src/i18n/messages';
-import { links } from '../src/shell/links';
+import { addressOf, links } from '../src/shell/links';
 import { fill } from '../src/i18n/numbers';
 import { onPage } from './open';
 import { storeApiDown } from './ports';
-import { catalogs, ids } from './sample';
+import { catalogs, named } from './sample';
 
 interface Screen {
   /** The picture's file name, before the width: `home-fa` becomes `home-fa-phone.png`. */
@@ -27,7 +27,7 @@ const oneHeadings = { fa: 'الوند کتان طوسی', ar: 'ألوند كتا
 // left to right. A page added to the store is added here too.
 const screens: Screen[] = locales.flatMap((locale) => {
   const words = messagesFor(locale);
-  const shoulder = catalogs[locale].groups.find((group) => group.id === ids.group('shoulder'))!;
+  const shoulder = catalogs[locale].groups.find((group) => addressOf(group) === named.group('shoulder'))!;
   return [
     // The headline beside the newest bag's photo, the groups, the newest bags, the workshop's steps, the
     // prints (task 11.4h); on the English page the workshop's own photos in some of the places, and a group and
@@ -36,7 +36,7 @@ const screens: Screen[] = locales.flatMap((locale) => {
     // The list with a group and two colours chosen.
     {
       name: `list-${locale}`,
-      path: links.bags(locale, { group: shoulder.id, colours: ['green', 'navy'] }),
+      path: links.bags(locale, { group: addressOf(shoulder), colours: ['green', 'navy'] }),
       status: 200,
       heading: shoulder.name.text,
     },
@@ -44,7 +44,7 @@ const screens: Screen[] = locales.flatMap((locale) => {
     // field, and only the groups and colours it found a bag in.
     {
       name: `search-${locale}`,
-      path: links.bags(locale, { search: searches[locale], group: shoulder.id }),
+      path: links.bags(locale, { search: searches[locale], group: addressOf(shoulder) }),
       status: 200,
       heading: shoulder.name.text,
     },
@@ -77,34 +77,34 @@ screens.push(
   // A group with no English yet: its Persian name as an English page's title, in the store's own face.
   {
     name: 'list-persian-name-en',
-    path: links.bags('en', { group: ids.group('backpack'), colours: ['brown'] }),
+    path: links.bags('en', { group: named.group('backpack'), colours: ['brown'] }),
     status: 200,
     heading: 'کوله‌پشتی',
   },
   // Two of the workshop's prints chosen (task 11.5d), in two groups, and only their bags' colours to choose from.
   {
     name: 'list-prints-fa',
-    path: links.bags('fa', { prints: [ids.print('leopard'), ids.print('floral')] }),
+    path: links.bags('fa', { prints: [named.print('leopard'), named.print('floral')] }),
     status: 200,
     heading: fa.shell.all,
   },
   // One print's list, by its name (task 11.6), in Persian and, not named in English yet, on an English page.
   {
     name: 'list-print-fa',
-    path: links.bags('fa', { prints: [ids.print('leopard')] }),
+    path: links.bags('fa', { prints: [named.print('leopard')] }),
     status: 200,
     heading: fill(fa.list.printTitle, { print: 'پلنگی' }),
   },
   {
     name: 'list-print-persian-name-en',
-    path: links.bags('en', { prints: [ids.print('paisley')] }),
+    path: links.bags('en', { prints: [named.print('paisley')] }),
     status: 200,
     heading: fill(messagesFor('en').list.printTitle, { print: 'بته‌جقه' }),
   },
   { name: 'list-last-fa', path: '/fa/bags?page=2', status: 200, heading: fa.shell.all },
   {
     name: 'list-none-fa',
-    path: links.bags('fa', { group: ids.group('hand'), colours: ['green'] }),
+    path: links.bags('fa', { group: named.group('hand'), colours: ['green'] }),
     status: 200,
     heading: 'کیف دستی',
   },
