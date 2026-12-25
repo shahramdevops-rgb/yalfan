@@ -16,7 +16,8 @@ off the server but never next to the dumps. The server is a ParsPack cloud serve
 capped at 2 GB a day, while what leaves it is not counted (docs/server.md); no provider snapshot is
 taken (ADR 0008 point 44), so the backups are the only way back once real data is on it. Until the
 developer says otherwise it holds test data only (ADR 0008 point 3), and all of 3.3 must be done
-before real data goes on.
+before real data goes on. *(Ended for the store's content by ADR 0062 point 23, 1405/10/04: kept from the
+release that brings the store on.)*
 
 Seen on the server on 1405/09/18, before planning: gpg 2.4.8 and systemd 259 on the host, gpg
 2.4.7 in the `postgres:18` image, Git for Windows' gpg 2.4.9 (with a Windows pinentry) on the

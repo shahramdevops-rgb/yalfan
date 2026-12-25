@@ -185,8 +185,11 @@ comes later on a phone's slow line, and 60 KB less on every Persian page (ADR 00
 name never breaks (ADR 0090).
 **11.6d closed the same day with no code changed**, at the developer's word: on a line really slowed the photo already
 shows in 1.2 to 1.4 seconds, and neither way of bringing it sooner helped (ADR 0089 points 16 to 20).
-**Next: the developer's word**, since none left of Phase 11 before the public store is ready without it: 11.2d and 11.7
-(the store on the server, then public) wait for his word; 11.5e for the workshop's words.
+**11.2d taken at the developer's word and built the same day** (the assistant's proposal, his «تایید میکنم هر دو رو»): the
+store ready for the server, kept from search engines (ADR 0062 points 17 to 23); the release itself waits for him, since
+his ssh key opens it.
+**Next: that release**, which finishes 11.2d and takes everything since 1405/10/02 to the server. Then 11.7 (the store public) at
+his word, and 11.5e for the workshop's words.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -204,8 +207,10 @@ How to use this file:
   چنتا رو باهم دیگه انجام بدیم»): a task is finished and committed here, and several go to the
   server together, when he asks. A task whose "Done when" needs the server is done here first; its
   status line says what waits for the next release, and that release finishes it. Why: until the
-  go-live the server holds test data only, so nothing waits on a release, and one release with its
+  go-live the workshop does not run on the server, so nothing waits on a release, and one release with its
   server check covers several tasks. A critical security fix is the exception, asked for on its own.
+  **From the release that brings the store on (11.2d), what is entered there is kept: never wipe it**
+  (ADR 0062 point 23).
 
 ## Milestones
 
@@ -871,7 +876,9 @@ then 3.2 and 3.3.** 3.0 no longer waits for the line: the adapter is built again
 provider's API, and at the end the developer gives the API key and a real send is tested
 («میتونیم با Mock درست کنیم … در نهایت یه api از من میگیری»). So the refusal above stays as it
 is: 3.1 needs no SMS change, and only 3.1c runs Production, by then with 3.0's adapter.
-**Until the developer says real data goes on the server, it holds test data only** («فعلا هیچ داده
+**Until the developer says real data goes on the server, it holds test data only** (**ended 1405/10/04** for what is entered
+from the release that brings the store on: kept, never wiped, the backups pulled here after a day of entering content;
+ADR 0062 point 23. The unattended copy, 3.3c, still comes before the workshop's work orders and money go on) («فعلا هیچ داده
 واقعی روی سرور نمیبریم»): it is wiped and redeployed freely, and no step waits for a backup. Why:
 anything put there now is a trial and is entered again. 3.3 must be finished before real data goes
 on, on the day the developer names.
@@ -1665,27 +1672,15 @@ is applied for with (O.13), which is slow. Decided with it:
   holding the scripts back gains nothing and the styles inside the page make it later. The check's own slow line, an
   imitation inside Chrome, says worse than a visitor sees; its limits stay. Left for 11.7: a real phone's time, with the
   workshop's own photos. Whole entry and report in docs/roadmap-done.md.
-- **11.2d The store on the server.** Before 11.7, at the developer's word (split from 11.2b in its
-  plan, 1405/09/25, because he keeps the store off the server until it goes public). **Set aside again the
-  same day, after the panel's release, at his word (1405/10/02):** «فعلا نیازی نیستش که سایت اصلی رو بفرستیم
-  روی سرور … میتونی کار های بعدی رو انجام بدی», so 11.4f and 11.4c come first; it waits for his word again.
-  What follows is the plan it had. **Taken next, before 11.4f, at his word (1405/10/02, earlier):** «میخام کم کم سایت رو بفرستم روی سرور که بتونم ایراد های واقعیش رو ببینم و
-  چنتا عکس رو روش اپلود کنم و اسم ها رو درست کنم». Why: some faults show only there (a photo's seconds on the
-  server's processor, still unmeasured; a phone's connection; the server's memory), and the server holds test
-  data only. First, in a session of its own, a release of the panel with 11.4 to 11.4j, so he puts photos and
-  names in there; a few photos before 11.4e only if he keeps their files, since the nightly backup does not
-  hold them yet. To settle in its plan: the store hidden from search engines until 11.7 (the proposal), so a
-  store half made is not found under the workshop's name. In the server's
-  `.env` `STORE_HOST=yalfan.ir` and `COMPOSE_PROFILES=store`, or the profile and the fallback host
-  taken out of `deploy/compose.yml`, the store then always on; the store's image in the shipped file
-  and in `deploy.ps1`'s lists (the survey, the blobs a release lends, which the first release with
-  four images cannot borrow for the store's, the releases kept); `stack-check.ps1 -Server` given the
-  store's site, its certificate, and its check that the bare domain "gets neither app" changed, the
-  bare domain being the store; docs/server.md. With it, the server's memory: it has 3.8 GiB, and
-  ARCHITECTURE 13.1 planned 8 GB from Phase 11. *Done when:* `stack-check.ps1 -Server yalfan` passes
-  with the store's site at `yalfan.ir` and its Let's Encrypt certificate.
+- **11.2d The store on the server.** Built 1405/10/04 (ADR 0062 points 17 to 23), **finished by the next release**: the
+  store always on at `STORE_HOST`, its image shipped with the other three, kept from search engines by the proxy until
+  11.7 with no password, 512 MB of memory at most; a deploy reads what a release runs from its own compose, so a rollback
+  past the store asks for none; the server check covers the store, and the memory left. Tried whole on a throwaway server,
+  the rollback included. **The release, step by step, is under it in docs/roadmap-done.md.** *Done when:*
+  `stack-check.ps1 -Server yalfan` passes with the store's site at `yalfan.ir` and its Let's Encrypt certificate.
 - **11.7 Showcase release.** The catalog goes live on `yalfan.ir` without online payment
-  («به زودی» where it will be). **From 11.6** (1405/10/04), since both need the public site: Google Search Console, with
+  («به زودی» where it will be). **From 11.2d** (ADR 0062 points 8 and 20): the proxy's `noindex` taken out with its check,
+  `www`, a limit on requests, and whether a CDN stands in front. **From 11.6** (1405/10/04), since both need the public site: Google Search Console, with
   the sitemap given to it and a bag's page passed through Google's rich-results test, and the count of visits, with a
   question for the developer first: what is counted and by what, since the store asks no other domain for anything
   (docs/design/store-brief.md). To ask as well: whether an English page whose names are still in Persian is kept from

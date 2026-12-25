@@ -8,9 +8,6 @@
       yalfan/db     deploy/db: PostgreSQL 18 that creates the API's role on its first start
       yalfan/proxy  deploy/proxy: Caddy with the built panel and the workers' and contractors' app
       yalfan/store  deploy/store: the store's server, Next.js (ADR 0062)
-    The store's is built and checked with the others, but not shipped until the store goes public
-    (11.7): the server runs no store until then (deploy/compose.yml, its profile), so the file
-    holds the other three, and a release sends nothing it does not run.
     The tag is the commit, so the tag in the server's .env says exactly what runs and rolling back
     is naming the previous one. A tree with uncommitted changes is refused unless -Tag names
     another tag, because its images are not that commit. A commit built again on fresh base images
@@ -22,8 +19,8 @@
     Docker's own creation time cannot say it: a build whose base images had not changed comes
     whole from the cache, with the creation time of the first.
 
-    With -Save the base images are pulled fresh first, for their security fixes, and the images the
-    server runs are written with docker save, gzipped, to artifacts/images/yalfan-<tag>.tar.gz. The base
+    With -Save the base images are pulled fresh first, for their security fixes, and the four images
+    are written with docker save, gzipped, to artifacts/images/yalfan-<tag>.tar.gz. The base
     images' layers are inside it, so the server loads it with `docker load -i` and pulls nothing
     from Docker Hub, which can drop from an Iranian data centre.
 
@@ -86,15 +83,13 @@ try {
     Invoke-Native docker ($common + @('--file', 'deploy/proxy/Dockerfile', '--tag', $images[2], '.'))
     Invoke-Native docker ($common + @('--file', 'deploy/store/Dockerfile', '--tag', $images[3], '.'))
     Write-Host "Built $($images -join ', ')."
-    # What the server runs, and so what is shipped: not the store's until 11.7 (above).
-    $shipped = $images[0..2]
 
     if ($Save) {
         $directory = Join-Path $repoRoot 'artifacts\images'
         New-Item -ItemType Directory -Path $directory -Force | Out-Null
         $tar = Join-Path $directory "yalfan-$Tag.tar"
         $file = "$tar.gz"
-        Invoke-Native docker (@('save', '--output', $tar) + $shipped)
+        Invoke-Native docker (@('save', '--output', $tar) + $images)
 
         # .NET's gzip, because a PowerShell pipe would read docker's bytes as text.
         $source = [IO.File]::OpenRead($tar)

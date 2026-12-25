@@ -42,7 +42,8 @@ on 1405/09/17 («تأیید است، شروع کن»), changed the login limits 
    always on: switched off, nobody, the owner included, could log in to switch it back. The login
    code is the only message for now. Order: 3.1, 3.0, 3.1b, 3.1c. Why 3.1 needs nothing: its tests
    use the test sender, and only 3.1c runs Production, by then with 3.0's adapter.
-3. **The server holds test data only** until the developer says real data is going on
+3. *(Ended by ADR 0062 point 23, 1405/10/04: from the release that brings the store on, what is entered is kept.)*
+   **The server holds test data only** until the developer says real data is going on
    (1405/09/17): it may be wiped and redeployed freely, and no step of 3.1b to 3.3 waits for a
    backup. 3.3 must be finished before real data goes on.
 
@@ -134,7 +135,8 @@ on 1405/09/17 («تأیید است، شروع کن»), changed the login limits 
 15. **Where the store is served from** stays open until Phase 11 (11.2): the panel and the API stay
     on the Iranian server, under `yalfan.ir`. **Decided by ADR 0062 (task 11.2b):** the same server,
     at `yalfan.ir`, its own image behind the proxy, off the server until it goes public (11.7);
-    foreign visitors' speed measured then, a CDN in front of the store alone if needed.
+    foreign visitors' speed measured then, a CDN in front of the store alone if needed. **Changed by
+    ADR 0062 (task 11.2d):** on the server before that, kept from search engines (points 17 to 23 there).
 
 ### The images and the stack (3.1b)
 
@@ -152,6 +154,8 @@ text: the host name `panel.localhost` (point 22) and the copy to the server move
     Why the panel inside the proxy's image: only Caddy serves it and the Content-Security-Policy is
     written for it, so they change together, and there is one image fewer to build and ship. The
     Caddyfile is validated while the image is built, so a mistake fails there, not on the server.
+    **Changed by ADR 0062 (tasks 11.2b and 11.2d):** four since the store's, `yalfan/store`, is built
+    (11.2b) and shipped (11.2d) with them; so in points 18, 24, 32, 47 and 52.
 17. **The database image's first start creates `yalfan_app`** (`deploy/db/create-app-role.sh`),
     from `YALFAN_APP_PASSWORD`, which psql reads from the environment itself (`\getenv`) and
     quotes, so the password is in neither the script nor a command line, which any process list
@@ -354,7 +358,9 @@ for his password), and opened access through an ssh agent on his machine.
     server sees its ssh connection come from, so no outside service is asked; the server listens
     on nothing but 22, 80 and 443 beyond its loopback addresses; and the bare domain gets no
     panel. **Changed by ADR 0052 (tasks 10.4d and 10.4f):** both sites are checked from outside,
-    each one's certificate on its own (point 16 there), and the bare domain gets neither app. The open ports are judged by the server's own sockets (`ss`), because the first run
+    each one's certificate on its own (point 16 there), and the bare domain gets neither app. **Changed
+    by ADR 0062 (task 11.2d):** the bare domain is the store, checked as a third site, and a made-up
+    name is the one that gets nothing (point 22 there). The open ports are judged by the server's own sockets (`ss`), because the first run
     found that from the developer's home every TCP connection seems to open, even to 192.0.2.1,
     which no machine has: a box on the way answers the handshake itself, so all six closed ports
     looked open. The probe from outside still runs, but only where a connection to 192.0.2.1
@@ -518,7 +524,8 @@ snapshot (point 44).
 44. **No provider snapshot for now** (the developer, 1405/09/18: «اسنپ شات نمیگیرم خیلی هزینه اش
     زیاده»). The server holds test data only (point 3), the way back from a broken server is the
     runbook, and with real data the backups of 3.3. Asked again after go-live, if a real need
-    appears.
+    appears. **Changed by ADR 0062 (task 11.2d):** what the workshop enters is kept from the release that
+    brings the store on, so from then the backups are that way back (point 23 there).
 
 ### The monthly rebuild (3.9)
 
@@ -589,8 +596,8 @@ point 54 at 80%.
     the ones last run. A failed deploy adds nothing and removes nothing.
 52. **The images of every release but the history's last three tags are removed**, the running
     one first among them, so a rollback reaches the two before it, and a rollback keeps the release
-    it left (from C back to B keeps B, C and A). Only `yalfan/api`, `yalfan/db` and `yalfan/proxy`,
-    and never with `-f`, so Docker refuses an image a container uses; then `docker image prune`,
+    it left (from C back to B keeps B, C and A). Only `yalfan/api`, `yalfan/db` and `yalfan/proxy`
+    (and `yalfan/store` since 11.2d), and never with `-f`, so Docker refuses an image a container uses; then `docker image prune`,
     which takes only images left with no name (a trial tag loaded again) that no container uses.
     A history that names fewer than three removes nothing, since an image it does not place could
     be the one a rollback needs; on this server the first removal comes with the third release

@@ -129,15 +129,15 @@ jobs:
           path: artifacts/check/screens
           retention-days: 7
 
-  # The production stack on a clean machine (ADR 0008): the four images built, the three the server
-  # runs saved to the file that goes to it, removed and loaded back from it, started with fresh
+  # The production stack on a clean machine (ADR 0008): the four images built, saved to the
+  # file that goes to the server, removed and loaded back from it, started with fresh
   # secrets, and checked from outside: both apps' sites, the panel's and the app's (ADR 0052), with
   # the security headers, the redirect to HTTPS and each one's door alone, the store's site with its
   # own policy and nonce (ADR 0062), the login limit per IP, the database role that cannot drop a
   # table, each app in Chrome under its policy and installable, and the store in Chrome.
   stack:
     runs-on: ubuntu-latest
-    # Three images built from nothing and four base images pulled on each run.
+    # Four images built from nothing and their base images pulled on each run.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7

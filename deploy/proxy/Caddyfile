@@ -6,7 +6,7 @@
 #   APP_HOST    the workers' and contractors' app,  app.yalfan.ir on the server
 #               /app/* to the API
 #   STORE_HOST  the store, all of it to the store's server but the bags' photos, /photos/* to the
-#               API; yalfan.ir from 11.7, store.localhost until then (deploy/compose.yml)
+#               API                             yalfan.ir on the server
 #   PERSONAL_HOSTS  every host name of the personal site, all of it to that site's own gateway;
 #               personal.localhost where .env names none
 # On the server each site has a Let's Encrypt certificate; in the local and CI checks they are
@@ -44,6 +44,18 @@
 (security_headers) {
 	import common_headers
 	import policy ""
+}
+
+# The store's alone, until it goes public (11.7), which takes this snippet and its two imports out: it
+# is on the internet for the workshop to look at and fill, and half made it must not be found under
+# the workshop's name. On every answer, a photo's and an error's too, since a search engine keeps a
+# picture on its own. Not in robots.txt, which would hide this very line: a search engine that may not
+# open a page can still list its address (ADR 0062 point 20).
+(hidden_from_search) {
+	header {
+		X-Robots-Tag "noindex"
+		defer
+	}
 }
 
 # One app's site: its built files from the folder {args[0]}, and only its own door, {args[1]},
@@ -115,11 +127,13 @@
 {$STORE_HOST} {
 	import common_headers
 	import policy ?
+	import hidden_from_search
 
 	# As at the other sites, Caddy's own errors (502 while the store's server is down) get the headers.
 	handle_errors {
 		import common_headers
 		import policy ""
+		import hidden_from_search
 		respond "{err.status_code} {err.status_text}" {err.status_code}
 	}
 

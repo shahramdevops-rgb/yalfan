@@ -234,14 +234,14 @@ keeps DNS records; the domain's page has only the name servers. Part 3 (DNS) say
    `ns4.parspack.co` know nothing of it).
 2. Records, every one with the CDN switch **off** («فقط DNS»), TTL 5 minutes while the server is
    new: `panel` A to the server's IPv4, `app` A to the same address (the contractors' app, ADR
-   0052; added 1405/09/19, task 10.4f), and `@` A to the same address. No AAAA, no `www`, no
+   0052; added 1405/09/19, task 10.4f), and `@` A to the same address (the store, ADR 0062). No AAAA, no `www`, no
    wildcard.
 3. On the domain's page (it forwards to IRNIC), set the domain's name servers to that pair.
 
 **Check:** here, through Cloudflare over HTTPS (plain DNS from the developer's home is
 intercepted):
 `curl -s -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=panel.yalfan.ir&type=A'`
-answers with the server's address, and so does the same with `name=app.yalfan.ir`. Its `Comment`
+answers with the server's address, and so does the same with `name=app.yalfan.ir` and `name=yalfan.ir`. Its `Comment`
 field names a failing name server when there is one. It took about 15 minutes the first time; a
 record added to the working zone (`app`) answered within minutes.
 
@@ -280,13 +280,13 @@ at least one IBAN is stored: it reads every IBAN with the key typed.
 powershell -NoProfile -File scripts/deploy.ps1
 ```
 
-With nothing on the server to lend, the whole file travels: about 281 MiB, roughly 20 minutes from
-a home connection, a seventh of the day's 2 GB upload cap. A copy that breaks off resumes. On its
-first start Caddy gets the Let's Encrypt certificates for `panel.yalfan.ir` and `app.yalfan.ir`
-within seconds; each name needs its DNS record (step 12) first.
+With nothing on the server to lend, the whole file travels: about 370 MiB, roughly 25 minutes from
+a home connection, a fifth of the day's 2 GB upload cap. A copy that breaks off resumes. On its
+first start Caddy gets the Let's Encrypt certificates for `panel.yalfan.ir`, `app.yalfan.ir` and
+`yalfan.ir` within seconds; each name needs its DNS record (step 12) first.
 
-**Check:** it ends with every service up, `https://panel.yalfan.ir` opens the panel's login page
-and `https://app.yalfan.ir` the contractors' app's.
+**Check:** it ends with every service up, `https://panel.yalfan.ir` opens the panel's login page,
+`https://app.yalfan.ir` the contractors' app's and `https://yalfan.ir` the store.
 
 ### 15. Backups (Here, then Server)
 
@@ -331,7 +331,8 @@ powershell -NoProfile -File scripts/stack-check.ps1 -Server yalfan
 **Check:** every line `ok`. It checks both sites alike, `panel.yalfan.ir` and `app.yalfan.ir`
 (`-PanelHost`, `-AppHost`): each one's headers, files, door, manifest and icons, its certificate
 trusted with at least 20 days left, and Chrome's own verdict on installing it (ADR 0052 points 14
-and 15). Besides the stack's own checks, it reads the machine as yalfan:
+and 15); and the store's, `yalfan.ir` (`-StoreHost`; ADR 0062 point 22): its three languages, its own policy, its
+certificate, that search engines are told not to keep it, and its server's memory. Besides the stack's own checks, it reads the machine as yalfan:
 ssh offers keys only, fail2ban, ufw and apt's daily timers run and start on boot, the ssh jail
 and the daily updates are configured, swap is on, `/opt/yalfan` is 750 and `.env` 600, no account
 but `root` and `yalfan` has a login shell, and only `yalfan` sits in the `docker` and `sudo`
@@ -401,8 +402,14 @@ and installing the backup's units.
   and its nightly backup begins to let their copies on the server go. So pull the backups first
   (`./scripts/backup-pull.ps1`), and after the newer release is back,
   `./scripts/restore.ps1 -Server yalfan -Photos` puts back what is missing. A dated tag
-  (`<commit>-<yyyymmdd>`, below) rolls back the same way.
-- **The monthly rebuild** (ADR 0008 points 45 to 50): the base images (.NET, PostgreSQL, Caddy)
+  (`<commit>-<yyyymmdd>`, below) rolls back the same way. **A release older than 11.2d has no store** (ADR 0062 point
+  17): the deploy stops the store's server, saying so, since the older proxy would show it to search engines, and
+  `yalfan.ir` answers 502 until a newer release is back, which starts it again. If it says `NOTE` instead, stop it by
+  hand: `ssh yalfan 'cd /opt/yalfan && docker compose --profile store rm --stop --force store'`.
+- **How much a deploy sends:** a few MB when only our code changed, but up to the whole file, about 370 MiB, when
+  the base images were refreshed since the release running there, which every build for the server does if there is
+  something newer: the layers of an older base are not the new one's (seen in 11.2d's rehearsal, 5 of 51 shared).
+- **The monthly rebuild** (ADR 0008 points 45 to 50): the base images (.NET, PostgreSQL, Caddy, Node.js)
   get security fixes the server takes only from images built after them. Once a month, in the
   week after the second Tuesday of the Gregorian month, when Microsoft ships .NET's fixes; the
   developer's phone calendar reminds him. A critical flaw in any of them does not wait for the
@@ -431,14 +438,25 @@ and installing the backup's units.
   `WARN`: on the server, `docker system df`, `du -sh /opt/yalfan/backups` and
   `journalctl --disk-usage` show what grew. A release older than the last three still held (a
   removal that failed; the deploy printed Docker's reason) goes with
-  `docker image rm yalfan/api:<tag> yalfan/db:<tag> yalfan/proxy:<tag>` once nothing uses it.
+  `docker image rm yalfan/api:<tag> yalfan/db:<tag> yalfan/proxy:<tag> yalfan/store:<tag>` once nothing uses it.
+- **The memory** (ADR 0062 point 21): the check's last line says how much is available, how much swap is in use and
+  what each container holds, the personal site's among them; below 1 GB available it says `WARN`. The store's server is held
+  to 512 MB and no swap (`mem_limit` and `memswap_limit` in the compose): past it it is stopped and started again alone, which `docker compose ps` shows
+  as a short uptime. If it is the machine that is short, ParsPack's panel raises the plan without a
+  reinstall (docs/ARCHITECTURE.md 13.1 planned 8 GB with the store): the developer's decision, with its price.
+- **The store before it is public** (ADR 0062 point 20): `https://yalfan.ir` opens for whoever types it, and search
+  engines are told not to keep it. A model is in it once its switch in the panel is on. **What is entered on the server is
+  kept from here on** (point 23): after a day of putting in photos, names or prices, `./scripts/backup-pull.ps1`.
 - **Change a setting:** on the server, `nano /opt/yalfan/.env`, then `docker compose up -d` in
   `/opt/yalfan`. **A setting a release adds** to `deploy/.env.example` (as 10.4d added `APP_HOST`)
   goes into the server's `.env` before that release is deployed: the deploy checks the release's
-  compose against `.env` first and stops, naming the setting, before anything is loaded (ADR 0052
-  point 12). A line that holds no secret can be appended from here without reading the file, as
+  compose against `.env` first and stops, naming the setting, before anything is sent (ADR 0052
+  point 12, ADR 0062 point 18). If it says compose cannot read `.env`, a line of it is broken: read the reason on the
+  server yourself (`docker compose config --quiet`), never through a session, since it prints that line. A line that holds no secret can be appended from here without reading the file, as
   10.4f did:
   `ssh yalfan 'cd /opt/yalfan && grep -q "^APP_HOST=" .env || printf "APP_HOST=app.yalfan.ir\n" >> .env'`.
+  **11.2d adds `STORE_HOST=yalfan.ir`** (ADR 0062 point 17); a server whose `.env` has the line empty gets it filled:
+  `ssh yalfan 'cd /opt/yalfan && sed -i "/^STORE_HOST=/d" .env && { [ -z "$(tail -c 1 .env)" ] || echo >> .env; } && printf "STORE_HOST=yalfan.ir\n" >> .env'`.
   The two database passwords are also inside the database and change only with an
   `ALTER ROLE` as well (`deploy/.env.example`); `IBAN_ENCRYPTION_KEY` never changes, since only it
   reads the stored IBANs.
@@ -508,10 +526,9 @@ and installing the backup's units.
 - **Locked out of ssh:** the panel's console, logged in as `yalfan` with its password (root's is
   locked, step 6). Fix what broke from there, never by turning password login back on, and run
   the check once ssh works again.
-- **The certificates:** one per site, `panel` and `app`, and one per name of the personal site; Caddy renews each 30 days ahead by
-  itself, and the check fails for either with fewer than 20 days left. The bare domain `yalfan.ir`
-  gets Caddy's redirect to HTTPS and then a refused TLS
-  handshake: no certificate and no page.
+- **The certificates:** one per site, `panel`, `app` and the store's `yalfan.ir`, and one per name of the personal site;
+  Caddy renews each 30 days ahead by itself, and the check fails for any with fewer than 20 days left. Another name led
+  to the server gets a refused TLS handshake: no certificate and no page.
 - **Logs:** `docker compose logs api` (or `proxy`, `db`, `migrate`) in `/opt/yalfan`; five files
   of 10 MB per service are kept. While the log provider is on they hold login codes, so they stay
   on the server.
@@ -638,8 +655,8 @@ and installing the backup's units.
 ### The machine
 
 - 2 vCPU, 3.8 GiB RAM usable, 58 GB ext4 root disk. The disk is smaller than the planned 80 GB.
-  Enough until Phase 11: business data stays at a few GB; product images come with the store,
-  when the plan is raised anyway (13.1).
+  Enough until Phase 11: business data stays at a few GB; product images come with the store. The store went on
+  this machine as it is (11.2d), its need to be read there before a larger plan is paid for (ADR 0062 point 21).
 - Paid for one year from 1405/09/16: a fixed plan, not pay-per-use, so an empty wallet cannot stop
   it.
 - **Traffic is capped at 2 GB a day** (told by ParsPack's support, 1405/09/18): the plan bought
@@ -691,12 +708,9 @@ and installing the backup's units.
 
 - The personal site's domains (ADR 0078) are zones of their own, their records pointing to the same address by
   the same rules: no AAAA, the CDN switch off.
-- `@` exists only because ParsPack refuses a zone without one. Caddy answers only for `panel`,
-  `app` and the personal site's names, so the bare domain gets no certificate and no page (checked by `stack-check.ps1 -Server`).
-  The store will be served there (ADR 0062), but not before it goes public: until then the server's
-  `.env` leaves `STORE_HOST` and `COMPOSE_PROFILES` empty, the server runs no store, and Caddy's
-  store site is `store.localhost`, which no visitor reaches. Task 11.2d fills them and changes this
-  check.
+- `@` is the store's (ADR 0062), since 11.2d; before that it stood empty, there only because ParsPack
+  refuses a zone without one. Caddy answers only for `@`, `panel`, `app` and the personal site's names; any other
+  name led here gets no certificate and no page (checked by `stack-check.ps1`, with a made-up one).
 - `app` is a name of its own rather than a path under `panel`, because the contractors' app is a
   second site with its own door to the API, cookies and manifest (ADR 0046, ADR 0052); it is a
   second A record to the same address, no new machine and no new port.
@@ -735,9 +749,8 @@ backups (step 13, task 3.3b): losing it loses every stored IBAN, and a restore h
 ### Snapshots
 
 **No provider snapshot is taken for now** (decided by the developer on 1405/09/18, task 3.2):
-ParsPack charges too much for them, and the server holds test data only until the developer says
-otherwise. Until then the way back from a broken server is this runbook; once real data is on it,
-the backups of 3.3. Whether a snapshot is worth its price is asked again after go-live, if a real
+ParsPack charges too much for them, and the way back from a broken server is this runbook and the
+backups of 3.3, which hold what the workshop enters since 11.2d (ADR 0062 point 23). Whether a snapshot is worth its price is asked again after go-live, if a real
 need appears.
 
 ### Backups

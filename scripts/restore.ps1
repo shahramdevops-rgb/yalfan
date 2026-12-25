@@ -172,7 +172,11 @@ function Invoke-Server([string]$Command) {
     # word (ADR 0008 point 56). -i, since PowerShell ends each line it sends with a CR.
     $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Command -replace "`r", '')))
     $run = 'f=$(mktemp) && base64 -di > $f && bash $f; c=$?; rm -f $f; exit $c'
-    Invoke-Native ssh (@('-o', 'BatchMode=yes') + $keepAlive + @($Server, $run)) -InputLines @($encoded)
+    $ran = Invoke-Native ssh (@('-o', 'BatchMode=yes') + $keepAlive + @($Server, $run)) -InputLines @($encoded)
+    # For a line of .env it cannot read, compose prints that line, and the key on it: not repeated here
+    # (found by the review of 11.2d).
+    $ran.Output = $ran.Output -replace '(?m)(\.env: line \d+: ).*$', '$1(not shown, it may hold a key)'
+    $ran
 }
 
 function Invoke-Compose([string[]]$Arguments) {
@@ -537,6 +541,7 @@ function New-RestoreEnv([string]$ReleaseTag) {
         # Local names, as in the stack check, never the example's real hosts.
         'PANEL_HOST=panel.localhost',
         'APP_HOST=app.localhost',
+        'STORE_HOST=store.localhost',
         'KAVENEGAR_API_KEY=restore-placeholder-not-a-key'
     )
     $made = Invoke-Native docker (@('run', '--rm', '-i', '--network', 'none', '--entrypoint', 'bash') + $runAs + @(

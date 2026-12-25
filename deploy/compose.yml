@@ -1,6 +1,6 @@
 # The production stack (ADR 0008): the database, a one-shot migrate step, the API, Caddy with both
 # apps' files, the panel's and the workers' and contractors' (ADR 0052), and the store's server
-# behind it (ADR 0062), which runs only where the profile "store" is on (COMPOSE_PROFILES in .env).
+# behind it (ADR 0062).
 # It runs from images built by scripts/build-images.ps1 and shipped as a file,
 # never from source: the server has no source and no build tools, and Docker Hub can drop from an
 # Iranian data centre. Settings come from .env next to this file (template: .env.example here).
@@ -95,7 +95,7 @@ services:
       # and api, the name the store's server reaches it by on their own network (ADR 0062). Any other
       # Host gets a bare 400 (ADR 0008 point 13, ADR 0052). The panel's stays first, for the health
       # check below.
-      AllowedHosts: ${PANEL_HOST:?Set PANEL_HOST in .env};${APP_HOST:?Set APP_HOST in .env (app.yalfan.ir on the server)};${STORE_HOST:-store.localhost};api
+      AllowedHosts: ${PANEL_HOST:?Set PANEL_HOST in .env};${APP_HOST:?Set APP_HOST in .env (app.yalfan.ir on the server)};${STORE_HOST:?Set STORE_HOST in .env (yalfan.ir on the server)};api
       Proxy__KnownNetworks__0: *proxy-subnet
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
       # Losing it loses every stored IBAN: keep a copy off the server, apart from the backups.
@@ -292,11 +292,8 @@ services:
     logging: *logging
 
   # The store's server (ADR 0061, ADR 0062): Next.js drawing each page for its visit from a copy of
-  # the catalog it reads from the API's /store door. Only where the profile "store" is on: the store
-  # stays off the server until it goes public (11.7; the developer, 1405/09/25), so until then the
-  # server runs no store, loads no image of it, and a release needs none. The checks turn it on.
+  # the catalog it reads from the API's /store door. Always on, no profile (ADR 0062 point 17).
   store:
-    profiles: [store]
     image: yalfan/store:${YALFAN_TAG}
     pull_policy: never
     environment:
@@ -304,7 +301,7 @@ services:
       # (AllowedHosts above).
       YALFAN_API_URL: http://api:8080
       # The store's own address, for the addresses search engines read (ADR 0061 point 12).
-      YALFAN_STORE_URL: https://${STORE_HOST:-store.localhost}
+      YALFAN_STORE_URL: https://${STORE_HOST}
     # Two internal networks and no other: the proxy reaches it on one, it reaches the API on the
     # other, and nothing else, neither the database nor the internet. It is the one process facing
     # the public that runs a large tree of packages, so a flaw in one of them finds no way out and
@@ -318,6 +315,12 @@ services:
     depends_on:
       # For the order only: without the API it still draws its frame (ADR 0061 point 17).
       - api
+    # The one service anybody on the internet makes work, on a server whose memory is its limit
+    # (docs/ARCHITECTURE.md 13.1): past this it is stopped and started again, alone, instead of taking
+    # the database's memory (ADR 0062 point 21). It holds about 65 MB when quiet. No swap: without the
+    # second line Docker gives as much again there, on the disk the database writes to.
+    mem_limit: 512m
+    memswap_limit: 512m
     healthcheck:
       # The image has no curl or wget; Node.js asks its own /health, which reads nothing from the API.
       test:
@@ -343,10 +346,8 @@ services:
       # Each one a site of its own, with its certificate (deploy/proxy/Caddyfile).
       PANEL_HOST: ${PANEL_HOST}
       APP_HOST: ${APP_HOST}
-      # The store's (ADR 0062). Until it goes public (11.7) the server sets none, and the site is
-      # store.localhost, a name no visitor's DNS gives the server and Caddy gets no public
-      # certificate for; with the store's server not running there, it would only answer 502.
-      STORE_HOST: ${STORE_HOST:-store.localhost}
+      # The store's (ADR 0062), kept from search engines until it goes public (11.7).
+      STORE_HOST: ${STORE_HOST}
       # The developer's personal site's names, separated by commas (ADR 0078): another project on the
       # same server, reached through personal-front below. With none, a name no visitor's DNS gives.
       PERSONAL_HOSTS: ${PERSONAL_HOSTS:-personal.localhost}
@@ -363,7 +364,7 @@ services:
     networks: [proxy, store-front, personal-front]
     depends_on:
       # For the order only: without the API the panel's files are still served, its calls get 502.
-      # Not on the store, which may not run (its profile).
+      # Not on the store either, whose site alone is down without it.
       - api
     restart: unless-stopped
     # Caddy runs as its own user (deploy/proxy/Dockerfile) with no capability at all; this lets

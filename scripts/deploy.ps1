@@ -6,7 +6,11 @@
     The remote half of shipping (ADR 0008 points 18, 24 and 32 to 39):
       - the tag is the commit, as build-images.ps1 makes it; a tree with uncommitted changes is
         refused unless -Tag names another tag;
-      - if the server already holds the three images with that tag, nothing is copied: a deploy
+      - what a release needs is read on the server from the release's own compose and the .env there
+        (11.2d, ADR 0062 point 18): the images its `up` starts, so a rollback to a release from
+        before the store asks for three and today's for four; and a setting .env lacks is named
+        before anything is sent;
+      - if the server already holds those images with that tag, nothing is copied: a deploy
         repeated after a change to .env costs no upload;
       - otherwise only the layers the server lacks travel (3.1d). The server names the release it
         runs (the tag in its .env) and lists the blobs of its images; from the file made by
@@ -272,16 +276,53 @@ function New-PartialFile {
 # holds it for as long as it changes the server.
 $turn = [IO.File]::ReadAllText((Join-Path $repoRoot 'deploy\server-turn.sh'))
 
-# What the server holds already: Docker, the directory and its .env, and this tag's images. When
-# they are missing and lending is asked for, the release it runs (the tag in .env, the only line
-# read from it) and the blobs of that release's images, which it can lend to the rebuilt file.
+# Which images, for both scripts below, which run in the application's directory with the release's
+# compose in $compose_new. Four since the store is one of them, but not in every release a server has
+# or goes back to, so neither script counts on a list of its own (ADR 0062 point 18).
+$imagesOf = @'
+# The images `up` would start release $1 from, one a line: the release's own compose with this
+# server's .env, whose tag the one given here goes before.
+needed_images() {
+    printf '%s' "$compose_new" | base64 -d | YALFAN_TAG="$1" docker compose --file - config --images | sort -u
+}
+# The images of release $1 this server holds, one a line.
+held_images() {
+    local name
+    for name in api db proxy store; do
+        if docker image inspect "yalfan/$name:$1" >/dev/null 2>&1; then echo "yalfan/$name:$1"; fi
+    done
+}
+# Why compose refuses the release, from its error on standard input: the settings .env lacks, by the
+# names compose.yml gives them. Any other error is not repeated, since for a line of .env it cannot
+# read compose prints that line, and the key on it (found by the review of 11.2d, and tried).
+why_refused() {
+    local lacks
+    lacks="$(grep -oE 'required variable [A-Za-z_][A-Za-z0-9_]* is missing' \
+        | awk '!seen[$3]++ { printf "%s%s", (n++ ? ", " : ""), $3 }')" || true
+    if [ -n "$lacks" ]; then
+        echo "it has no $lacks; add it first (deploy/.env.example; docs/server.md, part 2)"
+    else
+        echo "compose cannot read it or the release's compose; on the server, docker compose config --quiet says why, and may show a key"
+    fi
+}
+'@
+
+# What the server holds already: Docker, the directory and its .env, whether the release's compose
+# starts with that .env, and this tag's images. When one is missing and lending is asked for, the
+# release it runs (the tag in .env, the only line read from it) and the blobs of that release's
+# images, which it can lend to the rebuilt file.
 $survey = @'
-set -eu
+set -euo pipefail
 tag="$1"; dir="$2"; lend="$3"
 look_at_turn
 if ! command -v docker >/dev/null; then echo missing-docker; exit 0; fi
 if [ ! -f "$dir/.env" ]; then echo missing-env; exit 0; fi
-if docker image inspect "yalfan/api:$tag" "yalfan/db:$tag" "yalfan/proxy:$tag" >/dev/null 2>&1; then
+cd "$dir"
+needed="$(needed_images "$tag" 2>/dev/null)" || { echo "refused $({ needed_images "$tag" 2>&1 || true; } | why_refused)"; exit 0; }
+[ -n "$needed" ] || { echo 'refused the compose names no image'; exit 0; }
+missing=""
+for image in $needed; do docker image inspect "$image" >/dev/null 2>&1 || missing=yes; done
+if [ -z "$missing" ]; then
     echo images-present
     exit 0
 fi
@@ -289,9 +330,9 @@ echo images-missing
 [ "$lend" = lend ] || exit 0
 from="$(sed -n 's/^YALFAN_TAG=//p' "$dir/.env" | tail -n 1)"
 case "$from" in ''|*[!A-Za-z0-9._-]*) exit 0 ;; esac
-docker image inspect "yalfan/api:$from" "yalfan/db:$from" "yalfan/proxy:$from" >/dev/null 2>&1 || exit 0
-set -o pipefail
-blobs="$(docker save "yalfan/api:$from" "yalfan/db:$from" "yalfan/proxy:$from" \
+held="$(held_images "$from")"
+[ -n "$held" ] || exit 0
+blobs="$(docker save $held \
     | tar -t | sed -n 's|^blobs/sha256/\([0-9a-f]\{64\}\)$|\1|p')" || { echo "lend-failed $from"; exit 0; }
 echo "lend $from"
 printf '%s\n' "$blobs"
@@ -317,7 +358,7 @@ printf '%s' "$compose_new" | base64 -d > compose.yml.new
 # when the history does not end with it), and the images of every release but the history's last three
 # tags, the running one among them, are removed, so a rollback reaches the two before it, and a
 # rollback keeps the release it left. A history that names fewer than three removes nothing, since
-# an image it does not place could be the one a rollback needs. Only yalfan's three repositories,
+# an image it does not place could be the one a rollback needs. Only yalfan's own repositories,
 # and never with -f, so an image a container uses stays. A failure here is said and leaves the
 # deploy passed, since the release it started runs.
 keep_releases() {
@@ -346,7 +387,7 @@ keep_releases() {
         echo "NOTE: Docker did not list its images, so no old release's images were removed."
     else
         while read -r ref; do
-            case "$ref" in yalfan/api:*|yalfan/db:*|yalfan/proxy:*) ;; *) continue ;; esac
+            case "$ref" in yalfan/api:*|yalfan/db:*|yalfan/proxy:*|yalfan/store:*) ;; *) continue ;; esac
             name="${ref#*:}"
             case "$name" in ''|*[!A-Za-z0-9._-]*) continue ;; esac
             if grep -qxF -- "$name" <<< "$kept"; then continue; fi
@@ -360,12 +401,30 @@ keep_releases() {
     # Images left with no name (a trial tag loaded again) are reached by nothing else.
     docker image prune --force >/dev/null || echo "NOTE: docker image prune failed (its error is above)."
 }
+# A service the release before had and this one does not start (the store, on a rollback past 11.2d)
+# would go on running: compose neither starts it nor stops it, and the older proxy would show it without
+# what came with it, the store's noindex (found by the review of 11.2d). So its container goes, before
+# the release comes up. Only those `up` makes, not one `run` makes, a backup's; no volume; and a failure is
+# said and does not hold the release back.
+stop_leftovers() {
+    local services running id name
+    if ! services="$(docker compose config --services 2>/dev/null)" || [ -z "$services" ] ||
+        ! running="$(docker ps --all --filter label=com.docker.compose.project=yalfan --filter label=com.docker.compose.oneoff=False \
+            --format '{{.ID}} {{.Label "com.docker.compose.service"}}')"; then
+        echo "NOTE: the services could not be listed, so one this release does not run may still be running."
+        return 0
+    fi
+    while read -r id name; do
+        if [ -z "$name" ] || grep -qxF -- "$name" <<< "$services"; then continue; fi
+        if docker stop "$id" >/dev/null && docker rm "$id" >/dev/null; then echo "Stopped $name: this release does not run it."
+        else echo "NOTE: $name still runs, and this release does not run it (Docker's error is above): stop it by hand."; fi
+    done <<< "$running"
+}
 # The release's compose must read this server's .env as it is, before anything is loaded or
 # replaced: once compose.yml asks for a setting .env lacks (APP_HOST since 10.4d, ADR 0052), compose
 # refuses every command, the nightly backup's included, while the old release runs on unnamed.
-# Its error names the setting, never a value.
 config="$(docker compose --file compose.yml.new config --quiet 2>&1)" \
-    || fail "The release's compose does not start with $dir/.env as it is: ${config}. Add the setting to .env first (deploy/.env.example)"
+    || fail "The release's compose does not start with $dir/.env as it is: $(why_refused <<< "$config")"
 if [ -n "$file" ]; then
     if ! echo "$sum  $file" | sha256sum --check --quiet; then
         rm -f "$file"
@@ -385,7 +444,7 @@ if [ -n "$file" ]; then
         done < "$stage/blobs.txt" > "$stage/lent.txt"
         if [ -s "$stage/lent.txt" ]; then
             case "$from" in ''|*[!A-Za-z0-9._-]*) fail "Blobs are missing and no release was named to lend them" ;; esac
-            docker save "yalfan/api:$from" "yalfan/db:$from" "yalfan/proxy:$from" \
+            docker save $(held_images "$from") \
                 | tar -x -C "$stage/image" -T "$stage/lent.txt" \
                 || fail "The running release $from could not lend the blobs not sent (deploy with -Full)"
         fi
@@ -398,7 +457,9 @@ if [ -n "$file" ]; then
     (cd "$stage/image" && tar -c -- *) | docker load
     rm -rf "$stage"
 fi
-for image in api db proxy; do docker image inspect "yalfan/$image:$tag" >/dev/null; done
+needed="$(needed_images "$tag")"
+[ -n "$needed" ]
+for image in $needed; do docker image inspect "$image" >/dev/null; done
 # The release being replaced, the one line of .env read, for the history of releases below.
 previous="$(sed -n 's/^YALFAN_TAG=//p' .env | tail -n 1)"
 # The compose of the release being started, written as compose.yml.new, replaces the running one only
@@ -412,6 +473,7 @@ else
     [ -z "$(tail -c 1 .env)" ] || echo >> .env
     printf 'YALFAN_TAG=%s\n' "$tag" >> .env
 fi
+stop_leftovers
 docker compose up --detach --wait --wait-timeout 300
 docker compose ps --all --format 'table {{.Service}}\t{{.Status}}'
 keep_releases "$dir/releases" "$tag" "$previous"
@@ -461,15 +523,19 @@ try {
         $compose = ((& git show "${commit}:deploy/compose.yml") -join "`n") + "`n"
     }
     else { Write-Host "Note: $Tag is not a commit, so the working tree's compose.yml goes with it." }
-    $start = "compose_new='$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($compose)))'`n$turn$start"
+    $given = "compose_new='$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($compose)))'`n$turn$imagesOf`n"
+    $start = "$given$start"
 
     Write-Host "Asking $Server what it holds for $Tag..."
-    $lines = @(Invoke-Remote "$turn$survey" @($Tag, $Directory, $(if ($Full) { 'whole' } else { 'lend' })) |
+    $lines = @(Invoke-Remote "$given$survey" @($Tag, $Directory, $(if ($Full) { 'whole' } else { 'lend' })) |
             ForEach-Object { "$_".Trim() } | Where-Object { $_ })
     $answer = if ($lines.Count -gt 0) { $lines[0] } else { '' }
 
     if ($answer -eq 'missing-docker') { throw "$Server has no Docker yet: install it first (docs/server.md)." }
     if ($answer -eq 'missing-env') { throw "$Server has no $Directory/.env yet: make it first (docs/server.md)." }
+    if ($answer -clike 'refused *') {
+        throw "The compose of $Tag does not start with $Directory/.env as it is: $($answer.Substring(8)). Nothing was sent."
+    }
     if ($answer -notin 'images-present', 'images-missing') { throw "Unexpected answer from ${Server}: $($lines -join ' ')" }
     if ($answer -eq 'images-present') {
         Write-Host "The server already holds the images tagged $Tag; nothing to upload."

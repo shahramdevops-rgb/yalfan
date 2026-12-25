@@ -1,8 +1,9 @@
-# ADR 0062 — The store in the stack: on the Iranian server at yalfan.ir, an image of its own behind the proxy, its own policy with a nonce, two internal networks, off the server until 11.7
+# ADR 0062 — The store in the stack: on the Iranian server at yalfan.ir, an image of its own behind the proxy, its own policy with a nonce, two internal networks, on the server since 11.2d and kept from search engines until 11.7
 
 - Status: accepted
 - Date: 2026-12-16 (1405/09/25)
-- Written in: roadmap task 11.2b (the store in the stack; 11.2d split from it)
+- Written in: roadmap task 11.2b (the store in the stack; 11.2d split from it); points 17 to 23 in
+  11.2d (1405/10/04), which changes points 12 to 16
 - Builds on: ADR 0008 (the proxy, its headers, the stack and its check; point 15 left the store's
   place open), ADR 0052 (the apps' sites from one snippet), ADR 0060 (the store's API, point 8 left
   who reaches `/store` and a request limit open), ADR 0061 (the store's shell; its Consequences
@@ -101,7 +102,10 @@ plan's recommendation (point 1) was approved with the plan («حالا شروع 
    request limit on the door**: the public cannot reach it, and the store's server asks for the
    catalog about once a minute per language (ADR 0061 point 15). **None on the store's pages
    either, for now**: Caddy has no limit built in, a plugin means building Caddy ourselves, and
-   before 11.7 nobody visits; decided in 11.7, with the CDN.
+   before 11.7 nobody visits; decided in 11.7, with the CDN. **Still none from 11.2d on**, though bots will come
+   once the name is public with its certificate (asked by its review): accepted until 11.7, because the memory it can take is
+   bounded (point 21) and the worst left is a slow panel while the workshop has not started its work there. If the
+   server check or the panel shows it before then, the limit does not wait for 11.7.
    *Changed by ADR 0078 (3.10):* Caddy calls the store's server `yalfan-store` and the API `yalfan-api`, names no
    other project on the server has.
 9. **Compressed by Caddy** (`encode zstd gzip`), the store's server compressing nothing
@@ -125,7 +129,7 @@ plan's recommendation (point 1) was approved with the plan («حالا شروع 
     store's server reaches it by (`http://api:8080`); the panel's stays first for the health check.
     Only the stack's own containers can send that name: Caddy picks a site by the visitor's host and
     forwards the visitor's host. The store's own host is not in the list: nothing there reaches the
-    API. **Under that name the store's server could ask any route, not only `/store`** (asked by the
+    API. *(Since ADR 0068 it is: Caddy hands the API the bags' photos at the store's host, and them alone.)* **Under that name the store's server could ask any route, not only `/store`** (asked by the
     review), and that is accepted: every other route asks for a login it has no token for, and the
     login and its codes are what any visitor reaches through the panel's site, counted by the
     store's own address there, one address's limits (ADR 0008 point 11). Refusing other paths under
@@ -133,6 +137,8 @@ plan's recommendation (point 1) was approved with the plan («حالا شروع 
     already have.
 
 ### Off the server until 11.7
+
+*Points 12 to 15 held until 11.2d; points 17 to 20 say what took their place.*
 
 12. **The store's service is behind the compose profile `store`**, on where `COMPOSE_PROFILES=store`
     is in `.env`: the checks set it, the server does not until 11.7. Why: the developer keeps the
@@ -163,7 +169,60 @@ plan's recommendation (point 1) was approved with the plan («حالا شروع 
     the language and direction, the stylesheet and the face, nothing refused, and the menu opens,
     which only the page's own scripts do, so a script refused for its nonce shows there. The
     memory the store's server holds is printed as a note, for the server's size. Not with
-    `-Server`: the server runs no store.
+    `-Server`: the server runs no store. *(Since 11.2d with `-Server` too, point 22.)*
+
+### On the server (11.2d)
+
+The developer kept the store off the server until it went public (point 15), took 11.2d up on 1405/10/02 and set it
+aside the same day, and approved it on 1405/10/04, with nothing else of Phase 11 ready to build before the public
+store: some faults show only there (a phone on its own line, the server's memory, how long a photo takes to
+make), and the workshop can put its photos, names and prices in and see them where buyers will.
+
+17. **The store is always on: no compose profile, and `STORE_HOST` is required.** Why no profile: a release's own
+    compose now says whether it runs a store. A rollback takes the older release's compose with it, whose profile
+    is off while `.env` switches none on, so it asks for no image it never had; with
+    the profile kept and switched on in `.env`, every release from before this one would have asked for a store's
+    image that was never shipped, and not started. **And the store's container goes with such a rollback**: compose
+    neither starts nor stops a service whose profile is off, so the newer one ran on in the rehearsal, behind the older proxy that sends
+    no `noindex` (point 20). `deploy.ps1` stops and removes, before a release comes up, each container of the stack
+    whose service that release does not run; no volume, and nothing `docker compose run` made. Why required: with a fallback, a forgotten line would start the
+    store at a name nobody reaches, and say nothing.
+18. **`deploy.ps1` asks each release what it runs**, instead of holding a list of three or four images: on the
+    server, `docker compose config --images` over the release's compose with the `.env` there. So a deploy needs
+    the store's image and a rollback past it does not; the running release lends the layers of whichever images it
+    has, so the first release with four is lent what it shares with the three; and a setting `.env` lacks is
+    named before anything is sent, where it was named after the upload. **Only its name comes back, never compose's own
+    error**: for a line of `.env` it cannot read (a quote lost in an edit) compose prints that line, and the key on it
+    (found by the review, and tried). The two scripts that run compose there over ssh hide such a line too.
+19. **The store's image is shipped with the other three** (point 14 ends): 93 MB packed, beside their 296.
+20. **Kept from search engines until 11.7, by the proxy**: `X-Robots-Tag: noindex` on every answer of the store's
+    site, its photos and Caddy's own errors included. The developer chose this over a password
+    (1405/10/04): a password is one more secret to keep, and would stand between the store and everyone it is shown to
+    while it is filled. **The price, said to him: whoever types `yalfan.ir` sees the trial models**, and the name
+    becomes public with its certificate. Not by `robots.txt`: a search engine that may not open a page never reads
+    that it is not to be kept, and can list its bare address. In the proxy and not in the store's code, because it
+    covers the photos, which never pass the store's server, and leaves as three lines, with no page touched. Written in and not
+    a setting in `.env`: going public is a release anyway, and a setting could be forgotten either way.
+21. **The store's server may hold 512 MB of memory and no swap** (`mem_limit`, `memswap_limit`), and the server check reads the machine's memory:
+    `WARN` with less than 1 GB available. Why a limit on this one: it is the one service anybody on the internet makes work,
+    on a server of 3.8 GiB where ARCHITECTURE 13.1 planned 8 with the store; past its limit it is
+    stopped and started again alone, and the database keeps its memory. Why no swap: with the first setting alone Docker
+    gives as much again in swap, so it would not be stopped at 512 MB but slow the disk the database writes to
+    (found by the review). Why the plan is not raised first: the store
+    was planned at 300 to 500 MB and held 65 in 11.2b, so the need is measured there before it is paid for. The
+    developer decides the upgrade, with its price, if the check warns.
+22. **`stack-check.ps1 -Server` checks the store's site as it is checked here** (point 16), with its own
+    certificate and its server's errors of the last day; and here and there, that every answer keeps it from search
+    engines. The check that the bare domain gets neither app is of a made-up name now, `no-such-site.yalfan.ir`, led to
+    the server by hand, since the bare domain is the store; over HTTPS the proxy itself must refuse it, not a connection that fails. A release with no store in its compose, the
+    one running before this and any gone back to, is said in a note and its store is not checked; one that has a store
+    that does not run fails, and so does a `compose.yml` here that starts none. Here the store's server is also stopped
+    once, to read Caddy's own error.
+23. **What is entered on the server from this release on is kept**: the photos, names and prices the workshop puts
+    in. No more wiping it, a backup before a release that changes the database, and the backups pulled to this
+    machine after each day content was put in, until 3.3c does it unattended (the developer, 1405/10/04; it ends ADR
+    0008 point 3). Why: until now everything there was a trial, entered again after a wipe; the store's content is
+    the workshop's own work, and the photos the hardest to make again.
 
 ## Tested
 
@@ -183,6 +242,11 @@ name for `global-not-found`; handed to 11.2c, which holds the not-found pages. *
 0063 point 7: not the root layout's doing but how Next.js 16 recovers from any page that throws
 before its first byte, the error page's 500 too; left as it is, with the reason.)*
 
+**11.2d (1405/10/04):** the stack's 115 checks; `deploy.ps1` itself against a throwaway server (Docker in Docker, over
+ssh): refused without `STORE_HOST` before anything was sent, deployed with it, back to the release the real server runs
+and forward again; the limit of point 21 and the stop of point 17 on real containers; with the store's service off, 21
+checks red. Not checked: on the real server, until its release.
+
 ## Review
 
 `reviewer` on sonnet (the developer's choice, 1405/09/25) found no broken rule and raised three
@@ -195,9 +259,15 @@ points:
 3. The apps' policy now set with `defer`: no change, since the one block it was in before was
    deferred by its `-Server`, as Caddy's adapted configuration of the old Caddyfile shows (point 7).
 
+**11.2d**, `reviewer` on opus (the developer's word, 1405/10/04): no blocker. Its findings changed points 8, 17, 18, 21 and
+22, where each is told with its reason; the list is in docs/roadmap-done.md under 11.2d.
+
 ## Consequences
 
-- **11.2d, the store on the server**, before 11.7, at the developer's word: `STORE_HOST=yalfan.ir`
+- *Since 11.2d:* a browser that has opened `yalfan.ir` keeps HTTPS for a year for every name under it (HSTS,
+  `includeSubDomains`), so a new name there needs its certificate from the first day. **Left for 11.7:** the three lines
+  of point 20 taken out, `www`, the request limit and the CDN (point 8).
+- **11.2d, the store on the server** *(done, points 17 to 23)*, before 11.7, at the developer's word: `STORE_HOST=yalfan.ir`
   and `COMPOSE_PROFILES=store` in the server's `.env` (or the profile and the fallback removed from
   compose, the store then always on); the store's image shipped and `deploy.ps1`'s lists (its
   lending, its survey, the releases kept) given the fourth image; the server check's store site,

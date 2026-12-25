@@ -6,18 +6,19 @@
     Task 3.1b's "done when" as a script (ADR 0008), run by check.ps1 (its "stack" step) and by
     CI's stack job:
       - builds the four images with build-images.ps1, tagged "check";
-      - with -Ship, saves the three the server runs to the file that goes to it, removes them and
-        loads that file back, so the stack runs from exactly what is shipped (CI does this every
-        push); the store's is not shipped until 11.7 (ADR 0062);
+      - with -Ship, saves them to the file that goes to the server, removes them and loads that
+        file back, so the stack runs from exactly what is shipped (CI does this every push);
       - starts deploy/compose.yml as the project yalfan-check, with secrets made fresh for the run,
-        the host names panel.localhost, app.localhost and store.localhost, the store's profile on,
-        and the proxy on 127.0.0.1 only;
+        the host names panel.localhost, app.localhost and store.localhost, and the proxy on
+        127.0.0.1 only;
       - checks it from outside, through the published ports, with curl trusting Caddy's own root
         certificate, so TLS is really verified: both sites alike, the panel's and the workers' and
         contractors' app's (task 10.4d, ADR 0052), each forwarding only its own door to the API,
         each with its manifest and icons, each in Chrome under the policy and installable; the
         store's site (task 11.2b, ADR 0062), its pages each with a policy and a nonce of their own,
-        in Chrome at a phone's width, and its server, which reaches the API and nothing else; the
+        kept from search engines until 11.7, in Chrome at a phone's width, and its server, which
+        reaches the API and nothing else and holds only so much memory; a name no site has, which
+        gets no page; the
         developer's personal site's names (task 3.10, ADR 0078), with nothing behind them and then a
         stand-in for that site's gateway, which gets the visit as it came and reaches nothing of
         Yalfan's; then
@@ -42,6 +43,8 @@
         whose docker only answers (task 3.10c, ADR 0086): a deploy started while another has the
         server's turn, Yalfan's or the personal site's, is refused with its name and changes
         nothing; the turn comes back as the first ends, passes or is killed; the log says each;
+        and which images a release needs and which the running one lends, with the store in one of
+        them alone (task 11.2d, ADR 0062 point 18);
       - stops it and removes its volumes, secrets and backups, unless -Keep (the backups, their key
         and the restore's stack go even then).
     One line per check, "ok" or "FAIL"; the exit code is 1 when any failed, and then the services'
@@ -67,14 +70,13 @@
 .PARAMETER Server
     Check the stack deployed on the server instead (task 3.1c, ADR 0008 point 27): the host name in
     ~/.ssh/config. Nothing is built, started or stopped. The checks from outside go to
-    https://<PanelHost> and https://<AppHost> with their real certificates, verified against this
-    machine's trust store;
-    the checks from inside run through ssh, in the application's directory. The store is not
-    checked there: the server runs none until 11.7 (ADR 0062). More are the
+    https://<PanelHost>, https://<AppHost> and https://<StoreHost> with their real certificates,
+    verified against this machine's trust store;
+    the checks from inside run through ssh, in the application's directory. The store's are left
+    out, with a note, where the release there has none, one from before 11.2d (ADR 0062). More are the
     server's own: each site's certificate is publicly trusted and not about to expire, the API logs each
-    visitor's own IPv4 address, the server listens only on 22, 80 and 443 (probed from outside
-    too, unless this network opens even a closed port of the server, 47811), and a host name
-    other than the panel's gets nothing. And six read the machine as yalfan, without sudo (task
+    visitor's own IPv4 address, and the server listens only on 22, 80 and 443 (probed from outside
+    too, unless this network opens even a closed port of the server, 47811). And six read the machine as yalfan, without sudo (task
     3.2, ADR 0008 point 42): ssh takes keys only; fail2ban, ufw and apt's daily timers run and
     start on boot; the ssh jail and the daily updates are configured; swap; the application's
     directory and .env modes; only yalfan logs in and sits in docker and sudo. And five read the
@@ -89,7 +91,9 @@
     (task 3.9b, ADR 0008 point 54): how full each filesystem is that holds the system, Docker's data
     and the application's directory, with Docker's images and volumes, "WARN" past -MaxDiskUse
     percent; and the releases whose images the server holds, "WARN" when one older than the last
-    three of the deploy's history is still there. The burst of
+    three of the deploy's history is still there. And one reads the memory (task 11.2d, ADR 0062
+    point 21): what is still free for a new need, and what each service holds, "WARN" below
+    -MinFreeMemory. The burst of
     logins is sent from inside, under a made-up address new at every run, so it shuts nobody out of
     the panel and the check can be run again at once; from this machine goes one wrong code and
     no code request, and that one must not be refused (task 3.9c, ADR 0008 points 57 to 60).
@@ -99,6 +103,9 @@
 
 .PARAMETER AppHost
     With -Server: the workers' and contractors' app's host name; app.yalfan.ir by default.
+
+.PARAMETER StoreHost
+    With -Server: the store's host name; yalfan.ir by default.
 
 .PARAMETER Directory
     With -Server: the application's directory on the server; /opt/yalfan by default.
@@ -110,6 +117,10 @@
 .PARAMETER MaxDiskUse
     With -Server: the percent of a filesystem used past which the disk is reported WARN (ADR 0008
     point 54); 80 by default, 0 to see the warning.
+
+.PARAMETER MinFreeMemory
+    With -Server: the MiB of memory still available below which it is reported WARN (ADR 0062 point
+    21); 1024 by default, a large number to see the warning.
 
 .EXAMPLE
     ./scripts/stack-check.ps1 -Keep
@@ -126,11 +137,14 @@ param(
     [string]$Server,
     [string]$PanelHost = 'panel.yalfan.ir',
     [string]$AppHost = 'app.yalfan.ir',
+    [string]$StoreHost = 'yalfan.ir',
     [string]$Directory = '/opt/yalfan',
     [ValidateRange(0, 3650)]
     [int]$MaxImageAge = 40,
     [ValidateRange(0, 100)]
-    [int]$MaxDiskUse = 80
+    [int]$MaxDiskUse = 80,
+    [ValidateRange(0, 1048576)]
+    [int]$MinFreeMemory = 1024
 )
 
 Set-StrictMode -Version 3.0
@@ -147,7 +161,7 @@ $remote = [bool]$Server
 if ($remote -and $Server -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "-Server must be a host name from ~/.ssh/config, not '$Server'." }
 if ($remote -and $Directory -notmatch '^/[A-Za-z0-9._/-]+$') { throw "-Directory must be an absolute path of plain characters, not '$Directory'." }
 # The hosts are written into a shell script run on the server, so they too keep to a plain shape.
-foreach ($given in @{ PanelHost = $PanelHost; AppHost = $AppHost }.GetEnumerator()) {
+foreach ($given in @{ PanelHost = $PanelHost; AppHost = $AppHost; StoreHost = $StoreHost }.GetEnumerator()) {
     if ($remote -and $given.Value -notmatch '^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$') {
         throw "-$($given.Key) must be a host name, not '$($given.Value)'."
     }
@@ -163,17 +177,19 @@ $sites = @(
     [pscustomobject]@{ Name = 'app'; Host = $appHost; Folder = 'contractor'; Door = '/app/'; OtherDoor = '/panel/'; Route = '/work' }
 )
 # The store's site (deploy/proxy/Caddyfile, ADR 0062): no app's files and no door of the API, so it
-# is checked apart. Only here: the server runs no store until 11.7.
-$storeSite = [pscustomobject]@{ Name = 'store'; Host = 'store.localhost'; Folder = 'store'; Door = ''; OtherDoor = ''; Route = '/fa' }
-$storeHost = $storeSite.Host
+# is checked apart. Not on a server whose release has none (Invoke-Checks reads it there).
+$storeHost = if ($remote) { $StoreHost } else { 'store.localhost' }
+$storeSite = [pscustomobject]@{ Name = 'store'; Host = $storeHost; Folder = 'store'; Door = ''; OtherDoor = ''; Route = '/fa' }
+$storeRuns = $true
+# A name under the store's that no site has and no DNS record gives, so it is led to the proxy by hand.
+$strangerHost = "no-such-site.$storeHost"
 # The names of the developer's personal site (deploy/proxy/Caddyfile, ADR 0078), another project
 # behind this proxy. Two here, so the list in one setting is proven; on the server they are read
 # from the running proxy (Invoke-ServerChecks).
 $personalHosts = @('personal.localhost', 'www.personal.localhost')
 $tag = 'check'
-# Every image build-images.ps1 builds, and the ones it ships: not the store's until 11.7.
+# Every image build-images.ps1 builds and ships.
 $images = @("yalfan/api:$tag", "yalfan/db:$tag", "yalfan/proxy:$tag", "yalfan/store:$tag")
-$shipped = $images[0..2]
 $onWindows = $env:OS -eq 'Windows_NT'
 $curl = if ($onWindows) { 'curl.exe' } else { 'curl' }
 $results = [System.Collections.Generic.List[bool]]::new()
@@ -209,7 +225,11 @@ function Invoke-Server([string]$Command) {
     # a file there, never in the command, which Git's ssh cuts past about 8191 characters without a
     # word (found in 3.9b, scripts/deploy.ps1). -i, since PowerShell ends each line it sends with a CR.
     $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Command -replace "`r", '')))
-    Invoke-Native ssh @('-o', 'BatchMode=yes', $Server, 'f=$(mktemp) && base64 -di > $f && bash $f; c=$?; rm -f $f; exit $c') -InputLines @($encoded)
+    $ran = Invoke-Native ssh @('-o', 'BatchMode=yes', $Server, 'f=$(mktemp) && base64 -di > $f && bash $f; c=$?; rm -f $f; exit $c') -InputLines @($encoded)
+    # For a line of .env it cannot read, compose prints that line, and the key on it: not repeated here
+    # (found by the review of 11.2d).
+    $ran.Output = $ran.Output -replace '(?m)(\.env: line \d+: ).*$', '$1(not shown, it may hold a key)'
+    $ran
 }
 
 function Invoke-Compose([string[]]$Arguments) {
@@ -257,9 +277,14 @@ function Invoke-Http {
         $arguments += '--ipv4'
         # Schannel checks revocation; a list it cannot fetch from here is not a broken certificate.
         if ($onWindows) { $arguments += '--ssl-revoke-best-effort' }
+        if (([Uri]$Url).Host -eq $strangerHost) {
+            # Without the panel's address curl finds no such name, and the check says so.
+            $address = try { [Net.Dns]::GetHostAddresses($panelHost) | Where-Object { $_.AddressFamily -eq 'InterNetwork' } | Select-Object -First 1 } catch { }
+            if ($address) { $arguments += @('--resolve', "${strangerHost}:443:$address", '--resolve', "${strangerHost}:80:$address") }
+        }
     }
     else {
-        foreach ($name in @(@($sites) + $storeSite | ForEach-Object { $_.Host }) + $personalHosts) {
+        foreach ($name in @(@($sites) + $storeSite | ForEach-Object { $_.Host }) + $personalHosts + $strangerHost) {
             $arguments += @('--resolve', "${name}:${HttpsPort}:127.0.0.1", '--resolve', "${name}:${HttpPort}:127.0.0.1")
         }
         $arguments += @('--cacert', $rootCertificate)
@@ -451,6 +476,17 @@ function Invoke-StoreChecks {
         $photo.Headers['cache-control'] -eq 'no-store' -and $type -notmatch '^text/html') (
         "$($photo.Status) '$type' '$([string]$photo.Headers['cache-control'])'")
 
+    # Kept from search engines until the store goes public (11.7; ADR 0062 point 20), which takes this
+    # check out with the proxy's line: every kind of answer says so, a page, a built file, a photo, a page
+    # that does not exist; and robots.txt lets a search engine in to read it, since one kept out would
+    # list the address all the same.
+    $rules = Invoke-Http "$base/robots.txt"
+    $answers = [ordered]@{ '/fa' = $page; 'a built file' = $(if ($asset) { $built }); 'a missing page' = $missing; 'a photo' = $photo; '/robots.txt' = $rules }
+    $open = @($answers.Keys | Where-Object { -not $answers[$_] -or [string]$answers[$_].Headers['x-robots-tag'] -ne 'noindex' })
+    Add-Result "${storeHost}: every answer keeps it from search engines until it goes public" (
+        $open.Count -eq 0 -and $rules.Status -eq 200 -and $rules.Body -notmatch '(?im)^\s*Disallow:\s*/') (
+        "without X-Robots-Tag noindex: $($open -join ', '); robots.txt: $($rules.Status) $($rules.Body)")
+
     # Compressed by the proxy, which the store's server leaves to it (next.config.ts).
     $packed = Invoke-Http "$base/fa" -Headers @{ 'Accept-Encoding' = 'zstd' }
     Add-Result "${storeHost}: the proxy compresses its pages" ([string]$packed.Headers['content-encoding'] -eq 'zstd') (
@@ -472,6 +508,30 @@ function Invoke-StoreChecks {
     $way = Get-DefaultGateway 'store'
     Add-Result "the store's server has no way out of the stack and cannot find the database" (
         $way -eq '' -and $lookup.Output.Trim() -match '^(ENOTFOUND|EAI_AGAIN)$') "default route via '$way'; db: $($lookup.Output)"
+
+    # What it holds in memory, asked of the kernel once it has drawn the pages above, and the most it
+    # may, with no swap to grow into past it (compose.yml, mem_limit and memswap_limit; ADR 0062 point 21).
+    $memory = Invoke-Compose @('exec', '-T', 'store', 'cat', '/sys/fs/cgroup/memory.max', '/sys/fs/cgroup/memory.swap.max', '/sys/fs/cgroup/memory.current')
+    $bytes = @($memory.Output -split '\s+' | Where-Object { $_ -match '^\d+$' } | ForEach-Object { [long]$_ })
+    $holds = if ($bytes.Count -eq 3) { "$([Math]::Round($bytes[2] / 1MB)) MB now" } else { 'not read' }
+    Add-Result "the store's server may hold 512 MB of memory at most, and no swap ($holds)" (
+        $bytes.Count -eq 3 -and $bytes[0] -eq 512MB -and $bytes[1] -eq 0) $memory.Output
+}
+
+function Invoke-StrangerCheck {
+    # A name that leads to this server and is no site's gets nothing: Caddy has no certificate for it, and
+    # over plain HTTP no page and no redirect into a site. It was the bare domain until the store came to
+    # live there (11.2d); a made-up name now, led to the proxy by hand (Invoke-Http). Over HTTPS it must
+    # be the proxy that refuses, curl's error 35, a handshake that failed: no answer at all, or a
+    # certificate this machine does not trust, is not that (found by the review).
+    $secure = Invoke-Http "$(if ($remote) { "https://$strangerHost" } else { "https://${strangerHost}:$HttpsPort" })/"
+    $plain = Invoke-Http "$(if ($remote) { "http://$strangerHost" } else { "http://${strangerHost}:$HttpPort" })/"
+    $location = [string]$plain.Headers['location']
+    $led = if ($location -match '^https?://([^/:]+)') { $Matches[1] } else { '' }
+    $ours = @($sites | ForEach-Object { $_.Host }) + $storeHost
+    Add-Result "a name no site has ($strangerHost) gets no site" (
+        $secure.Error -match '^curl failed \(35\)' -and $plain.Status -ne 0 -and $plain.Body -notmatch '<html|<div id="root">' -and $ours -notcontains $led) (
+        "https: $($secure.Status) $($secure.Error); http: $($plain.Status) '$location' $($plain.Error)")
 }
 
 function Invoke-PersonalSiteChecks {
@@ -549,12 +609,36 @@ function Invoke-PersonalSiteChecks {
     }
 }
 
+function Invoke-MemoryCheck {
+    # The server's memory, its limit (docs/ARCHITECTURE.md 13.1; ADR 0062 point 21): what the kernel
+    # counts as still available, the swap in use, and what each container holds, the personal site's
+    # among them. Below -MinFreeMemory it says WARN, while there is still room: past it a need of a
+    # moment, a photo being made or the nightly backup, goes to swap and everything slows down.
+    $read = Invoke-Server @'
+set -euo pipefail
+awk '/^(MemTotal|MemAvailable|SwapTotal|SwapFree):/ { print "mem|" $1 int($2 / 1024) }' /proc/meminfo
+docker stats --no-stream --format 'holds|{{.Name}} {{.MemUsage}}' | sed 's# / .*##'
+'@
+    $mib = @{}
+    foreach ($match in [regex]::Matches($read.Output, '(?m)^mem\|(\w+):(\d+)\s*$')) { $mib[$match.Groups[1].Value] = [int]$match.Groups[2].Value }
+    if ($read.ExitCode -ne 0 -or $mib.Count -ne 4) {
+        Add-Result "the server's memory" $false "could not read it: $($read.Output)"
+        return
+    }
+    $holds = @([regex]::Matches($read.Output, '(?m)^holds\|(.+?)\s*$') | ForEach-Object { $_.Groups[1].Value }) -join ', '
+    $name = "the server's memory: $($mib.MemAvailable) of $($mib.MemTotal) MiB available, $($mib.SwapTotal - $mib.SwapFree) of $($mib.SwapTotal) MiB of swap used; $holds"
+    if ($mib.MemAvailable -lt $MinFreeMemory) {
+        Add-Warning $name "below $MinFreeMemory MiB: see which container grew, and whether the server needs the 8 GB planned with the store (docs/ARCHITECTURE.md 13.1)"
+    }
+    else { Add-Result "$name; WARN below $MinFreeMemory" $true '' }
+}
+
 function Test-ProxyNames {
     # Whom the proxy's names lead to, now that it shares a network with another project (ADR 0078
     # point 5). Each service of Yalfan's is called by a name of Yalfan's alone, because Docker gives
     # a container its compose name on every network it joins: with a plain api, the panel's logins
     # went to the other project's api whenever Yalfan's was down. And each of those names has one
-    # address, not on the shared network. The store's only where it runs. The names are read from the
+    # address, not on the shared network. The store's only where the release has it. The names are read from the
     # proxy as it runs, not from this checkout, which may not be the release the server runs.
     $running = Invoke-Compose @('exec', '-T', 'proxy', 'cat', '/etc/caddy/Caddyfile')
     $names = @([regex]::Matches($running.Output, '(?m)^\s*reverse_proxy (\S+):\d+') |
@@ -562,7 +646,7 @@ function Test-ProxyNames {
     $shared = (Select-String -LiteralPath $composeFile -Pattern '^\s+- subnet: (\d+\.\d+\.\d+)\.0/24').Matches[0].Groups[1].Value
     $wrong = @(foreach ($name in $names) {
             if ($name -notlike 'yalfan-*') { "$name is not a name of Yalfan's alone"; continue }
-            if ($remote -and $name -eq 'yalfan-store') { continue }
+            if (-not $storeRuns -and $name -eq 'yalfan-store') { continue }
             $lookup = Invoke-Compose @('exec', '-T', 'proxy', 'nslookup', '-type=a', "$name.", '127.0.0.11')
             $found = @([regex]::Matches(($lookup.Output -replace '(?s)^.*?\n\s*\n', ''), '(?m)^Address(?: \d+)?:\s*(\d+\.\d+\.\d+\.\d+)') |
                     ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
@@ -646,9 +730,17 @@ function Get-DefaultGateway([string]$Service) {
 
 function Get-StoreErrors {
     # The store's server's errors: Next.js's ("Error: ...", after its mark) and the catalog's
-    # (src/catalog/catalog.ts, src/app/[locale]/layout.tsx). Here only; the server runs no store.
-    if ($remote) { return }
-    $lines = @((Invoke-Compose @('logs', '--no-color', '--no-log-prefix', 'store')).Output -split "`n")
+    # (src/catalog/catalog.ts, src/app/[locale]/layout.tsx). On the server those of the last day, and
+    # none from before the API had been up for half a minute: a page somebody asked for while a deploy was
+    # replacing the API says nothing of today, and would fail this check for a day (found by the review).
+    if (-not $storeRuns) { return }
+    $since = @(if ($remote) {
+            $day = [DateTime]::UtcNow.AddDays(-1)
+            $up = ConvertFrom-ImageTime (Invoke-Server "cd $Directory && docker inspect --format '{{.State.StartedAt}}' `$(docker compose ps --quiet api)").Output.Trim()
+            $from = if ($up -and $up.AddSeconds(30) -gt $day) { $up.AddSeconds(30) } else { $day }
+            '--since', $from.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture)
+        })
+    $lines = @((Invoke-Compose (@('logs', '--no-color', '--no-log-prefix') + $since + 'store')).Output -split "`n")
     $lines | Where-Object { $_ -match '(^|\s)Error: |could not be (read|renewed)' } | ForEach-Object { "store: $_" }
 }
 
@@ -673,22 +765,27 @@ function Invoke-Checks {
         [int]((Invoke-Server "cd $Directory && docker compose config | grep -cE '^\s+pull_policy: never\s*$'").Output.Trim())
     }
     else { [regex]::Matches((Invoke-Compose @('config')).Output, '(?m)^\s+pull_policy: never\s*$').Count }
+    # Whether the server's release has a store: one from before 11.2d, before the release that brings it
+    # or after a rollback past it, runs none. Read from the server's compose, so one that has it and does
+    # not run it still fails below. This checkout's always has one, so a compose.yml that no longer starts
+    # it fails here (found by the review: it was let pass with the note, its checks skipped).
+    $script:storeRuns = -not $remote -or @($services | ForEach-Object { $_.Trim() }) -contains 'store'
+    if (-not $storeRuns) { Write-Host 'note  this release has no store (it is from before 11.2d), so the store is not checked' }
     Add-Result 'no service pulls its image from a registry' ($services.Count -gt 0 -and $never -eq $services.Count) (
         "$never of $($services.Count) services have pull_policy: never")
 
     # Caddy, the only process facing the internet, the API and the store's server run as users of
     # their own.
-    foreach ($service in @('proxy', 'api') + @(if (-not $remote) { 'store' })) {
+    foreach ($service in @('proxy', 'api') + @(if ($storeRuns) { 'store' })) {
         $id = Invoke-Compose @('exec', '-T', $service, 'id', '-u')
         Add-Result "$service does not run as root" ($id.ExitCode -eq 0 -and $id.Output.Trim() -match '^[1-9]\d*$') $id.Output
     }
 
     # Both sites alike: the panel's and the app's (ADR 0052).
     foreach ($site in $sites) { Invoke-SiteChecks $site }
-    if (-not $remote) {
-        Invoke-StoreChecks
-        Invoke-PersonalSiteChecks
-    }
+    if ($storeRuns) { Invoke-StoreChecks }
+    Invoke-StrangerCheck
+    if (-not $remote) { Invoke-PersonalSiteChecks }
 
     # The bags' photos (ADR 0067): the panel's host asks the API for them, whose refusal of a photo
     # there is none of is kept by no browser, and the app's host, which shows none, does not. And the
@@ -784,7 +881,7 @@ function Invoke-Checks {
         }
         else { Add-Result $name $false 'needs npm ci in web' }
     }
-    if (-not $remote) {
+    if ($storeRuns) {
         # The store at a phone's width, in its language, its menu opened by its own script (ADR 0062).
         $name = "${storeHost}: a page comes up in Chrome under its policy and its menu opens"
         if (Test-Path -LiteralPath $playwright) {
@@ -792,18 +889,27 @@ function Invoke-Checks {
             Add-Result $name ($browser.ExitCode -eq 0) $browser.Output
         }
         else { Add-Result $name $false 'needs npm ci in web' }
+    }
 
-        # What the store's server holds in memory once it has drawn the pages above, for the server's
-        # size (docs/ARCHITECTURE.md 13.1 planned 300 to 500 MB for it): a note, since the server
-        # runs no store until 11.7.
-        $id = (Invoke-Compose @('ps', '--quiet', 'store')).Output.Trim()
-        $memory = Invoke-Native docker @('stats', '--no-stream', '--format', '{{.MemUsage}}', $id)
-        Write-Host "note  the store's server uses $(($memory.Output -split '/')[0].Trim()) of memory after the checks (docs/ARCHITECTURE.md 13.1 planned 300 to 500 MB)"
+    # And with the store's server down, Caddy's own error, which is kept from search engines as well
+    # (ADR 0062 point 20). Here only: on the server it is stopped for no check.
+    if (-not $remote) {
+        Invoke-Compose @('kill', 'store') | Out-Null
+        $down = Test-SecurityHeaders $storeSite '/fa' 502
+        Add-Result "${storeHost}: an answer while its server is down is kept from search engines too" (
+            [string]$down.Headers['x-robots-tag'] -eq 'noindex') "$($down.Status) '$([string]$down.Headers['x-robots-tag'])' $($down.Error)"
+        Invoke-Compose @('start', 'store') | Out-Null
+        $back = 0
+        for ($try = 0; $try -lt 60 -and $back -ne 200; $try++) {
+            Start-Sleep -Milliseconds 500
+            $back = (Invoke-Http "$(Get-SiteBase $storeSite 'https')/fa").Status
+        }
+        Add-Result "${storeHost}: the page is back once its server is" ($back -eq 200) "$back"
     }
 
     # Nothing above may have made the API, the migrate step or the store's server log an error.
     $errors = @(@(Get-LoggedErrors 'migrate') + @(Get-LoggedErrors 'api') + @(Get-StoreErrors) | Select-Object -First 5)
-    $named = if ($remote) { 'the API and the migrate step' } else { "the API, the migrate step and the store's server" }
+    $named = if (-not $storeRuns) { 'the API and the migrate step' } else { "the API, the migrate step and the store's server" }
     Add-Result "$named logged no error" ($errors.Count -eq 0) ($errors -join "`n")
 }
 
@@ -1311,9 +1417,10 @@ function Invoke-TurnChecks {
     $deploy = Join-Path $PSScriptRoot 'deploy.ps1'
     $turn = [IO.File]::ReadAllText((Join-Path $repoRoot 'deploy\server-turn.sh'))
     # "services: {}", the release's compose, in base64 as deploy.ps1 gives it.
+    $given = "compose_new='c2VydmljZXM6IHt9Cg=='`n" + $turn + (Get-ScriptText $deploy 'imagesOf') + "`n"
     $files = @{
-        'survey.sh' = $turn + (Get-ScriptText $deploy 'survey')
-        'start.sh'  = "compose_new='c2VydmljZXM6IHt9Cg=='`n" + $turn + (Get-ScriptText $deploy 'start')
+        'survey.sh' = $given + (Get-ScriptText $deploy 'survey')
+        'start.sh'  = $given + (Get-ScriptText $deploy 'start')
         'docker'    = @'
 #!/bin/bash
 echo "$*" >> /tmp/docker.log
@@ -1322,6 +1429,28 @@ case "$*" in
         touch /tmp/up
         while [ -e /tmp/hold ]; do sleep 0.1; done
         [ ! -e /tmp/broken ] ;;
+    # What the release needs, the store too unless /tmp/storeless says it is one from before it; and what
+    # is here: everything, until /tmp/held names it.
+    *' config --images')
+        cat > /dev/null
+        if [ -e /tmp/unset ]; then echo 'required variable STORE_HOST is missing a value: Set it' >&2; exit 1; fi
+        if [ -e /tmp/unread ]; then echo 'failed to read .env: line 3: unterminated quoted value "a-key' >&2; exit 1; fi
+        for name in api db proxy store; do
+            if [ "$name" = store ] && [ -e /tmp/storeless ]; then continue; fi
+            echo "yalfan/$name:$YALFAN_TAG"
+        done ;;
+    # And in the release's compose as it is started: which services, and which containers there are.
+    *' config --quiet') [ ! -e /tmp/unread ] || { echo 'failed to read .env: line 3: unterminated quoted value "a-key' >&2; exit 1; } ;;
+    'compose config --services') printf '%s\n' migrate db api proxy; [ -e /tmp/storeless ] || echo store ;;
+    'ps --all '*) [ ! -e /tmp/runs ] || cat /tmp/runs ;;
+    'image inspect '*) [ ! -e /tmp/held ] || grep -qxF -- "${*: -1}" /tmp/held ;;
+    'save '*)
+        rm -rf /tmp/saved; mkdir -p /tmp/saved/blobs/sha256
+        for image in "${@:2}"; do
+            grep -qxF -- "$image" /tmp/held || { echo "no such image: $image" >&2; exit 1; }
+            echo "$image" > "/tmp/saved/blobs/sha256/$(echo "$image" | sha256sum | cut -c1-64)"
+        done
+        tar -c -C /tmp/saved blobs ;;
 esac
 '@
         'try.sh'    = @'
@@ -1372,6 +1501,31 @@ kill -TERM -- "-$!"; wait $! 2> /dev/null; rm /tmp/hold
 bash /turn/start.sh eighth "$app" > /tmp/out 2>&1; echo "ended=$? $(running) $(one /tmp/out)"
 [ -s "$lock" ] || echo "name=gone"
 sed 's/^/log: /' "$log"
+
+# Which images (ADR 0062 point 18). A server that runs a release without the store, as before 11.2d: a
+# release with it is missing there, whether nothing of it is held or all but the store's, and the running
+# one lends what it has; a rollback to one without it asks for three. And a setting .env lacks is said at
+# the look, before an upload.
+printf 'YALFAN_TAG=old\n' > "$app/.env"
+printf 'yalfan/%s\n' api:old db:old proxy:old > /tmp/held
+look() { bash /turn/survey.sh "$1" "$app" lend 2>&1 | awk '/^[0-9a-f]+$/ && length($0) == 64 { n++; next } { print } END { print n + 0 " blobs" }' | tr '\n' ' '; echo; }
+echo "new=$(look new)"
+printf 'yalfan/%s\n' api:new db:new proxy:new >> /tmp/held
+echo "partly=$(look new)"
+bash /turn/start.sh new "$app" > /tmp/out 2>&1; echo "storeless start=$? $(running)"
+touch /tmp/storeless; echo "back=$(look old)"; rm /tmp/storeless
+echo yalfan/store:new >> /tmp/held; echo "all=$(look new)"
+touch /tmp/unset; echo "unset=$(look new)"; rm /tmp/unset
+
+# What a release does not run is stopped as it starts (the store, on the way back to one without it), and
+# nothing else is, neither as that release starts nor as one with a store does. And a .env that compose
+# cannot read is said without the line it cannot read, at the look and at the start.
+printf '%s\n' 'c1 migrate' 'c2 db' 'c3 api' 'c4 proxy' 'c5 store' > /tmp/runs
+gone() { : > /tmp/docker.log; bash /turn/start.sh "$1" "$app" > /tmp/out 2>&1; echo "$? $(running) $(grep -E '^(stop|rm|compose up) ' /tmp/docker.log | tr '\n' ';')"; }
+echo "with a store=$(gone new)"
+touch /tmp/storeless; echo "without=$(gone old)"; rm /tmp/storeless
+touch /tmp/unread; echo "unread=$(look new)"
+bash /turn/start.sh new "$app" > /tmp/out 2>&1; echo "unread start=$? $(running) $(one /tmp/out)"
 '@
     }
     foreach ($name in $files.Keys) { [IO.File]::WriteAllText((Join-Path $turnDir $name), ($files[$name] -replace "`r", '') + "`n") }
@@ -1399,6 +1553,16 @@ sed 's/^/log: /' "$log"
         'yalfan deploy seventh: started', 'yalfan deploy seventh, since TIME: cut off, it never said its end', 'yalfan deploy eighth: started', 'yalfan deploy eighth: done')
     $logged = @([regex]::Matches($said, "(?m)^log: $time (.*)$") | ForEach-Object { $_.Groups[1].Value.Trim() -replace $time, 'TIME' })
     Add-Result "each deploy's start and end is a line of the server's log" (($logged -join '|') -eq ($expected -join '|')) $said
+    Add-Result 'a deploy asks for the images its release runs, the store only where it has one, borrows from a release without it, and names a missing setting first' (
+        $said -match '(?m)^new=images-missing lend old 3 blobs' -and $said -match '(?m)^partly=images-missing lend old 3 blobs' -and
+        $said -match '(?m)^storeless start=1 old$' -and $said -match '(?m)^back=images-present 0 blobs' -and
+        $said -match '(?m)^all=images-present 0 blobs' -and $said -match '(?m)^unset=refused it has no STORE_HOST; add it') $said
+    Add-Result 'a release that has no store stops the one the release before left running, and nothing else' (
+        $said -match '(?m)^with a store=0 new compose up [^;]*;$' -and
+        $said -match '(?m)^without=0 old stop c5;rm c5;compose up [^;]*;$') $said
+    Add-Result 'a deploy whose .env cannot be read says so without the line, which may hold a key' (
+        $said -match '(?m)^unread=refused compose cannot read it' -and $said -match '(?m)^unread start=4 old .*compose cannot read it' -and
+        $said -notmatch 'a-key') $said
 }
 
 function Get-LoggedErrors([string]$Service) {
@@ -1444,7 +1608,7 @@ function Invoke-ServerChecks {
     $personal = @(if ($given.ExitCode -eq 0) {
             $given.Output -split '[,\s]+' | Where-Object { $_ -match '^[A-Za-z0-9.-]+$' -and $_ -notlike '*.localhost' }
         })
-    foreach ($name in @($sites | ForEach-Object { $_.Host }) + $personal) {
+    foreach ($name in @($sites | ForEach-Object { $_.Host }) + @(if ($storeRuns) { $storeHost }) + $personal) {
         $label = "${name}: the certificate is publicly trusted"
         $client = New-Object Net.Sockets.TcpClient
         try {
@@ -1526,17 +1690,6 @@ function Invoke-ServerChecks {
         $exposed = @(5432, 5433, 8080, 2375, 2376, 2019 | Where-Object { Test-Port $panelHost $_ })
         Add-Result 'no other port answers from outside (5432, 5433, 8080, 2375, 2376, 2019)' ($exposed.Count -eq 0) "open: $($exposed -join ', ')"
     }
-
-    # Another name for the same server (the bare domain points here too) gets neither app: Caddy
-    # has no certificate for it, and over plain HTTP no page and no redirect into either site.
-    $otherHost = $panelHost -replace '^[^.]+\.', ''
-    $secure = Invoke-Http "https://$otherHost/"
-    $plain = Invoke-Http "http://$otherHost/"
-    $location = if ($plain.Headers.ContainsKey('location')) { $plain.Headers['location'] } else { '' }
-    $redirected = @($sites | Where-Object { $location -match [regex]::Escape($_.Host) }).Count -gt 0
-    Add-Result "$otherHost gets neither app" (
-        $secure.Status -eq 0 -and $plain.Body -notmatch '<div id="root">' -and -not $redirected) (
-        "https: $($secure.Status) $($secure.Error); http: $($plain.Status) '$location'")
 }
 
 function Invoke-ReleaseCheck {
@@ -1608,7 +1761,7 @@ for path in / "$(docker info --format '{{.DockerRootDir}}')" /var/lib/containerd
     if [ -e "$path" ]; then df -Pk "$path" | awk 'NR > 1 { print "disk|" $6 "|" $2 "|" $3 "|" $4 }'; fi
 done
 docker system df --format '{{.Type}}|{{.Size}}' | sed 's/^/docker|/'
-docker image ls --format '{{.Repository}}:{{.Tag}}' | sed -nE 's#^yalfan/(api|db|proxy):([A-Za-z0-9._-]+)$#held|\2#p'
+docker image ls --format '{{.Repository}}:{{.Tag}}' | sed -nE 's#^yalfan/(api|db|proxy|store):([A-Za-z0-9._-]+)$#held|\2#p'
 if [ -f APPDIR/releases ]; then
     tac APPDIR/releases | awk '/^[A-Za-z0-9._-]+$/ && !seen[$0]++ && n < 3 { print "kept|" $0; n++ }'
 fi
@@ -1833,6 +1986,7 @@ if ($remote) {
     Invoke-HostChecks
     Invoke-ReleaseCheck
     Invoke-DiskCheck
+    Invoke-MemoryCheck
     $passed = @($results | Where-Object { $_ }).Count
     $warned = if ($warnings) { ", $warnings with a warning (WARN above)" } else { '' }
     Write-Host "$passed of $($results.Count) server checks passed$warned."
@@ -1869,9 +2023,7 @@ $overrides = @(
     "YALFAN_TAG=$tag",
     "PANEL_HOST=$panelHost",
     "APP_HOST=$appHost",
-    # The store, which the server runs only from 11.7 (ADR 0062), on here.
     "STORE_HOST=$storeHost",
-    'COMPOSE_PROFILES=store',
     # The personal site's names, two as on the server (ADR 0078).
     "PERSONAL_HOSTS=$($personalHosts -join ', ')",
     'KAVENEGAR_API_KEY=stack-check-placeholder-not-a-key',
@@ -1928,7 +2080,7 @@ try {
 
     if ($built -and $Ship) {
         $file = Join-Path $repoRoot "artifacts\images\yalfan-$tag.tar.gz"
-        $removed = Invoke-Native docker (@('image', 'rm') + $shipped)
+        $removed = Invoke-Native docker (@('image', 'rm') + $images)
         $loaded = Invoke-Native docker @('load', '--input', $file)
         Remove-Item -LiteralPath $file
         $built = $removed.ExitCode -eq 0 -and $loaded.ExitCode -eq 0

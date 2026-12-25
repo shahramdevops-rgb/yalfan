@@ -145,12 +145,11 @@ Run from the repository root. Keep this section up to date when commands change.
 - Production images (ADR 0008): `./scripts/build-images.ps1` builds `yalfan/api`, `yalfan/db`,
   `yalfan/proxy` (Caddy with both apps' sites, ADR 0052) and `yalfan/store` (the store's server, ADR
   0062) tagged with the commit, and refuses uncommitted changes;
-  `-Save` writes the file to ship, `artifacts/images/yalfan-<tag>.tar.gz`, without the store's image
-  until the store goes public (11.7; until then the server runs no store, its compose profile `store` off). The stack is
+  `-Save` writes the file to ship, `artifacts/images/yalfan-<tag>.tar.gz`, the four in it. The stack is
   `deploy/compose.yml` with `deploy/.env.example`. `./scripts/stack-check.ps1` runs it from the
   images on `https://panel.localhost:8443`, `https://app.localhost:8443` and `https://store.localhost:8443`
   and checks the three sites (Chrome's install verdict on each app included, ADR 0052; the store's
-  policy with its nonce, ADR 0062) (check.ps1 and CI run it); `-Keep`
+  policy with its nonce, and that search engines are told not to keep it until 11.7, ADR 0062) (check.ps1 and CI run it); `-Keep`
   leaves it running, stopped with `docker compose --project-name yalfan-check down --volumes`
 - The server (ADR 0008 points 24 to 39; docs/server.md): `./scripts/deploy.ps1` ships the commit's
   images and starts them (`-Tag <previous>` rolls back), sending only the layers the server lacks
@@ -162,10 +161,13 @@ Run from the repository root. Keep this section up to date when commands change.
   `~/server-turn/log` there says who deployed what;
   a deploy that passed keeps the images of the last three releases run and removes the rest
   (history in `/opt/yalfan/releases`; ADR 0008 points 51 to 53), so a rollback reaches two back;
+  what a release runs is read from its own compose (the store since 11.2d, always on, at `STORE_HOST=yalfan.ir` in
+  the server's `.env`; ADR 0062 points 17 to 23), and what is entered on the server from that release on is kept:
+  never wipe it, and pull the backups after a day of entering content;
   `./scripts/stack-check.ps1 -Server yalfan` checks it from outside and, over ssh, from inside,
   the machine's own setup included (docs/server.md is the runbook, numbered steps, 3.2), and names
-  the release it runs, its runtime and its images' age, `WARN` past 40 days, and the disk's use,
-  `WARN` past 80% (ADR 0008 point 54);
+  the release it runs, its runtime and its images' age, `WARN` past 40 days, the disk's use,
+  `WARN` past 80% (ADR 0008 point 54), and the memory left, `WARN` below 1 GB (ADR 0062 point 21);
   `./scripts/new-env.ps1` makes a new server's `.env` once, its keys made there (never replaces one).
   Backups (ADR 0045; docs/server.md, step 15 and part 2): made on the server each night at 03:00 by
   the systemd timer `yalfan-backup`, encrypted for a key only the developer holds, the bags' photos

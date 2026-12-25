@@ -5342,3 +5342,45 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     the browser's priorities), the same times.
   - Not measured: a phone's slower processor, and the workshop's own photos (the drawings weigh the mean of fourteen).
   - Documents alone, so neither `check.ps1` nor `reviewer` was run; the trial's two edits were undone before the commit.
+- **11.2d The store on the server.** Before 11.7, at the developer's word (split from 11.2b in its plan, 1405/09/25, because
+  he keeps the store off the server until it goes public). Taken 1405/10/02 before 11.4f («میخام کم کم سایت رو بفرستم روی سرور
+  که بتونم ایراد های واقعیش رو ببینم و چنتا عکس رو روش اپلود کنم و اسم ها رو درست کنم»), set aside the same day after the
+  panel's release («فعلا نیازی نیستش که سایت اصلی رو بفرستیم روی سرور … میتونی کار های بعدی رو انجام بدی»), taken again
+  1405/10/04, with none of those tasks left. *Done when:* `stack-check.ps1 -Server yalfan` passes with the store's site at
+  `yalfan.ir` and its Let's Encrypt certificate.
+  **Its plan** (1405/10/04: «تایید میکنم هر دو رو شروع کن»): the profile taken out rather than switched on; the fourth image
+  shipped; hidden from search engines, not behind a password; 512 MB of memory at most; the check on the server; what is
+  entered from then on kept.
+  **Built 1405/10/04** (ADR 0062 points 17 to 23). No change to the store's, the panel's or the API's code, no migration.
+  - The way in the roadmap before was `COMPOSE_PROFILES=store` in the server's `.env`. Left, because then a rollback to
+    any release from before this one would ask for a store's image that never was, and not start.
+  - `deploy.ps1` held "the three images" in six places. It asks the release's compose now, on the server, which also names
+    a setting `.env` lacks before the upload, where it was after it.
+  - **Tried whole on a throwaway server** (Docker in Docker, reached over ssh), from the release the real one runs: with no
+    `STORE_HOST` refused before anything was sent; with it, deployed in 40 s, all five services well; back to the release without
+    a store and forward again. After the way back the store's container of the newer release still ran, which Docker
+    leaves alone; since the review the deploy stops it (below).
+  - The server check, run there over ssh and through the proxy: every line of the store's passed but the public
+    certificate, which such a server cannot have; on the release without a store it says so in a note.
+  - Told wrong in the plan: "about 90 MB more to send". The store's image is 93 MB, but when the base images are newer than
+    the running release's, their layers travel too: 348 of 372 MiB in the trial.
+  - The whole stack held about 320 MB of memory when quiet, the store's server 67 to 79 of it.
+  - Reviewed by `reviewer` on opus (access, secrets and the server's scripts): no blocker, seven findings and a question, all taken.
+    The four that mattered: the local check passed, with a note, when `compose.yml` started no store at all (it fails now, seen: 21
+    lines red with the profile put back); 512 MB was 512 more in swap, on the database's disk (no swap now; a throwaway
+    container past it was stopped and started again five times in 12 s); a rollback left the store running behind a proxy that sends no
+    `noindex` (the deploy stops it, tried on the real stack with the compose of `51bf67484e27`); and a `.env` line compose
+    cannot read came back whole, a key on it too (tried with made-up values; only a missing setting's name comes back now).
+    The rest: the made-up host must be refused by the proxy, not merely fail; a page asked for during a deploy no longer fails
+    the check for a day; Caddy's own 502 is checked; and the documents that still said three images or test data only.
+    The question, no limit on requests: accepted until 11.7, with its reason (ADR 0062 point 8).
+  - The checks: .NET 1,414 passed and 1 skipped (the Linux test), web 550, screens 270, 51 and 172 with no picture changed,
+    the stack 115 (111 from the shipped file, before the review's five more).
+  - Not checked: on the real server (the release, below); a phone's own line; how long a photo takes to make there; the removal of
+    an old release's store image, which comes with the third release from this one.
+  **The release**, which finishes it, in a session the developer is at, since he opens his ssh key:
+  1. He pushes, and CI is green. 2. He starts the agent (CLAUDE.md, "The server"). 3. `stack-check.ps1 -Server yalfan`,
+  which names the memory available before. 4. A backup by hand (docs/server.md, part 2) and `backup-pull.ps1`: of the seven migrations
+  that go, one drops the colours' tables, so the release running now comes back only with a restore. 5. `STORE_HOST=yalfan.ir`
+  into `.env` (docs/server.md, "Change a setting"). 6. `deploy.ps1`. 7. A backup by hand again, the first with the photos (11.4e).
+  8. The check: every line, the memory, and how long a photo put in the panel takes. 9. He looks at `yalfan.ir` on his phone.
