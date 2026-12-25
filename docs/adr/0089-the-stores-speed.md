@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-25 (1405/10/04)
-- Written in: roadmap task 11.6b
+- Written in: roadmap task 11.6b; points 16 to 20 added by 11.6d, the same day
 - Builds on: ADR 0061 point 10 (the faces), ADR 0062 (the proxy compresses), ADR 0063 (the store's screenshots), ADR
   0068 (each photo in the width it is shown), ADR 0072 and ADR 0087 (a bag's page and the first page)
 
@@ -83,6 +83,37 @@ styles and 6 of its icon. 70 of the faces' 116 were Latin letters, on pages with
     page's six pictures are new. Done here and not in a task of its own, since the speed is measured only once the
     pictures pass.
 
+### Measured again on a line really slowed (11.6d)
+
+16. **The photo already shows within the brief's 1.5 s on a slow line, and nothing was changed.** 11.6d was to bring it
+    sooner, by the check's times. Measured first on a line that is really slow (1.6 Mbps down, 750 kbps up, 150 ms), the
+    built store behind the real Caddy and Caddyfile, a new browser at each visit, the middle one of five, from the tap,
+    so with the 0.34 s of connecting:
+
+    | Page | Today | No script at all | The styles inside the page | A short send queue at Caddy |
+    |---|---|---|---|---|
+    | First page | 1.27 s | 1.27 s | 1.98 s | 1.56 s |
+    | List | 1.22 s | 1.22 s | 2.10 s | 1.54 s |
+    | A bag's | 1.38 s | 1.37 s | 2.10 s | 1.57 s |
+
+17. **The scripts are not made to wait for the photo**, since they do not delay it: a page that downloads none of them
+    shows it no sooner.
+18. **The styles stay in a file of their own**, not inside the page (`experimental.inlineCss`): the words show about
+    0.25 s sooner and the photo 0.7 to 0.9 s later. And Next.js 16.4 writes no nonce on that `<style>`, so the store's
+    policy (ADR 0062) would have to allow every inline style.
+19. **Caddy's connections keep the system's own send queue**: a short one (`net.ipv4.tcp_notsent_lowat` at 16 KB) made
+    the photo later.
+20. **The check's times are worse than a visitor's, and its limits stay as they are.** The slow line of point 9 is
+    Chrome's own imitation of one. The same build measured both ways on the same machine gave 1.98, 1.25 and 2.76 s by
+    the imitation, this ADR's numbers again, and the times above by the real line; why Chrome's differs so was not looked
+    into. So the check is for one change against the next, and its seconds are not to be read as a visitor's. It was not
+    moved to a real line: it would need Caddy and the right to slow a network inside the screenshots' container, which
+    GitHub's machines may not give, and no visitor would gain by it. **To measure so again**: slow the browser's
+    container alone, on Docker's side of its network link (`tc … netem rate 1600kbit delay 75ms`, its uplink the same
+    way at 750kbit, the network card's `gso`, `tso` and `gro` off), and name Caddy's own key to Chrome
+    (`--ignore-certificate-errors-spki-list`), since a certificate refused and then accepted connects twice and adds
+    about 0.35 s. The first visit in a new container is slower, with no script too, so the middle one is read.
+
 ## Consequences
 
 - Measured, before and after, on the slow 4G:
@@ -95,9 +126,11 @@ styles and 6 of its icon. 70 of the faces' 116 were Latin letters, on pages with
 
   On an ordinary 4G (9 Mbps) every one shows its photo in about 0.65 s, well under the brief's 1.5.
 - On a line really slowed, by Linux's own network and with the real Caddy, the three pages showed theirs in about 2.2 to
-  2.3 s, the connection's own start counted, which the check's way does not. So the check is for one change against the
-  next; a real phone's time in Iran is read on the public site (11.7).
-- What is left on a slow line is mostly scripts that come beside the photo: a task of its own if it is wanted (11.6d).
+  2.3 s, the connection's own start counted, which the check's way does not. *Put right by 11.6d:* 1.2 to 1.4 s (point
+  16). About 0.35 s of the difference is a second connection, for a certificate the browser did not know; the rest was
+  not looked into. A real phone's time in Iran, with its slower processor, is read on the public site (11.7).
+- What is left before the photo is mostly the faces: without them it shows 0.3 to 0.4 s sooner (11.6d). They stay, since
+  the words would first show in another face.
 - A bag's photo of a heavier cloth than the mean comes later than the check says.
 
 ## Not decided here

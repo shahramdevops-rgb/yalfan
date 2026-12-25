@@ -180,13 +180,13 @@ workshop puts its own in from the panel (ADR 0087); with it the second look is b
 **An AI assistant planned 1405/10/04**, the panel's first and then the store's («اول از پنل شروع میکنیم بعد هم به سایت
 فروشگاهی منتقلش میکنیم»): 3.11, 3.11b and 11.8, none before the how-to of 3.5; what comes next is unchanged.
 **11.6b done the same day**: a check that goes red when the first page, a list or a bag's page grows heavier or its photo
-comes later on a phone's slow line, and 60 KB less on every Persian page (ADR 0089); found by it: the photo still comes
-late on a slow line (11.6d, waits for the developer's word).
+comes later on a phone's slow line, and 60 KB less on every Persian page (ADR 0089); 11.6d split from it.
 **11.6c done the same day**: a group's and a print's list at an address a person can read, `handbags-1`, that a changed
 name never breaks (ADR 0090).
-**Next: the developer's word**, since none left of Phase 11 before the public store is ready without it: 11.6d (the photo
-sooner on a slow line) needs nobody but his yes; 11.2d and 11.7 (the store on the server, then public) wait for his
-word; 11.5e for the workshop's words.
+**11.6d closed the same day with no code changed**, at the developer's word: on a line really slowed the photo already
+shows in 1.2 to 1.4 seconds, and neither way of bringing it sooner helped (ADR 0089 points 16 to 20).
+**Next: the developer's word**, since none left of Phase 11 before the public store is ready without it: 11.2d and 11.7
+(the store on the server, then public) wait for his word; 11.5e for the workshop's words.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1660,11 +1660,11 @@ is applied for with (O.13), which is slow. Decided with it:
   number alone while there is no English name; an address with an older word opens the same list and points a search
   engine at today's; the ids sent to nobody. Nothing in the panel changed. Left for 11.7: an English name for each group
   and print. Whole entry and report in docs/roadmap-done.md.
-- **11.6d The photo sooner on a slow line.** Found in 11.6b (1405/10/04), waits for the developer's word. On a slow 4G a
-  first visitor sees the first page's photo after about 2 seconds and a bag's after 2.75, on an ordinary one after 0.65:
-  the brief's 1.5 s is met on the second alone. The photo shares the line with 160 KB of scripts it does not need. To
-  see in its plan: whether the scripts can wait for the photo, and the styles come inside the page. *Done when:* each of
-  the three pages shows its photo in 1.5 s on the check's slow line, and the limits in `speed.spec.ts` say so.
+- **11.6d The photo sooner on a slow line.** Closed 1405/10/04 with no code changed (ADR 0089 points 16 to 20): on a
+  line really slowed the three pages show their photo in 1.2 to 1.4 s, connecting included, within the brief's 1.5;
+  holding the scripts back gains nothing and the styles inside the page make it later. The check's own slow line, an
+  imitation inside Chrome, says worse than a visitor sees; its limits stay. Left for 11.7: a real phone's time, with the
+  workshop's own photos. Whole entry and report in docs/roadmap-done.md.
 - **11.2d The store on the server.** Before 11.7, at the developer's word (split from 11.2b in its
   plan, 1405/09/25, because he keeps the store off the server until it goes public). **Set aside again the
   same day, after the panel's release, at his word (1405/10/02):** «فعلا نیازی نیستش که سایت اصلی رو بفرستیم

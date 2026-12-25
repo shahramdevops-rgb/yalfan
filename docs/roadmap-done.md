@@ -5324,3 +5324,21 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     a photo's, the groups' and prints' being held by `StoreTests`.
   - The checks: .NET 1,414 passed and 1 skipped (the Linux test), web 550, screens 270, 51 and 172 with no picture changed,
     the stack 106.
+- **11.6d The photo sooner on a slow line.** Found in 11.6b (1405/10/04), waited for the developer's word. On a slow 4G a
+  first visitor sees the first page's photo after about 2 seconds and a bag's after 2.75, on an ordinary one after 0.65:
+  the brief's 1.5 s is met on the second alone. The photo shares the line with 160 KB of scripts it does not need. To
+  see in its plan: whether the scripts can wait for the photo, and the styles come inside the page. *Done when:* each of
+  the three pages shows its photo in 1.5 s on the check's slow line, and the limits in `speed.spec.ts` say so.
+  **Its plan** (1405/10/04: «اره شروع کن همین رو»): the two ways tried and measured first, and stopped there if they gained
+  little; the photos' quality kept.
+  **Closed 1405/10/04 with no code changed** (the developer, on the numbers: «بکن بکن بکن»; ADR 0089 points 16 to 20).
+  - *Done when* is met on a real slow line and not on the check's: the photo shows after 1.27 s (first page), 1.22 (list)
+    and 1.38 (a bag's), 0.34 of connecting included; the check, whose slow line is an imitation inside Chrome, says 1.98,
+    1.25 and 2.76 of the same build. So its limits stay 2.4, 1.5 and 3.2 s, for one change against the next.
+  - The scripts: with none downloaded at all, 1.27, 1.22 and 1.37 s, so nothing to gain by holding them back.
+  - The styles inside the page (`inlineCss`): 1.98, 2.10 and 2.10 s, later; and refused by the store's policy, since
+    Next.js puts no nonce on them.
+  - Tried as well: a shorter send queue at Caddy, later by 0.2 to 0.3 s; an older Caddy (2.10, before Go served streams by
+    the browser's priorities), the same times.
+  - Not measured: a phone's slower processor, and the workshop's own photos (the drawings weigh the mean of fourteen).
+  - Documents alone, so neither `check.ps1` nor `reviewer` was run; the trial's two edits were undone before the commit.
