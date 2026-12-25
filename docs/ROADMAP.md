@@ -194,10 +194,13 @@ is entered on the server from then on is kept (ADR 0062 point 23). It finishes 1
 server; until it goes, do not offer it as the next task.
 **3.5b done 1405/10/05** in a worktree beside Phase 6's questions, chosen since it needs nothing from outside: the panel's
 how-to, «راهنما», the day's work first (ADR 0091); 3.5c, the rest of it, split from it.
-**Next: Phase 6** (stock and materials), taken up again 1405/10/04 at his word, its questions answered 1405/10/05 and its
-smaller shape approved the same day (under Phase 6): 6.1 done; then 6.2, whose plan waits for his answer (under it), in a
-session of its own; and then 6.4 asked again. After the release, 11.7 (the store public) at his word; 11.5e waits
-for the workshop's words.
+**Phase 6** (stock and materials) was taken up again 1405/10/04 at his word, its questions answered 1405/10/05 and its smaller
+shape approved the same day (under Phase 6): 6.1 done, and **6.2 done the same day** (what was bought and counted of each material,
+the API; ADR 0004), its screens split off as 6.2b.
+**Next: 6.2b**, the other half of the plan he accepted, without which 6.2 is of no use to anyone. **The rest of Phase 6 goes last**,
+as the assistant reads his word on that plan («کاش کلا انبار رو میذاشتی برای فاز اخر پروژه ولی حالا که نقشه اش رو کشیدی انجام بده»),
+told to him the same day and his to change: after 6.2b offer none of 6.3 to 6.8 as the next task. What needs one of them asks in its own plan: Phase 7's cheques the suppliers (6.3), Phase 8's
+sales the finished bags (6.6). After the release, 11.7 (the store public) at his word; 11.5e waits for the workshop's words.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1214,6 +1217,9 @@ wage (1405/09/02).
 
 Goal: fabric, zips and fittings are followed from purchase to finished bag.
 
+**6.3 to 6.8 go to the project's end, after the other phases** (1405/10/05, read from the developer's wish on the plan of 6.2, his
+words in the status above); 6.2b finishes what was begun.
+
 Open questions: O.10; units (metre, piece, roll); do contractors receive raw material or cut
 pieces; how waste is judged.
 **Asked 1405/09/24, then the phase set aside the same day by the developer; asked again when it
@@ -1258,16 +1264,16 @@ bought and counted, because nobody measures them per bag. 6.3's suppliers and de
 
 - **6.1 Materials and units.** Done 1405/10/05 (ADR 0004), with no category. Open: the six units are to be put right by the
   photos of the purchase invoices the developer sends.
-- **6.2 Stock ledger.** `StockMovement`, warehouses, calculated on-hand, reversal only. ADR 0004.
-  *Done when:* stock can never go negative without an explicit, audited override.
-  **The plan put to the developer 1405/10/05, not answered** («چیز جدیدی رو شروع نکن دیگه»; ask it again before building): on a
-  material's page «خریدیم» adds and «شمردیم» makes the stock what was counted, the first count being the opening stock; nobody types
-  what was used, because he said it cannot be known for thread, needles, lining and cloth, so it shows as the difference between two
-  counts; the home page lists what is under its low level, with the day of its last count, because the number is only as true as
-  that count; a mistake is reversed by a row, never deleted; one storehouse, unless he says things are kept and counted in two places;
-  the seller and the price not asked, since they belong to the debt and the cheque (6.3). In it too: a material's unit once it has
-  movements (ADR 0004), what reversing a purchase older than the last count means, and the how-to's piece on the storeroom (ADR
-  0091), not written with 6.1 because the page gets its main buttons here.
+- **6.2 Stock ledger.** Done 1405/10/05 (ADR 0004 points 13 to 28): what was bought and counted of each material, and what there is
+  of it, the API alone; its screens are 6.2b.
+- **6.2b The stock's screens.** Split from 6.2 in its plan (1405/10/05), so each diff and each review stays small. On a material's
+  page «خریدیم» and «شمردیم», what there is with the day it was counted, and the rows, each count with what was used until it and a
+  wrong row taken back with why; a purchase's form shows the stock before and after it (ADR 0004 point 17). The amounts in the list.
+  **To be settled in its plan:** a purchase of the last count's own day written after it, a corrected one above all, raises a stock
+  that has it already; the proposal is one question on that day alone, kept on the row (ADR 0004 point 17).
+  «رو به اتمام» on the home page. The codes of ADR 0004 worded, `inventory.unit_in_use` on the page's units too. The how-to's piece on
+  the storeroom (ADR 0091), not written with 6.1 because the page gets its main buttons here. *Done when:* the operator counts a
+  material, buys more of it and takes a mistake back without help.
 - **6.3 Suppliers and purchases.** Purchase receipt raises stock and posts the debt to the
   supplier's ledger with a cost snapshot. *Done when:* one purchase moves stock and money together
   or not at all.

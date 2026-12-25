@@ -9,7 +9,8 @@ using Yalfan.Domain.Inventory;
 namespace Yalfan.Application.Inventory.SearchMaterials;
 
 /// <summary>
-/// Materials found by part of the name, in Persian alphabetical order, one page at a time.
+/// Materials found by part of the name, in Persian alphabetical order, one page at a time, each with what there is of
+/// it (task 6.2).
 /// <paramref name="IsActive"/> narrows the list to those in use or those switched off; empty lists both.
 /// </summary>
 public sealed record SearchMaterialsQuery(string? Search, bool? IsActive, int? Page, int? PageSize);
@@ -25,9 +26,9 @@ public sealed class SearchMaterialsValidator : AbstractValidator<SearchMaterials
 }
 
 internal sealed class SearchMaterialsHandler(IAppDbContext db)
-    : IQueryHandler<SearchMaterialsQuery, PagedList<MaterialDetails>>
+    : IQueryHandler<SearchMaterialsQuery, PagedList<MaterialInStock>>
 {
-    public async Task<Result<PagedList<MaterialDetails>>> Handle(SearchMaterialsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedList<MaterialInStock>>> Handle(SearchMaterialsQuery query, CancellationToken cancellationToken)
     {
         var page = query.Page ?? 1;
         var pageSize = query.PageSize ?? Paging.DefaultPageSize;
@@ -54,6 +55,10 @@ internal sealed class SearchMaterialsHandler(IAppDbContext db)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        return new PagedList<MaterialDetails>(found.Select(MaterialDetails.Of).ToList(), totalCount, page, pageSize);
+        var items = (await StockRecords.WithStockAsync(db, found, cancellationToken))
+            .Select(each => MaterialInStock.Of(each.Material, each.Stock))
+            .ToList();
+
+        return new PagedList<MaterialInStock>(items, totalCount, page, pageSize);
     }
 }

@@ -640,6 +640,82 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Inventory.StockMovement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("MaterialId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("material_id");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<DateOnly>("OccurredOn")
+                        .HasColumnType("date")
+                        .HasColumnName("occurred_on");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<Guid?>("ReversesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reverses_id");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("unit");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stock_movements");
+
+                    b.HasIndex("ReversesId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_movements_reverses_id")
+                        .HasFilter("reverses_id IS NOT NULL");
+
+                    b.HasIndex("MaterialId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_movements_material_id_number");
+
+                    b.ToTable("stock_movements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_movements_amount", "amount >= 0 AND amount <= 1000000 AND (amount > 0 OR kind = 'Count')");
+
+                            t.HasCheckConstraint("ck_stock_movements_kind", "kind IN ('Purchase', 'Count')");
+
+                            t.HasCheckConstraint("ck_stock_movements_not_self", "reverses_id IS NULL OR reverses_id <> id");
+
+                            t.HasCheckConstraint("ck_stock_movements_number", "number > 0");
+
+                            t.HasCheckConstraint("ck_stock_movements_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_stock_movements_reason_not_blank", "reason ~ '[^[:space:]]'");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Ledger.BankTransfer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1829,6 +1905,22 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("LoginNumbers");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Inventory.StockMovement", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Inventory.Material", null)
+                        .WithMany()
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_materials_material_id");
+
+                    b.HasOne("Yalfan.Domain.Inventory.StockMovement", null)
+                        .WithMany()
+                        .HasForeignKey("ReversesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_stock_movements_stock_movements_reverses_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Ledger.LedgerEntry", b =>

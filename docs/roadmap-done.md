@@ -3430,6 +3430,25 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - `check.ps1`: .NET 1,458 passed, 1 skipped; the frontends' 586; the panel's browser run 293, with six new pictures and 56
     taken again for the one more item in the menu, compared with the old ones outside it: nothing else moved; the contractors'
     app 51, the store 172; the stack 115.
+- **6.2 Stock ledger.** `StockMovement`, warehouses, calculated on-hand, reversal only. ADR 0004.
+  *Done when:* stock can never go negative without an explicit, audited override.
+  **Its plan** (1405/10/05): «خریدیم» and «شمردیم» and nothing typed for what was used; accepted with «انجام بده», its two proposals
+  with it (one storehouse, every staff role takes a mistake back), and split into this, the ledger and its API, and 6.2b, the screens.
+  **Done 1405/10/05** (ADR 0004 points 13 to 28).
+  - A table of its own, `stock_movements`, never changed or deleted, and the stock worked out from it in one place in the Domain: the
+    last count and what was bought since. It cannot go below zero, since no row takes from it, so there is no override.
+  - Four routes under a material (`stock`, `purchases`, `counts`, a row's `reversal`) and `/panel/inventory/low`; the list's rows have
+    what there is of each. A material's unit is kept while a row stands in it: the one thing that was there and changed.
+  - The three cases that would have spoiled the number, each with its test: a purchase written late that a count has in it already; a
+    purchase taken back after a count; a unit changed under 50 metres, also at the very moment a row is being saved.
+  - The guards were each taken out once and their tests went red: the row's lock on its material, the unit asked of the page, and the
+    answers to two saves at one moment.
+  - Reviewed by `reviewer` on sonnet (no money, access or login in it): no blocker, five points, all taken or answered. One real:
+    a purchase of the count's own day put right after the count raises the stock (ADR 0004 point 17), left to the plan of 6.2b, which
+    asks the operator, since no screen writes a row before it. Said in the ADR: a switched-off material still takes rows. The order
+    of the rest of Phase 6 is worded as read from his wish, not as his decision; who takes a row back was asked in the plan.
+  - `check.ps1`: .NET 1,513 passed, 1 skipped; the frontends' 586; the panel's browser run 293, the contractors' app 51, the store
+    172, no picture changed; the stack 115, the new table in its backup and restore.
 
 ## Phase 10 — Worker and contractor app, and SMS
 

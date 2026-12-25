@@ -1841,7 +1841,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PagedListOfMaterialDetails"
+                  "$ref": "#/components/schemas/PagedListOfMaterialInStock"
                 }
               }
             }
@@ -1997,6 +1997,187 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MaterialDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/inventory/materials/{id}/stock": {
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialStockDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/inventory/materials/{id}/purchases": {
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialStockDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/inventory/materials/{id}/counts": {
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialStockDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/inventory/materials/{id}/movements/{movementId}/reversal": {
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "movementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MovementReversalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialStockDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/inventory/low": {
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MaterialInStock"
+                  }
                 }
               }
             }
@@ -5270,6 +5451,36 @@
           }
         }
       },
+      "CountRequest": {
+        "required": [
+          "revision",
+          "unit",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "CreateCategoryCommand": {
         "required": [
           "name"
@@ -6148,6 +6359,103 @@
           }
         }
       },
+      "MaterialInStock": {
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "lowLevel",
+          "isActive",
+          "onHand",
+          "countedOn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "lowLevel": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "onHand": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "countedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "MaterialStockDetails": {
+        "required": [
+          "materialId",
+          "unit",
+          "onHand",
+          "countedOn",
+          "boughtSince",
+          "revision",
+          "movements"
+        ],
+        "type": "object",
+        "properties": {
+          "materialId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "onHand": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "countedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "boughtSince": {
+            "type": "number",
+            "format": "double"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockMovementDetails"
+            }
+          }
+        }
+      },
       "MeasuresDetails": {
         "required": [
           "width",
@@ -6184,6 +6492,28 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "MovementReversalRequest": {
+        "required": [
+          "revision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -6515,7 +6845,7 @@
           }
         }
       },
-      "PagedListOfMaterialDetails": {
+      "PagedListOfMaterialInStock": {
         "required": [
           "items",
           "totalCount",
@@ -6527,7 +6857,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MaterialDetails"
+              "$ref": "#/components/schemas/MaterialInStock"
             }
           },
           "totalCount": {
@@ -7257,6 +7587,44 @@
                 "$ref": "#/components/schemas/ProductText"
               }
             ]
+          }
+        }
+      },
+      "PurchaseRequest": {
+        "required": [
+          "revision",
+          "unit",
+          "amount",
+          "receivedOn"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "receivedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -8032,6 +8400,78 @@
             "type": "boolean"
           }
         }
+      },
+      "StockMovementDetails": {
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "unit",
+          "occurredOn",
+          "recordedAt",
+          "used",
+          "reverses",
+          "reversedBy",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StockMovementKind"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "occurredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "used": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "reverses": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reversedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "StockMovementKind": {
+        "enum": [
+          "purchase",
+          "count"
+        ]
       },
       "StorePageDetails": {
         "required": [

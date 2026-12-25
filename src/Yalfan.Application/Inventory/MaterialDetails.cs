@@ -5,7 +5,7 @@ using Yalfan.Domain.Inventory;
 namespace Yalfan.Application.Inventory;
 
 /// <summary>
-/// A material as the panel shows it, in the list and on its own page (task 6.1, ADR 0004). <paramref name="Unit"/>
+/// A material as its own page shows it (task 6.1, ADR 0004); in a list it is <see cref="MaterialInStock"/>. <paramref name="Unit"/>
 /// is one of the codes of <see cref="MaterialUnits.All"/>, whose word is the panel's; <paramref name="LowLevel"/>
 /// is in it, or null when none is set.
 /// </summary>

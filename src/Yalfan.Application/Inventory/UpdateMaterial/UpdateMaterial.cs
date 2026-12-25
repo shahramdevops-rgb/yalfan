@@ -9,7 +9,8 @@ namespace Yalfan.Application.Inventory.UpdateMaterial;
 
 /// <summary>
 /// Saves a material's page, all three fields together, because the low level is read in the unit. The last save
-/// stands, as in the other lists (Q.13): it holds no count and no money.
+/// stands, as in the other lists (Q.13): it holds no count and no money. The unit alone is held once a purchase or a
+/// count stands in it (task 6.2): changed, 50 metres would read as 50 rolls.
 /// </summary>
 public sealed record UpdateMaterialCommand(Guid Id, string? Name, string? Unit, decimal? LowLevel);
 
@@ -33,6 +34,12 @@ internal sealed class UpdateMaterialHandler(IAppDbContext db) : ICommandHandler<
             return InventoryErrors.MaterialNotFound;
         }
 
+        var changesUnit = material.Unit.Code != command.Unit;
+        if (changesUnit && await StockRecords.AnyStandingAsync(db, material.Id, cancellationToken))
+        {
+            return InventoryErrors.UnitInUse;
+        }
+
         var described = material.Describe(command.Name, command.Unit, command.LowLevel);
         if (described.IsFailure)
         {
@@ -44,7 +51,21 @@ internal sealed class UpdateMaterialHandler(IAppDbContext db) : ICommandHandler<
             return InventoryErrors.NameTaken;
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException) when (changesUnit)
+        {
+            // A row written at the same moment stands in the old unit, and the table's trigger refused this change;
+            // anything else is a bug and is thrown.
+            if (await StockRecords.AnyStandingAsync(db, material.Id, cancellationToken))
+            {
+                return InventoryErrors.UnitInUse;
+            }
+
+            throw;
+        }
 
         return MaterialDetails.Of(material);
     }

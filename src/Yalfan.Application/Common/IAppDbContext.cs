@@ -65,6 +65,9 @@ public interface IAppDbContext
     /// <summary>What the workshop buys and uses up: cloth, zips, hardware, thread (ADR 0004).</summary>
     DbSet<Material> Materials { get; }
 
+    /// <summary>What was bought and counted of each: append-only rows, a mistake taken back by a row of its own (ADR 0004).</summary>
+    DbSet<StockMovement> StockMovements { get; }
+
     /// <summary>Contractors' accounts: append-only entries, a mistake taken back by a reversal (ADR 0037).</summary>
     DbSet<LedgerEntry> LedgerEntries { get; }
 
