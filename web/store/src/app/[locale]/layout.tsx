@@ -11,7 +11,7 @@ import { sharedAs } from '../../seo/share';
 import { Footer } from '../../shell/Footer';
 import { Header } from '../../shell/Header';
 import browser from '../browser-colour.json';
-import { cormorant, vazirmatnArabic, vazirmatnLatin } from '../fonts';
+import { faces } from '../fonts';
 import '../globals.css';
 
 // The store's one root layout, under its language (ADR 0061): every page of /fa, /ar and /en is drawn
@@ -68,11 +68,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
   const words = messagesFor(locale);
   const groups = (await frameCatalog(locale))?.groups ?? [];
   return (
-    <html
-      lang={locale}
-      dir={directionOf(locale)}
-      className={`${vazirmatnArabic.variable} ${vazirmatnLatin.variable} ${cormorant.variable}`}
-    >
+    <html lang={locale} dir={directionOf(locale)} className={faces}>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#main"

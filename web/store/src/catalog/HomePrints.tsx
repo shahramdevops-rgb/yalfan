@@ -48,12 +48,7 @@ export function HomePrints({ prints, locale, words }: HomePrintsProps) {
               >
                 <div className="relative aspect-square overflow-hidden rounded-card border border-hair bg-tint transition-[translate,border-color] duration-300 ease-store group-hover:-translate-y-[3px] group-hover:border-gold">
                   {/* Its name is under it, in the same link. */}
-                  <BagPhoto
-                    photo={photo}
-                    sizes={sizesIn(clothFrame, photo)}
-                    alt=""
-                    className="absolute inset-0 size-full cloth object-cover"
-                  />
+                  <BagPhoto photo={photo} sizes={sizesIn(clothFrame, photo)} alt="" className="cloth object-cover" />
                 </div>
                 <span className="min-w-0 text-sm font-medium break-words transition-colors duration-200 group-hover:text-olive">
                   <LocalText value={print.name} locale={locale} />

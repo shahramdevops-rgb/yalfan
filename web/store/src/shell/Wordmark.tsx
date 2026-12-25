@@ -21,7 +21,7 @@ export function Wordmark({ locale, sub, label }: WordmarkProps) {
       aria-label={label}
       className="inline-grid justify-items-start leading-none text-olive-deep"
     >
-      <span dir="ltr" translate="no" className="font-mark text-[1.85rem] font-semibold tracking-[0.01em]">
+      <span dir="ltr" translate="no" className="font-wordmark text-[1.85rem] font-semibold tracking-[0.01em]">
         Yalfan
       </span>
       <span className="mt-[0.3rem] flex items-center gap-[0.45rem] text-mark-sub whitespace-nowrap text-olive after:h-px after:w-[0.9rem] after:bg-gold after:content-[''] en:ps-[0.32em] en:text-[0.5625rem] en:tracking-[0.32em]">

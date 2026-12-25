@@ -179,7 +179,10 @@ workshop puts its own in from the panel (ADR 0087); with it the second look is b
 11.4h (ADR 0088).
 **An AI assistant planned 1405/10/04**, the panel's first and then the store's («اول از پنل شروع میکنیم بعد هم به سایت
 فروشگاهی منتقلش میکنیم»): 3.11, 3.11b and 11.8, none before the how-to of 3.5; what comes next is unchanged.
-**Next:** 11.6b, since the first page it waited for is drawn and it needs nobody; 11.5e once the workshop has its words.
+**11.6b done the same day**: a check that goes red when the first page, a list or a bag's page grows heavier or its photo
+comes later on a phone's slow line, and 60 KB less on every Persian page (ADR 0089); found by it: the photo still comes
+late on a slow line (11.6d, waits for the developer's word).
+**Next:** 11.6c, before the store is public; 11.5e once the workshop has its words.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1643,16 +1646,22 @@ is applied for with (O.13), which is slow. Decided with it:
   bags on, a link opening in a messenger with its bag's photo and name, `robots.txt`, one sitemap. Split in its plan
   into 11.6b and 11.6c, with Search Console and the count of visits to 11.7. Left open for 11.7: Google's own word on
   the sitemap and on a page of the public site. Whole entry and report in docs/roadmap-done.md.
-- **11.6b The pages' weight and speed kept under a budget.** Split from 11.6 in its plan (1405/10/04), after 11.4h,
-  which draws the first page again: a budget measured before it would be measured twice. *Done when:* the first page, a
-  list and a bag's page each have a limit on what they send and on how soon their photo shows, and a check that goes
-  red past it.
+- **11.6b The pages' weight and speed kept under a budget.** Done 1405/10/04 (ADR 0089): on a phone's first visit on a
+  slow line, the first page, a list and a bag's page each held to a weight and to how soon their photo shows, with the
+  store's screenshots, so in `check.ps1` and CI; 60 KB of Latin letters taken off every Persian and Arabic page, nothing
+  looking different; the first page's picture, red now and then since 11.4h, put right. Left open: whether CI's slower
+  machines keep inside the times, seen after the next push. Whole entry and report in docs/roadmap-done.md.
 - **11.6c Short addresses for the groups and the prints.** Split from 11.6 in its plan (1405/10/04), before the store is
   public, since an address sent to people or kept by a search engine cannot be changed after. Today a group and a print
   are in the address by a 36-character id (`/fa/bags?group=0b9d5c1e-…`), which also says when the row was made (ADR
   0060 point 7). To settle in its plan: the word in the address, typed in the panel or made from the English name, and
   what an old address does when the word is changed. *Done when:* a group's and a print's list open at a short address a
   person can read, in fa, ar and en, and the ids are in no address of the store.
+- **11.6d The photo sooner on a slow line.** Found in 11.6b (1405/10/04), waits for the developer's word. On a slow 4G a
+  first visitor sees the first page's photo after about 2 seconds and a bag's after 2.75, on an ordinary one after 0.65:
+  the brief's 1.5 s is met on the second alone. The photo shares the line with 160 KB of scripts it does not need. To
+  see in its plan: whether the scripts can wait for the photo, and the styles come inside the page. *Done when:* each of
+  the three pages shows its photo in 1.5 s on the check's slow line, and the limits in `speed.spec.ts` say so.
 - **11.2d The store on the server.** Before 11.7, at the developer's word (split from 11.2b in its
   plan, 1405/09/25, because he keeps the store off the server until it goes public). **Set aside again the
   same day, after the panel's release, at his word (1405/10/02):** «فعلا نیازی نیستش که سایت اصلی رو بفرستیم

@@ -86,6 +86,9 @@ which no task held.
     page); the Latin Vazirmatn is not, since a Persian page has few Latin letters. Why: Google's
     servers are abroad and may not be reached from Iran (the brief), and a face from a package is
     upgraded and audited like any package.
+    *Changed by ADR 0089 (11.6b):* the spaces of a Persian page brought the Latin file whole, so Persian and Arabic
+    pages have their Latin letters in two small pieces cut from the same files, and Cormorant whole, no longer
+    preloaded, is the English headlines' alone.
 11. **The browser's bar is the page's cream** (`theme-color`), written in
     `src/app/browser-colour.json` and held to `--color-canvas` by a test, since a colour in the code
     fails the colour test; the panel's manifests do the same. **The icons** (`icon.png`,

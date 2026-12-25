@@ -12,6 +12,9 @@ if (!process.env.SCREENS_IN_IMAGE) {
   );
 }
 
+/** What the store's pages weigh and how soon they show, apart from the tests that look at them. */
+const speed = 'speed.spec.ts';
+
 export default defineConfig({
   testDir: 'screens',
   // One picture per page and width, with no operating system in the name: there is only one.
@@ -41,10 +44,19 @@ export default defineConfig({
     launchOptions: { args: ['--disable-partial-raster'] },
   },
   projects: [
-    { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1280, height: 800 } } },
+    { name: 'desktop', testIgnore: speed, use: { browserName: 'chromium', viewport: { width: 1280, height: 800 } } },
     {
       name: 'phone',
+      testIgnore: speed,
       use: { browserName: 'chromium', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+    },
+    // How soon a page's photo shows is measured with nothing else running, one page after the other (ADR 0089).
+    {
+      name: 'speed',
+      testMatch: speed,
+      dependencies: ['desktop', 'phone'],
+      workers: 1,
+      use: { browserName: 'chromium' },
     },
   ],
   // The production build, the one the store's image runs (ADR 0062), started with the stand-in API by

@@ -5270,3 +5270,31 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     is green without the setting too. Its notes on older ADRs overtaken by this one are taken as well.
   - The checks, with 11.4h in it: .NET 1,400 passed and 1 skipped (the Linux test), web 542, screens 270, 51 and 167, the
     stack 106.
+- **11.6b The pages' weight and speed kept under a budget.** Split from 11.6 in its plan (1405/10/04), after 11.4h,
+  which draws the first page again: a budget measured before it would be measured twice. *Done when:* the first page, a
+  list and a bag's page each have a limit on what they send and on how soon their photo shows, and a check that goes
+  red past it.
+  **Its plan** (1405/10/04: «انجام بده خوبه»): the Latin faces of a Persian page cut to the letters it has; 260 KB besides
+  photos, 250 KB of photos and 1.5 s to the photo on a slow 4G, checked with the store's screenshots.
+  **Done 1405/10/04** (ADR 0089). No API, database or panel change.
+  - The faces: «Yalfan» from a 3 KB piece of Cormorant, a Persian or Arabic page's spaces, punctuation and «EN» from a
+    5 KB piece of Vazirmatn's Latin file, the whole files for an English page and for a Latin word. From about 305 KB
+    besides photos to 243 on the three pages. Every picture of the store passed as it was.
+  - The check: `screens/speed.spec.ts`, after every other test and alone, through a door that compresses as Caddy does
+    (`screens/door.ts`), the drawings as heavy as the workshop's photos.
+  - **The times are not the plan's.** The plan said 1 to 1.35 s on a slow 4G, measured in a browser that had visited
+    before; a first visitor's shows the photo after 2.0 s (first page), 1.25 (list) and 2.75 (a bag's). On an ordinary 4G
+    all three show it after 0.65. So the limits are a little over today's, 2.4, 1.5 and 3.2 s, and a bag's photos 320 KB,
+    since its second comes by itself; what it would take to reach 1.5 is 11.6d.
+  - Shown to go red: with the old faces the weight failed on all three, and with the first page's photo asked for as any
+    other its time did.
+  - Found on the way: the first page's pictures were red now and then since 11.4h (7 of 36 on a busy machine, and once in
+    this task's own check), the prints' squares drawn in two ways a part of a pixel apart. Enlarged by size and not by
+    `scale` they come out one way (120 of 120); six pictures taken again, looked at beside the old ones.
+  - Once `search-fa` was 2 pixels off by 1 of 255, and not again in 50 (ADR 0063 point 8's kind): left as it is.
+  - Reviewed by `reviewer` on sonnet (no money, access or login): no blocker, five findings, all taken. A file that did
+    not arrive made the page lighter and the check pass: it now fails by the file's name (tried with a script held
+    back). The wordmark's fallback had lost its size, measured by letters the piece has not; the marks' piece is
+    fetched by English pages for nothing, now said in ADR 0089; a test holds the letters the piece was cut for; a comment
+    said more of `check.ps1` than it does.
+  - The checks: .NET 1,400 passed and 1 skipped (the Linux test), web 546, screens 270, 51 and 170, the stack 106.

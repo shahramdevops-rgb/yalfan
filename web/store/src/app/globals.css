@@ -27,14 +27,16 @@
   --color-hair-strong: rgb(35 40 27 / 0.24);
 
   /* The faces, served by the store itself (src/app/fonts.ts): Vazirmatn for Persian and Arabic text
-     and for the Latin letters among them; Cormorant Garamond for the Latin wordmark and English
-     headings. Vazirmatn's Arabic letters stand first in both, so a Persian name in an English
-     heading (ADR 0060 point 13) is in the store's own face and not the system's: that file covers no
-     Latin letter, so it takes none from Cormorant, while Cormorant's sized fallback, the system's
-     Times, would take the Persian ones. The variables are set on <html> by the font loader. */
+     and for the Latin letters among them; Cormorant Garamond for the Latin wordmark, its letters alone,
+     and for English headlines. Vazirmatn's Arabic letters stand first in both, so a Persian name in an
+     English heading (ADR 0060 point 13) is in the store's own face and not the system's: that file covers
+     no Latin letter, so it takes none from Cormorant, while Cormorant's sized fallback, the system's
+     Times, would take the Persian ones. The variables are set on <html> by the font loader. Persian and
+     Arabic pages have their own text stack, under the theme. */
   --font-*: initial;
   --font-text: var(--font-vazirmatn-arabic), var(--font-vazirmatn-latin), Tahoma, sans-serif;
   --font-mark: var(--font-vazirmatn-arabic), var(--font-cormorant), Georgia, serif;
+  --font-wordmark: var(--font-cormorant-yalfan), 'Yalfan Fallback', Georgia, serif;
 
   /* Sizes the drawing uses that Tailwind's scale has not. */
   --text-mark-sub: 0.625rem;
@@ -112,6 +114,24 @@
   --header-height: 4rem;
 }
 
+/* What holds the wordmark's place until its face arrives, sized as Next.js sizes the whole Cormorant's fallback, so
+   «Yalfan» does not change its width (src/app/fonts.ts). */
+@font-face {
+  font-family: 'Yalfan Fallback';
+  src: local('Times New Roman');
+  ascent-override: 96.43%;
+  descent-override: 29.95%;
+  line-gap-override: 0%;
+  size-adjust: 95.82%;
+}
+
+/* A Persian or Arabic page takes its spaces and punctuation from a piece of the Latin file, and the file
+   itself only for a Latin word (src/app/fonts.ts, ADR 0089). */
+:root:not(:lang(en)) {
+  --font-text:
+    var(--font-vazirmatn-arabic), var(--font-vazirmatn-marks), var(--font-vazirmatn-latin-rest), Tahoma, sans-serif;
+}
+
 /* `en:` for what English sets apart: Latin letters are spaced and sized differently from Arabic
    script, which is never spaced. By the element's own language, so a Persian name on an English page
    (ADR 0060 point 13) is not spaced. */
@@ -166,10 +186,17 @@
 
 /* A bag's photo brought close, so its cloth fills a square: low in the photo, where the front of a bag is once
    its straps are above it. Chosen by eye on fifteen of the workshop's photos (task 11.4h). How close is also
-   `clothZoom` in src/catalog/photos.ts, which asks for a file as large. */
+   `clothZoom` in src/catalog/photos.ts, which asks for a file as large. By its own size and place, 2.6 times its
+   frame around the point at 50% and 88% of it, and not by `scale`: Chrome keeps or drops the fraction of a pixel a
+   scaled photo stands on by when it was drawn, and made it 2.6 times larger, so the same page came out in two ways
+   (ADR 0089 point 15). */
 @utility cloth {
-  transform-origin: 50% 88%;
-  scale: 2.6;
+  position: absolute;
+  inset-block-start: -140.8%;
+  inset-inline-start: -80%;
+  width: 260%;
+  max-width: none;
+  height: 260%;
 }
 
 /* A block in the store's colour: its words and lines turn light, so every part inside it still

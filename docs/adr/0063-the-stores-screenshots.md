@@ -94,6 +94,9 @@ bare shell, `<html id="__next_error__">` with an empty body, drawn by its script
    second at most, before Next.js takes it to its top: a test that scrolled in between was found at 0.
    `waitUntilDrawn` waits for the transition's update (`document.activeViewTransition`). The store itself is
    not changed: a page just opened going to its top is what a visitor expects.
+10. **What the pages weigh and how soon they show is measured after them** (added 1405/10/04, task 11.6b): a third
+   project, `speed`, alone and through a door that compresses as Caddy does, with limits of its own (ADR 0089). For it
+   each drawing weighs what a photo of that width does.
 
 Checked: `check.ps1` green (12 checks; the store's 30 tests, 21 pictures and 9 behaviour tests, in
 about fifteen seconds); the pictures taken twice gave the same pixels; one Persian sentence of the

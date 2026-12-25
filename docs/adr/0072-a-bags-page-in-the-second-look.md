@@ -85,7 +85,7 @@ riskiest part and only opens from the large photo.
   weights, a phone at Lighthouse's slow 4G (150 ms, 1.6 Mbps) with its processor four times slower: LCP about
   1.9 s from an empty cache, CLS 0. The store's server sends nothing compressed (`compress: false`, Caddy
   compresses in the stack), so this is above what the stack serves; the brief's 1.5 s is for an ordinary
-  connection.
+  connection. Measured since by a check, on a first visitor's browser: ADR 0089.
 - The cards beside a bag, and the model's squares, are still asked for when a phone is near them (the
   browser's lazy loading, as before this task).
 - The zoom (11.4c) opens from the large photo; nothing of it is built here.

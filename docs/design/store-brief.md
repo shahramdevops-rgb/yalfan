@@ -30,7 +30,8 @@ Proposed 1405/09/24 with the plan of 11.0.
   choice of colour and size in a bottom sheet on a phone; a gallery swiped by the thumb.
 - Logical CSS properties only (already a project rule, because fa and ar are right to left and en
   left to right); WCAG 2.1 AA, the keyboard everywhere, the focus kept inside an open drawer.
-- The targets: LCP under 1.5 s, CLS 0, INP under 200 ms; the anti-patterns at the end.
+- The targets: LCP under 1.5 s, CLS 0, INP under 200 ms; the anti-patterns at the end. The LCP on an ordinary 4G; on a
+  slow one each page has a limit of its own, with one on its weight, kept by a check (ADR 0089).
 
 ### Changed for Yalfan
 

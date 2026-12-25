@@ -77,11 +77,32 @@ function workshopDrawing({ bags }: WorkshopDrawing): string {
   ].join('');
 }
 
-/** The drawing as an SVG of the photos' 4:5, or of the workshop's own 3:2. */
-export function drawingOf(drawing: Drawing | WorkshopDrawing): string {
-  if ('bags' in drawing) {
-    return workshopDrawing(drawing);
-  }
+/**
+ * What a photo of the workshop's weighs in AVIF at each width, in bytes: the mean of the fourteen the developer had
+ * on 1405/10/04, as the API makes them (ADR 0067). Between two widths, the wider one's.
+ */
+const weights = [
+  [360, 9_400],
+  [540, 17_400],
+  [720, 26_800],
+  [1080, 39_300],
+  [1440, 58_000],
+  [Infinity, 69_100],
+] as const;
+
+/**
+ * The drawing as an SVG of the photos' 4:5, or of the workshop's own 3:2, as heavy as a photo of that width, by a
+ * comment no one sees: the speed's tests (screens/speed.spec.ts) weigh what a visitor downloads.
+ */
+export function drawingOf(drawing: Drawing | WorkshopDrawing, width: number): string {
+  const drawn = 'bags' in drawing ? workshopDrawing(drawing) : bagDrawing(drawing);
+  const weight = weights.find(([upTo]) => width <= upTo)![1];
+  const around = '<!---->'.length;
+  return `${drawn}<!--${' '.repeat(Math.max(0, weight - drawn.length - around))}-->`;
+}
+
+/** A bag's photo as an SVG of 4:5. */
+function bagDrawing(drawing: Drawing): string {
   const place = drawing.place % framings.length;
   const framing = framings[place];
   return [

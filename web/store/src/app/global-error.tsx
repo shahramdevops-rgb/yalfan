@@ -2,7 +2,7 @@
 
 import { languageNames, locales, directionOf } from '../i18n/locales';
 import { messagesFor } from '../i18n/messages';
-import { cormorant, vazirmatnArabic, vazirmatnLatin } from './fonts';
+import { faces } from './fonts';
 import './globals.css';
 
 /**
@@ -13,11 +13,7 @@ import './globals.css';
  */
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
   return (
-    <html
-      lang="fa"
-      dir="rtl"
-      className={`${vazirmatnArabic.variable} ${vazirmatnLatin.variable} ${cormorant.variable}`}
-    >
+    <html lang="fa" dir="rtl" className={faces}>
       <body className="grid min-h-dvh content-center">
         <title>{messagesFor('fa').error.title}</title>
         <main className="wrap grid gap-10 py-16">

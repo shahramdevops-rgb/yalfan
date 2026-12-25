@@ -5,6 +5,8 @@ export const ports = {
   store: 4173,
   /** The same build of the store, reading an API that is down: its error page. */
   storeApiDown: 4174,
+  /** The way a visitor comes to the first store, HTTPS and compressed as on the server (screens/door.ts). */
+  door: 4443,
   /** The stand-in API, answering from the sample catalog. */
   api: 4180,
   /** An API that answers 503 to everything: the store fails on it as on an API that does not answer. */

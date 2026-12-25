@@ -11,7 +11,7 @@ export function NoPhoto() {
       <span
         dir="ltr"
         translate="no"
-        className="font-mark text-[clamp(1rem,6.5cqi,2.75rem)] leading-none font-medium text-olive-deep"
+        className="font-wordmark text-[clamp(1rem,6.5cqi,2.75rem)] leading-none font-medium text-olive-deep"
       >
         Yalfan
       </span>

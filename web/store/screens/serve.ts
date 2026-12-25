@@ -5,10 +5,12 @@
 // - the stand-in API. The store reads the catalog from its own server, never from the browser, so
 //   the way the panel's and the app's screenshots answer the API, in the browser (page.route), cannot
 //   reach it; this answers the store's server as the real API's store door would (ADR 0060), and the
-//   bags' photos, which the store's server forwards to it (ADR 0068), as drawings.
+//   bags' photos, which the store's server forwards to it (ADR 0068), as drawings;
+// - the door in front of the first store (screens/door.ts), for the speed's tests (ADR 0089).
 // The stand-in's door opens last, once both stores answer, and Playwright waits for it.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer, type Server } from 'node:http';
+import { doorOf } from './door.ts';
 import { drawingOf } from './drawings.ts';
 import { ports } from './ports.ts';
 import { bagOf, catalogs, drawingFor } from './sample.ts';
@@ -37,14 +39,14 @@ const api = createServer((request, response) => {
   }
   // A sample photo, drawn, at whatever width and format is asked (screens/drawings.ts); kept as the
   // API's are. One no pattern has is asked by mistake.
-  const [, photoId] = (request.method === 'GET' && photoPath.exec(path)) || [];
+  const [, photoId, width] = (request.method === 'GET' && photoPath.exec(path)) || [];
   const drawing = photoId === undefined ? undefined : drawingFor(photoId);
   if (drawing) {
     response.writeHead(200, {
       'Content-Type': 'image/svg+xml',
       'Cache-Control': 'public, max-age=31536000, immutable',
     });
-    response.end(drawingOf(drawing));
+    response.end(drawingOf(drawing, Number(width)));
     return;
   }
   if (request.method === 'GET' && path === '/ready') {
@@ -110,7 +112,7 @@ async function answers(port: number) {
   throw new Error(`The store on port ${port} did not answer within a minute.`);
 }
 
-function listen(server: Server, port: number) {
+function listen(server: Server | ReturnType<typeof doorOf>, port: number) {
   return new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, '127.0.0.1', resolve);
@@ -133,6 +135,7 @@ startStore(ports.storeApiDown, ports.apiDown, false);
 try {
   await Promise.all([answers(ports.store), answers(ports.storeApiDown)]);
   await listen(apiDown, ports.apiDown);
+  await listen(doorOf(ports.store), ports.door);
   await listen(api, ports.api);
 } catch (error) {
   console.error(error);
