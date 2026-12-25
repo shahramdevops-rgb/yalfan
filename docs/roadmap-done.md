@@ -3382,6 +3382,31 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     fixed. A deploy ended by a signal was logged as done, since bash runs its last trap with the code of the last
     command; and "not sent again" had an exception it did not say.
 
+- **3.5b The how-to, the day's work.** Split from 3.5 on 1405/10/05, when the developer asked for a new task with no release
+  that night: Phase 6 waited for the workshop's answers in another session, and the how-to needs nothing from outside,
+  is needed for the go-live, and is what the panel's assistant (3.11) answers from. *Done when:* the jobs of the day's work
+  have a short piece each in the panel, in the buttons' own words, and each done step by step from its text works.
+  **Its plan** offered the old paper orders' rules (3.4) as the first piece; the developer: «با سفارش های قدیمی کاری نداریم
+  تماااام», so nothing in it speaks of them. **Done 1405/10/05** (ADR 0091), in the worktree `D:\Yalfan-wt\3.5b`. No API,
+  database, package or server change.
+  - **«راهنما», last in the menu**, for every staff role: fourteen jobs under «سفارش», «کار کنتراتی‌ها» and «حساب و پول», each a
+    question; a piece has two to five steps, a button to the page they start on, «اگر اشتباه شد», what is good to know, and
+    the pieces near it. The three only the owner and the manager may do say whom to ask.
+  - **A button's name is read from the screens' words**, so one given another name has it here too; a test refuses a name
+    written by hand. A step added to a screen is not seen by any test: docs/design/UI.md and CLAUDE.md ask for it.
+  - **The search takes a question as people say it**, in the page, with no request to the API.
+  - Found while writing: the first text said the printed statement holds the whole account, when it starts at his last
+    settlement; and «پول پیمانکارو چجوری بدم» found the piece on giving work, since the pieces on money never said
+    «پیمانکار». Both put right, the second kept by a test.
+  - Tried by its own text on a throwaway database, in the running panel: 24 jobs and ways back, the operator's as an operator
+    and the managers' as an owner, all as written, a delivery from a closed order and a payment with no IBAN among them.
+  - **`reviewer` on sonnet** (ADR 0091, "Review") found one wrong way: a delivery typed wrong was looked for where its counts
+    could be recorded, and paid, a second time. The first walk had passed over it, since every piece of its work order was
+    back. Put right with five smaller ones, and walked again both ways. Seen and left: the hint in the panel's own
+    «برگشت زدن» box says not to take back money really sent, which reads as forbidding the repair of a mistyped amount.
+  - `check.ps1`: .NET 1,414 passed, 1 skipped; the frontends' 577; the panel's browser run 284, with six new pictures and 53
+    taken again for the one more item in the menu; the contractors' app 51, the store 172; the stack 115.
+
 ## Phase 10 — Worker and contractor app, and SMS
 
 - **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*

@@ -1,0 +1,352 @@
+// The panel's how-to (task 3.5b, ADR 0091): one short piece per job, in the workshop's words. Kept
+// apart from fa.ts, which holds the words of the screens, because these are read as text. A button
+// or a page is never written out here: `word` reads it from fa.ts, so a button given another name
+// has it here too. When a screen's steps change, its piece changes with it (docs/design/UI.md).
+import { t, type MessageKey } from './fa';
+
+/** The parts of the how-to, in the order of the day's work. */
+export const helpGroups = ['orders', 'work', 'money'] as const;
+export type HelpGroup = (typeof helpGroups)[number];
+
+export type HelpSlug =
+  | 'new-order'
+  | 'cut-and-ready'
+  | 'close-order'
+  | 'give-work'
+  | 'print-slip'
+  | 'receive-work'
+  | 'correct-delivery'
+  | 'move-work'
+  | 'cancel-work-order'
+  | 'pay'
+  | 'deduct'
+  | 'settle'
+  | 'take-back-entry'
+  | 'credit';
+
+export interface HelpTopic {
+  /** Its address, `/help/give-work`: never changed, since a piece may be linked to. */
+  slug: HelpSlug;
+  group: HelpGroup;
+  /** Asked as the person at the desk asks it. */
+  title: string;
+  /** When this is the job to do, if the title does not say it. */
+  intro?: string;
+  steps: readonly string[];
+  notes?: readonly string[];
+  /** What to do when it was done wrong. */
+  mistake?: string;
+  /** Pieces near this one, the first the way back from a mistake when there is one. */
+  see?: readonly HelpSlug[];
+  /** The page the first step starts on. */
+  opens: { to: string; page: MessageKey };
+  /** The API lets only the owner and the manager do it; the operator is told to ask them. */
+  managersOnly?: boolean;
+  /** Other words people ask it with, only for the search. */
+  asked: string;
+}
+
+/**
+ * A button's or a page's own words, in quotation marks. One that goes on with a number or a name is
+ * cut at its colon or its bracket («صدور برگهٔ کار: ۳۰ تکه به …» is «صدور برگهٔ کار»), and any other
+ * gap is «…».
+ */
+function word(key: MessageKey, params?: Record<string, string>): string {
+  const text = t(key, params)
+    .replace(/(:| \().*\{.*$/, '')
+    .replace(/\{\w+\}/g, '…');
+  return `«${text}»`;
+}
+
+const toAccount = `در ${word('nav.contractors')} روی نام کنتراتی بزنید و بعد ${word('account.open')} را بزنید.`;
+const toWorkOut = `در ${word('nav.reports')}، ${word('reports.tab.work-out')}، روی برگهٔ کار او بزنید.`;
+const credit = word('account.kind.credit');
+const deduction = word('account.kind.deduction');
+const contractorReads = 'دلیلی که می‌نویسید، کنتراتی هم در اپ خودش می‌بیند.';
+
+export const helpTopics: readonly HelpTopic[] = [
+  {
+    slug: 'new-order',
+    group: 'orders',
+    title: 'چطور سفارش تازه ثبت کنم؟',
+    intro: 'وقتی قرار است از یک مدل تعدادی دوخته شود.',
+    steps: [
+      `در منو ${word('nav.orders')} و بعد ${word('orders.new')} را بزنید.`,
+      'شماره یا بخشی از نام مدل را بنویسید و مدل را انتخاب کنید.',
+      'بنویسید چند تا. اگر مدل سایز دارد، تعداد هر سایز را جدا بنویسید؛ سایزی که خالی بماند در سفارش نیست.',
+      `${word('order.open')} را بزنید.`,
+    ],
+    mistake: `تا وقتی کاری از سفارش داده نشده، در صفحهٔ سفارش تعداد درست را بنویسید و ${word('order.save')} را بزنید. اگر مدل اشتباه است، آن سفارش را ببندید و سفارش درست را ثبت کنید.`,
+    notes: [`مدلی که در فهرست نمی‌آید، یا هنوز در ${word('nav.models')} ثبت نشده یا غیرفعال است.`],
+    see: ['close-order', 'give-work'],
+    opens: { to: '/orders/new', page: 'orders.new' },
+    asked: 'تولید سفارش جدید اضافه افزودن ثبت بدم',
+  },
+  {
+    slug: 'cut-and-ready',
+    group: 'orders',
+    title: `چطور تعداد ${word('progress.cut')} و ${word('progress.ready')} را بنویسم؟`,
+    steps: [
+      `در ${word('nav.orders')} روی سفارش بزنید.`,
+      `در ${word('progress.title')} روی عدد ${word('progress.cut')} یا ${word('progress.ready')} بزنید. اگر هنوز چیزی نوشته نشده، به جای عدد ${word('progress.notTyped')} آمده است.`,
+      'جمع همه تا امروز را بنویسید، نه فقط کار امروز را، و Enter را بزنید.',
+    ],
+    mistake: 'دوباره روی همان عدد بزنید و درستش را بنویسید.',
+    notes: [`${word('progress.sewn')} را کسی نمی‌نویسد؛ خودش از کارهای سالمی که کنتراتی‌ها آورده‌اند حساب می‌شود.`],
+    opens: { to: '/orders', page: 'nav.orders' },
+    asked: 'برش بریدن برش‌خورده آماده‌شده تمام پیشرفت دوخته تولید',
+  },
+  {
+    slug: 'close-order',
+    group: 'orders',
+    title: 'چطور یک سفارش را ببندم؟',
+    intro: 'وقتی کار سفارش تمام شده، یا اشتباه ثبت شده است.',
+    steps: [
+      `در ${word('nav.orders')} روی سفارش بزنید.`,
+      `کلید ${word('order.isOpen')} را خاموش کنید. همان لحظه ذخیره می‌شود.`,
+    ],
+    mistake: 'همان کلید را دوباره روشن کنید.',
+    notes: [
+      'از سفارش بسته دیگر کار تازه داده نمی‌شود و کار کسی هم به دیگری منتقل نمی‌شود، ولی کاری که پیش کنتراتی‌هاست مثل همیشه تحویل گرفته می‌شود.',
+      'سفارش پاک نمی‌شود؛ بسته‌ها پایین فهرست می‌مانند.',
+    ],
+    opens: { to: '/orders', page: 'nav.orders' },
+    asked: 'بستن تمام پاک حذف لغو کنسل سفارش اشتباه',
+  },
+  {
+    slug: 'give-work',
+    group: 'work',
+    title: 'چطور به کنتراتی کار بدهم؟',
+    steps: [
+      `در منو ${word('nav.issue')} را بزنید، بخشی از نام کنتراتی را بنویسید و او را انتخاب کنید.`,
+      'از کارهای سفارش‌های باز، روی کاری که به او می‌دهید بزنید.',
+      'بنویسید چند تکه می‌برد و چند روز دیگر برمی‌گرداند.',
+      `نرخ را انتخاب کنید: ${word('issue.modelRate')} یعنی نرخ صفحهٔ مدل؛ اگر با او قرار دیگری دارید، ${word('issue.otherRate')}.`,
+      `خلاصه را بخوانید و ${word('issue.issue')} را بزنید.`,
+    ],
+    mistake: 'تا وقتی چیزی نیاورده، برگهٔ کار را باطل کنید و درستش را دوباره صادر کنید.',
+    notes: [
+      `از صفحهٔ سفارش هم می‌شود: کنار هر قسمت ${word('progress.give')} را بزنید.`,
+      'کاری که در فهرست نمی‌آید، یا نوعش در صفحهٔ آن کنتراتی تیک نخورده، یا آن قسمت در صفحهٔ مدل غیرفعال است، یا همهٔ تکه‌هایش داده شده، یا سفارشش بسته است.',
+      `${word('issue.noRate')} یعنی اول باید نرخ آن قسمت در صفحهٔ مدل نوشته شود.`,
+    ],
+    see: ['cancel-work-order', 'print-slip', 'move-work'],
+    opens: { to: '/work-orders/new', page: 'nav.issue' },
+    asked: 'دادن بدم بدیم صدور برگهٔ کار تازه جدید دوخت پیمانکار کنتراتی',
+  },
+  {
+    slug: 'print-slip',
+    group: 'work',
+    title: 'چطور برگهٔ کار را چاپ کنم؟',
+    steps: [
+      `همین که کار را دادید، در همان صفحه ${word('slip.print')} را بزنید.`,
+      `برای برگهٔ کاری که پیش‌تر صادر شده: ${toWorkOut}`,
+      `در صفحهٔ برگهٔ کار ${word('slip.print')} را بزنید. کاغذ چاپگر A5 باشد.`,
+    ],
+    notes: [
+      'چاپ چیزی را ثبت یا عوض نمی‌کند؛ هر چند بار لازم شد چاپ کنید.',
+      'وقتی همهٔ تکه‌ها برگشته باشد، این برگهٔ کار دیگر چاپ نمی‌شود.',
+    ],
+    see: ['give-work'],
+    opens: { to: '/reports/work-out', page: 'reports.tab.work-out' },
+    asked: 'پرینت چاپ کاغذ رسید فاکتور',
+  },
+  {
+    slug: 'receive-work',
+    group: 'work',
+    title: 'کنتراتی کار آورده؛ چطور تحویل بگیرم؟',
+    steps: [
+      `در منو ${word('nav.receive')} را بزنید و نام کنتراتی یا شمارهٔ برگهٔ کارش را بنویسید و انتخاب کنید.`,
+      'اگر با نام رفتید، روی برگهٔ کاری که آورده بزنید.',
+      `تکه‌ها را نگاه کنید و هر سه عدد را بنویسید: ${word('receive.accepted')}، ${word('receive.rework')} و ${word('receive.rejected')}. اگر چیزی نبود، صفر بنویسید.`,
+      `ببینید چند تکه پیشش می‌ماند و چه مبلغی به حسابش می‌رود، بعد دکمهٔ ${word('receive.saveCounts')} را بزنید.`,
+    ],
+    mistake: 'تا وقتی برگهٔ کار تسویه نشده، مالک یا مدیر کارگاه تحویل را اصلاح می‌کند.',
+    notes: [
+      `مزد تکه‌های ${word('receive.accepted')} همان لحظه به حسابش می‌رود.`,
+      `تکهٔ ${word('receive.rework')} پیش خودش برمی‌گردد و مزدش وقتی داده می‌شود که درست بیاورد.`,
+      `تکهٔ ${word('receive.rejected')} قابل تعمیر نیست و مزد ندارد.`,
+      'اگر فقط بخشی از کار را آورده، همان را بنویسید؛ بقیه پیشش می‌ماند.',
+    ],
+    see: ['correct-delivery', 'settle'],
+    opens: { to: '/work-orders/receive', page: 'nav.receive' },
+    asked: 'تحویل گرفتن بررسی برگشت آورد اورد سالم خراب تعمیر ناقص شمردن پیمانکار کنتراتی',
+  },
+  {
+    slug: 'correct-delivery',
+    group: 'work',
+    title: 'تعداد تحویل را اشتباه نوشتم؛ چطور درستش کنم؟',
+    managersOnly: true,
+    steps: [
+      toWorkOut,
+      `اگر آن‌جا نیست، همهٔ تکه‌هایش را آورده است: در ${word('nav.receive')} شمارهٔ برگهٔ کار را بنویسید و انتخابش کنید.`,
+      `در ${word('workOrder.rows')}، کنار تحویل اشتباه ${word('workOrder.correct')} را بزنید.`,
+      'عددهای درست را بنویسید و بگویید چرا اصلاح می‌شود.',
+      `ببینید به حسابش چقدر اضافه یا از آن کم می‌شود، بعد دکمهٔ ${word('workOrder.saveCorrect')} را بزنید.`,
+    ],
+    notes: [
+      `عدد درست را در ${word('nav.receive')} دوباره ننویسید؛ آن‌جا یک تحویل تازه ثبت می‌شود و مزدش هم دوباره به حساب می‌رود.`,
+      `تحویل اشتباه پاک نمی‌شود؛ با نشان ${word('workOrder.reversed')} در فهرست می‌ماند.`,
+      contractorReads,
+      `برگهٔ کار تسویه‌شده دیگر اصلاح نمی‌شود. اگر کم داده‌اید ${credit} ثبت کنید و اگر زیاد داده‌اید ${deduction}.`,
+    ],
+    see: ['credit', 'deduct'],
+    opens: { to: '/reports/work-out', page: 'reports.tab.work-out' },
+    asked: 'غلط اصلاح تصحیح ویرایش عوض تغییر سالم خراب',
+  },
+  {
+    slug: 'move-work',
+    group: 'work',
+    title: 'چطور کار را از یکی بگیرم و به دیگری بدهم؟',
+    intro: 'وقتی کسی به کارش نمی‌رسد و تکه‌هایش را نفر دیگری تمام می‌کند.',
+    steps: [
+      toWorkOut,
+      `${word('moveWork.open')} را بزنید.`,
+      'بنویسید چند تکه، به چه کسی، چند روزه و با چه نرخی.',
+      `${word('moveWork.saveCount')} را بزنید.`,
+    ],
+    notes: [
+      'اگر سفارشش بسته است، اول در صفحهٔ سفارش بازش کنید؛ از سفارش بسته کاری منتقل نمی‌شود.',
+      'نفر اول برای تکه‌هایی که از او گرفته می‌شود مزدی نمی‌گیرد.',
+      'برای نفر دوم یک برگهٔ کار تازه صادر می‌شود که می‌توانید چاپش کنید.',
+      'فقط کنتراتی‌هایی در فهرست می‌آیند که نوع آن کار در صفحه‌شان تیک خورده است.',
+    ],
+    see: ['print-slip', 'cancel-work-order'],
+    opens: { to: '/reports/work-out', page: 'reports.tab.work-out' },
+    asked: 'انتقال منتقل جابه‌جا پس گرفتن نفر دیگه پیمانکار کنتراتی',
+  },
+  {
+    slug: 'cancel-work-order',
+    group: 'work',
+    title: 'برگهٔ کار را اشتباه صادر کردم؛ چه کار کنم؟',
+    steps: [
+      toWorkOut,
+      `${word('cancelWork.open')} را بزنید و بنویسید چرا.`,
+      `${word('cancelWork.save')} را بزنید.`,
+      `برگهٔ کار درست را در ${word('nav.issue')} دوباره صادر کنید.`,
+    ],
+    notes: [
+      `این دکمه فقط تا وقتی هست که از آن برگهٔ کار تحویلی ثبت نشده باشد. بعد از آن، تکه‌های مانده را با ${word('moveWork.open')} از او بگیرید.`,
+      `برگهٔ کار باطل پاک نمی‌شود و دیگر هم زنده نمی‌شود؛ با نشان ${word('workOrder.cancelled')} می‌ماند.`,
+      contractorReads,
+    ],
+    see: ['give-work', 'move-work'],
+    opens: { to: '/reports/work-out', page: 'reports.tab.work-out' },
+    asked: 'باطل لغو کنسل حذف پاک غلط پیمانکار کنتراتی',
+  },
+  {
+    slug: 'pay',
+    group: 'money',
+    title: 'چطور پرداخت یا پیش‌پرداخت ثبت کنم؟',
+    intro:
+      'پول از بانک به شبای خود کنتراتی واریز می‌شود. پنل پولی جابه‌جا نمی‌کند؛ این‌جا فقط ثبتش می‌کنید تا حسابش درست بماند.',
+    steps: [
+      toAccount,
+      `${word('pay.open')} را بزنید و ${word('account.kind.payment')} یا ${word('account.kind.advance')} را انتخاب کنید.`,
+      `مبلغی را که واریز شده به ریال بنویسید؛ زیرش به تومان و با حروف می‌آید. ${word('pay.all')} همهٔ طلبش را می‌نویسد.`,
+      `${word('pay.paidOn')} را درست کنید و اگر خواستید ${word('pay.reference')} را هم بنویسید.`,
+      'دکمهٔ ثبت را بزنید، خلاصه را بخوانید و اگر درست است دوباره ثبت را بزنید.',
+    ],
+    mistake: 'ردیف پول پاک نمی‌شود؛ مالک یا مدیر کارگاه آن را برگشت می‌زند.',
+    notes: [
+      `${word('account.kind.advance')} پولی است که پیش از آمدن کار داده می‌شود و از مزد کارهای بعدی‌اش کم می‌شود.`,
+      `بی‌شبا هیچ‌کدام ثبت نمی‌شود. شبا را در صفحهٔ خود کنتراتی، در بخش ${word('iban.title')}، ثبت کنید.`,
+      `شمارهٔ کامل شبا را فقط مالک می‌بیند: در همان بخش، ${word('iban.show')}.`,
+      'اگر تکه‌ای برای تعمیر پیشش مانده باشد، پنل یادآوری می‌کند ولی جلوی پرداخت را نمی‌گیرد.',
+    ],
+    see: ['take-back-entry', 'settle', 'deduct'],
+    opens: { to: '/contractors', page: 'nav.contractors' },
+    asked: 'پول واریز مساعده علی‌الحساب پیشپرداخت حقوق مزد دستمزد حساب بدم بدیم دادن پیمانکار کنتراتی',
+  },
+  {
+    slug: 'deduct',
+    group: 'money',
+    title: 'چطور از حساب کسی کم کنم؟',
+    intro: 'مثلاً برای تکه‌هایی که خراب شده و مدیر می‌خواهد پولش کم شود.',
+    steps: [
+      toAccount,
+      `${word('pay.open')} را بزنید و ${deduction} را انتخاب کنید.`,
+      'مبلغ را به ریال بنویسید و بگویید بابت چه.',
+      `${word('pay.save', { kind: t('account.kind.deduction') })} را بزنید، خلاصه را بخوانید و اگر درست است دوباره همان را بزنید.`,
+    ],
+    mistake: 'مالک یا مدیر کارگاه آن را برگشت می‌زند.',
+    notes: [
+      contractorReads,
+      `تکه‌ای که ${word('receive.rejected')} نوشته‌اید خودش مزد ندارد؛ کسر برای وقتی است که بیشتر از آن باید کم شود.`,
+    ],
+    see: ['take-back-entry'],
+    opens: { to: '/contractors', page: 'nav.contractors' },
+    asked: 'کسر کم کردن جریمه خسارت ضرر خراب بدهی پیمانکار کنتراتی',
+  },
+  {
+    slug: 'settle',
+    group: 'money',
+    title: 'چطور با کنتراتی تسویه کنم و رسید بدهم؟',
+    intro: 'تسویه یعنی برگه‌های کار تمام‌شده‌اش با هم بسته شوند. خودش پولی جابه‌جا نمی‌کند.',
+    steps: [
+      toAccount,
+      `در ${word('settle.title')}، برگه‌های کار تمام‌شده خودشان تیک خورده‌اند. تیک هر کدام را که نمی‌خواهید بردارید.`,
+      `${word('settle.save')} را بزنید و خلاصه را بخوانید. اگر درست است، دوباره همان را بزنید؛ تسویه برنمی‌گردد.`,
+      `اگر طلب دارد، جای ثبت پرداخت خودش باز می‌شود. پولی را که واریز کرده‌اید ثبت کنید، یا ${word('rates.form.cancel')} را بزنید.`,
+      `در ${word('settle.settlements')}، کنار همان تسویه ${word('receipt.print')} را بزنید.`,
+    ],
+    notes: [
+      'برگهٔ کاری که هنوز تکه‌ای از آن پیش اوست تسویه نمی‌شود.',
+      `اشتباهی که بعد از تسویه پیدا شود، با ${credit} یا ${deduction} در حساب درست می‌شود.`,
+      `${word('statement.print')} بالای صفحه، هر چه از آخرین تسویه به بعد در حسابش ثبت شده را با ماندهٔ امروز چاپ می‌کند.`,
+    ],
+    see: ['pay', 'credit', 'deduct'],
+    opens: { to: '/contractors', page: 'nav.contractors' },
+    asked: 'تسویه حساب رسید صورتحساب صورت‌حساب چاپ پرینت بستن حساب پیمانکار کنتراتی',
+  },
+  {
+    slug: 'take-back-entry',
+    group: 'money',
+    title: 'پرداخت یا کسر را اشتباه ثبت کردم؛ چه کار کنم؟',
+    managersOnly: true,
+    steps: [
+      toAccount,
+      `پایین صفحه ${word('account.openLedger')} را بزنید.`,
+      `زیر ردیف اشتباه ${word('account.takeBack')} را بزنید و بنویسید چرا.`,
+      `ببینید مانده چقدر می‌شود و ${word('account.takeBackSave')} را بزنید.`,
+      'اگر لازم است، ردیف درست را دوباره ثبت کنید.',
+    ],
+    notes: [
+      'اگر فقط مبلغ یا روز را اشتباه نوشته‌اید هم برگشت بزنید و آنچه را واقعاً واریز شده دوباره ثبت کنید. ولی واریزی را که بیش از ۳۰ روز از آن گذشته، نمی‌شود با روز خودش دوباره ثبت کرد.',
+      'ردیفی را که درست است برگشت نزنید؛ برگشت زدن، پول را از بانک پس نمی‌گیرد.',
+      `ردیف اشتباه پاک نمی‌شود؛ با نشان ${word('workOrder.reversed')} می‌ماند.`,
+      `${word('account.kind.work')} این دکمه را ندارد؛ تا برگهٔ کارش تسویه نشده، با ${word('workOrder.correct')} همان تحویل درست می‌شود.`,
+      contractorReads,
+    ],
+    see: ['correct-delivery', 'pay'],
+    opens: { to: '/contractors', page: 'nav.contractors' },
+    asked: 'برگشت غلط پاک حذف لغو پول مبلغ واریز پیش‌پرداخت مساعده پیمانکار کنتراتی',
+  },
+  {
+    slug: 'credit',
+    group: 'money',
+    title: 'مزد کسی را کم حساب کرده‌ایم؛ چطور درستش کنم؟',
+    managersOnly: true,
+    intro: 'وقتی نرخ برگهٔ کار اشتباه بوده، یا بعد از تسویه معلوم شده کم داده‌اید.',
+    steps: [
+      toAccount,
+      `پایین صفحه ${word('account.openLedger')} را بزنید و روی ${word('account.workOf')} بزنید.`,
+      `زیر مزد آن برگهٔ کار، ${word('credit.open')} را بزنید.`,
+      'مبلغی را که کم داده‌اید به ریال بنویسید و بگویید بابت چه.',
+      `دکمهٔ ${word('credit.saveAmount')} را بزنید.`,
+    ],
+    mistake: 'مثل پرداخت، در دفتر حسابش برگشت می‌خورد.',
+    notes: [
+      `اگر تعداد اشتباه است و برگهٔ کار هنوز تسویه نشده، به جای این کار همان تحویل را ${word('workOrder.correct')} کنید.`,
+      'مبلغ به طلبش اضافه می‌شود و در پرداخت بعدی داده می‌شود.',
+      contractorReads,
+    ],
+    see: ['take-back-entry', 'correct-delivery'],
+    opens: { to: '/contractors', page: 'nav.contractors' },
+    asked: 'کمپرداخت کم دادیم نرخ اشتباه بدهکار طلب اضافه مزد دستمزد پیمانکار کنتراتی',
+  },
+];
+
+/** Words of a question that say nothing of the job itself, left out of the search. */
+export const helpFillers =
+  'را رو چطور چطوری چجوری چگونه چه چی چیه کجا کجاست کی کنم کنیم بکنم بکنیم می میشه شود کرد کردم کردیم کردن باید میخوام میخام خواهم از به در با برای واسه یه یک تا که و یا این آن اون هم من ما هست است';

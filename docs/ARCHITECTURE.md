@@ -471,6 +471,7 @@ Decisions:
     in front of everyone, and the store may move to a server abroad (section 13) while the
     accounts stay on the Iranian one. A contractor gets the link once by SMS and keeps it as an
     icon; the store may later carry a small «ورود همکاران» link to it.
+- The panel holds its own how-to, «راهنما», one short piece per job (3.5b, ADR 0091); 3.11 answers from it.
 - The panel must be **operable by a non-technical office worker**: few fields per screen, Persian
   labels in workshop words, sensible defaults, undo by reversal instead of delete, printable work
   orders and receipts because contractors are used to paper.
@@ -1002,3 +1003,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0088 | The store for search engines and messengers: a priced model told as a product, none in Arabic and English; each page's way; one print's or one colour's list a page of its own from four bags on; a link opens with its bag's photo, all of it in the page's head; one sitemap, and a robots.txt that refuses nothing | 11.6 (written) |
 | 0089 | The store's speed kept: on a phone's first visit at a slow 4G, the first page, a list and a bag's page each held to a weight besides photos, a weight of photos and a time to its large photo, by `speed.spec.ts` with the store's screenshots, alone, through a door like Caddy's; the limits a little over today's, the brief's 1.5 s met on an ordinary 4G; a Persian page's few Latin letters in two pieces cut from the faces' files | 11.6b (written) |
 | 0090 | A group's and a print's address in the store: a word from its English name to be read and a number of its own to be found by, `handbags-1`, or the number alone while it has no English name; the same in the three languages; an address with an older word opens the same list; the API sends the two in place of the id | 11.6c (written) |
+| 0091 | The how-to in the panel: a page «راهنما» for every staff role, one short piece per job at an address of its own, its title the question; a button's name read from the screens' own words, never written out, so it cannot grow old; no pictures; found by a question as people say it, in the page itself | 3.5b (written) |

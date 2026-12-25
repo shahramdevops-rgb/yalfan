@@ -9,6 +9,8 @@ import { ModelsPage } from '../features/catalog/ModelsPage';
 import { NewModelPage } from '../features/catalog/NewModelPage';
 import { StoreFrontPage } from '../features/catalog/StoreFrontPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { HelpPage } from '../features/help/HelpPage';
+import { HelpTopicPage } from '../features/help/HelpTopicPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { AccountPage } from '../features/ledger/AccountPage';
 import { NewPartyPage } from '../features/parties/NewPartyPage';
@@ -82,6 +84,9 @@ const router = createBrowserRouter([
           { path: 'sms', element: <SmsPage /> },
           // Owner only: the page shows «not found» to anyone else, and the API refuses them.
           { path: 'users', element: <UsersPage /> },
+          // The how-to, a page per job (3.5b, ADR 0091), for every staff role.
+          { path: 'help', element: <HelpPage /> },
+          { path: 'help/:slug', element: <HelpTopicPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

@@ -192,7 +192,9 @@ his ssh key opens it.
 put its photos, names and prices in, or he asks for it. Why: nothing waits on it, filling the store is its main gain, and what
 is entered on the server from then on is kept (ADR 0062 point 23). It finishes 11.2d and takes everything since 1405/10/02 to the
 server; until it goes, do not offer it as the next task.
-**Next: Phase 6** (stock and materials), taken up again the same day at his word and its questions answered 1405/10/05 (under
+**3.5b done 1405/10/05** in a worktree beside Phase 6's questions, chosen since it needs nothing from outside: the panel's
+how-to, «راهنما», the day's work first (ADR 0091); 3.5c, the rest of it, split from it.
+**Next: Phase 6** (stock and materials), taken up again 1405/10/04 at his word and its questions answered 1405/10/05 (under
 Phase 6, with the smaller shape proposed from the answers): once he approves that shape, 6.1 in a session of its own. After the release, 11.7 (the store public) at his word; 11.5e waits
 for the workshop's words.
 Read `docs/ARCHITECTURE.md` first.
@@ -1001,12 +1003,15 @@ on, on the day the developer names.
   «این مال سفارش قدیمی است؟». Consequences: while a contractor's paper is open, the contractors'
   reports (2.11), his statement and a settlement show only the system's part. Phase 10's app shows
   the system's part too, with no word about the paper (decided the same day, under Phase 10).
+  **1405/10/05:** asked in 3.5b's plan whether the how-to should say these rules, the developer answered «با سفارش های
+  قدیمی کاری نداریم تماااام»: it says nothing of the old orders, and they are not raised again.
 - **3.5 Go-live.** Real models, contractors and rates entered; operator trained; a short Persian
   how-to. *Done when:* one full week of real work orders is in the system and paper is kept only
   as a safety copy. **Changed 1405/09/19 with 3.4:** the week's work orders are those of new
   production orders; the old orders finish on paper, which is kept for them until they are done.
   **Added 1405/10/04:** the how-to is written as text in the repository, one short piece per job («افزودن
   مدل», «دادن کار»), with the buttons' own words, because the panel's assistant (3.11) answers from it.
+  **Built apart 1405/10/05**, as 3.5b and 3.5c.
   **Open point added 1405/09/21 (3.8, ADR 0058 point 7):** a .NET security fix reaches the server
   only with a deploy of an image built after it (`build-images.ps1 -Save` pulls the base images
   fresh). While the system is built, deploys come every few days; after the go-live they may not
@@ -1025,6 +1030,17 @@ on, on the day the developer names.
   (his step), **and the server check says `WARN` when the image running there was built more than
   40 days ago**, because he works alone and a routine kept in memory is forgotten after the go-live;
   the warning is seen only when the check is run, hence the calendar. Built in 3.9 (done 1405/09/23).
+- **3.5b The how-to, the day's work.** Done 1405/10/05 (ADR 0091): «راهنما», last in the panel's menu, for every staff role:
+  fourteen jobs (orders, contractors' work, their accounts), each a short piece with its steps, what to do when it went
+  wrong and a link to the page itself; found by a question as people say it. A button's name is read from the screens'
+  own words, so it cannot grow old; a task that changes a screen's steps changes its piece. Whole entry and report in
+  docs/roadmap-done.md.
+- **3.5c The how-to, the rest.** Split from 3.5b in its plan (1405/10/05), because the developer reads every word and the
+  day's work was wanted first: a new model with its parts and rates, a rate changed; a contractor and his IBAN; the
+  store (a model shown, its bags' photos, price, size, prints, Arabic and English names, the first page's photos); and, for
+  the owner alone, users, a lost phone and the SMS. Before the go-live, and the store's part before the workshop fills the
+  store. *Done when:* each of these jobs has its piece, done step by step in the running panel, and the owner's are seen by
+  an owner alone.
 - **3.6 First-week fixes.** Whatever the operator trips over. *Done when:* the operator's list is
   empty.
 - **3.7 Usability session (added 1405/09/04).** The operator gets a real task with no help and
@@ -1692,8 +1708,8 @@ is applied for with (O.13), which is slow. Decided with it:
 - **11.6b The pages' weight and speed kept under a budget.** Done 1405/10/04 (ADR 0089): on a phone's first visit on a
   slow line, the first page, a list and a bag's page each held to a weight and to how soon their photo shows, with the
   store's screenshots, so in `check.ps1` and CI; 60 KB of Latin letters taken off every Persian and Arabic page, nothing
-  looking different; the first page's picture, red now and then since 11.4h, put right. Left open: whether CI's slower
-  machines keep inside the times, seen after the next push. Whole entry and report in docs/roadmap-done.md.
+  looking different; the first page's picture, red now and then since 11.4h, put right. CI's slower
+  machines keep inside the times too, green after the push of 1405/10/04. Whole entry and report in docs/roadmap-done.md.
 - **11.6c Short addresses for the groups and the prints.** Done 1405/10/04 (ADR 0090): `/fa/bags?group=handbags-1`,
   `?print=leopard-2`, the word from the English name and a number that never changes, the same in fa, ar and en; the
   number alone while there is no English name; an address with an older word opens the same list and points a search

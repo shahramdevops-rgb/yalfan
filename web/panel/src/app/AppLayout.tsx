@@ -10,6 +10,7 @@ import {
   BagIcon,
   CloseIcon,
   ContractorsIcon,
+  HelpIcon,
   HomeIcon,
   IssueIcon,
   KeyIcon,
@@ -50,6 +51,8 @@ const navigation: { to: string; label: MessageKey; icon: typeof HomeIcon; ownerO
   { to: '/sms', label: 'nav.sms', icon: MessageIcon, ownerOnly: true },
   // Only an owner manages users (ADR 0012); the others do not see the item at all.
   { to: '/users', label: 'nav.users', icon: KeyIcon, ownerOnly: true },
+  // Last, where a person looks once the rest does not say what to do (3.5b).
+  { to: '/help', label: 'nav.help', icon: HelpIcon },
 ];
 
 /** Tailwind's `lg`, where the sidebar stands beside the page and the menu button goes. */

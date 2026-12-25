@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { helpAddress, topicAddress } from '../src/features/help/help';
 import { accountAddress } from '../src/features/ledger/account';
 import { addressOf, jobTitle } from '../src/features/production/issueSteps';
 import { modelTitle } from '../src/features/production/orderForm';
@@ -102,6 +103,10 @@ const screens: Screen[] = [
     path: '/sms?group=contractor_money',
     shows: t('sms.state.unknown'),
   },
+  // The how-to (3.5b): its list, a piece, and one only the owner and the manager do. No data to wait for.
+  { name: 'help', path: helpAddress, shows: null },
+  { name: 'help-piece', path: topicAddress('give-work'), shows: null },
+  { name: 'help-managers', path: topicAddress('correct-delivery'), shows: null },
 ];
 
 for (const screen of screens) {

@@ -151,6 +151,15 @@ export function WorkersIcon({ className = 'size-5' }: { className?: string }) {
   );
 }
 
+export function HelpIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.3 9.5a2.7 2.7 0 0 1 5.4 0c0 1.9-2.7 2.3-2.7 4.2M12 16.8h.01" />
+    </svg>
+  );
+}
+
 export function CheckIcon({ className = 'size-4' }: { className?: string }) {
   return (
     <svg {...common} className={className} strokeWidth={2.4}>
