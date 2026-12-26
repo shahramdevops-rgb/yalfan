@@ -1,25 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import {
-  addDays,
-  dueFromDays,
-  noSize,
-  orderLines,
-  piecesChanged,
-  piecesOf,
-  sizeBoxes,
-  tooMany,
-  typedDigits,
-} from './orderForm';
+import { dueFromDays, noSize, orderLines, piecesChanged, piecesOf, sizeBoxes, tooMany, typedDigits } from './orderForm';
 
 const small = { id: 'small', name: 'کوچک' };
 const large = { id: 'large', name: 'بزرگ' };
 
 describe('a return day typed as days', () => {
-  it('counts days on the calendar, across a month and a year', () => {
-    expect(addDays('2026-11-25', 12)).toBe('2026-12-07');
-    expect(addDays('2026-12-25', 10)).toBe('2027-01-04');
-  });
-
   it('is none when empty, a day from 1 to 365, and out of range otherwise', () => {
     expect(dueFromDays('', '2026-11-25')).toEqual({ kind: 'none' });
     expect(dueFromDays('1', '2026-11-25')).toEqual({ kind: 'day', day: '2026-11-26' });

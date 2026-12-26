@@ -315,7 +315,7 @@ ProductionOrder (one model, its pieces per size, or one number without sizes; op
 ### 7.3 Stock
 
 - Stock is also a ledger, of what was **bought** and what was **counted** (ADR 0004, task 6.2): `StockMovement(material, number,
-  kind, amount, unit, day)`. What there is is the last count and what was bought since, worked out in the Domain
+  kind, amount, unit, day)`, and of a purchase of the count's own day, whether it was on the shelf then (6.2b). What there is is the last count and what was bought since, worked out in the Domain
   (`MaterialStock`) and stored nowhere; what was used is never typed, only the difference between two counts. A mistake is taken
   back by a row with its reason, never edited, and a trigger refuses the rest. The last row's number is the stock's revision
   (Q.13). One storehouse, so no warehouse is named. Until its first count a material's stock is not known.
@@ -920,7 +920,7 @@ server in the developer's (both domains are in the developer's name until they a
 | 0001 | Modular monolith with Clean Architecture | 0.1 |
 | 0002 | Money: stored unit, currency code; the Toman words shown under every amount | 0.3 (amended 1405/09/02 and 1405/09/04) |
 | 0003 | Rates and prices are copied onto the document; work orders issued: the model's rate or another, both copied, what was issued never changed; the printed slip; giving work out from an order's page | 2.2, 2.9, 2.9d, 2.12b (written) |
-| 0004 | Stock: one list of materials, each counted in one unit; what was bought and counted, never what was used | 6.1, 6.2 (written) |
+| 0004 | Stock: one list of materials, each counted in one unit; what was bought and counted, never what was used | 6.1, 6.2, 6.2b (written) |
 | 0005 | Gregorian UTC storage, localized display | 0.3 |
 | 0006 | Three-language store, Persian-only panels, catalog text in translation rows | 1.1 (written) |
 | 0007 | Attendance device: push protocol and chosen model | 4.0 |

@@ -5,7 +5,7 @@
 import { t, type MessageKey } from './fa';
 
 /** The parts of the how-to, in the order of the day's work. */
-export const helpGroups = ['orders', 'work', 'money'] as const;
+export const helpGroups = ['orders', 'work', 'money', 'stock'] as const;
 export type HelpGroup = (typeof helpGroups)[number];
 
 export type HelpSlug =
@@ -22,7 +22,10 @@ export type HelpSlug =
   | 'deduct'
   | 'settle'
   | 'take-back-entry'
-  | 'credit';
+  | 'credit'
+  | 'buy-material'
+  | 'count-material'
+  | 'correct-stock';
 
 export interface HelpTopic {
   /** Its address, `/help/give-work`: never changed, since a piece may be linked to. */
@@ -60,6 +63,7 @@ function word(key: MessageKey, params?: Record<string, string>): string {
 
 const toAccount = `در ${word('nav.contractors')} روی نام کنتراتی بزنید و بعد ${word('account.open')} را بزنید.`;
 const toWorkOut = `در ${word('nav.reports')}، ${word('reports.tab.work-out')}، روی برگهٔ کار او بزنید.`;
+const toMaterial = `در ${word('nav.materials')} روی نام جنس بزنید.`;
 const credit = word('account.kind.credit');
 const deduction = word('account.kind.deduction');
 const contractorReads = 'دلیلی که می‌نویسید، کنتراتی هم در اپ خودش می‌بیند.';
@@ -345,8 +349,70 @@ export const helpTopics: readonly HelpTopic[] = [
     opens: { to: '/contractors', page: 'nav.contractors' },
     asked: 'کمپرداخت کم دادیم نرخ اشتباه بدهکار طلب اضافه مزد دستمزد پیمانکار کنتراتی',
   },
+  {
+    slug: 'buy-material',
+    group: 'stock',
+    title: 'جنس خریده‌ایم؛ کجا بنویسم؟',
+    steps: [
+      `${toMaterial} اگر در فهرست نیست، اول با ${word('materials.new')} ثبتش کنید.`,
+      `${word('purchase.open')} را بزنید و بنویسید چقدر خریده‌اید.`,
+      'روزی را که رسید انتخاب کنید؛ خودش روی امروز است.',
+      `اگر پرسید ${word('purchase.onShelf')}، جواب بدهید.`,
+      `ببینید موجودی چقدر می‌شود و ${word('purchase.save')} را بزنید.`,
+    ],
+    mistake: `در صفحهٔ همان جنس، زیر آن خرید ${word('movements.takeBack')} را بزنید و خرید درست را دوباره ثبت کنید.`,
+    notes: [
+      'این سؤال فقط وقتی می‌آید که جنس در همان روز شمرده هم شده باشد؛ جوابش نمی‌گذارد یک خرید دو بار حساب شود.',
+      'خریدی که پیش از آخرین شمارش رسیده، در همان شمارش هست و موجودی را بیشتر نمی‌کند.',
+      'قیمت و فروشنده پرسیده نمی‌شود.',
+    ],
+    see: ['correct-stock', 'count-material'],
+    opens: { to: '/materials', page: 'nav.materials' },
+    asked: 'خرید خریدیم پارچه زیپ یراق آستر نخ سوزن انبار موجودی اضافه وارد رسید فاکتور جنس',
+  },
+  {
+    slug: 'count-material',
+    group: 'stock',
+    title: 'از یک جنس چقدر مانده؟ چطور بشمارم و بنویسم؟',
+    intro: 'مصرف را هیچ‌وقت نمی‌نویسید؛ هر وقت شمردید، خودش می‌گوید از شمارش قبل چقدر مصرف شده است.',
+    steps: [
+      'هر چه از آن جنس دارید بشمارید، با خریدهای تازه.',
+      toMaterial,
+      `${word('count.open')} را بزنید و عدد را بنویسید. اگر تمام شده، صفر بنویسید.`,
+      `${word('count.save')} را بزنید.`,
+    ],
+    mistake: `زیر همان شمارش ${word('movements.takeBack')} را بزنید و دوباره بشمارید.`,
+    notes: [
+      'تا یک بار نشمرید، موجودی معلوم نیست؛ پس اول هر جنس را یک بار بشمارید.',
+      'اگر بیشتر از آنچه باید باشد شمردید، می‌گوید. شاید خریدی ثبت نشده است؛ ولی شمارش شما ثبت می‌شود.',
+      `اگر برای جنس ${word('materials.lowLevel')} نوشته باشید و کمتر از آن بماند، در ${word('nav.dashboard')} می‌آید.`,
+    ],
+    see: ['correct-stock', 'buy-material'],
+    opens: { to: '/materials', page: 'nav.materials' },
+    asked: 'شمارش شمردن شمردیم انبارگردانی انبار موجودی مانده تمام کم شده مصرف پارچه زیپ یراق آستر نخ',
+  },
+  {
+    slug: 'correct-stock',
+    group: 'stock',
+    title: 'خرید یا شمارش انبار را اشتباه نوشتم؛ چه کار کنم؟',
+    steps: [
+      toMaterial,
+      `در ${word('movements.title')}، زیر ردیف اشتباه ${word('movements.takeBack')} را بزنید.`,
+      'بنویسید چرا، و ببینید موجودی چقدر می‌شود.',
+      `${word('movements.takeBackSave')} را بزنید.`,
+      'درستش را دوباره ثبت کنید.',
+    ],
+    notes: [
+      `ردیف اشتباه پاک نمی‌شود؛ با نشان ${word('workOrder.reversed')} می‌ماند.`,
+      'شمارش را که برگشت بزنید، موجودی به شمارش قبل از آن برمی‌گردد، با همهٔ خریدهای بعدش.',
+      `اگر واحد جنس را اشتباه انتخاب کرده‌اید، اول همهٔ ردیف‌هایش را برگشت بزنید؛ بعد ${word('materials.unit')} در همان صفحه عوض می‌شود.`,
+    ],
+    see: ['buy-material', 'count-material'],
+    opens: { to: '/materials', page: 'nav.materials' },
+    asked: 'غلط پاک حذف لغو برگشت خرید شمارش انبار موجودی صفر زیادی متر واحد جنس پارچه زیپ یراق آستر نخ',
+  },
 ];
 
 /** Words of a question that say nothing of the job itself, left out of the search. */
 export const helpFillers =
-  'را رو چطور چطوری چجوری چگونه چه چی چیه کجا کجاست کی کنم کنیم بکنم بکنیم می میشه شود کرد کردم کردیم کردن باید میخوام میخام خواهم از به در با برای واسه یه یک تا که و یا این آن اون هم من ما هست است';
+  'را رو چطور چطوری چجوری چگونه چه چی چیه کجا کجاست کی کنم کنیم بکنم بکنیم می میشه شد شده شود کرد کردم کردیم کردن باید میخوام میخام خواهم از به در با برای واسه یه یک تا که و یا این آن اون هم من ما هست است';

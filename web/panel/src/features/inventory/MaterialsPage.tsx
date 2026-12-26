@@ -1,32 +1,21 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Card } from '@yalfan/shared/ui/Card';
 import { t } from '../../shared/i18n/fa';
-import { PagedTable, type Column } from '../../shared/ui/DataTable';
+import { PagedTable } from '../../shared/ui/DataTable';
 import { PlusIcon } from '../../shared/ui/icons';
 import { ButtonLink } from '../../shared/ui/Links';
 import { useListAddress } from '../../shared/ui/listAddress';
 import { SearchField } from '../../shared/ui/ListSearch';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { Switch } from '../../shared/ui/Switch';
-import { amountText, unitWord } from './amounts';
-import { materialSearchKey, materialsApi, type Material } from './materialsApi';
+import { materialSearchKey, materialsApi } from './materialsApi';
+import { lowColumn, stockColumns } from './stockColumns';
 
-/** A material's name, what it is counted in, and when to say it is running out. */
-const columns: Column<Material>[] = [
-  { header: t('list.columnName'), place: 'title', cell: (item) => item.name },
-  { header: t('materials.unit'), place: 'detail', cell: (item) => unitWord(item.unit) },
-  {
-    header: t('materials.lowLevel'),
-    place: 'detail',
-    cell: (item) => item.lowLevel !== null && t('materials.below', { amount: amountText(item.lowLevel, item.unit) }),
-    cardCell: (item) =>
-      item.lowLevel !== null && t('materials.warnsBelow', { amount: amountText(item.lowLevel, item.unit) }),
-  },
-];
+const columns = [...stockColumns, lowColumn];
 
 /**
- * What the workshop buys and uses up, in Persian alphabetical order, twenty at a time, found by part of the name
- * (task 6.1, ADR 0004). Only those in use unless the switch asks for the others too, as for the people (ADR 0025).
+ * What the workshop buys and uses up, with what there is of each (6.2b), in Persian alphabetical order, twenty at a
+ * time, found by part of the name (task 6.1, ADR 0004). Only those in use unless the switch asks for the others too, as for the people (ADR 0025).
  */
 export function MaterialsPage() {
   const list = useListAddress();
@@ -78,6 +67,7 @@ export function MaterialsPage() {
           inactive={(item) => !item.isActive}
           label={t('materials.title')}
           emptyText={emptyText}
+          wrapDetails
         />
       </Card>
     </div>

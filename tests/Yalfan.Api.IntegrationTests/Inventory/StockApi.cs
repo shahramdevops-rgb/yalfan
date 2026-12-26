@@ -11,9 +11,14 @@ internal static class StockApi
     public static async Task<JsonElement> GetStockAsync(this HttpClient client, Guid material) =>
         await (await client.GetAsync($"{MaterialApi.Materials}/{material}/stock", Cancel)).OkBodyAsync();
 
-    /// <summary>«خریدیم», from a page that saw every row; fails the test if it is refused.</summary>
-    public static async Task<JsonElement> PurchaseAsync(this HttpClient client, Guid material, decimal amount, DateOnly receivedOn) =>
-        await (await client.PostPurchaseAsync(material, (await client.GetStockAsync(material)).Revision(), amount, receivedOn)).OkBodyAsync();
+    /// <summary>
+    /// «خریدیم», from a page that saw every row; fails the test if it is refused. Of the last count's own day it came
+    /// after the count, unless <paramref name="onShelf"/> says otherwise.
+    /// </summary>
+    public static async Task<JsonElement> PurchaseAsync(
+        this HttpClient client, Guid material, decimal amount, DateOnly receivedOn, bool onShelf = false) =>
+        await (await client.PostPurchaseAsync(
+            material, (await client.GetStockAsync(material)).Revision(), amount, receivedOn, onShelfAtCount: onShelf)).OkBodyAsync();
 
     /// <summary>«شمردیم», from a page that saw every row; fails the test if it is refused.</summary>
     public static async Task<JsonElement> CountAsync(this HttpClient client, Guid material, decimal amount) =>
@@ -24,8 +29,15 @@ internal static class StockApi
         await (await client.PostTakeBackAsync(material, movement, (await client.GetStockAsync(material)).Revision(), reason)).OkBodyAsync();
 
     public static Task<HttpResponseMessage> PostPurchaseAsync(
-        this HttpClient client, Guid material, int? revision, decimal? amount, DateOnly? receivedOn, string? unit = "metre") =>
-        client.PostAsJsonAsync($"{MaterialApi.Materials}/{material}/purchases", new { revision, unit, amount, receivedOn }, Cancel);
+        this HttpClient client,
+        Guid material,
+        int? revision,
+        decimal? amount,
+        DateOnly? receivedOn,
+        string? unit = "metre",
+        bool? onShelfAtCount = false) =>
+        client.PostAsJsonAsync(
+            $"{MaterialApi.Materials}/{material}/purchases", new { revision, unit, amount, receivedOn, onShelfAtCount }, Cancel);
 
     public static Task<HttpResponseMessage> PostCountAsync(
         this HttpClient client, Guid material, int? revision, decimal? amount, string? unit = "metre") =>

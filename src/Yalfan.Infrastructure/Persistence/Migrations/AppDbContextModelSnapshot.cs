@@ -669,6 +669,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("occurred_on");
 
+                    b.Property<bool?>("OnShelfAtCount")
+                        .HasColumnType("boolean")
+                        .HasColumnName("on_shelf_at_count");
+
                     b.Property<string>("Reason")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -709,6 +713,8 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_stock_movements_not_self", "reverses_id IS NULL OR reverses_id <> id");
 
                             t.HasCheckConstraint("ck_stock_movements_number", "number > 0");
+
+                            t.HasCheckConstraint("ck_stock_movements_on_shelf", "on_shelf_at_count IS NULL OR kind = 'Purchase'");
 
                             t.HasCheckConstraint("ck_stock_movements_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL)");
 

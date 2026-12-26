@@ -38,6 +38,12 @@ public static class InventoryErrors
     public static readonly Error ReceivedOnTooOld = Error.Validation("inventory.received_on_too_old");
 
     /// <summary>
+    /// A purchase of the last count's own day that does not say whether it was on the shelf at that count
+    /// (<see cref="MaterialStock.AsksIfOnShelf"/>): guessed, it would be counted twice or not at all.
+    /// </summary>
+    public static readonly Error OnShelfUnanswered = Error.Validation("inventory.on_shelf_unanswered");
+
+    /// <summary>
     /// Another row was written, or the unit changed, since the page was loaded (Q.13): a record holding counts refuses a
     /// save from a stale page. The page loads the stock again.
     /// </summary>

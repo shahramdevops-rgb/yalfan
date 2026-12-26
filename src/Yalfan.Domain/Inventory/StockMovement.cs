@@ -43,6 +43,7 @@ public sealed class StockMovement : Entity
         DateOnly occurredOn,
         int number,
         DateTimeOffset recordedAt,
+        bool? onShelfAtCount,
         Guid? reversesId,
         string? reason)
     {
@@ -53,6 +54,7 @@ public sealed class StockMovement : Entity
         OccurredOn = occurredOn;
         Number = number;
         RecordedAt = recordedAt;
+        OnShelfAtCount = onShelfAtCount;
         ReversesId = reversesId;
         Reason = reason;
     }
@@ -81,6 +83,12 @@ public sealed class StockMovement : Entity
 
     public DateTimeOffset RecordedAt { get; private init; }
 
+    /// <summary>
+    /// Whether a purchase of the last count's own day, written after that count, was on the shelf when it was made, as
+    /// the person who wrote it answered (task 6.2b); null when it was not asked (<see cref="MaterialStock.AsksIfOnShelf"/>).
+    /// </summary>
+    public bool? OnShelfAtCount { get; private init; }
+
     /// <summary>The row this one takes back, or null.</summary>
     public Guid? ReversesId { get; private init; }
 
@@ -92,9 +100,17 @@ public sealed class StockMovement : Entity
     /// <summary>
     /// <paramref name="amount"/> of the material came in on <paramref name="receivedOn"/>, today or a day before it.
     /// Neither the seller nor the price is asked: they belong to the debt and the cheque (task 6.3).
+    /// <paramref name="onShelfAtCount"/> is given only where the stock asks it (<see cref="MaterialStock.AsksIfOnShelf"/>).
     /// </summary>
     public static Result<StockMovement> Purchase(
-        Guid materialId, Unit unit, decimal amount, DateOnly receivedOn, int number, DateOnly today, DateTimeOffset recordedAt)
+        Guid materialId,
+        Unit unit,
+        decimal amount,
+        DateOnly receivedOn,
+        int number,
+        DateOnly today,
+        DateTimeOffset recordedAt,
+        bool? onShelfAtCount = null)
     {
         EnsureRow(materialId, unit, number);
 
@@ -119,7 +135,8 @@ public sealed class StockMovement : Entity
             return InventoryErrors.ReceivedOnTooOld;
         }
 
-        return new StockMovement(materialId, StockMovementKind.Purchase, amount, unit, receivedOn, number, recordedAt, reversesId: null, reason: null);
+        return new StockMovement(
+            materialId, StockMovementKind.Purchase, amount, unit, receivedOn, number, recordedAt, onShelfAtCount, reversesId: null, reason: null);
     }
 
     /// <summary>
@@ -142,7 +159,8 @@ public sealed class StockMovement : Entity
             return quantity.Error;
         }
 
-        return new StockMovement(materialId, StockMovementKind.Count, amount, unit, today, number, recordedAt, reversesId: null, reason: null);
+        return new StockMovement(
+            materialId, StockMovementKind.Count, amount, unit, today, number, recordedAt, onShelfAtCount: null, reversesId: null, reason: null);
     }
 
     /// <summary>
@@ -175,15 +193,19 @@ public sealed class StockMovement : Entity
             return InventoryErrors.ReasonTooLong;
         }
 
-        return new StockMovement(MaterialId, Kind, Amount, Unit, OccurredOn, number, recordedAt, Id, why);
+        return new StockMovement(MaterialId, Kind, Amount, Unit, OccurredOn, number, recordedAt, OnShelfAtCount, Id, why);
     }
 
     /// <summary>
     /// Whether this purchase was on the shelf when <paramref name="count"/> was made, so its amount is in the count's:
-    /// it came on an earlier day, or on the same day and was written before it.
+    /// it came on an earlier day, or on the same day and was written before it. Of a count of its own day written
+    /// before it, <see cref="OnShelfAtCount"/> says it.
     /// </summary>
     internal bool IsIn(StockMovement count) =>
         OccurredOn < count.OccurredOn || (OccurredOn == count.OccurredOn && Number < count.Number);
+
+    /// <summary>Whether this purchase was written after <paramref name="count"/>, on whose day it came.</summary>
+    internal bool FollowsOnTheDayOf(StockMovement count) => OccurredOn == count.OccurredOn && Number > count.Number;
 
     private static void EnsureRow(Guid materialId, Unit unit, int number)
     {

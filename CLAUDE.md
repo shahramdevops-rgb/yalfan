@@ -270,7 +270,7 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/price.spec.ts`, its price in the store, ADR 0079; `screens/measures.spec.ts`, how large its bags are, ADR 0081;
   `screens/translations.spec.ts`, its texts in Arabic and English and a fabric's, ADR 0084;
   `screens/help.spec.ts`, the how-to, ADR 0091;
-  `screens/materials.spec.ts`, a new material and its own page, ADR 0004;
+  `screens/materials.spec.ts`, a new material and its own page, and `screens/stock.spec.ts`, what was bought and counted of it, ADR 0004;
   `screens/store-page.spec.ts`, the workshop's own photos on the store's first page, ADR 0087; the sample's photos are
   drawings, which show a page's layout as well; the workshop's own photos may be committed since 1405/10/01,
   ADR 0069 point 11)

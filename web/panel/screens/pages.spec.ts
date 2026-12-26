@@ -24,7 +24,7 @@ interface Screen {
 // The main pages of the panel (ADR 0028). A page added to the panel is added here too.
 const screens: Screen[] = [
   { name: 'login', path: '/login', signedIn: false, shows: null },
-  // The late work orders' card: its rows have loaded (2.11b).
+  // The late work orders' card and what is running out: their rows have loaded (2.11b, 6.2b).
   { name: 'dashboard', path: '/', shows: t('issue.workOrder', { number: '۲۸' }) },
   { name: 'orders', path: '/orders', shows: modelTitle(sample.orderList[1]!.product) },
   // A model to pick: the picker's first search has answered.
@@ -79,7 +79,9 @@ const screens: Screen[] = [
   { name: 'store-page', path: '/store', shows: sample.storePage.groups[0]!.name },
   // What the workshop buys and uses up (6.1); the new one's form loads nothing.
   { name: 'materials', path: '/materials', shows: sample.materialList[0]!.name },
-  { name: 'material', path: `/materials/${sample.materialList[1]!.id}`, shows: sample.materialList[1]!.name },
+  // Its rows have loaded (6.2b); and one nothing was written for yet, whose unit can still be changed.
+  { name: 'material', path: `/materials/${sample.materialList[1]!.id}`, shows: t('stock.onHand') },
+  { name: 'material-uncounted', path: `/materials/${sample.materialList[3]!.id}`, shows: t('movements.empty') },
   { name: 'material-new', path: '/materials/new', shows: null },
   { name: 'lists', path: '/lists/fabrics', shows: sample.fabrics[0]!.name },
   { name: 'lists-prints', path: '/lists/prints', shows: sample.prints[0]!.name },

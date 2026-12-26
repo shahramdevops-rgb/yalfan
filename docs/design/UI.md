@@ -275,7 +275,7 @@ rules are added for it, because its people are not the office's:
   `screens/table.spec.ts`, ADR 0032; `screens/orders.spec.ts`, the picker and the orders, ADR
   0034; `screens/issue.spec.ts`, issuing work, ADR 0003; `screens/receive.spec.ts`, receiving it and a work
   order's page, ADR 0035; `screens/store-page.spec.ts`, the photos of the store's first page, ADR 0087;
-  `screens/materials.spec.ts`, a new material and its own page, ADR 0004;
+  `screens/materials.spec.ts`, a new material and its own page, and `screens/stock.spec.ts`, what was bought and counted of it, ADR 0004;
   `screens/work-order.spec.ts`, moving, cancelling and credits on it, ADR 0036
   and ADR 0041; `screens/slip.spec.ts`, the printed slip, ADR 0003; `screens/account.spec.ts`, a
   contractor's account, ADR 0039; `screens/statement.spec.ts`, the printed statement and receipt, ADR

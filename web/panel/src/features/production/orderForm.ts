@@ -2,6 +2,7 @@
 // is tested without a browser: the pieces typed per size and the boxes shown; and what other forms
 // share with it: a model's title, typed digits, and a return day typed as days.
 import { digitsOnly, toLatinDigits, toPersianDigits } from '@yalfan/shared/format/digits';
+import { addDays } from '../../shared/format/days';
 import { t } from '../../shared/i18n/fa';
 
 /** «۱۰۱ · کوله شهری»: a model as it is written on paper, its number first. */
@@ -13,18 +14,6 @@ export const maxDueDays = 365;
 
 /** The pieces of one size, as the API caps them: more is a runaway number, not an order. */
 export const maxPieces = 100_000;
-
-const msPerDay = 86_400_000;
-
-function dayToUtc(day: string): number {
-  const [year, month, date] = day.split('-').map(Number);
-  return Date.UTC(year!, month! - 1, date);
-}
-
-/** A calendar day some days after another, as the API writes a day: "2026-11-25" and 12 is "2026-12-07". */
-export function addDays(day: string, days: number): string {
-  return new Date(dayToUtc(day) + days * msPerDay).toISOString().slice(0, 10);
-}
 
 /** What is kept of a typed number: its digits only, Persian or Latin typed, as Latin digits. */
 export function typedDigits(text: string, maxLength = 6): string {

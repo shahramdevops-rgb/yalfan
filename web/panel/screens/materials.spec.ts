@@ -9,6 +9,8 @@ import * as sample from './sample';
 test.skip(({ isMobile }) => isMobile, 'behaviour without a picture: one width is enough');
 
 const lining = sample.materialList[1]!;
+/** Nothing was bought or counted of it yet, so its unit can still be changed (ADR 0004 point 23). */
+const zip = sample.materialList[3]!;
 const path = '/panel/inventory/materials';
 
 /** The bodies of the writes to the materials, in the order they were sent. */
@@ -97,7 +99,7 @@ test('materials-refused', async ({ page }) => {
 test('materials-page', async ({ page }) => {
   const sent = recordWrites(page);
 
-  await onPage(page, `/materials/${lining.id}`, lining.name, async () => {
+  await onPage(page, `/materials/${zip.id}`, zip.name, async () => {
     // The low level is typed where it stands, and emptied to take it off.
     const level = page.getByRole('group', { name: t('materials.lowLevel') });
     // What is no number is refused, and never read as an empty box, which would take the warning off.
@@ -113,7 +115,7 @@ test('materials-page', async ({ page }) => {
     );
 
     // A unit the level is too fine for is refused, and the sentence goes with the level that caused it.
-    await page.route(`**${path}/${lining.id}`, (route) =>
+    await page.route(`**${path}/${zip.id}`, (route) =>
       route.request().method() === 'PUT' && (route.request().postDataJSON() as { unit: string }).unit === 'pack'
         ? route.fulfill({
             status: 400,
@@ -135,10 +137,10 @@ test('materials-page', async ({ page }) => {
     await chip(page, t('unit.roll')).click();
     await expect(chip(page, t('unit.roll'))).toHaveAttribute('aria-pressed', 'true');
     expect(sent).toEqual([
-      { name: lining.name, unit: 'metre', lowLevel: 20.25 },
-      { name: lining.name, unit: 'pack', lowLevel: 20.25 },
-      { name: lining.name, unit: 'metre', lowLevel: null },
-      { name: lining.name, unit: 'roll', lowLevel: null },
+      { name: zip.name, unit: 'metre', lowLevel: 20.25 },
+      { name: zip.name, unit: 'pack', lowLevel: 20.25 },
+      { name: zip.name, unit: 'metre', lowLevel: null },
+      { name: zip.name, unit: 'roll', lowLevel: null },
     ]);
   });
 });

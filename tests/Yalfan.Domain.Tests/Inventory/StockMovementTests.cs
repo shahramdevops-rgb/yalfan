@@ -71,14 +71,14 @@ public class StockMovementTests
     [Fact]
     public void A_row_taken_back_is_repeated_by_the_row_that_does_it_with_why()
     {
-        var purchase = Purchase(500, Today.AddDays(-3)).Value;
+        var purchase = StockMovement.Purchase(Lining, MaterialUnits.Metre, 500, Today.AddDays(-3), 1, Today, Now, onShelfAtCount: true).Value;
 
         var back = purchase.TakeBack("  یک صفر زیادی زدم ", 2, Now.AddHours(1)).Value;
 
         Assert.Equal(purchase.Id, back.ReversesId);
         Assert.Equal(
-            (purchase.MaterialId, purchase.Kind, purchase.Amount, purchase.Unit, purchase.OccurredOn),
-            (back.MaterialId, back.Kind, back.Amount, back.Unit, back.OccurredOn));
+            (purchase.MaterialId, purchase.Kind, purchase.Amount, purchase.Unit, purchase.OccurredOn, purchase.OnShelfAtCount),
+            (back.MaterialId, back.Kind, back.Amount, back.Unit, back.OccurredOn, back.OnShelfAtCount));
         Assert.Equal("یک صفر زیادی زدم", back.Reason);
         Assert.Equal(2, back.Number);
         Assert.Equal(Now.AddHours(1), back.RecordedAt);

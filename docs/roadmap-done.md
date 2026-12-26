@@ -3449,6 +3449,39 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     of the rest of Phase 6 is worded as read from his wish, not as his decision; who takes a row back was asked in the plan.
   - `check.ps1`: .NET 1,513 passed, 1 skipped; the frontends' 586; the panel's browser run 293, the contractors' app 51, the store
     172, no picture changed; the stack 115, the new table in its backup and restore.
+- **6.2b The stock's screens.** Split from 6.2 in its plan (1405/10/05), so each diff and each review stays small. On a material's
+  page «خریدیم» and «شمردیم», what there is with the day it was counted, and the rows, each count with what was used until it and a
+  wrong row taken back with why; a purchase's form shows the stock before and after it (ADR 0004 point 17). The amounts in the list.
+  **To be settled in its plan:** a purchase of the last count's own day written after it, a corrected one above all, raises a stock
+  that has it already; the proposal is one question on that day alone, kept on the row (ADR 0004 point 17).
+  «رو به اتمام» on the home page. The codes of ADR 0004 worded, `inventory.unit_in_use` on the page's units too. The how-to's piece on
+  the storeroom (ADR 0091), not written with 6.1 because the page gets its main buttons here. *Done when:* the operator counts a
+  material, buys more of it and takes a mistake back without help.
+  **Its plan** (1405/10/06): the page's two forms, the question on the count's own day, «رو به اتمام» on the home page, three pieces of
+  the how-to; accepted with «اره درسته انجام بده», and after it no more of the storeroom for now.
+  **Done 1405/10/06** (ADR 0004 points 17 and 29 to 37).
+  - A material's page opens on what there is and the day it was counted, with «خریدیم» and «شمردیم» under it. Each form says what
+    there is now and what there will be, so a zero too many is seen before it is saved; a count says what was used, or that more
+    was found than there should be. Under them every row, a wrong one taken back with why, and the dialog says what that leaves.
+  - **The question**: «وقتی می‌شمردید، این خرید روی قفسه بود؟», for a purchase of the last count's own day alone, with nothing chosen
+    beforehand. A column, `on_shelf_at_count`, its check and the table's guard changed by the migration `StockPurchaseOnShelf`.
+  - The list says what there is of each and when it was counted; «جنس‌های رو به اتمام» stands on the home page, for every staff role.
+  - The how-to's storeroom: buying, counting, and putting a mistake right. The same day he told the session of
+    11.4n that more pieces are not worth much work; these three were in the approved plan and stay.
+  - Reviewed by `reviewer` on sonnet (no money, access or login in it): one blocker, two should-fix, all taken. The blocker: with
+    two counts in one day, an answer about the second moved to the first once the second was taken back, and the purchase was lost
+    from the stock; the answer is now only ever about the count that stood when it was given. The random test of the reckoning had
+    compared the code with itself; it works the stock out on its own now, and it and a test of the very case go red with the old
+    rule put back. The others: the row kept saying «در شمارش همان روز هست» after that count was taken back; and 50 typed in metres
+    stayed in the box when someone else made the unit rolls, one more press away from 50 rolls, so the box is empty then.
+  - Tried on a running copy with a database of its own, in Chrome: 500 typed for 50, counted at 120, taken back and written again stays
+    120; a page left open while someone else counts is refused and shows the new number; an empty shelf is zero.
+  - `check.ps1`: .NET 1,523 passed, 1 skipped; the frontends' 598; the panel's browser run 308, with eight new pictures and nine
+    taken again (the home page, the menu over it, the list, a material, the how-to); the contractors' app 51, the store 172; the
+    stack 115. The .NET and stack parts were run again by themselves: the machine had slept during the first, and another
+    session's run at the same moment had left a half-made folder in the second's volume.
+  - Not checked: the workshop's own operator doing it without help, which is the *done when*'s real test, and comes with the
+    release.
 
 ## Phase 10 — Worker and contractor app, and SMS
 

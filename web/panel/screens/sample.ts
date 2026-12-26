@@ -505,21 +505,148 @@ const material = (
   name: string,
   unit: string,
   lowLevel: number | null,
+  onHand: number | null,
+  countedOn: string | null,
   isActive = true,
-): Schemas['MaterialDetails'] => ({ id: id(6100 + n), name, unit, lowLevel, isActive });
+): Schemas['MaterialInStock'] => ({ id: id(6100 + n), name, unit, lowLevel, isActive, onHand, countedOn });
 
-/** What the workshop buys (6.1), as the API orders it: one of each unit, with and without a low level. */
-export const materialList: Schemas['MaterialDetails'][] = [
-  material(1, 'آرم چرمی یلفان', 'piece', 200),
-  material(2, 'آستر ساتن کرم', 'metre', 12.5),
-  material(3, 'پارچهٔ برزنت', 'roll', 0.5),
-  material(4, 'زیپ نمرهٔ ۵', 'metre', 1500),
-  material(5, 'سر زیپ فلزی', 'piece', 300),
-  material(6, 'سوزن چرخ', 'pack', null),
-  material(7, 'گل‌میخ', 'kilogram', 0.75),
-  material(8, 'نخ دوخت', 'spool', 6),
-  material(9, 'یراق طرح قدیم', 'piece', null, false),
+/**
+ * What the workshop buys (6.1), as the API orders it: one of each unit, with and without a low level, counted and
+ * not (6.2b); the lining and the thread are running out.
+ */
+export const materialList: Schemas['MaterialInStock'][] = [
+  material(1, 'آرم چرمی یلفان', 'piece', 200, 1450, '2026-11-21'),
+  material(2, 'آستر ساتن کرم', 'metre', 12.5, 11.5, '2026-11-21'),
+  material(3, 'پارچهٔ برزنت', 'roll', 0.5, 3.5, '2026-11-14'),
+  material(4, 'زیپ نمرهٔ ۵', 'metre', 1500, null, null),
+  material(5, 'سر زیپ فلزی', 'piece', 300, 300, '2026-11-21'),
+  material(6, 'سوزن چرخ', 'pack', null, 0, '2026-11-14'),
+  material(7, 'گل‌میخ', 'kilogram', 0.75, null, null),
+  material(8, 'نخ دوخت', 'spool', 6, 4, '2026-11-14'),
+  material(9, 'یراق طرح قدیم', 'piece', null, null, null, false),
 ];
+
+/** «رو به اتمام» on the home page: in use, counted, and below its low level. */
+export const lowMaterials = [materialList[1]!, materialList[7]!];
+
+const movement = (
+  n: number,
+  kind: Schemas['StockMovementDetails']['kind'],
+  amount: number,
+  occurredOn: string,
+  more: Partial<Schemas['StockMovementDetails']> = {},
+): Schemas['StockMovementDetails'] => ({
+  id: id(6200 + n),
+  kind,
+  amount,
+  unit: 'metre',
+  occurredOn,
+  recordedAt: `${occurredOn}T08:00:00Z`,
+  onShelfAtCount: null,
+  used: null,
+  onHandWithout: null,
+  reverses: null,
+  reversedBy: null,
+  reason: null,
+  ...more,
+});
+
+/**
+ * The lining's stock (6.2b, ADR 0004), a row of each kind: more counted than there should be, a purchase taken back
+ * and written again a day late, what was used until a count, and one of a count's own day that came after it.
+ */
+export const stock: Schemas['MaterialStockDetails'] = {
+  materialId: materialList[1]!.id,
+  unit: 'metre',
+  onHand: 11.5,
+  countedOn: '2026-11-21',
+  boughtSince: 2.5,
+  revision: 7,
+  movements: [
+    movement(1, 'count', 60, '2026-10-10', { onHandWithout: 11.5 }),
+    movement(2, 'count', 80, '2026-10-24', { used: -20, onHandWithout: 11.5 }),
+    movement(3, 'purchase', 500, '2026-11-07', { reversedBy: id(6204) }),
+    movement(4, 'purchase', 500, '2026-11-07', {
+      recordedAt: '2026-11-08T08:00:00Z',
+      reverses: id(6203),
+      reason: 'یک صفر زیادی زدم',
+    }),
+    movement(5, 'purchase', 50, '2026-11-07', { recordedAt: '2026-11-08T08:05:00Z', onHandWithout: 11.5 }),
+    movement(6, 'count', 9, '2026-11-21', { used: 121, onHandWithout: 132.5 }),
+    movement(7, 'purchase', 2.5, '2026-11-21', { onShelfAtCount: false, onHandWithout: 9 }),
+  ],
+};
+
+/** A material nothing was written for yet. */
+export const emptyStock = (materialId: string, unit: string): Schemas['MaterialStockDetails'] => ({
+  materialId,
+  unit,
+  onHand: null,
+  countedOn: null,
+  boughtSince: 0,
+  revision: 0,
+  movements: [],
+});
+
+/** The stock once a purchase or a count is written, as the API answers it: enough for the page to show it. */
+export function withMovement(
+  before: Schemas['MaterialStockDetails'],
+  row: { kind: 'purchase' | 'count'; amount: number; receivedOn?: string; onShelfAtCount?: boolean | null },
+): Schemas['MaterialStockDetails'] {
+  const n = before.revision + 1;
+  const isCount = row.kind === 'count';
+  const day = row.receivedOn ?? today;
+  const inCount = before.countedOn !== null && (day < before.countedOn || row.onShelfAtCount === true);
+  const bought = isCount ? 0 : before.boughtSince + (inCount ? 0 : row.amount);
+  const counted = isCount ? row.amount : before.onHand === null ? null : before.onHand - before.boughtSince;
+  const written = movement(50 + n, row.kind, row.amount, day, {
+    unit: before.unit,
+    recordedAt: now.toISOString(),
+    onShelfAtCount: row.onShelfAtCount ?? null,
+    used: isCount && before.onHand !== null ? before.onHand - row.amount : null,
+    onHandWithout: before.onHand,
+  });
+  return {
+    ...before,
+    onHand: counted === null ? null : counted + bought,
+    countedOn: isCount ? today : before.countedOn,
+    boughtSince: bought,
+    revision: n,
+    movements: [...before.movements, written],
+  };
+}
+
+/** The stock once a row is taken back: what the row itself said there would be. */
+export function withTakenBack(
+  before: Schemas['MaterialStockDetails'],
+  movementId: string,
+  reason: string,
+): Schemas['MaterialStockDetails'] {
+  const row = before.movements.find((each) => each.id === movementId)!;
+  const back = movement(60 + before.revision, row.kind, row.amount, row.occurredOn, {
+    unit: row.unit,
+    recordedAt: now.toISOString(),
+    reverses: row.id,
+    reason,
+  });
+  return {
+    ...before,
+    onHand: row.onHandWithout,
+    boughtSince: row.kind === 'purchase' ? 0 : before.boughtSince,
+    revision: before.revision + 1,
+    movements: [
+      ...before.movements.map((each) => {
+        if (each.id === row.id) {
+          return { ...each, reversedBy: back.id, used: null };
+        }
+
+        // What was answered of a count is not said once it is taken back.
+        return row.kind === 'count' && each.occurredOn === row.occurredOn ? { ...each, onShelfAtCount: null } : each;
+      }),
+      back,
+    ],
+  };
+}
 
 const number = (n: number, isActive = true): Schemas['LoginNumberDetails'] => ({
   id: id(1100 + n),

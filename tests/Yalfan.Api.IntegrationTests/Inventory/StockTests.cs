@@ -70,6 +70,77 @@ public sealed class StockTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task A_purchase_put_right_after_the_count_of_its_day_says_whether_the_count_has_it()
+    {
+        var (client, material) = await MetresAsync();
+        using var _ = client;
+        var wrong = (await client.PurchaseAsync(material, 500, Today)).LastMovement();
+        await client.CountAsync(material, 120);
+        await client.TakeBackAsync(material, wrong);
+
+        // Never guessed: without the answer it is refused, and nothing is saved.
+        var refused = await client.PostPurchaseAsync(material, 3, 50, Today, onShelfAtCount: null);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal("inventory.on_shelf_unanswered", await refused.ErrorCode());
+        Assert.Equal(3, (await client.GetStockAsync(material)).Revision());
+
+        var stock = await client.PurchaseAsync(material, 50, Today, onShelf: true);
+        Assert.Equal(120, stock.OnHand());
+        Assert.True(stock.Movements()[^1].GetProperty("onShelfAtCount").GetBoolean());
+
+        // The row that takes it back repeats the answer, or the database refuses it; the page is told of it once.
+        stock = await client.TakeBackAsync(material, stock.LastMovement());
+        Assert.True(stock.Movements()[^2].GetProperty("onShelfAtCount").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, stock.Movements()[^1].GetProperty("onShelfAtCount").ValueKind);
+
+        stock = await client.PurchaseAsync(material, 50, Today, onShelf: false);
+        Assert.Equal(170, stock.OnHand());
+        Assert.False(stock.Movements()[^1].GetProperty("onShelfAtCount").GetBoolean());
+
+        // Of another day it is not asked, and an answer sent all the same is not kept.
+        stock = await client.PurchaseAsync(material, 10, Today.AddDays(-1), onShelf: true);
+        Assert.Equal(170, stock.OnHand());
+        Assert.Equal(JsonValueKind.Null, stock.Movements()[^1].GetProperty("onShelfAtCount").ValueKind);
+    }
+
+    [Fact]
+    public async Task An_answer_about_a_count_taken_back_is_not_moved_to_an_earlier_count_of_that_day()
+    {
+        var (client, material) = await MetresAsync();
+        using var _ = client;
+        await client.CountAsync(material, 100);
+        var second = (await client.CountAsync(material, 150)).LastMovement();
+        var stock = await client.PurchaseAsync(material, 50, Today, onShelf: true);
+        Assert.Equal(150, stock.OnHand());
+        Assert.Equal(150, Number(stock.Movements()[1], "onHandWithout"));
+
+        stock = await client.TakeBackAsync(material, second);
+
+        // Bought since the first count, which it was never asked about, and the row no longer says a count has it.
+        Assert.Equal(150, stock.OnHand());
+        Assert.Equal(50, stock.GetProperty("boughtSince").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, stock.Movements()[2].GetProperty("onShelfAtCount").ValueKind);
+    }
+
+    [Fact]
+    public async Task Each_row_says_what_there_would_be_were_it_taken_back()
+    {
+        var (client, material) = await MetresAsync();
+        using var _ = client;
+        await client.CountAsync(material, 80);
+        await client.PurchaseAsync(material, 50, Today);
+        await client.CountAsync(material, 9);
+        var stock = await client.PurchaseAsync(material, 20, Today);
+        Assert.Equal(29, stock.OnHand());
+        Assert.Equal([29, 29, 150, 9], stock.Movements().Select(row => Number(row, "onHandWithout")));
+
+        stock = await client.TakeBackAsync(material, stock.Movements()[2].GetProperty("id").GetGuid());
+
+        Assert.Equal(150, stock.OnHand());
+        Assert.Equal([null, 100, null, 130, null], stock.Movements().Select(row => Number(row, "onHandWithout")));
+    }
+
+    [Fact]
     public async Task A_row_taken_back_stays_beside_the_one_that_says_why()
     {
         var (client, material) = await MetresAsync();
@@ -408,8 +479,8 @@ public sealed class StockTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var other = (await client.CreateMaterialAsync(unit: "metre")).Id();
         var otherCount = (await client.CountAsync(other, 80)).LastMovement();
 
-        Task Insert(string kind = "Count", decimal amount = 80, string unit = "metre", int number = 2, Guid? reverses = null, string? reason = null, int day = 0, int minutes = 0) =>
-            InsertAsync(material, kind, amount, unit, number, Today.AddDays(day), reverses, reason, minutes);
+        Task Insert(string kind = "Count", decimal amount = 80, string unit = "metre", int number = 2, Guid? reverses = null, string? reason = null, int day = 0, int minutes = 0, bool? onShelf = null) =>
+            InsertAsync(material, kind, amount, unit, number, Today.AddDays(day), reverses, reason, minutes, onShelf);
 
         foreach (var (refused, message) in new (Func<Task>, string)[]
         {
@@ -421,6 +492,7 @@ public sealed class StockTests(ApiFactory factory) : IClassFixture<ApiFactory>
             (() => Insert(kind: "Purchase", reverses: count, reason: "دلیل"), "stock_movements: a row that takes another back"),
             (() => Insert(day: -1, reverses: count, reason: "دلیل"), "stock_movements: a row that takes another back"),
             (() => Insert(minutes: -1, reverses: count, reason: "دلیل"), "stock_movements: a row that takes another back"),
+            (() => Insert(onShelf: true, reverses: count, reason: "دلیل"), "stock_movements: a row that takes another back"),
         })
         {
             var exception = await Assert.ThrowsAsync<PostgresException>(refused);
@@ -433,6 +505,7 @@ public sealed class StockTests(ApiFactory factory) : IClassFixture<ApiFactory>
             (() => Insert(kind: "Purchase", amount: 0), "ck_stock_movements_amount"),
             (() => Insert(amount: 1_000_001), "ck_stock_movements_amount"),
             (() => Insert(kind: "Used"), "ck_stock_movements_kind"),
+            (() => Insert(onShelf: true), "ck_stock_movements_on_shelf"),
             (() => Insert(reason: "دلیل"), "ck_stock_movements_reason"),
             (() => Insert(reverses: count), "ck_stock_movements_reason"),
             (() => Insert(reverses: count, reason: " \t "), "ck_stock_movements_reason_not_blank"),
@@ -537,6 +610,15 @@ public sealed class StockTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var refused = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync("20261225214639_Materials", Cancel));
         Assert.StartsWith("StockMovements cannot be rolled back", refused.MessageText, StringComparison.Ordinal);
         Assert.Equal(1, await db.StockMovements.CountAsync(Cancel));
+
+        // Nor is the answer dropped from under a purchase, which would put it on the stock a second time.
+        await migrator.MigrateAsync(cancellationToken: Cancel);
+        db.StockMovements.Add(
+            StockMovement.Purchase(material.Id, material.Unit, 50, Today, 2, Today, factory.Time.GetUtcNow(), onShelfAtCount: true).Value);
+        await db.SaveChangesAsync(Cancel);
+
+        refused = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync("20261225225125_StockMovements", Cancel));
+        Assert.StartsWith("StockPurchaseOnShelf cannot be rolled back", refused.MessageText, StringComparison.Ordinal);
     }
 
     /// <summary>A client of the operator's and a material counted in metres, with no row yet.</summary>
@@ -581,11 +663,11 @@ public sealed class StockTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     private async Task InsertAsync(
-        Guid material, string kind, decimal amount, string unit, int number, DateOnly day, Guid? reverses, string? reason, int minutes)
+        Guid material, string kind, decimal amount, string unit, int number, DateOnly day, Guid? reverses, string? reason, int minutes, bool? onShelf)
     {
         await using var connection = new NpgsqlConnection(factory.ConnectionString);
         await connection.OpenAsync(Cancel);
-        await InsertOnAsync(connection, material, kind, amount, unit, number, day, reverses, reason, minutes);
+        await InsertOnAsync(connection, material, kind, amount, unit, number, day, reverses, reason, minutes, onShelf);
     }
 
     private async Task InsertOnAsync(
@@ -598,11 +680,12 @@ public sealed class StockTests(ApiFactory factory) : IClassFixture<ApiFactory>
         DateOnly day,
         Guid? reverses = null,
         string? reason = null,
-        int minutes = 0)
+        int minutes = 0,
+        bool? onShelf = null)
     {
         await using var command = new NpgsqlCommand(
-            "insert into stock_movements (id, material_id, kind, amount, unit, occurred_on, number, recorded_at, reverses_id, reason) "
-            + "values (gen_random_uuid(), @material, @kind, @amount, @unit, @day, @number, @recorded, @reverses, @reason)",
+            "insert into stock_movements (id, material_id, kind, amount, unit, occurred_on, number, recorded_at, reverses_id, reason, on_shelf_at_count) "
+            + "values (gen_random_uuid(), @material, @kind, @amount, @unit, @day, @number, @recorded, @reverses, @reason, @onShelf)",
             connection);
         command.Parameters.AddWithValue("material", material);
         command.Parameters.AddWithValue("kind", kind);
@@ -613,6 +696,7 @@ public sealed class StockTests(ApiFactory factory) : IClassFixture<ApiFactory>
         command.Parameters.AddWithValue("recorded", factory.Time.GetUtcNow().AddMinutes(minutes));
         command.Parameters.AddWithValue("reverses", (object?)reverses ?? DBNull.Value);
         command.Parameters.AddWithValue("reason", (object?)reason ?? DBNull.Value);
+        command.Parameters.AddWithValue("onShelf", (object?)onShelf ?? DBNull.Value);
         await command.ExecuteNonQueryAsync(Cancel);
     }
 

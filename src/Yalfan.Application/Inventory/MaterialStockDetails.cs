@@ -40,7 +40,9 @@ public sealed record MaterialStockDetails(
                     movement.Unit.Code,
                     movement.OccurredOn,
                     movement.RecordedAt,
+                    stock.OnShelfAtCount(movement),
                     stock.UsedUntil(movement),
+                    movement.IsReversal || takenBackBy.ContainsKey(movement.Id) ? null : stock.OnHandWithout(movement),
                     movement.ReversesId,
                     takenBackBy.TryGetValue(movement.Id, out var by) ? by : null,
                     movement.Reason))
@@ -51,7 +53,9 @@ public sealed record MaterialStockDetails(
 /// <summary>
 /// One row of a material's stock. <paramref name="Used"/> is on a count that follows another: what went between the
 /// two, below zero when more was found than there should have been. A row that takes another back
-/// (<paramref name="Reverses"/>) repeats its amount and day, and says why.
+/// (<paramref name="Reverses"/>) repeats its amount and day, and says why. <paramref name="OnShelfAtCount"/> is what
+/// was answered for a purchase of a count's own day, until that count is taken back. <paramref name="OnHandWithout"/> is what there would be were a row
+/// not taken back taken back now: null when that leaves no count, and on a row that cannot be.
 /// </summary>
 public sealed record StockMovementDetails(
     Guid Id,
@@ -60,7 +64,9 @@ public sealed record StockMovementDetails(
     string Unit,
     DateOnly OccurredOn,
     DateTimeOffset RecordedAt,
+    bool? OnShelfAtCount,
     decimal? Used,
+    decimal? OnHandWithout,
     Guid? Reverses,
     Guid? ReversedBy,
     string? Reason);

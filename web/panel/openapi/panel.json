@@ -7595,7 +7595,8 @@
           "revision",
           "unit",
           "amount",
-          "receivedOn"
+          "receivedOn",
+          "onShelfAtCount"
         ],
         "type": "object",
         "properties": {
@@ -7625,6 +7626,12 @@
               "string"
             ],
             "format": "date"
+          },
+          "onShelfAtCount": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -8409,7 +8416,9 @@
           "unit",
           "occurredOn",
           "recordedAt",
+          "onShelfAtCount",
           "used",
+          "onHandWithout",
           "reverses",
           "reversedBy",
           "reason"
@@ -8438,7 +8447,20 @@
             "type": "string",
             "format": "date-time"
           },
+          "onShelfAtCount": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "used": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "onHandWithout": {
             "type": [
               "null",
               "number"

@@ -1,4 +1,4 @@
-// How much there is of a material, as the panel types and shows it (task 6.1, ADR 0004), kept apart from the
+// How much there is of a material, as the panel types and shows it (tasks 6.1 and 6.2b, ADR 0004), kept apart from the
 // components so it is tested without a browser: a number in the material's unit, no finer than the unit is divided.
 import { toLatinDigits, toPersianDigits } from '@yalfan/shared/format/digits';
 import { errorMessage, t, type MessageKey } from '../../shared/i18n/fa';
@@ -51,8 +51,17 @@ const grouped = /^\d{1,3}([,،٬]\d{3})+(\.\d+)?$/;
 
 export type ReadAmount = { amount: number | null; error?: never } | { amount?: never; error: string };
 
+/** What the amount is of, which says what is out of its range: only a count may be zero, an empty shelf. */
+export type AmountOf = 'lowLevel' | 'purchase' | 'count';
+
+const outOfRange: Record<AmountOf, string> = {
+  lowLevel: 'inventory.low_level_out_of_range',
+  purchase: 'inventory.amount_out_of_range',
+  count: 'inventory.count_out_of_range',
+};
+
 /** What is typed, read in the unit: the amount to send, none for an empty box, or what is wrong with it. */
-export function readAmount(typed: string, unit: string): ReadAmount {
+export function readAmount(typed: string, unit: string, of: AmountOf = 'lowLevel'): ReadAmount {
   const marked = toLatinDigits(typed).trim().replace(/٫/g, '.');
   if (marked === '') {
     return { amount: null };
@@ -65,8 +74,8 @@ export function readAmount(typed: string, unit: string): ReadAmount {
   }
 
   const amount = Number(text);
-  if (amount <= 0 || amount > most) {
-    return { error: errorMessage('inventory.low_level_out_of_range') };
+  if ((amount === 0 && of !== 'count') || amount > most) {
+    return { error: errorMessage(outOfRange[of]) };
   }
 
   const places = isUnit(unit) ? decimalPlaces[unit] : 0;

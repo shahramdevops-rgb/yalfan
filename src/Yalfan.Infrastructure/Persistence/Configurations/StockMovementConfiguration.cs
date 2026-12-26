@@ -23,6 +23,9 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
             table.HasCheckConstraint("ck_stock_movements_amount", "amount >= 0 AND amount <= 1000000 AND (amount > 0 OR kind = 'Count')");
             table.HasCheckConstraint("ck_stock_movements_number", "number > 0");
 
+            // Only a purchase is asked whether it was on the shelf when the count was made.
+            table.HasCheckConstraint("ck_stock_movements_on_shelf", "on_shelf_at_count IS NULL OR kind = 'Purchase'");
+
             // Why, exactly on a row that takes another back, and never blank.
             table.HasCheckConstraint("ck_stock_movements_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL)");
             table.HasCheckConstraint("ck_stock_movements_reason_not_blank", "reason ~ '[^[:space:]]'");

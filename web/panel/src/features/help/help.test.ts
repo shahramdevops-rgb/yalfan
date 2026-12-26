@@ -61,6 +61,11 @@ describe('a question', () => {
     ['رسید تسویه', 'settle'],
     ['پرداخت رو اشتباه ثبت کردم', 'take-back-entry'],
     ['مزدش رو کم دادیم', 'credit'],
+    ['پارچه خریدیم کجا ثبت کنم', 'buy-material'],
+    ['زیپ چقدر مونده', 'count-material'],
+    ['انبار رو چجوری بشمارم', 'count-material'],
+    ['خرید پارچه رو اشتباه زدم', 'correct-stock'],
+    ['شمارش انبار غلط شد', 'correct-stock'],
   ];
 
   it.each(asked)('«%s» finds its piece first', (question, slug) => {

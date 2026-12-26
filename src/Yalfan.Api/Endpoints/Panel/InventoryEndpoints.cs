@@ -103,7 +103,8 @@ public sealed class InventoryEndpoints : IEndpointModule
                 ICommandHandler<RecordPurchaseCommand, MaterialStockDetails> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(
-                    new RecordPurchaseCommand(id, request.Revision, request.Unit, request.Amount, request.ReceivedOn),
+                    new RecordPurchaseCommand(
+                        id, request.Revision, request.Unit, request.Amount, request.ReceivedOn, request.OnShelfAtCount),
                     cancellationToken)).ToOk());
 
         material.MapPost("/counts", async Task<Results<Ok<MaterialStockDetails>, ProblemHttpResult>> (
@@ -125,8 +126,11 @@ public sealed class InventoryEndpoints : IEndpointModule
     }
 }
 
-/// <summary>So much came in on a day, in the unit it was typed in, with the stock's revision the page was showing.</summary>
-public sealed record PurchaseRequest(int? Revision, string? Unit, decimal? Amount, DateOnly? ReceivedOn);
+/// <summary>
+/// So much came in on a day, in the unit it was typed in, with the stock's revision the page was showing;
+/// <paramref name="OnShelfAtCount"/> is asked of the last count's own day alone (ADR 0004 point 17).
+/// </summary>
+public sealed record PurchaseRequest(int? Revision, string? Unit, decimal? Amount, DateOnly? ReceivedOn, bool? OnShelfAtCount);
 
 /// <summary>So much is on the shelf now, all of it, in the unit it was typed in, with the stock's revision.</summary>
 public sealed record CountRequest(int? Revision, string? Unit, decimal? Amount);

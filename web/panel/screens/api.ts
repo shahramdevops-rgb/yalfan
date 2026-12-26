@@ -31,6 +31,14 @@ const withOrder = (id: string | undefined, answer: (order: Schemas['ProductionOr
   return found ? answer(found) : notFound('production.order_not_found');
 };
 
+/** A material's stock: the lining's rows, and none of any other's. */
+const withStock = (id: string | undefined, answer: (stock: Schemas['MaterialStockDetails']) => Answer): Answer => {
+  const found = sample.materialList.find((each) => each.id === id);
+  return found
+    ? answer(found.id === sample.stock.materialId ? sample.stock : sample.emptyStock(found.id, found.unit))
+    : notFound('inventory.material_not_found');
+};
+
 /** One page of a list as the API pages it: twenty rows, the page asked for by `?page=`. */
 const paged = <T>(items: T[], query: URLSearchParams) => {
   const page = Math.max(1, Number(query.get('page')) || 1);
@@ -435,6 +443,13 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         return found ? { body: found } : notFound('inventory.material_not_found');
       },
     ],
+    // What there is of one, and what is running out (6.2b, ADR 0004).
+    [
+      'GET',
+      new RegExp(`^/panel/inventory/materials/${uuid}/stock$`),
+      ([, id]) => withStock(id, (stock) => ({ body: stock })),
+    ],
+    ['GET', /^\/panel\/inventory\/low$/, () => ({ body: sample.lowMaterials })],
     ['GET', /^\/panel\/users$/, () => ({ body: sample.users })],
     // The owner's SMS page (10.1d, ADR 0055).
     ['GET', /^\/panel\/sms\/groups$/, () => ({ body: smsGroups })],
@@ -472,6 +487,39 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         const found = sample.materialList.find((each) => each.id === id);
         return found ? { body: { ...found, ...(body as object) } } : notFound('inventory.material_not_found');
       },
+    ],
+    // A purchase, a count and a row taken back, each answered with the whole stock after it.
+    [
+      'POST',
+      new RegExp(`^/panel/inventory/materials/${uuid}/purchases$`),
+      ([, id], __, body) =>
+        withStock(id, (stock) => {
+          const { amount, receivedOn, onShelfAtCount } = body as Schemas['PurchaseRequest'];
+          return {
+            body: sample.withMovement(stock, {
+              kind: 'purchase',
+              amount: amount!,
+              receivedOn: receivedOn!,
+              onShelfAtCount,
+            }),
+          };
+        }),
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/inventory/materials/${uuid}/counts$`),
+      ([, id], __, body) =>
+        withStock(id, (stock) => ({
+          body: sample.withMovement(stock, { kind: 'count', amount: (body as Schemas['CountRequest']).amount! }),
+        })),
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/inventory/materials/${uuid}/movements/${uuid}/reversal$`),
+      ([, id, movementId], __, body) =>
+        withStock(id, (stock) => ({
+          body: sample.withTakenBack(stock, movementId!, (body as Schemas['MovementReversalRequest']).reason!),
+        })),
     ],
     ['POST', /^\/panel\/production\/rates$/, () => ({ body: sample.rateHistory[0] })],
     // A new order is not started: no work order is issued from it yet.

@@ -61,6 +61,9 @@ describe('readAmount', () => {
     expect(readAmount('۰', 'piece')).toEqual(outOfRange);
     expect(readAmount('۱۰۰۰۰۰۱', 'piece')).toEqual(outOfRange);
     expect(readAmount('۱۰۰۰۰۰۰', 'piece')).toEqual({ amount: 1_000_000 });
+    expect(readAmount('۰', 'piece', 'count')).toEqual({ amount: 0 });
+    expect(readAmount('۰', 'piece', 'purchase')).toEqual({ error: errorMessage('inventory.amount_out_of_range') });
+    expect(readAmount('۱۰۰۰۰۰۱', 'piece', 'count')).toEqual({ error: errorMessage('inventory.count_out_of_range') });
     expect(readAmount('۱٫۲٫۳', 'metre')).toEqual({ error: t('materials.amountUnread') });
     expect(readAmount('٫۵', 'metre')).toEqual({ error: t('materials.amountUnread') });
   });

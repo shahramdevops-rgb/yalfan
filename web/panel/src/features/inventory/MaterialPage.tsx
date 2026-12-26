@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { fieldCode, toProblem } from '@yalfan/shared/api/problem';
-import { Card } from '@yalfan/shared/ui/Card';
+import { Card, CardHeader } from '@yalfan/shared/ui/Card';
 import { FieldError } from '@yalfan/shared/ui/FieldError';
 import { Notice } from '@yalfan/shared/ui/Notice';
+import { isReading } from '../../shared/api/reading';
 import { attempt, refusalMessage } from '../../shared/api/refusal';
 import { useSerialWrites, type Write } from '../../shared/api/serialWrites';
 import { t } from '../../shared/i18n/fa';
@@ -15,24 +16,33 @@ import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { Switch } from '../../shared/ui/Switch';
 import { amountMaxLength, amountText, readAmount, typedAmount, typedFrom, unitWord } from './amounts';
 import { materialKey, materialsApi, materialSearchesKey, type Material, type MaterialFields } from './materialsApi';
+import { stands, type Stock } from './stock';
+import { lowKey, stockApi, stockKey } from './stockApi';
+import { StockSection } from './StockSection';
 import { UnitChips } from './UnitChips';
 
 const back = { to: '/materials', label: t('materials.back') };
 
 /**
- * One material (task 6.1). As on the other records' pages there is no save button: the name and the low level are
- * edited where they stand, a unit is saved as it is pressed, and a switch turns the material on and off.
+ * One material: what there is of it, buying and counting it (task 6.2b), and what it is (task 6.1). As on the other
+ * records' pages what it is has no save button: the name and the low level are edited where they stand, a unit is
+ * saved as it is pressed, and a switch turns the material on and off. Its unit and its low level stand last, since
+ * they are set once.
  */
 export function MaterialPage() {
   const { id = '' } = useParams();
   const queryClient = useQueryClient();
   const key = materialKey(id);
   const material = useQuery({ queryKey: key, queryFn: () => materialsApi.get(id) });
+  // Read afresh when the page opens: rows are typed from what it shows.
+  const stock = useQuery({ queryKey: stockKey(id), queryFn: () => stockApi.get(id) });
+  const listsChanged = () => {
+    void queryClient.invalidateQueries({ queryKey: materialSearchesKey });
+    void queryClient.invalidateQueries({ queryKey: lowKey });
+  };
   // One change after another, each from the last answer: leaving the low level by pressing a unit starts two saves
   // in one gesture, and each sends all three fields (ADR 0025).
-  const write = useSerialWrites<Material>(key, () => {
-    void queryClient.invalidateQueries({ queryKey: materialSearchesKey });
-  });
+  const write = useSerialWrites<Material>(key, listsChanged);
 
   if (material.isPending) {
     return <ListSkeleton rows={4} />;
@@ -51,21 +61,58 @@ export function MaterialPage() {
     );
   }
 
+  const head = <MaterialHead material={material.data} write={write} />;
+  const known = isReading(stock) ? undefined : stock.data;
+
   return (
     <div key={material.data.id} className="flex max-w-3xl flex-col gap-6">
       <PageHeader back={back} />
-      <MaterialCard material={material.data} write={write} />
+      {known ? (
+        <StockSection
+          material={material.data}
+          stock={known}
+          head={head}
+          onSaved={(next) => {
+            queryClient.setQueryData(stockKey(id), next);
+            listsChanged();
+          }}
+          // The unit too: one changed meanwhile refuses a row as well, and is the material's.
+          onStale={async () => {
+            await Promise.all([stock.refetch(), material.refetch()]);
+          }}
+        />
+      ) : (
+        <Card>
+          {head}
+          {stock.isError ? (
+            <LoadError error={stock.error} onRetry={() => void stock.refetch()} />
+          ) : (
+            <ListSkeleton rows={2} />
+          )}
+        </Card>
+      )}
+      <SettingsCard
+        material={material.data}
+        stock={known}
+        write={write}
+        // The stock is in the unit, and a row is sent in the one it was typed in.
+        onUnitChanged={async () => {
+          await stock.refetch();
+        }}
+      />
     </div>
   );
 }
 
-function MaterialCard({ material, write }: { material: Material; write: Write<Material> }) {
+interface PartProps {
+  material: Material;
+  write: Write<Material>;
+}
+
+/** Its name, edited where it stands, and its switch. */
+function MaterialHead({ material, write }: PartProps): ReactNode {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const [unitError, setUnitError] = useState<string>();
-
-  const update = (change: Partial<MaterialFields>) =>
-    write((current) => materialsApi.update(current.id, { ...current, ...change }));
 
   async function setActive(isActive: boolean) {
     setBusy(true);
@@ -78,25 +125,8 @@ function MaterialCard({ material, write }: { material: Material; write: Write<Ma
     setBusy(false);
   }
 
-  async function setUnit(unit: string) {
-    setBusy(true);
-    try {
-      await update({ unit });
-      setUnitError(undefined);
-    } catch (refused) {
-      // The low level is what the new unit cannot hold, so the sentence under the units names it.
-      setUnitError(
-        fieldCode(toProblem(refused), 'lowLevel') === 'quantity.too_precise'
-          ? t('materials.unitRefused', { unit: unitWord(unit) })
-          : refusalMessage(refused),
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
-    <Card>
+    <>
       <div className="flex items-start gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
           <InlineName
@@ -107,7 +137,7 @@ function MaterialCard({ material, write }: { material: Material; write: Write<Ma
             maxLength={100}
             onSave={(name) =>
               attempt(
-                () => update({ name }),
+                () => write((current) => materialsApi.update(current.id, { ...current, name })),
                 () => undefined,
                 'name',
               )
@@ -127,17 +157,62 @@ function MaterialCard({ material, write }: { material: Material; write: Write<Ma
 
       {!material.isActive && <Notice tone="warning">{t('materials.inactiveNote')}</Notice>}
       {error && <FieldError>{error}</FieldError>}
+    </>
+  );
+}
 
-      <Field label={t('materials.unit')}>
-        <UnitChips
-          unit={material.unit}
-          onPick={(unit) => {
-            if (unit !== material.unit) {
-              void setUnit(unit);
-            }
-          }}
-          disabled={busy}
-        />
+interface SettingsCardProps extends PartProps {
+  /** Undefined until it is read. */
+  stock: Stock | undefined;
+  onUnitChanged: () => Promise<void>;
+}
+
+/** What it is counted in and when to say it is running out: set once, and seldom changed. */
+function SettingsCard({ material, stock, write, onUnitChanged }: SettingsCardProps) {
+  const titleId = useId();
+  const [busy, setBusy] = useState(false);
+  const [unitError, setUnitError] = useState<string>();
+
+  const update = (change: Partial<MaterialFields>) =>
+    write((current) => materialsApi.update(current.id, { ...current, ...change }));
+  // «۵۰ متر» must not become «۵۰ طاقه» (ADR 0004 point 23), so while a row stands the unit is only said.
+  const kept = stock?.movements.some(stands);
+
+  async function setUnit(unit: string) {
+    setBusy(true);
+    try {
+      await update({ unit });
+      setUnitError(undefined);
+      await onUnitChanged();
+    } catch (refused) {
+      // The low level is what the new unit cannot hold, so the sentence under the units names it.
+      setUnitError(
+        fieldCode(toProblem(refused), 'lowLevel') === 'quantity.too_precise'
+          ? t('materials.unitRefused', { unit: unitWord(unit) })
+          : refusalMessage(refused),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card labelledBy={titleId}>
+      <CardHeader id={titleId} title={t('materials.settings')} />
+      <Field label={t('materials.unit')} hint={kept ? t('materials.unitKept') : undefined}>
+        {stock && !kept ? (
+          <UnitChips
+            unit={material.unit}
+            onPick={(unit) => {
+              if (unit !== material.unit) {
+                void setUnit(unit);
+              }
+            }}
+            disabled={busy}
+          />
+        ) : (
+          <p className="text-ink">{unitWord(material.unit)}</p>
+        )}
         {unitError && <FieldError>{unitError}</FieldError>}
       </Field>
 

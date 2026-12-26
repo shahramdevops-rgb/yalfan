@@ -15,12 +15,12 @@ internal static class StockRecords
     public static async Task<MaterialStockDetails> StockAsync(
         IAppDbContext db, Guid materialId, Unit unit, CancellationToken cancellationToken)
     {
-        var movements = await db.StockMovements.AsNoTracking()
-            .Where(movement => movement.MaterialId == materialId)
-            .ToListAsync(cancellationToken);
-
-        return MaterialStockDetails.Of(materialId, unit.Code, movements);
+        return MaterialStockDetails.Of(materialId, unit.Code, await RowsAsync(db, materialId, cancellationToken));
     }
+
+    /// <summary>What there is of a material, for a row about to be written.</summary>
+    public static async Task<MaterialStock> ReckonAsync(IAppDbContext db, Guid materialId, CancellationToken cancellationToken) =>
+        MaterialStock.Of(await RowsAsync(db, materialId, cancellationToken));
 
     /// <summary>
     /// The materials given, in their order, each with what there is of it. Every row of theirs is read: some dozens of
@@ -106,4 +106,9 @@ internal static class StockRecords
             .Where(material => material.Id == materialId)
             .Select(material => material.Unit)
             .SingleOrDefaultAsync(cancellationToken);
+
+    private static Task<List<StockMovement>> RowsAsync(IAppDbContext db, Guid materialId, CancellationToken cancellationToken) =>
+        db.StockMovements.AsNoTracking()
+            .Where(movement => movement.MaterialId == materialId)
+            .ToListAsync(cancellationToken);
 }
