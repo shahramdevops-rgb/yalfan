@@ -149,9 +149,9 @@ this (only the colours are checked by a test); the review does.
 - Both apps and the SMS say the workshop's words alike: a work order is «برگهٔ کار», never a bare
   «برگه», and a credit is «کم‌پرداخت», never «جبران» (task 10.1c, `docs/design/sms.md`);
   `web/checks/words.test.ts` refuses either old word in any string of either app.
-- A screen whose steps change changes its piece of the how-to in the same task (`src/shared/i18n/help.fa.ts`, ADR 0091), and
-  a new job gets one: the operator, and later the assistant (3.11), go by it. A button's new name needs nothing, since the
-  how-to reads it from `fa.ts`.
+- A screen whose steps change changes its piece of the how-to in the same task (`src/shared/i18n/help.fa.ts`, ADR 0091), when
+  it has one: the operator, and later the assistant (3.11), go by it. A new job gets none since 1405/10/06, unless 3.11
+  needs it (roadmap, 3.5c). A button's new name needs nothing, since the how-to reads it from `fa.ts`.
 - One `h1` per page; card titles are `h2`.
 - A form checks its own fields and says what is wrong in Persian (`noValidate`), and a refused
   save puts the focus on the first wrong field: one marked `aria-invalid`, or the first control

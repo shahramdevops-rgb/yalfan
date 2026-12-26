@@ -191,6 +191,44 @@ describe('the search', () => {
     expect(found('102 سبز')).toEqual(['102-1']);
   });
 
+  it('finds the one bag its code names, as its page gives it', () => {
+    for (const code of [
+      '102-1',
+      '۱۰۲-۱',
+      '١٠٢-١',
+      '۱۰۲ - ۱',
+      '۱۰۲–۱',
+      'کیف ۱۰۲-۱',
+      'کد کیف: ۱۰۲-۱',
+      'رمز الحقيبة: ١٠٢-١',
+      'Bag code: 102-1',
+      '102-1 سبز',
+    ]) {
+      expect(found(code), code).toEqual(['102-1']);
+    }
+    // A bag that is not there is not another of its model, and a code still being typed is the model.
+    expect(found('102-9')).toEqual([]);
+    expect(found('102-1 سرمه‌ای')).toEqual([]);
+    expect(found('102-')).toEqual(backpacks);
+  });
+
+  it('does not take a code for a number, nor lose a name with such numbers in it', () => {
+    const named = catalogs.map((catalog) => ({
+      ...catalog,
+      bags: catalog.bags.map((bag) => ({
+        ...bag,
+        number: bag.number === 103 ? 1021 : bag.number,
+        name: bag.number === 101 ? { ...bag.name, text: 'ساک 20-30' } : bag.name,
+      })),
+    }));
+    const foundIn = (search: string) =>
+      cardsFound(cardsOf(named[0]!), search, { catalogs: named, ...words }).map((card) => `${card.number}-${card.key}`);
+
+    expect(foundIn('102-1')).toEqual(['102-1']);
+    expect(foundIn('1021')).toEqual(['1021-1']);
+    expect(foundIn('ساک 20-30')).toEqual(['101-1', '101-2']);
+  });
+
   it('never fails on a word true of every bag', () => {
     for (const words of [
       'کیف سبز',

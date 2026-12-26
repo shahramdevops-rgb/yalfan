@@ -57,7 +57,8 @@ with the store moved to them; 11.4j is the operator putting a wrong colour right
 ### The panel
 
 7. **One strip per bag on the model's «فروشگاه» card**, headed «کیف ۲» with «کد تلفنی ۱۰۱-۲» beside it, in
-   the store's code, so the operator finds the bag a buyer names on the telephone. Its fabric as chips, the
+   the store's code, so the operator finds the bag a buyer names on the telephone; since 11.4n (1405/10/06) the
+   models' search takes that code whole and finds its model, where it took «۱۰۱» alone. Its fabric as chips, the
    chosen one tapped again for none, and «پارچهٔ تازه» adding one to the list where it is missing (no
    screen of its own: the fabric list's own form, in place). **«کیف تازه» is one more tile**, choosing or
    taking several files: the first makes the bag, the others go into it.

@@ -5139,6 +5139,25 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     145, the stack 102. A first stack run had its three checks in Chrome red, since the worktree had no `npm ci` in
     `web` yet; its log, kept since it failed, shows the API on Linux looking through the photos' folders as it
     started.
+- **11.4n A bag found by its telephone code.** Added and **done 1405/10/06**, in the worktree `D:\Yalfan-wt\11.4n` beside
+  6.2b. The developer asked for a new task on the store; none of its own was ready (11.2d and 11.7 at his word, 11.5e waits for
+  the workshop's words, 11.8 for 11.7, Phase 12 for eNamad, the gateway, shipping and the finished stock), so the how-to's
+  store part (3.5c) was planned, and he set it aside. This was found while planning it. *Done when:* the code a bag's
+  page gives finds that bag in the store and its model in the panel.
+  - **What was wrong**: a bag's page gives the buyer a code, «کد کیف: ۱۰۹-۲», to say on the telephone (ADR 0070). In the panel's
+    «مدل‌ها» it found nothing, as only a number alone was read as a model's; in the store's own search neither, since its second
+    number is no word of any bag.
+  - **The store** (`search.ts`): the code is one word of the search, any dash and spaces in it, and finds that bag alone;
+    copied with its label too, so «کد», «رمز», «كود» and "code" join the words true of every bag. A model numbered 1021 is
+    not found by «۱۰۲-۱», and a name with such numbers in it still is.
+  - **The panel** (`SearchProducts`): the code finds its model, and half of it, «۱۰۹-», too, so the list does not empty as it
+    is typed; a new order's picker asks the same route. The bag's number is not looked at: the model's page lists its bags.
+  - No migration, permission, API contract, screen or picture changed.
+  - `check.ps1`: .NET 1,518 passed, 1 skipped; the frontends' 588; the screens 293, 51 and 172; the stack 115, on its second
+    run: in the first, 6.2b's session started the same stack (`yalfan-check`) at that moment and two of its checks failed.
+    Again on top of 6.2b, before the merge: .NET 1,528 and 1 skipped, the frontends' 600, the screens 308, 51 and 172, the stack 115.
+  - Not reviewed by `reviewer`, at the developer's word («بدون بازبینی ثبت کن»): a small change to two searches, with no money,
+    access, login or audit in it.
 - **11.5 Store admin in the panel.** Which products show, order, translations, prices, and a new
   model's place in the store (the workshop does all of it, decided 1405/09/24 under Phase 11).
   *Done when:* the operator publishes a product without the developer.

@@ -21,6 +21,32 @@ public sealed class ProductSearchTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Contains(page.GetProperty("items").EnumerateArray(), item => item.GetProperty("id").GetGuid() == id);
     }
 
+    [Theory]
+    [InlineData("-۲")]
+    [InlineData("-2")]
+    [InlineData(" – ۲")]
+    [InlineData("-")]
+    public async Task A_model_is_found_by_the_code_a_buyer_reads_out(string bag)
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var (id, number) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
+
+        var page = await Search(client, $"search={Uri.EscapeDataString(ToPersianDigits(number) + bag)}");
+
+        Assert.Equal(id, Assert.Single(page.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task A_number_with_letters_after_its_dash_is_no_code()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var (_, number) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
+
+        var page = await Search(client, $"search={number.ToString(CultureInfo.InvariantCulture)}-الف");
+
+        Assert.Equal(0, page.GetProperty("totalCount").GetInt32());
+    }
+
     [Fact]
     public async Task Models_are_found_by_part_of_the_name_newest_first_with_their_category()
     {

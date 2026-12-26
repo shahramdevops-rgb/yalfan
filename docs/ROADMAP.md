@@ -194,6 +194,9 @@ is entered on the server from then on is kept (ADR 0062 point 23). It finishes 1
 server; until it goes, do not offer it as the next task.
 **3.5b done 1405/10/05** in a worktree beside Phase 6's questions, chosen since it needs nothing from outside: the panel's
 how-to, «راهنما», the day's work first (ADR 0091); 3.5c, the rest of it, split from it.
+**3.5c set aside 1405/10/06** by the developer, its store part planned that day: two or three people work with the panel and soon
+know it, and the pieces already there are enough to learn on for the assistant (reason under 3.5c). **11.4n done the same day** in
+its place, in a worktree beside 6.2b: a bag's telephone code finds it, in the store's search and in the panel's.
 **Phase 6** (stock and materials) was taken up again 1405/10/04 at his word, its questions answered 1405/10/05 and its smaller
 shape approved the same day (under Phase 6): 6.1 done, and **6.2 done the same day** (what was bought and counted of each material,
 the API; ADR 0004), its screens split off as 6.2b.
@@ -202,7 +205,8 @@ page (ADR 0004 points 17 and 29 to 37).
 **No more of the storeroom for now**, the developer's own words the same day («دیگه فعلا در مورد انبار کاری انجام نمیدیم … کارهای مهم تری
 داریم»): offer none of 6.3 to 6.8 as the next task; they stay last, after the other phases. What needs one of them asks in its own plan:
 Phase 7's cheques the suppliers (6.3), Phase 8's sales the finished bags (6.6). **Next: his choice, in a new session**, since he has more
-important work in mind and has not named it. After the release, 11.7 (the store public) at his word; 11.5e waits for the workshop's words.
+important work in mind and has not named it; the assistant proposed 3.11, the panel's assistant, since a professional chat bot is what
+he wants the how-to for. After the release, 11.7 (the store public) at his word; 11.5e waits for the workshop's words.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1047,6 +1051,11 @@ on, on the day the developer names.
   the owner alone, users, a lost phone and the SMS. Before the go-live, and the store's part before the workshop fills the
   store. *Done when:* each of these jobs has its piece, done step by step in the running panel, and the owner's are seen by
   an owner alone.
+  **Set aside 1405/10/06 by the developer**, when the store's part was planned (ten pieces): «کسی که با این پنل کار میکنن در
+  نهایی دو سه نفرن و بعد از مدتی همه چی رو یاد میگیرن», so not if it takes much work. What the how-to is for, in his words, is
+  learning, since a professional chat bot is wanted («میخایم که یه چت بات حرفه ای بذاریم»); the fourteen pieces of 3.5b, with
+  their twenty questions, are enough to build and try 3.11 on. Those stay and are kept true, with the storeroom's three, written
+  before he said it (6.2b); no new ones are written unless 3.11 needs them, for a new screen neither (docs/design/UI.md).
 - **3.6 First-week fixes.** Whatever the operator trips over. *Done when:* the operator's list is
   empty.
 - **3.7 Usability session (added 1405/09/04).** The operator gets a real task with no help and
@@ -1651,6 +1660,9 @@ is applied for with (O.13), which is slow. Decided with it:
   when more there are not in use than are, or more than ten, since the database may not be theirs; a photo in
   use whose folder is missing said in the log. On the server with the next release. Whole entry and report in
   docs/roadmap-done.md.
+- **11.4n A bag found by its telephone code.** Done 1405/10/06 (ADR 0065 point 8, ADR 0070 point 7): «۱۰۹-۲», as a bag's
+  page gives it, finds that one bag in the store's search and its model in the panel's; neither found anything
+  before. On the server with the next release. Whole entry and report in docs/roadmap-done.md.
 - **11.4c A bag's zoom.** Done 1405/10/03 (ADR 0073): the large photo opens it, the browser's own dialog; closer
   by a click, a tap, two fingers or a trackpad, moved by the mouse, a finger or the keys, from photo to photo by a
   swipe, the arrows or the bar; a photo's largest file only once it is taken closer. Left open: Android's Back and

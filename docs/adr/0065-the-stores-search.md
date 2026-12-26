@@ -48,6 +48,10 @@ letter, as the drawing had it.
 8. **Every word typed must be in the bag**: in its model's name, its group, its fabric or its colour, or
    be the model's whole number, since the workshop says «مدل ۱۰۳» on the phone (ADR 0060 point 7). A
    print is in the same list since 11.5d (ADR 0085). The order stays the catalog's, the newest first.
+   **Or be the bag's own code, «۱۰۹-۲», since 11.4n** (1405/10/06), which finds that one bag and no other of its
+   model: its page gives the buyer this code (ADR 0070), and typed here it found nothing, its second number being no
+   word of any bag. Read whole, with any dash and spaces around it, and with what stands before it on the page («کد
+   کیف:»), so «کد» is one of point 12's words.
 9. **In the store's three languages at once**, whatever the page's. Why: a visitor types in the language
    he thinks in, and the language switch keeps the address, so the search must find the same there. When
    another language's catalog cannot be read, the search looks without it rather than fail.

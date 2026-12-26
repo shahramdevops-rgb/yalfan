@@ -145,7 +145,7 @@ export const en: Messages = {
     wholesaleText: 'Shops and wholesale buyers call the same number.',
   },
   search: {
-    everyBag: 'bag، bags، fabric، colour، color، model، print، prints، Yalfan، a، the، in، of، with، and',
+    everyBag: 'bag، bags، fabric، colour، color، model، code، print، prints، Yalfan، a، the، in، of، with، and',
   },
   alsoColours: {
     grey: 'gray',

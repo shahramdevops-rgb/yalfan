@@ -32,6 +32,9 @@ the orders that began on paper («با سفارش های قدیمی کاری ن�
    اشتباه شد» before what is only good to know, because a person who comes back to a piece comes back with a mistake.
 6. **Two parts**: the day's work now (orders, contractors' work, their accounts: 14 pieces), and the rest in 3.5c (models and
    rates, people, the store, the owner's pages), because the developer reads every word and the day's work is wanted first.
+   **The second part set aside 1405/10/06** by the developer: two or three people use the panel and soon know it, so more
+   pieces are not worth their work; these fourteen stay, with the storeroom's three (6.2b), for the assistant (3.11) to be
+   built and tried on.
 7. **No pictures of the screens.** A picture is old at the first change of a screen, and nobody sees that it is; the link
    to the page itself takes its place.
 8. **A button's or a page's name is never written out in a piece: `word('order.open')` reads it from `fa.ts`.** A button

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Yalfan.Application.Common;
@@ -9,8 +10,8 @@ using Yalfan.Domain.Common;
 namespace Yalfan.Application.Catalog.SearchProducts;
 
 /// <summary>
-/// Models found by number or by part of the name, newest first, one page at a time: the workshop
-/// has many models (answered 1405/09/01), too many for one list. An empty search lists them all.
+/// Models found by number, by a bag's telephone code or by part of the name, newest first, one page at a
+/// time: the workshop has many models (answered 1405/09/01), too many for one list. An empty search lists them all.
 /// <paramref name="IsActive"/> narrows to the models in use, or out of use, before the paging, as
 /// for contractors (ADR 0025): a new order's picker offers only models in use (ADR 0034).
 /// </summary>
@@ -35,7 +36,7 @@ public sealed class SearchProductsValidator : AbstractValidator<SearchProductsQu
     }
 }
 
-internal sealed class SearchProductsHandler(IAppDbContext db)
+internal sealed partial class SearchProductsHandler(IAppDbContext db)
     : IQueryHandler<SearchProductsQuery, PagedList<ProductListItem>>
 {
     public async Task<Result<PagedList<ProductListItem>>> Handle(SearchProductsQuery query, CancellationToken cancellationToken)
@@ -53,8 +54,10 @@ internal sealed class SearchProductsHandler(IAppDbContext db)
         var term = PersianText.Normalize(query.Search);
         if (term.Length > 0)
         {
-            // "۱۰۳" typed on a Persian keyboard finds model 103 as well as names containing it.
-            var number = int.TryParse(Digits.ToLatin(term), NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
+            // "۱۰۳" typed on a Persian keyboard finds model 103 as well as names containing it, and so does
+            // "۱۰۳-۲", the code of one of its bags in the store, as a buyer reads it out on the telephone.
+            var typed = ModelNumberOrCode().Match(Digits.ToLatin(term)).Groups["model"].Value;
+            var number = int.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
                 ? parsed
                 : -1;
 
@@ -95,4 +98,11 @@ internal sealed class SearchProductsHandler(IAppDbContext db)
 
         return new PagedList<ProductListItem>(items, totalCount, page, pageSize);
     }
+
+    /// <summary>
+    /// A model's number alone, or a bag's code whole or still being typed, «101-2» or «101-», whatever dash and
+    /// spaces are in it (ADR 0070).
+    /// </summary>
+    [GeneratedRegex(@"\A(?<model>[0-9]+)(?: ?[\p{Pd}\u2212] ?[0-9]*)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex ModelNumberOrCode();
 }

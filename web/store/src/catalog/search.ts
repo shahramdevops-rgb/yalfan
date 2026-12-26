@@ -31,22 +31,28 @@ export function searchText(typed: string): string {
  * - a digit in one script: «۱۰۳» and «١٠٣» as 103;
  * - a word ended by anything that is not a letter or a digit, the half-space among them.
  */
-export function wordsOf(text: string): string[] {
-  return (
-    text
-      .normalize('NFKD')
-      // The marks set apart above, and what is drawn but not read: the tatweel of «كـيف».
-      .replace(/[\p{M}ـ]/gu, '')
-      .toLowerCase()
-      .replace(/[يى]/g, 'ی')
-      .replace(/ك/g, 'ک')
-      .replace(/[ةەہھ]/g, 'ه')
-      // The last four bits of a digit's code, Arabic or Persian, are the digit.
-      .replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) & 0xf))
-      .split(/[^\p{L}\p{N}]+/u)
-      .filter((word) => word !== '')
+export const wordsOf = (text: string): string[] => comparable(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+
+const comparable = (text: string) =>
+  text
+    .normalize('NFKD')
+    // The marks set apart above, and what is drawn but not read: the tatweel of «كـيف».
+    .replace(/[\p{M}ـ]/gu, '')
+    .toLowerCase()
+    .replace(/[يى]/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/[ةەہھ]/g, 'ه')
+    // The last four bits of a digit's code, Arabic or Persian, are the digit.
+    .replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) & 0xf));
+
+/**
+ * The words of a search: a text's, with a bag's code kept whole, «102-1», whatever dash and spaces are in
+ * it, since its two numbers apart would be a model and nothing (task 11.4n).
+ */
+const wordsTyped = (search: string): string[] =>
+  [...comparable(search).matchAll(/(\d+)\s*[\p{Pd}\u2212]\s*(\d+)(?![\p{L}\p{N}])|[\p{L}\p{N}]+/gu)].map(
+    ([word, model, bag]) => (model && bag ? `${model}-${bag}` : word),
   );
-}
 
 /** Arabic's «ال» at the head of a word long enough to be one without it: «الكتف» is «كتف» too. */
 const withoutArticle = (word: string) => (/^ال.{3,}/.test(word) ? word.slice(2) : null);
@@ -93,14 +99,15 @@ export function searchWords(languages: readonly Messages[]): Omit<SearchedIn, 'c
 /**
  * The cards a search finds, in the order they came. Every word typed must be in a card: in its model's
  * name, its group, its fabric, one of its prints or one of its colours, or be its model's number, as the workshop says it on
- * the phone («مدل ۱۰۳»). Words typed apart may stand together in a name, and the other way round.
+ * the phone («مدل ۱۰۳»), or its own code, as its page gives it («۱۰۳-۲»). Words typed apart may stand
+ * together in a name, and the other way round.
  */
 export function cardsFound(
   cards: readonly BagCard[],
   search: string,
   { catalogs, everyBag, colourNames }: SearchedIn,
 ): BagCard[] {
-  const words = wordsOf(search).slice(0, mostWords);
+  const words = wordsTyped(search).slice(0, mostWords);
   if (words.length === 0) {
     return [...cards];
   }
@@ -135,11 +142,16 @@ export function cardsFound(
       ...card.colours.flatMap((colour) => colours.get(colour) ?? []),
     ];
     const number = String(card.number);
+    const code = `${card.number}-${card.key}`;
     const has = (typed: string) => {
-      const bare = withoutArticle(typed);
-      const forms = bare === null ? [typed] : [typed, bare];
+      // A name may have such numbers in it too, and is compared without what stands between them.
+      const word = typed.replaceAll('-', '');
+      const bare = withoutArticle(word);
+      const forms = bare === null ? [word] : [word, bare];
       return (
-        typed === number || forms.some((form) => ofEvery.has(form) || starts.some((start) => start.startsWith(form)))
+        typed === number ||
+        typed === code ||
+        forms.some((form) => ofEvery.has(form) || starts.some((start) => start.startsWith(form)))
       );
     };
     return everyWordIn(words, has);
