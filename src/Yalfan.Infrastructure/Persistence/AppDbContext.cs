@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Yalfan.Application.Common;
+using Yalfan.Domain.Assistant;
 using Yalfan.Domain.Audit;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Identity;
@@ -68,6 +69,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
     public DbSet<LateNotice> LateNotices => Set<LateNotice>();
 
     public DbSet<LateNoticeDay> LateNoticeDays => Set<LateNoticeDay>();
+
+    public DbSet<AssistantQuestion> AssistantQuestions => Set<AssistantQuestion>();
 
     /// <summary>Written only by the audit interceptor; read by a history screen later (1.6).</summary>
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();

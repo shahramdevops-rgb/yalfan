@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Yalfan.Application.Assistant;
 using Yalfan.Application.Catalog;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Security;
@@ -12,6 +13,7 @@ using Yalfan.Application.Common.Sms;
 using Yalfan.Application.Ledger;
 using Yalfan.Application.Notifications;
 using Yalfan.Application.Production;
+using Yalfan.Infrastructure.Assistant;
 using Yalfan.Infrastructure.Catalog;
 using Yalfan.Infrastructure.Identity;
 using Yalfan.Infrastructure.Ledger;
@@ -41,6 +43,7 @@ public static class DependencyInjection
         services.AddIdentity(configuration);
         services.AddSms(configuration);
         services.AddPhotos(configuration);
+        services.AddAssistant(configuration);
 
         // Tests replace TimeProvider to set the time; everything else reads IClock.
         services.TryAddSingleton(TimeProvider.System);
@@ -111,6 +114,26 @@ public static class DependencyInjection
         // the migrator, so the photos' table is there.
         services.AddScoped<PhotoSweep>();
         services.AddHostedService<PhotoSweeper>();
+    }
+
+    private static void AddAssistant(this IServiceCollection services, IConfiguration configuration)
+    {
+        // Not validated at start, as the others are: what is wrong turns the assistant off (AssistantOptions.Missing).
+        services.AddOptions<AssistantOptions>()
+            .Bind(configuration.GetSection(AssistantOptions.SectionName));
+        services.AddSingleton(provider => new AssistantLimits(
+            provider.GetRequiredService<IOptions<AssistantOptions>>().Value.QuestionsPerDay));
+
+        // The key is in every request's headers: the client factory's own logging is removed, as Kavenegar's is.
+        services.AddHttpClient<IAssistantModel, OpenAiCompatibleModel>(client =>
+            {
+                client.Timeout = OpenAiCompatibleModel.Timeout;
+                client.MaxResponseContentBufferSize = OpenAiCompatibleModel.LargestAnswer;
+            })
+            .RemoveAllLoggers();
+
+        // Started after the migrator, so the questions' table is there.
+        services.AddHostedService<AssistantKeeper>();
     }
 
     private static void AddIdentity(this IServiceCollection services, IConfiguration configuration)

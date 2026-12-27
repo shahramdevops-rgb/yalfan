@@ -481,6 +481,12 @@ and installing the backup's units.
   `dotnet user-secrets list --project src/Yalfan.Api | sed -n 's/^Sms:Kavenegar:ApiKey = //p' | tr -d '\r' | ssh yalfan '...'`,
   the remote part reading one line and refusing an empty one; afterwards only the value's length is
   looked at. The login codes are no longer in the API's log, so the section above is history.
+- **The how-to's assistant** (ADR 0092; 3.11c): optional, off until `.env` has `ASSISTANT_URL`, `ASSISTANT_API_KEY` and
+  `ASSISTANT_MODEL` (and `ASSISTANT_REASONING_EFFORT` for a model that takes it), and only on a release that has 3.11, whose
+  `compose.yml` hands them to the API. The key is one made for the server alone, with its monthly ceiling set on it at the
+  service; the developer types it into `.env` on the server himself, and no session sees it. Then `docker compose up -d` in
+  `/opt/yalfan`. The API's log says at its start whether the assistant is on, and what is
+  missing when it is not. To turn it off, empty the key and `docker compose up -d`.
 - **The late summary's numbers** (`LATE_SUMMARY_TO`, ADR 0057; the owner's one number for now):
   optional, so a deploy does not stop without it, but until the server's `.env` has it the day's
   summary of late work orders goes to nobody, and the API logs a warning each day one is late. It

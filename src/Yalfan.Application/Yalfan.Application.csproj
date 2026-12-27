@@ -9,6 +9,11 @@
     <InternalsVisibleTo Include="Yalfan.Api.IntegrationTests" />
   </ItemGroup>
 
+  <!-- The panel's how-to, as the assistant reads it (ADR 0092); written by the panel's test. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assistant\how-to.fa.json" WithCulture="false" LogicalName="Yalfan.Application.Assistant.how-to.fa.json" />
+  </ItemGroup>
+
   <!-- Microsoft.EntityFrameworkCore is the provider-neutral core: use cases query through
        IAppDbContext with LINQ. The PostgreSQL provider stays in Infrastructure. -->
   <ItemGroup>

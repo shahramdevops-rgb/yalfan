@@ -50,14 +50,15 @@ users and a small store do not need them, and a monolith keeps money and stock i
         │                                  │                                   │
         └──────────────────────────────────┼───────────────────────────────────┘
                                            │  HTTPS, JSON, typed client from OpenAPI
- Attendance device ──push──►        ┌──────▼───────┐        ◄── future: LLM assistant
- (fingerprint/face, in workshop)    │  Yalfan.Api  │            (one more API consumer)
+ Attendance device ──push──►        ┌──────▼───────┐
+ (fingerprint/face, in workshop)    │  Yalfan.Api  │
                                     │  + SignalR   │
                                     └──────┬───────┘
                          ┌─────────────────┼──────────────────┐
                          ▼                 ▼                  ▼
                     PostgreSQL      background jobs      Outside services
-                                                         (SMS, Iranian payment gateway)
+                                                         (SMS, Iranian payment gateway,
+                                                         the assistant's model)
 ```
 
 ## 4. Solution layout
@@ -137,6 +138,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Sales** | SalesOrder, OrderLine, Proforma, Shipment, Return | One order model for every channel. See 7.4 |
 | **Notifications** | SentSms, SmsSwitch, LateNotice, LateNoticeDay | OTP, settlement notices, order status. Every SMS handed to the provider is a `SentSms` row, never its text; the words live in the application, not as provider templates, and every message ends with «لغو11» (ADR 0044). The queue in the same table, the login code through memory, each delivery fetched (ADR 0054). One switch per group of messages, turned by the owner and audited, a group off queuing nothing; the business messages sent listed for the owner, never a login code (ADR 0055). Each event of a contractor's work and money queues its one message in its own save, through `ContractorNotices`, the module's way in for Production and the Ledger (ADR 0056). The late messages once a day from 09:00, each work order told once (`LateNotice`, `LateNoticeDay`), the summary to the numbers in the settings (ADR 0057) |
 | **Reports** | Read-only queries, no entities | Dashboard, cost and profit per model, contractor statements. The contractors' reports (ADR 0043): owed per contractor, the two sides apart; work orders with pieces still out, the late ones first; good, rework and rejected pieces over all time, the shares taken of the pieces finished. Every staff role reads them; added up from the ledger and the work orders, nothing stored |
+| **Assistant** | AssistantQuestion | Which piece of the panel's how-to answers a question, chosen by a model at an outside service; a question is kept 90 days without who asked. See 11 (ADR 0092) |
 | **Audit** | AuditEntry | Who changed what, when, old and new value |
 
 ## 7. Core models
@@ -475,7 +477,8 @@ Decisions:
     in front of everyone, and the store may move to a server abroad (section 13) while the
     accounts stay on the Iranian one. A contractor gets the link once by SMS and keeps it as an
     icon; the store may later carry a small «ورود همکاران» link to it.
-- The panel holds its own how-to, «راهنما», one short piece per job (3.5b, ADR 0091); 3.11 answers from it.
+- The panel holds its own how-to, «راهنما», one short piece per job (3.5b, ADR 0091); what its search does not find is asked of
+  the assistant, which answers from it alone (3.11, ADR 0092).
 - The panel must be **operable by a non-technical office worker**: few fields per screen, Persian
   labels in workshop words, sensible defaults, undo by reversal instead of delete, printable work
   orders and receipts because contractors are used to paper.
@@ -575,21 +578,25 @@ start; translating real content waits until foreign selling is real.
 | Dates | Stored in UTC, Gregorian. Jalali, Hijri or Gregorian is display only |
 | Numerals | Persian, Arabic or Latin digits are display only; input is normalized |
 
-## 11. Room for an LLM later
+## 11. The assistant
 
-Nothing is built for it now. Planned 1405/10/04, the panel's first and then the store's: tasks 3.11, 3.11b and 11.8
-in docs/ROADMAP.md, with their reasons. The door stays open because:
+Built 1405/10/06 for the panel's how-to (3.11, ADR 0092), off until a service is chosen and its key set. The `Assistant` module
+holds the how-to's text, asks a model which piece answers a question, and hands the panel the piece; the model never writes the
+steps. The model is reached through an interface in Application (`IAssistantModel`) with its adapter in Infrastructure, as the
+SMS provider is (ADR 0044), because which service can be used from Iran may change: address, key and model are settings.
+
+The whole how-to goes with each question. The plan of 1405/10/04 was to send only the pieces a search finds (RAG), since the
+cost follows what is sent; measured, the how-to is about 6,000 tokens and not the 20,000 assumed, and a search would lose the
+questions the model is there for. Texts that grow, or a dearer service, open it again.
+
+Next, planned 1405/10/04: 3.11b, questions about the numbers, and 11.8, the store's assistant (docs/ROADMAP.md). The door to
+them is open because:
 - every capability is an Application use case behind the API, with permissions checked there, so an
   assistant can only do what its user may do;
 - the API is described by OpenAPI, which maps directly to tool definitions;
 - Reports are read-only queries, the natural first thing to expose ("how much do we owe
-  contractors this month?").
-
-A future `Assistant` module would call existing handlers. It needs no change to the layers. The model is reached
-through an interface in Application with its adapter in Infrastructure, as the SMS provider is (ADR 0044), because
-which service can be used from Iran may change; the module knows neither the panel nor the store, and each gives it
-its own texts and tools, so the store's assistant is the panel's with other ones. The texts are searched in our own
-PostgreSQL and only the pieces found go to the model (RAG), because the cost follows what is sent with each question.
+  contractors this month?");
+- the interface to the model knows neither the panel nor the store: each gives it its own texts, and later its own tools.
 
 ## 12. Cross-cutting rules
 
@@ -630,8 +637,8 @@ PostgreSQL and only the pieces found go to the model (RAG), because the cost fol
 - **Audit (decided in task 0.6, ADR 0013):** every create, change and reversal records user,
   time, trace id, old and new value. An EF interceptor writes the entry in the same save as the
   change; the table is append-only (a trigger refuses UPDATE, DELETE, TRUNCATE). Security
-  records (login codes, session tokens) and the record of sent SMS (ADR 0044) are excluded (the
-  SMS switches, which people turn, are audited, ADR 0055); secrets such as IBANs are recorded as
+  records (login codes, session tokens), the record of sent SMS (ADR 0044) and the questions asked of the assistant
+  (ADR 0092) are excluded (the SMS switches, which people turn, are audited, ADR 0055); secrets such as IBANs are recorded as
   "changed" without values, only whether there was one (ADR 0027). `ExecuteUpdate`,
   `ExecuteDelete` and raw SQL writes are build errors because they skip the audit. The owner
   reads the change history of a model, a contractor and a worker in the panel (1.6.6, ADR 0027):
@@ -1008,3 +1015,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0089 | The store's speed kept: on a phone's first visit at a slow 4G, the first page, a list and a bag's page each held to a weight besides photos, a weight of photos and a time to its large photo, by `speed.spec.ts` with the store's screenshots, alone, through a door like Caddy's; the limits a little over today's, the brief's 1.5 s met on an ordinary 4G; a Persian page's few Latin letters in two pieces cut from the faces' files | 11.6b (written) |
 | 0090 | A group's and a print's address in the store: a word from its English name to be read and a number of its own to be found by, `handbags-1`, or the number alone while it has no English name; the same in the three languages; an address with an older word opens the same list; the API sends the two in place of the id | 11.6c (written) |
 | 0091 | The how-to in the panel: a page «راهنما» for every staff role, one short piece per job at an address of its own, its title the question; a button's name read from the screens' own words, never written out, so it cannot grow old; no pictures; found by a question as people say it, in the page itself | 3.5b (written) |
+| 0092 | The how-to's assistant: a model at an Iranian service chooses the piece that answers a question and says why in a sentence, never the steps; the whole how-to with each question; asked by its button alone, in the how-to's page; the month's ceiling on the service's key, a day's limit here; questions kept 90 days without who asked; the service chosen by a trial on the same questions | 3.11 (written) |

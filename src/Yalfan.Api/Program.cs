@@ -9,6 +9,7 @@ using Yalfan.Api.Common.OpenApi;
 using Yalfan.Api.Common.Security;
 using Yalfan.Application;
 using Yalfan.Infrastructure;
+using Yalfan.Infrastructure.Assistant;
 using Yalfan.Infrastructure.Catalog;
 using Yalfan.Infrastructure.Persistence;
 using Yalfan.Infrastructure.Persistence.Encryption;
@@ -161,6 +162,30 @@ try
         }
 
         return report.Refused.Count > 0 ? 1 : 0;
+    }
+
+    // `try-assistant <questions.json> <report.json>`: asks the configured model questions whose right pieces are
+    // known, before a service or a model is chosen (ADR 0092). Run by scripts/assistant-trial.ps1, on the developer's
+    // machine; it needs the assistant's settings alone, no database.
+    if (args is ["try-assistant", var questions, var reportPath])
+    {
+        if (AssistantTrial.Missing(app.Services) is { } missing)
+        {
+            log.Error("The assistant cannot be tried: {Missing}", missing);
+            return 1;
+        }
+
+        var report = await AssistantTrial.RunAsync(app.Services, questions, reportPath, CancellationToken.None);
+        log.Information(
+            "{Model}: {Right} of {Questions} right, {NotFirst} right but not first, {Wrong} wrong, {Missed} missed, {MadeUp} answered though the how-to holds nothing, {Failed} failed",
+            report.Model, report.Count(TrialVerdict.Right), report.Questions, report.Count(TrialVerdict.NotFirst),
+            report.Count(TrialVerdict.Wrong), report.Count(TrialVerdict.Missed), report.Count(TrialVerdict.MadeUp),
+            report.Count(TrialVerdict.Failed));
+        log.Information(
+            "{InputTokens} tokens in and {OutputTokens} out; the slowest took {Slowest} seconds",
+            report.Results.Sum(result => result.InputTokens ?? 0), report.Results.Sum(result => result.OutputTokens ?? 0),
+            report.Results.Select(result => result.Seconds).DefaultIfEmpty().Max());
+        return report.Results.All(result => result.Verdict == TrialVerdict.Failed) ? 1 : 0;
     }
 
     // First, so everything after it sees the client's IP and scheme, not the proxy's (ADR 0008).

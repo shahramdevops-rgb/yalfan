@@ -52,6 +52,12 @@ services:
       Identity__Owners__1__MobileNumbers__1: ${DEVELOPER_MOBILE_2:-}
       # The day's late summary's numbers (ADR 0057); see .env.example. Optional.
       LateNotices__SummaryTo: ${LATE_SUMMARY_TO:-}
+      # The how-to's assistant (ADR 0092): the service its model runs at. All empty, or any of the first three, and the
+      # panel has no assistant.
+      Assistant__Url: ${ASSISTANT_URL:-}
+      Assistant__ApiKey: ${ASSISTANT_API_KEY:-}
+      Assistant__Model: ${ASSISTANT_MODEL:-}
+      Assistant__ReasoningEffort: ${ASSISTANT_REASONING_EFFORT:-}
     volumes:
       - photos:/photos
     ports:

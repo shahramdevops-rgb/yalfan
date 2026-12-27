@@ -41,6 +41,11 @@ describe('the how-to', () => {
 describe('a question', () => {
   // As people type, not as the pieces are written: without the joiner, with the endings of speech.
   const asked: [string, HelpSlug][] = [
+    ['کیف رو چجوری اضافه کنم؟', 'new-model'],
+    ['مدل جدید', 'new-model'],
+    ['نرخ دوخت رو از کجا عوض کنم', 'new-model'],
+    ['کنتراتی جدید ثبت کنم', 'new-contractor'],
+    ['پیمانکار تازه اومده', 'new-contractor'],
     ['چجوری سفارش جدید ثبت کنم', 'new-order'],
     ['سفارشو ببندم', 'close-order'],
     ['تعداد بریده رو کجا بنویسم', 'cut-and-ready'],

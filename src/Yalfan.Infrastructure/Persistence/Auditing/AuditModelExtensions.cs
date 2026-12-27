@@ -15,7 +15,8 @@ public static class AuditModelExtensions
     /// <summary>
     /// No audit entries for this entity. Only for rows that are themselves a security record
     /// (login codes, session tokens) or a record the system writes and no person changes (the SMS
-    /// sent, ADR 0054; the late messages' runs, ADR 0057), never for data a person types.
+    /// sent, ADR 0054; the late messages' runs, ADR 0057), never for data a person types. One exception: the
+    /// questions asked of the assistant, which are kept without who asked, as the audit would say it (ADR 0092).
     /// </summary>
     public static EntityTypeBuilder<T> ExcludeFromAudit<T>(this EntityTypeBuilder<T> builder)
         where T : class =>

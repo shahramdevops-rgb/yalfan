@@ -204,9 +204,10 @@ the API; ADR 0004), its screens split off as 6.2b.
 page (ADR 0004 points 17 and 29 to 37).
 **No more of the storeroom for now**, the developer's own words the same day («دیگه فعلا در مورد انبار کاری انجام نمیدیم … کارهای مهم تری
 داریم»): offer none of 6.3 to 6.8 as the next task; they stay last, after the other phases. What needs one of them asks in its own plan:
-Phase 7's cheques the suppliers (6.3), Phase 8's sales the finished bags (6.6). **Next: his choice, in a new session**, since he has more
-important work in mind and has not named it; the assistant proposed 3.11, the panel's assistant, since a professional chat bot is what
-he wants the how-to for. After the release, 11.7 (the store public) at his word; 11.5e waits for the workshop's words.
+Phase 7's cheques the suppliers (6.3), Phase 8's sales the finished bags (6.6). **Then his choice: 3.11**, the panel's
+assistant, since a professional chat bot is what he wants the how-to for; **built the same day** (ADR 0092), off until he has a
+key and the trial has chosen its model (3.11c). After the release, 11.7 (the store public) at his word; 11.5e waits for the
+workshop's words.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1055,7 +1056,8 @@ on, on the day the developer names.
   نهایی دو سه نفرن و بعد از مدتی همه چی رو یاد میگیرن», so not if it takes much work. What the how-to is for, in his words, is
   learning, since a professional chat bot is wanted («میخایم که یه چت بات حرفه ای بذاریم»); the fourteen pieces of 3.5b, with
   their twenty questions, are enough to build and try 3.11 on. Those stay and are kept true, with the storeroom's three, written
-  before he said it (6.2b); no new ones are written unless 3.11 needs them, for a new screen neither (docs/design/UI.md).
+  before he said it (6.2b), and 3.11's two (a new model with its rates, a new contractor); no new ones are written unless the
+  questions the assistant keeps show one missing, for a new screen neither (docs/design/UI.md).
 - **3.6 First-week fixes.** Whatever the operator trips over. *Done when:* the operator's list is
   empty.
 - **3.7 Usability session (added 1405/09/04).** The operator gets a real task with no help and
@@ -1127,42 +1129,20 @@ on, on the day the developer names.
   open:** the personal site's half, built in its own repository the same day (said by its session), counts only once
   a release with it runs on the server; until then the two sessions tell each other first, as before. Whole entry and report in
   docs/roadmap-done.md.
-- **3.11 The panel's assistant: how do I do this?** Asked by the developer and agreed 1405/10/04: a place in the panel
-  where the manager or the operator asks «کیف رو چجوری اضافه کنم؟» and gets the steps, with a link that opens the page
-  itself. After 3.5's how-to, which it answers from, and near the go-live, because the screens still change. Decided:
-  - **First of the three**, because it touches no money and sends none of the workshop's records out.
-  - **It answers only from the how-to**, and says it does not know when the answer is not there, because a made-up step
-    misleads an operator who is not technical.
-  - **A ready answer first, the model second**: the how-to is searched in our own database and a piece that answers is
-    shown as it is, because that costs nothing and works with the service down. Only what is left goes to the model.
-  - **RAG: the model gets the two or three pieces found, not the whole how-to.** **Changed the same day:** first written
-    as "the whole how-to with each question, no RAG", for simplicity and with no monthly cost worked out; the developer
-    asked for the cost, and it was several times higher. The search is built for the ready answers anyway, and the store
-    (11.8) then takes a part already tried. The price of it: a search can miss the right piece, so the real questions
-    below test the search too.
-  - **What it costs a month, an estimate** (1405/10/04): 20 questions a day (520 a month), all sent to the model, 2,500
-    tokens in and 1,000 out, a dollar at 290,000 Toman: about 77,000 Toman with a cheap model ($0.06 in and $0.36 out per
-    million tokens) and about 200,000 with a middle one ($0.29 and $0.59). The whole how-to, taken as 20,000 tokens, would
-    be about 235,000 and 960,000. The prices are AvalAI's list, a reseller, and stand for the size of the cost, not for a
-    choice of service; they move with the dollar.
-  - **A model we can keep using from Iran**, because the server is there (docs/server.md) and Iran is on none of the
-    supported lists of Claude, OpenAI and Gemini (looked up 1405/10/04); a reseller of theirs can be cut off any day,
-    and the server (4 GB, no graphics card) cannot run a useful model itself. The proposal: an open-weight model on an
-    Iranian service.
-  - **Behind an interface of our own** (docs/ARCHITECTURE.md, section 11), so the model is changed in one place and the
-    store uses the same part.
-  - **The panel never waits on it**: with the service down, only the assistant says so.
-
-  To settle in its plan: **first, where a service runs its models**, asked of it before it is chosen, because one that
-  passes them on from abroad can be cut off like the resellers above (AvalAI's price page, as far as it was read, does
-  not say); its price, with the cost above worked out again, and how good its Persian is, tried on about twenty real
-  questions before anything is built; whether the search goes by words, which PostgreSQL does itself, or by meaning, whose
-  vectors (embeddings) need a service too; who may use it; whether the questions are kept, to see what the how-to lacks;
-  the monthly ceiling (200,000 Toman proposed, not yet agreed; past it the ready answers still work); what the screen
-  says about not typing names and amounts. From then on a task that changes a screen changes its piece of the how-to
-  too. *Done when:* the operator's real questions get the right steps, one whose
-  answer is not in the how-to gets «نمی‌دانم», and the panel works as before with the service off.
-- **3.11b The panel's assistant: questions about the numbers.** «این ماه چقدر به پیمانکارها بدهکاریم؟», after 3.11; the
+- **3.11 The panel's assistant: how do I do this?** Built 1405/10/06 (ADR 0092), off until 3.11c: «بپرس» under the how-to's
+  search box sends a question the search did not answer to a model, which chooses the piece and says why in a sentence; the
+  steps are always the how-to's own. The whole how-to goes with each question (about 6,000 tokens, not the 20,000 taken here
+  before), so no RAG. Two new pieces with it, a new model with its rates and a new contractor. Whole entry and report in
+  docs/roadmap-done.md.
+- **3.11c The assistant's service.** Split from 3.11 on 1405/10/06, when the developer had it built before the services were
+  tried and took the accounts and the credit on himself («من بعدا میرم و ثبت نام میکنم و شارژ خریداری میکنم»). His: an account at
+  ParsinX and at Hibana, a little credit (ParsinX's least is 10,000 Toman), a key at each with a ceiling of 100,000 Toman a month
+  on it, never sent in a chat; and ParsinX asked whether its models run in Iran and answer with the world cut off. Then
+  `./scripts/assistant-trial.ps1 -Service parsinx`, and `-Service hibana`, from a PowerShell window (it asks for the key unseen);
+  the answers in `artifacts/assistant/` are read together, the service and the model chosen (ADR 0092 points 19 to 21), and the
+  key put on the server with a release (docs/server.md, part 2). *Done when:* the trial's questions get the right steps, one whose
+  answer is not in the how-to gets «نمی‌دانم», and the operator asks it on the server.
+- **3.11b The panel's assistant: questions about the numbers.** «این ماه چقدر به پیمانکارها بدهکاریم؟», after 3.11c; the
   store's (11.8) does not wait for it. The model calls the panel's own read-only reports (tool calling), because a number
   about money comes from the ledger and never from a model; with the rights of the user who asks, and nothing it can
   change. To settle first, with the owner: whether contractors' names and amounts may go to the service at all. *Done
@@ -1767,10 +1747,11 @@ is applied for with (O.13), which is slow. Decided with it:
   11.5e, whose care and delivery words it answers from. Last of the three, because anyone can write to it: it needs a
   limit per visitor, a ceiling on the cost and a guard against misuse, where 3.11 has the panel's login in front of it. It
   finds bags through the store's own search and filters (tool calling), because a price must be the catalog's; it
-  answers on delivery, care and the workshop with 3.11's own way: a ready answer first, then the pieces found by the
-  search (RAG), never the texts whole, because here the number of questions has no bound (changed 1405/10/04 with 3.11).
-  An answer given once is kept and shown again to the same question. What it costs a month, an estimate on 3.11's
-  prices and tokens: 100 questions a day, half of them answered ready, about 220,000 to 440,000 Toman with a cheap model
+  answers on delivery, care and the workshop from its own texts, as 3.11 does. Whether they go whole or as the pieces a search
+  finds (RAG) is settled in its plan by measuring them: the how-to turned out short enough to go whole (ADR 0092 point 6), but
+  here the number of questions has no bound.
+  An answer given once is kept and shown again to the same question. What it costs a month, an estimate of 1405/10/04 on
+  AvalAI's prices, to be worked out again on the service 3.11c chooses: 100 questions a day, half of them answered ready, about 220,000 to 440,000 Toman with a cheap model
   and 570,000 to 1,100,000 with a middle one, the higher figure when each question calls the model twice, as finding a
   bag does. It reads only what the store already shows, no customer's order and nothing of the panel. The contact
   page's hours (ADR 0077 point 8) change with it. To settle in its plan: its monthly ceiling and each visitor's limit, on

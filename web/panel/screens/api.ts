@@ -329,6 +329,18 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         ),
     ],
     ['GET', /^\/panel\/store-page$/, () => ({ body: storePage })],
+    ['GET', /^\/panel\/assistant$/, () => ({ body: { isOn: true } })],
+    // The assistant finds one question and no other: «not in the how-to» is an answer too (ADR 0092).
+    [
+      'POST',
+      /^\/panel\/assistant\/questions$/,
+      (_, __, body) => ({
+        body:
+          (body as Schemas['AskHowToCommand']).question === sample.asked.question
+            ? sample.asked.answer
+            : { pieces: [], answer: null },
+      }),
+    ],
     [
       'PUT',
       /^\/panel\/store-page\/photos\/(top|group|cutting|sewing|checking)$/,

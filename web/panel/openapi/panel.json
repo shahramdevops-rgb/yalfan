@@ -5,6 +5,54 @@
     "version": "v1"
   },
   "paths": {
+    "/panel/assistant": {
+      "get": {
+        "tags": [
+          "Assistant"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/assistant/questions": {
+      "post": {
+        "tags": [
+          "Assistant"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskHowToCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HowToAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/auth/otp": {
       "post": {
         "tags": [
@@ -4949,6 +4997,31 @@
           }
         }
       },
+      "AskHowToCommand": {
+        "required": [
+          "question"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AssistantDetails": {
+        "required": [
+          "isOn"
+        ],
+        "type": "object",
+        "properties": {
+          "isOn": {
+            "type": "boolean"
+          }
+        }
+      },
       "CancellationRequest": {
         "required": [
           "revision",
@@ -6037,6 +6110,27 @@
             "items": {
               "$ref": "#/components/schemas/HistoryChange"
             }
+          }
+        }
+      },
+      "HowToAnswer": {
+        "required": [
+          "pieces",
+          "answer"
+        ],
+        "type": "object",
+        "properties": {
+          "pieces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "answer": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -9410,6 +9504,9 @@
     }
   },
   "tags": [
+    {
+      "name": "Assistant"
+    },
     {
       "name": "Auth"
     },

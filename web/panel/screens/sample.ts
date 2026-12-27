@@ -1641,3 +1641,12 @@ export const sentSms: SentSmsItem[] = [
     { state: 'unknown', deliveryCode: '100' },
   ),
 ];
+
+/** A question the search box does not find, as people say it, and what the assistant makes of it (ADR 0092). */
+export const asked = {
+  question: 'دوزنده مریض شده نمیتونه بدوزه',
+  answer: {
+    pieces: ['move-work', 'receive-work'],
+    answer: 'می‌توانید کاری را که دستش مانده از او بگیرید و به کنتراتی دیگری بدهید.',
+  } satisfies Schemas['HowToAnswer'],
+};

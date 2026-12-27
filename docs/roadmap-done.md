@@ -3407,6 +3407,65 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - `check.ps1`: .NET 1,414 passed, 1 skipped; the frontends' 577; the panel's browser run 284, with six new pictures and 53
     taken again for the one more item in the menu; the contractors' app 51, the store 172; the stack 115.
 
+- **3.11 The panel's assistant: how do I do this?** Asked by the developer and agreed 1405/10/04: a place in the panel
+  where the manager or the operator asks «کیف رو چجوری اضافه کنم؟» and gets the steps, with a link that opens the page
+  itself. After 3.5's how-to, which it answers from, and near the go-live, because the screens still change. Decided:
+  - **First of the three**, because it touches no money and sends none of the workshop's records out.
+  - **It answers only from the how-to**, and says it does not know when the answer is not there, because a made-up step
+    misleads an operator who is not technical.
+  - **A ready answer first, the model second**: the how-to is searched in our own database and a piece that answers is
+    shown as it is, because that costs nothing and works with the service down. Only what is left goes to the model.
+  - **RAG: the model gets the two or three pieces found, not the whole how-to.** **Changed the same day:** first written
+    as "the whole how-to with each question, no RAG", for simplicity and with no monthly cost worked out; the developer
+    asked for the cost, and it was several times higher. The search is built for the ready answers anyway, and the store
+    (11.8) then takes a part already tried. The price of it: a search can miss the right piece, so the real questions
+    below test the search too.
+  - **What it costs a month, an estimate** (1405/10/04): 20 questions a day (520 a month), all sent to the model, 2,500
+    tokens in and 1,000 out, a dollar at 290,000 Toman: about 77,000 Toman with a cheap model ($0.06 in and $0.36 out per
+    million tokens) and about 200,000 with a middle one ($0.29 and $0.59). The whole how-to, taken as 20,000 tokens, would
+    be about 235,000 and 960,000. The prices are AvalAI's list, a reseller, and stand for the size of the cost, not for a
+    choice of service; they move with the dollar.
+  - **A model we can keep using from Iran**, because the server is there (docs/server.md) and Iran is on none of the
+    supported lists of Claude, OpenAI and Gemini (looked up 1405/10/04); a reseller of theirs can be cut off any day,
+    and the server (4 GB, no graphics card) cannot run a useful model itself. The proposal: an open-weight model on an
+    Iranian service.
+  - **Behind an interface of our own** (docs/ARCHITECTURE.md, section 11), so the model is changed in one place and the
+    store uses the same part.
+  - **The panel never waits on it**: with the service down, only the assistant says so.
+
+  To settle in its plan: **first, where a service runs its models**, asked of it before it is chosen, because one that
+  passes them on from abroad can be cut off like the resellers above (AvalAI's price page, as far as it was read, does
+  not say); its price, with the cost above worked out again, and how good its Persian is, tried on about twenty real
+  questions before anything is built; whether the search goes by words, which PostgreSQL does itself, or by meaning, whose
+  vectors (embeddings) need a service too; who may use it; whether the questions are kept, to see what the how-to lacks;
+  the monthly ceiling (200,000 Toman proposed, not yet agreed; past it the ready answers still work); what the screen
+  says about not typing names and amounts. From then on a task that changes a screen changes its piece of the how-to
+  too. *Done when:* the operator's real questions get the right steps, one whose
+  answer is not in the how-to gets «نمی‌دانم», and the panel works as before with the service off.
+  **Done 1405/10/06** (ADR 0092), built before the services were tried, at the developer's word; the trial and the key are 3.11c.
+  - **Under the how-to's box, «بپرس»**: the search answers first; what it misses goes to a model by the button alone. The answer
+    is the model's sentence, the first piece with its steps from the how-to, and up to two more as links; «نمی‌دانم» when no
+    piece answers. An answer is kept on the way back from a piece, so it is paid for once.
+  - **The estimate above was wrong**: the how-to is about 6,000 tokens, not 20,000, so all of it goes with each question and
+    no search, embeddings or `pgvector` is built. A month at 520 questions: about 46,000 Toman with ParsinX's Gemma, 62,000 with
+    its Qwen4, 310,000 with Hibana's gpt-oss-20b.
+  - **New**: the module `Assistant`; `GET /panel/assistant` and `POST /panel/assistant/questions`, every staff role; the table
+    `assistant_questions`, 90 days without who asked, outside the audit; four optional settings `ASSISTANT_*`; the command
+    `try-assistant` with `scripts/assistant-trial.ps1` and its 25 questions; the how-to's copy for the API, written by a test.
+  - **Two pieces of the how-to**: a new model with its rates, and a new contractor, since «کیف رو چجوری اضافه کنم؟» had none.
+  - Found on the way: `how-to.fa.json` was taken for a translation because of its `.fa.` and left out of the API's assembly, which
+    a test caught (`WithCulture="false"`); and the sample question of the pictures named a person under a line that asks for
+    no names, so it was changed.
+  - Tried in the running panel on a throwaway database with a stand-in service: both pieces step by step from their text, the
+    asking, «نمی‌دانم», an empty wallet and a service that is down.
+  - `check.ps1`: .NET 1,594 passed, 1 skipped; the frontends' 607; the panel's browser run 318, with four new pictures and two
+    taken again for the two more pieces; the contractors' app 51, the store 172; the stack 115. One picture of the
+    storeroom, `stock-take-back`, differed by 8 pixels when the .NET tests ran beside it; it does the same on the code before this
+    task when many browsers run at once (10 of 20, then 20 of 20), so it is the test's own weakness, left as it is.
+  - **`reviewer` on opus** (ADR 0092, "Checked"): no leak, no way in for a contractor, no false sentence in the new pieces. Eight
+    findings, all taken; the ones that mattered most: a reply in an odd shape threw after it was paid for and was not counted,
+    and the questions stay in the encrypted backups past their 90 days, now said plainly.
+
 ## Phase 6 — Stock and materials
 
 - **6.1 Materials and units.** Material, unit, category, minimum level. *Done when:* CRUD and search work.

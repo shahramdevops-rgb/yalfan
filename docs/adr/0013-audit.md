@@ -53,7 +53,9 @@ Marked in the EF configuration, not in the Domain, which knows nothing about aud
   (task 3.0):** `sent_sms`, the record of each SMS handed to the provider, written on every login
   code and never changed. When 10.1 puts business notices in it and updates their delivery
   status, its plan decides again whether it stays out. **Decided in 10.1 (ADR 0054 point 11): it
-  stays out**: no person writes or changes it, and it is itself the record of each message.
+  stays out**: no person writes or changes it, and it is itself the record of each message. **Added by ADR 0092 (task
+  3.11):** `assistant_questions`, what is asked of the how-to's assistant, kept 90 days without who asked, which an entry here
+  would say for good.
 - `.IsAuditRedacted()` on a property: the entry says the field changed (`"redacted": true`) with
   no values. For secrets whose change must be noticed but whose value must not be copied, such
   as a contractor's IBAN (1.3): swapping an IBAN is the usual payout fraud.

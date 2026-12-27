@@ -36,6 +36,71 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence<int>("work_order_numbers");
 
+            modelBuilder.Entity("Yalfan.Domain.Assistant.AssistantQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Answer")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("answer");
+
+                    b.Property<DateTimeOffset>("AskedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("asked_at");
+
+                    b.Property<string>("Failure")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("failure");
+
+                    b.Property<int?>("InputTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("input_tokens");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("model");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("outcome");
+
+                    b.Property<int?>("OutputTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("output_tokens");
+
+                    b.PrimitiveCollection<string[]>("Pieces")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("pieces");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("question");
+
+                    b.HasKey("Id")
+                        .HasName("pk_assistant_questions");
+
+                    b.HasIndex("AskedAt")
+                        .HasDatabaseName("ix_assistant_questions_asked_at");
+
+                    b.ToTable("assistant_questions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_assistant_questions_outcome", "(outcome = 'Answered' AND cardinality(pieces) > 0 AND failure IS NULL) OR (outcome = 'NotInHowTo' AND cardinality(pieces) = 0 AND answer IS NULL AND failure IS NULL) OR (outcome = 'Failed' AND cardinality(pieces) = 0 AND answer IS NULL AND failure IS NOT NULL)");
+                        });
+
+                    b.HasAnnotation("Yalfan:Audit:Excluded", true);
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Audit.AuditEntry", b =>
                 {
                     b.Property<Guid>("Id")

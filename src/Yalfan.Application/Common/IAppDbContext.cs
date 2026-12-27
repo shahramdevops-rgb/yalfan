@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Yalfan.Domain.Assistant;
 using Yalfan.Domain.Audit;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Identity;
@@ -88,6 +89,9 @@ public interface IAppDbContext
 
     /// <summary>The days the late messages ran, one row each (ADR 0057).</summary>
     DbSet<LateNoticeDay> LateNoticeDays { get; }
+
+    /// <summary>The questions that reached the assistant's model, without who asked, for 90 days (ADR 0092).</summary>
+    DbSet<AssistantQuestion> AssistantQuestions { get; }
 
     /// <summary>
     /// The audit, to read only: not a DbSet, so a use case can neither add nor change an entry

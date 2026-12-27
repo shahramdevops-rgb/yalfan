@@ -34,7 +34,8 @@ the orders that began on paper («با سفارش های قدیمی کاری ن�
    rates, people, the store, the owner's pages), because the developer reads every word and the day's work is wanted first.
    **The second part set aside 1405/10/06** by the developer: two or three people use the panel and soon know it, so more
    pieces are not worth their work; these fourteen stay, with the storeroom's three (6.2b), for the assistant (3.11) to be
-   built and tried on.
+   built and tried on. **Two more in 3.11**, a new model with its rates and a new contractor, because questions about them were
+   among the first anyone would ask it: nineteen now.
 7. **No pictures of the screens.** A picture is old at the first change of a screen, and nobody sees that it is; the link
    to the page itself takes its place.
 8. **A button's or a page's name is never written out in a piece: `word('order.open')` reads it from `fa.ts`.** A button
@@ -52,7 +53,8 @@ the orders that began on paper («با سفارش های قدیمی کاری ن�
     of speech. The pieces that hold the most of its words come, first those that are about them. Each piece carries other
     words people use for its job («مساعده», «پرینت»), never shown.
 11. **In the page, with no request**: fourteen short texts need no server. 3.11 searches in PostgreSQL, as it was decided there,
-    and can take these words and the test's questions with it.
+    and can take these words and the test's questions with it. **Changed 1405/10/06 in 3.11** (ADR 0092 point 6): this search
+    stays the first answer, and the assistant's model reads the whole how-to, with no search before it.
 12. **With nothing found, the whole list still stands** under the sentence that says so, so the operator is never left at an
     empty page.
 

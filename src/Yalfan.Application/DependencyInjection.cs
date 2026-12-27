@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Yalfan.Application.Assistant;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Application.Common.Sms;
 using Yalfan.Application.Identity.Sessions;
@@ -31,6 +32,11 @@ public static class DependencyInjection
         // The day's late messages (task 10.5b, ADR 0057), run by a background worker in
         // Infrastructure, which also gives the summary's numbers from the settings.
         services.AddScoped<ILateNoticeRun, LateNoticeRun>();
+
+        // The panel's assistant (task 3.11, ADR 0092): the model itself is Infrastructure's, which also
+        // runs the forgetting once a day.
+        services.AddScoped<HowToAssistant>();
+        services.AddScoped<ForgetOldQuestions>();
 
         return services.AddUseCases(typeof(DependencyInjection).Assembly);
     }

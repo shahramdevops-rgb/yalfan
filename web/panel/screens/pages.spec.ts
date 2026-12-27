@@ -112,6 +112,8 @@ const screens: Screen[] = [
   // The how-to (3.5b): its list, a piece, and one only the owner and the manager do. No data to wait for.
   { name: 'help', path: helpAddress, shows: null },
   { name: 'help-piece', path: topicAddress('give-work'), shows: null },
+  // A question typed (3.11): what the search finds, and the assistant's button with what not to write.
+  { name: 'help-search', path: `${helpAddress}?q=${encodeURIComponent(sample.asked.question)}`, shows: t('help.ask') },
   { name: 'help-managers', path: topicAddress('correct-delivery'), shows: null },
 ];
 

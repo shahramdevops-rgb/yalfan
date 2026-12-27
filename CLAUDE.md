@@ -18,7 +18,8 @@ works alone; the workshop owner is his brother and is treated as a client.
 - Architecture decisions, once written: docs/adr/
 - How panel screens are built (colours, sizes, shared parts): docs/design/UI.md
 - The panel's how-to, «راهنما», one piece per job: web/panel/src/shared/i18n/help.fa.ts (ADR 0091). A task that
-  changes a screen's steps changes its piece too
+  changes a screen's steps changes its piece too; `npm test` then rewrites the assistant's copy of it,
+  `src/Yalfan.Application/Assistant/how-to.fa.json`, and fails once: review it and commit it (ADR 0092)
 - The store's look: docs/design/store-brief.md (read before any store work) and
   docs/design/store.md. Two skills for the store only, pinned in `.claude/skills/` (1405/09/24):
   `frontend-design` in the plan and the critique of every store page, and `web-design-guidelines`,
@@ -206,6 +207,10 @@ Run from the repository root. Keep this section up to date when commands change.
   backup's check, ADR 0074)
   (`stack-check.ps1` runs it). As it starts and once a day the API removes the folders no photo in use has, a day
   old (ADR 0083), so run it over a throwaway database only with a `Photos__Directory` of its own
+- The how-to's assistant (ADR 0092): off without `Assistant:Url`, `Assistant:ApiKey` and `Assistant:Model` (user-secrets, or
+  `ASSISTANT_*` in `.env`). `./scripts/assistant-trial.ps1 -Service parsinx` (or `hibana`) asks each model the questions of
+  `scripts/assistant-questions.json` through the API's `try-assistant` and writes the answers to `artifacts/assistant/`: the
+  developer runs it from a PowerShell window, since it asks for the key unseen; never ask him for the key
 - Logs: console; in Development also Seq at `http://localhost:5342` (compose service `seq`)
 - Run the API from the host: `docker compose up db seq --wait`, then
   `dotnet run --project src/Yalfan.Api` (`http://localhost:5080`; the connection string comes
@@ -269,7 +274,7 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/photos.spec.ts`, a model's store switch, its store bags with their photos and prints, ADR 0067, 0070 and 0085;
   `screens/price.spec.ts`, its price in the store, ADR 0079; `screens/measures.spec.ts`, how large its bags are, ADR 0081;
   `screens/translations.spec.ts`, its texts in Arabic and English and a fabric's, ADR 0084;
-  `screens/help.spec.ts`, the how-to, ADR 0091;
+  `screens/help.spec.ts`, the how-to, ADR 0091, and asking its assistant, ADR 0092;
   `screens/materials.spec.ts`, a new material and its own page, and `screens/stock.spec.ts`, what was bought and counted of it, ADR 0004;
   `screens/store-page.spec.ts`, the workshop's own photos on the store's first page, ADR 0087; the sample's photos are
   drawings, which show a page's layout as well; the workshop's own photos may be committed since 1405/10/01,

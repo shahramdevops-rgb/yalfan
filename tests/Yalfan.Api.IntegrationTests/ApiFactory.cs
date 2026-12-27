@@ -62,6 +62,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public static readonly string IbanKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
     private static int _nextMobile = 1000;
+
+    /// <summary>This class's own, and the same for each API a test makes of it (<c>WithWebHostBuilder</c>), so a login at one holds at the other.</summary>
+    private readonly string _signingKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
     private string _connectionString = string.Empty;
 
     public FakeTimeProvider Time { get; } = new(TimeProvider.System.GetUtcNow());
@@ -289,7 +292,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("LoginRateLimits:CodesPerWindow", "1000000");
         builder.UseSetting("LoginRateLimits:LoginsPerWindow", "1000000");
         builder.UseSetting("Sms:Provider", "Log");
-        builder.UseSetting("Jwt:SigningKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)));
+        builder.UseSetting("Jwt:SigningKey", _signingKey);
         builder.UseSetting("Encryption:IbanKey", IbanKey);
         builder.UseSetting("Photos:Directory", PhotosDirectory);
         builder.UseSetting("Identity:Owners:0:FullName", "Seeded Owner");
