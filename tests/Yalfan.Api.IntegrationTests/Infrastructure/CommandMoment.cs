@@ -1,5 +1,13 @@
 using System.Data.Common;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Yalfan.Infrastructure.Persistence;
 
 namespace Yalfan.Api.IntegrationTests.Infrastructure;
 
@@ -15,6 +23,20 @@ internal sealed class CommandMoment : DbCommandInterceptor
 
     /// <summary>The command it ran before; null when the request sent fewer commands.</summary>
     public string? Command { get; private set; }
+
+    /// <summary>The same API on the same database, its requests' commands watched; its background work is not.</summary>
+    public WebApplicationFactory<Program> Watch(ApiFactory factory) =>
+        factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Jwt:SigningKey", factory.Services.GetRequiredService<IConfiguration>()["Jwt:SigningKey"]);
+            builder.ConfigureTestServices(services => services.ConfigureDbContext<AppDbContext>((provider, options) =>
+            {
+                if (provider.GetRequiredService<IHttpContextAccessor>().HttpContext is not null)
+                {
+                    options.AddInterceptors(this);
+                }
+            }));
+        });
 
     /// <summary>Waits for the command of this number, 1 for the first from now, and runs this before it, once.</summary>
     public void Before(int number, Func<Task> meanwhile)

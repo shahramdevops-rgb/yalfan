@@ -3542,6 +3542,31 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - Not checked: the workshop's own operator doing it without help, which is the *done when*'s real test, and comes with the
     release.
 
+## Phase 7 — Cash, cheques, expenses
+
+- **7.1 Cash and bank accounts.** Accounts, transfers between them; every payment names its account. *Done when:* account balances
+  are calculated from entries.
+  **Its plan** (1405/10/06): chosen by the assistant, asked for a task that does not touch 3.11's files, and accepted with four answers
+  (ADR 0093, Context). Split into this, the ledger and its API, and 7.1b, the screens and the contractors' payments, because the
+  payment's form has to change with its API and the panel's files were 3.11's at the time.
+  **Done 1405/10/06** (ADR 0093), in a worktree beside 3.11.
+  - Two tables, `money_accounts` and `money_movements`; what is in an account is its rows added up and is stored nowhere. An
+    opening balance, money in, money out, and transfers, each a row in both accounts, written and taken back together.
+  - Eleven routes under `/panel/money-accounts`, for the owner and the manager alone, reading too. Nothing that was there changed: the
+    contract has only new routes, and a contractor's payment is recorded as before.
+  - Decided by the assistant and told to the developer: an account below zero is shown and not refused; no account or card number is
+    asked; a row's day is at most 30 days back; a wrong opening balance can be taken back and written again.
+  - The lock on both accounts was taken out of its order once, in a copy, and the test of transfers the opposite ways went red with the
+    server's 500: the database had broken one off.
+  - Reviewed by `reviewer` on opus (it is money): no blocker, four should-fix, five smaller, all taken. The one that mattered: a write
+    answered the account's newest number, so a row saved by someone else in that moment was covered by a revision the page had never
+    seen, and could be typed once more by hand. It answers its own row's number now, and each row carries its number. The day an account
+    was added was kept by the code alone; the database keeps it now. The race, the taking back from either page, and a row landing at
+    any moment of another have tests; that answer and the opening balance's rule were each undone in a copy, and their tests went red.
+  - Checks, after the review's changes: .NET 1,571 passed, 1 skipped (it runs on Linux only), run in parallel parts; the frontends' 600;
+    the panel's browser run 308, the contractors' app 51, the store 172, no picture changed; the stack 115.
+  - Not checked: a screen, since there is none yet, and the workshop's real accounts.
+
 ## Phase 10 — Worker and contractor app, and SMS
 
 - **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*

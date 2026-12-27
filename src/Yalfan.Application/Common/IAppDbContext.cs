@@ -78,6 +78,12 @@ public interface IAppDbContext
     /// <summary>Settlements: a contractor's finished work orders closed under one number (ADR 0040).</summary>
     DbSet<Settlement> Settlements { get; }
 
+    /// <summary>Where the workshop's own money is, its bank accounts and its cash (ADR 0093).</summary>
+    DbSet<MoneyAccount> MoneyAccounts { get; }
+
+    /// <summary>What came into each and went out of it: append-only rows, a mistake taken back by a row of its own (ADR 0093).</summary>
+    DbSet<MoneyMovement> MoneyMovements { get; }
+
     /// <summary>Every SMS handed to the provider and what it said, never the text (ADR 0044).</summary>
     DbSet<SentSms> SentSms { get; }
 

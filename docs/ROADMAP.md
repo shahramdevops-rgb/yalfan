@@ -206,8 +206,10 @@ page (ADR 0004 points 17 and 29 to 37).
 داریم»): offer none of 6.3 to 6.8 as the next task; they stay last, after the other phases. What needs one of them asks in its own plan:
 Phase 7's cheques the suppliers (6.3), Phase 8's sales the finished bags (6.6). **Then his choice: 3.11**, the panel's
 assistant, since a professional chat bot is what he wants the how-to for; **built the same day** (ADR 0092), off until he has a
-key and the trial has chosen its model (3.11c). After the release, 11.7 (the store public) at his word; 11.5e waits for the
-workshop's words.
+key and the trial has chosen its model (3.11c).
+**7.1 done the same day** in a worktree beside 3.11, chosen since the two share no code: the workshop's own bank accounts and its
+cash, the API alone (ADR 0093); 7.1b, their screens and the contractors' payments, split from it and free to start now that 3.11 is in.
+After the release, 11.7 (the store public) at his word; 11.5e waits for the workshop's words.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1281,8 +1283,22 @@ bought and counted, because nobody measures them per bag. 6.3's suppliers and de
 
 Goal: every Rial in or out sits in a named account.
 
-- **7.1 Cash and bank accounts.** Accounts, transfers between them; every payment names its
-  account. *Done when:* account balances are calculated from entries.
+**Taken up 1405/10/06**, beside 3.11, chosen by the assistant at the developer's word (the next task that does not touch 3.11's files):
+Phases 4 and 5 wait for the device, Phase 6 is set aside, and the cheques, the expenses and the sales all name an account, so
+the accounts come first. **Answered the same day:** which account the contractors are paid from he does not know, and it is taken as
+the workshop's own, apart from his brother's («تو فرض کن جداست»), **an assumption to be asked of the owner before the accounts are
+filled**; there is cash in the workshop too; only the owner and the manager see what is in an account; what was in it on its
+first day is written once, as it is added (ADR 0093).
+
+- **7.1 Cash and bank accounts.** Done 1405/10/06, the API alone (ADR 0093): what is in each is its rows added up, transfers
+  between them, a mistake taken back. Its screens and the contractors' payments are 7.1b. On the server with the next release. Whole
+  entry and report in docs/roadmap-done.md.
+- **7.1b The accounts' screens, and every payment names its account.** Split from 7.1 in its plan (1405/10/06): the payment's form and its API
+  change together, and the panel's files were 3.11's until it was done, the same day. The accounts' page for the owner and the
+  manager; a contractor's payment asks the account it left, by its name alone for the operator, and is a row of it, taken back
+  with it. To settle in its plan: whether the workshop's money is apart from the owner's (above); two payments from one account at one
+  moment; which account the payments recorded before it left. *Done when:* a contractor's payment lowers its account by itself, and
+  its reversal raises it again. Until then no account is filled, or those payments would be in it twice.
 - **7.2 Cheques.** Received and issued, due date, status changes, bounced cheque reopens the debt.
   *Done when:* every status change posts the right ledger entries, proven by tests.
 - **7.3 Expenses.** Categories, recurring expenses (rent, power). *Done when:* monthly expense

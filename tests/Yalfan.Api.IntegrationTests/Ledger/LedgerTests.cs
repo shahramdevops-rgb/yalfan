@@ -224,19 +224,7 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         using var client = await factory.CreateClientAsAsync(Role.Manager);
         var moment = new CommandMoment();
-
-        // The same API on the same database, its requests' commands watched; its background work is not.
-        using var watched = factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("Jwt:SigningKey", factory.Services.GetRequiredService<IConfiguration>()["Jwt:SigningKey"]);
-            builder.ConfigureTestServices(services => services.ConfigureDbContext<AppDbContext>((provider, options) =>
-            {
-                if (provider.GetRequiredService<IHttpContextAccessor>().HttpContext is not null)
-                {
-                    options.AddInterceptors(moment);
-                }
-            }));
-        });
+        using var watched = moment.Watch(factory);
         using var late = watched.CreateClient();
         late.DefaultRequestHeaders.Authorization = client.DefaultRequestHeaders.Authorization;
 

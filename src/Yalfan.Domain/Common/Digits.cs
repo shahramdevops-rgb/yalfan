@@ -26,6 +26,22 @@ public static class Digits
         });
     }
 
+    /// <summary>
+    /// Turns Latin (0–9) and Arabic-Indic (٠–٩) digits into ۰–۹; leaves the rest as is. For a Persian name told apart by
+    /// its number, so «زیپ نمرهٔ 5» and «زیپ نمرهٔ ۵» are one.
+    /// </summary>
+    public static string ToPersian(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        return string.Concat(value.Select(c => c switch
+        {
+            >= '0' and <= '9' => (char)('۰' + (c - '0')),
+            >= '٠' and <= '٩' => (char)('۰' + (c - '٠')),
+            _ => c,
+        }));
+    }
+
     /// <summary>True when the value is only the Latin digits 0–9 and is not empty.</summary>
     public static bool AreAllLatin(string value) =>
         value.Length > 0 && value.All(char.IsAsciiDigit);

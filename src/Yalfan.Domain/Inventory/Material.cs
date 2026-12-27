@@ -85,13 +85,7 @@ public sealed class Material : Entity
     /// A name as it is stored, compared and searched: as every Persian name, and its digits in Persian, because a
     /// material is told apart by them and «زیپ نمرهٔ 5» and «زیپ نمرهٔ ۵» are one zip.
     /// </summary>
-    public static string NormalizeName(string? name) =>
-        string.Concat(PersianText.Normalize(name).Select(c => c switch
-        {
-            >= '0' and <= '9' => (char)(c - '0' + '۰'),
-            >= '٠' and <= '٩' => (char)(c - '٠' + '۰'),
-            _ => c,
-        }));
+    public static string NormalizeName(string? name) => Digits.ToPersian(PersianText.Normalize(name));
 
     /// <summary>Whether a low level can be used with the unit; none always can.</summary>
     public static Result CheckLowLevel(decimal? lowLevel, Unit unit)

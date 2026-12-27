@@ -934,6 +934,151 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Ledger.MoneyAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name")
+                        .UseCollation("fa-x-icu");
+
+                    b.Property<DateOnly>("OpenedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("opened_on");
+
+                    b.HasKey("Id")
+                        .HasName("pk_money_accounts");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_money_accounts_name");
+
+                    b.ToTable("money_accounts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_money_accounts_kind", "kind IN ('Bank', 'Cash')");
+                        });
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Ledger.MoneyMovement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<DateOnly>("OccurredOn")
+                        .HasColumnType("date")
+                        .HasColumnName("occurred_on");
+
+                    b.Property<Guid?>("OtherAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("other_account_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<Guid?>("ReversesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reverses_id");
+
+                    b.Property<Guid?>("TransferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transfer_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "Yalfan.Domain.Ledger.MoneyMovement.Amount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<long>("Amount")
+                                .HasColumnType("bigint")
+                                .HasColumnName("amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_money_movements");
+
+                    b.HasIndex("OtherAccountId")
+                        .HasDatabaseName("ix_money_movements_other_account_id")
+                        .HasFilter("other_account_id IS NOT NULL");
+
+                    b.HasIndex("ReversesId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_money_movements_reverses_id")
+                        .HasFilter("reverses_id IS NOT NULL");
+
+                    b.HasIndex("AccountId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_money_movements_account_id_number");
+
+                    b.HasIndex("TransferId", "AccountId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_money_movements_transfer_id_account_id")
+                        .HasFilter("transfer_id IS NOT NULL");
+
+                    b.ToTable("money_movements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_money_movements_amount", "amount <> 0 AND abs(amount) <= 999999999999999");
+
+                            t.HasCheckConstraint("ck_money_movements_currency", "currency = 'IRR'");
+
+                            t.HasCheckConstraint("ck_money_movements_kind", "kind IN ('Opening', 'In', 'Out', 'Transfer')");
+
+                            t.HasCheckConstraint("ck_money_movements_not_self", "reverses_id IS NULL OR reverses_id <> id");
+
+                            t.HasCheckConstraint("ck_money_movements_number", "number > 0");
+
+                            t.HasCheckConstraint("ck_money_movements_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL OR kind IN ('In', 'Out'))");
+
+                            t.HasCheckConstraint("ck_money_movements_reason_not_blank", "reason ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_money_movements_sign", "kind = 'Transfer' OR ((kind IN ('Opening', 'In')) = (amount > 0)) = (reverses_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_money_movements_transfer", "(kind = 'Transfer') = (transfer_id IS NOT NULL) AND (kind = 'Transfer') = (other_account_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_money_movements_two_accounts", "other_account_id IS NULL OR other_account_id <> account_id");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Ledger.Settlement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2026,6 +2171,28 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasForeignKey("WorkOrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_ledger_entries_work_orders_work_order_id");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Ledger.MoneyMovement", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Ledger.MoneyAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_money_movements_money_accounts_account_id");
+
+                    b.HasOne("Yalfan.Domain.Ledger.MoneyAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OtherAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_money_movements_money_accounts_other_account_id");
+
+                    b.HasOne("Yalfan.Domain.Ledger.MoneyMovement", null)
+                        .WithMany()
+                        .HasForeignKey("ReversesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_money_movements_money_movements_reverses_id");
                 });
 
             modelBuilder.Entity("Yalfan.Domain.Ledger.Settlement", b =>
