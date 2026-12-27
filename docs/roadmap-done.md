@@ -3564,7 +3564,8 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     was added was kept by the code alone; the database keeps it now. The race, the taking back from either page, and a row landing at
     any moment of another have tests; that answer and the opening balance's rule were each undone in a copy, and their tests went red.
   - Checks, after the review's changes: .NET 1,571 passed, 1 skipped (it runs on Linux only), run in parallel parts; the frontends' 600;
-    the panel's browser run 308, the contractors' app 51, the store 172, no picture changed; the stack 115.
+    the panel's browser run 308, the contractors' app 51, the store 172, no picture changed; the stack 115. All of it again on top of 3.11,
+    before the merge: .NET 1,637, the frontends' 607, the panel 318, the other two and the stack the same.
   - Not checked: a screen, since there is none yet, and the workshop's real accounts.
 
 ## Phase 10 — Worker and contractor app, and SMS
