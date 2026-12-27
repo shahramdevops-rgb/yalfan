@@ -22,7 +22,8 @@ The developer's answers, 1405/10/06:
   and what was in it on its first day is written once, as it is added.
 
 **The assistant's own, told to him and not his word**: no account number is asked (point 1), an account below zero is told and not
-refused (point 5), a wrong opening balance can be taken back and written again (point 8), and the 30 days (point 9).
+refused (point 5), and the 30 days (point 9). That a wrong opening balance can be taken back and written again (point 8) was the
+assistant's too; asked whether to take it out, he kept it the same day («بمونه»).
 
 ## Decision
 
@@ -50,8 +51,8 @@ refused (point 5), a wrong opening balance can be taken back and written again (
    A transfer asks it of both accounts. **Of that first day itself** a row is taken to have moved after the balance was read; the
    page is to say so (7.1b).
 8. **One opening balance stands at a time.** A wrong one is taken back and written again, and is of the first day whenever that is
-   done; an account first said to be empty can be given one later. This goes further than his «once»: with no way to write it again,
-   a zero too few would have to be hidden in a row «ورود پول».
+   done; an account first said to be empty can be given one later. This goes further than his first «once», and he kept it
+   (Context): with no way to write it again, a zero too few would have to be hidden in a row «ورود پول».
 9. **At most 30 days back**, as a payment (ADR 0039): a bound against a mistyped year and no rule of the workshop's.
 
 ### A transfer between two accounts

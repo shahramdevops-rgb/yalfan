@@ -3555,7 +3555,7 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - Eleven routes under `/panel/money-accounts`, for the owner and the manager alone, reading too. Nothing that was there changed: the
     contract has only new routes, and a contractor's payment is recorded as before.
   - Decided by the assistant and told to the developer: an account below zero is shown and not refused; no account or card number is
-    asked; a row's day is at most 30 days back; a wrong opening balance can be taken back and written again.
+    asked; a row's day is at most 30 days back; a wrong opening balance can be taken back and written again (he kept it: «بمونه»).
   - The lock on both accounts was taken out of its order once, in a copy, and the test of transfers the opposite ways went red with the
     server's 500: the database had broken one off.
   - Reviewed by `reviewer` on opus (it is money): no blocker, four should-fix, five smaller, all taken. The one that mattered: a write
