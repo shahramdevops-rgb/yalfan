@@ -303,7 +303,7 @@ ProductionOrder (one model, its pieces per size, or one number without sizes; op
 - **The workshop's own accounts** (ADR 0093, task 7.1): a `MoneyAccount` is a bank account or the cash, and what is in it is
   its `MoneyMovement` rows added up: what was in it on its first day, money in, money out, and a transfer's side. A transfer
   is two rows, one in each account, written and taken back together. Only the owner and the manager read or write them.
-  A contractor's payment does not reach them yet (7.1b).
+  Their screens are «بانک و صندوق» (7.1b). A contractor's payment does not reach them yet (7.1c).
 - **Cheques** are first-class: received or issued, due date, status (in hand, deposited, cleared,
   bounced, returned). Wholesale selling in Iran runs on them.
 - **No opening balances in a contractor's account** (decided 1405/09/19, roadmap 3.4, which was dropped): the system starts
@@ -1020,4 +1020,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0090 | A group's and a print's address in the store: a word from its English name to be read and a number of its own to be found by, `handbags-1`, or the number alone while it has no English name; the same in the three languages; an address with an older word opens the same list; the API sends the two in place of the id | 11.6c (written) |
 | 0091 | The how-to in the panel: a page «راهنما» for every staff role, one short piece per job at an address of its own, its title the question; a button's name read from the screens' own words, never written out, so it cannot grow old; no pictures; found by a question as people say it, in the page itself | 3.5b (written) |
 | 0092 | The how-to's assistant: a model at an Iranian service chooses the piece that answers a question and says why in a sentence, never the steps; the whole how-to with each question; asked by its button alone, in the how-to's page; the month's ceiling on the service's key, a day's limit here; questions kept 90 days without who asked; the service chosen by a trial on the same questions | 3.11 (written) |
-| 0093 | The workshop's own accounts, its bank accounts and its cash: what is in one is its rows added up; a mistake taken back by a row; its first day's balance always asked, and no row of a day before; a transfer two rows, written and taken back together; the owner and the manager alone | 7.1 (written) |
+| 0093 | The workshop's own accounts, its bank accounts and its cash: what is in one is its rows added up; a mistake taken back by a row; its first day's balance always asked, and no row of a day before; a transfer two rows, written and taken back together; the owner and the manager alone; their screens | 7.1 (written), 7.1b |

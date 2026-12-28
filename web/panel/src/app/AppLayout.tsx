@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { logout } from '../features/auth/authApi';
 import { useSession } from '../features/auth/useSession';
+import { maySeeMoney, moneyAddress } from '../features/money/money';
 import { formatWeekdayDate } from '@yalfan/shared/format/dates';
 import { t, type MessageKey } from '../shared/i18n/fa';
 import { Drawer } from '../shared/ui/Dialog';
@@ -19,6 +20,7 @@ import {
   MaterialsIcon,
   MenuIcon,
   MessageIcon,
+  MoneyIcon,
   OrdersIcon,
   ReceiveIcon,
   ReportsIcon,
@@ -28,8 +30,16 @@ import {
 } from '../shared/ui/icons';
 import { BagMark } from '@yalfan/shared/ui/BagMark';
 
+const isOwner = (role: string | undefined) => role === 'owner';
+
 // The sidebar grows one item per module as the phases land (docs/ROADMAP.md).
-const navigation: { to: string; label: MessageKey; icon: typeof HomeIcon; ownerOnly?: boolean }[] = [
+const navigation: {
+  to: string;
+  label: MessageKey;
+  icon: typeof HomeIcon;
+  /** Who sees the item; every staff role when nothing is said. The API refuses the others. */
+  seenBy?: (role: string | undefined) => boolean;
+}[] = [
   { to: '/', label: 'nav.dashboard', icon: HomeIcon },
   // The production orders first: they are the day's work (2.1b).
   { to: '/orders', label: 'nav.orders', icon: OrdersIcon },
@@ -40,6 +50,8 @@ const navigation: { to: string; label: MessageKey; icon: typeof HomeIcon; ownerO
   // What is late, owed and badly done, read daily, so above the records the work is built on (2.11b);
   // for every role, as the reports' API is (ADR 0043 point 7).
   { to: '/reports', label: 'nav.reports', icon: ReportsIcon },
+  // The workshop's own accounts, looked at daily too, by the owner and the manager alone (7.1b, ADR 0093).
+  { to: moneyAddress, label: 'nav.money', icon: MoneyIcon, seenBy: maySeeMoney },
   { to: '/models', label: 'nav.models', icon: BagIcon },
   // The photos of the store's first page, after the models whose bags fill the rest of it (11.4h).
   { to: '/store', label: 'nav.store', icon: StoreIcon },
@@ -49,11 +61,10 @@ const navigation: { to: string; label: MessageKey; icon: typeof HomeIcon; ownerO
   { to: '/workers', label: 'nav.workers', icon: WorkersIcon },
   { to: '/lists', label: 'nav.lists', icon: ListIcon },
   { to: '/stages', label: 'nav.stages', icon: StagesIcon },
-  // Only an owner turns the SMS on and off and reads what was sent (ADR 0055); like the users,
-  // the others do not see the item, and the API refuses them.
-  { to: '/sms', label: 'nav.sms', icon: MessageIcon, ownerOnly: true },
-  // Only an owner manages users (ADR 0012); the others do not see the item at all.
-  { to: '/users', label: 'nav.users', icon: KeyIcon, ownerOnly: true },
+  // Only an owner turns the SMS on and off and reads what was sent (ADR 0055).
+  { to: '/sms', label: 'nav.sms', icon: MessageIcon, seenBy: isOwner },
+  // Only an owner manages users (ADR 0012).
+  { to: '/users', label: 'nav.users', icon: KeyIcon, seenBy: isOwner },
   // Last, where a person looks once the rest does not say what to do (3.5b).
   { to: '/help', label: 'nav.help', icon: HelpIcon },
 ];
@@ -128,8 +139,8 @@ export function AppLayout() {
 
 function Sidebar() {
   const session = useSession();
-  const isOwner = session.status === 'signedIn' && session.user.role === 'owner';
-  const items = navigation.filter((item) => !item.ownerOnly || isOwner);
+  const role = session.status === 'signedIn' ? session.user.role : undefined;
+  const items = navigation.filter(({ seenBy }) => seenBy?.(role) ?? true);
 
   return (
     <nav className="flex h-full flex-col gap-6 p-4">

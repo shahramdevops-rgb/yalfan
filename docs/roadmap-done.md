@@ -3568,6 +3568,37 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     before the merge: .NET 1,637, the frontends' 607, the panel 318, the other two and the stack the same.
   - Not checked: a screen, since there is none yet, and the workshop's real accounts.
 
+- **7.1b The accounts' screens, and every payment names its account.** Split from 7.1 in its plan (1405/10/06): the payment's form and its API
+  change together, and the panel's files were 3.11's until it was done, the same day. The accounts' page for the owner and the
+  manager; a contractor's payment asks the account it left, by its name alone for the operator, and is a row of it, taken back
+  with it. To settle in its plan: whether the workshop's money is apart from the owner's; two payments from one account at one
+  moment; which account the payments recorded before it left. *Done when:* a contractor's payment lowers its account by itself, and
+  its reversal raises it again. Until then no account is filled, or those payments would be in it twice.
+  **Its plan** (1405/10/06): split again into this, the screens over the API that 7.1 made, and 7.1c, the payments, which change the
+  database and the form used every week and are a review of their own; its *done when* went with 7.1c. The developer's one answer:
+  the contractors are paid from an account apart («از حساب جدا»; ADR 0093, Context).
+  **Done 1405/10/06** (ADR 0093 points 16 to 24), the panel alone: no route, no table and no contract changed.
+  - «بانک و صندوق» in the menu, for the owner and the manager: every account with what is in it and what is in all of them; a new one,
+    whose balance is asked and may be 0; and an account's page: «ثبت پول», which asks first what happened (money came, went, or went to
+    another of the workshop's accounts), every row with a wrong one taken back with why, and its kind and opening balance last.
+  - An account below zero says so beside its figure and why that usually is; a payment that would take it there is told before it is saved.
+  - Found by the browser's tests, run five times over, and put right in the page: after a save whose rows could not be read again, the old
+    rows passed for new ones, so the same money would have been typed once more; an older row's dialog, refused, could close without a
+    word (one run in three); and the focus after a wrong opening balance fell nowhere, its button being drawn a moment later.
+  - No piece of the how-to, by the decision of the same day (3.5c).
+  - Walked in Chrome against the real API with a database of its own: an account added, money out, a transfer, the transfer and the
+    opening balance taken back and the balance written again, each sum right.
+  - Reviewed by `reviewer` on opus (money and access): no blocker, three should-fix, three small, all taken, each with a test that goes
+    red with its fix undone in a copy. The ones that mattered: after a save whose rows could not be read, a second, different row was
+    refused and its form closed without a word, so it was lost (nothing more is recorded now until the rows are read); a transfer dated
+    before one of its accounts was added was said to be counted already, which is true of that account alone (the older one is still
+    to be written, and the page says where); with the line down the list and an account showed the figures of their last visit as
+    today's. The small ones: no hint about the workshop's own money when the other account is switched off; a page left mid-save had
+    the next page's address cleared; an account was read twice as it opened.
+  - `check.ps1`: .NET 1,637 passed, 1 skipped (it runs on Linux only), before the review, which changed nothing of it; after it, the
+    frontends' 621; the panel's browser run 347, with 14 new pictures and 65 taken again (the menu has one item more); the contractors'
+    app 51, the store 172; the stack 115.
+  - Not checked: the workshop's real accounts, which wait for 7.1c.
 ## Phase 10 — Worker and contractor app, and SMS
 
 - **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*

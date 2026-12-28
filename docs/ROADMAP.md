@@ -209,6 +209,8 @@ assistant, since a professional chat bot is what he wants the how-to for; **buil
 key and the trial has chosen its model (3.11c).
 **7.1 done the same day** in a worktree beside 3.11, chosen since the two share no code: the workshop's own bank accounts and its
 cash, the API alone (ADR 0093); 7.1b, their screens and the contractors' payments, split from it and free to start now that 3.11 is in.
+**7.1b done the same day**, the screens alone, «بانک و صندوق»; **7.1c, the contractors' payments, split from it in its plan and next**:
+no account is filled on the server before it.
 After the release, 11.7 (the store public) at his word; 11.5e waits for the workshop's words.
 Read `docs/ARCHITECTURE.md` first.
 
@@ -1287,18 +1289,25 @@ Goal: every Rial in or out sits in a named account.
 Phases 4 and 5 wait for the device, Phase 6 is set aside, and the cheques, the expenses and the sales all name an account, so
 the accounts come first. **Answered the same day:** which account the contractors are paid from he does not know, and it is taken as
 the workshop's own, apart from his brother's («تو فرض کن جداست»), **an assumption to be asked of the owner before the accounts are
-filled**; there is cash in the workshop too; only the owner and the manager see what is in an account; what was in it on its
+filled**; **asked again at the plan of 7.1b, he answered that they are paid from an account apart («از حساب جدا»)**; there is cash in
+the workshop too; only the owner and the manager see what is in an account; what was in it on its
 first day is written once, as it is added (ADR 0093).
 
 - **7.1 Cash and bank accounts.** Done 1405/10/06, the API alone (ADR 0093): what is in each is its rows added up, transfers
-  between them, a mistake taken back. Its screens and the contractors' payments are 7.1b. On the server with the next release. Whole
+  between them, a mistake taken back. Its screens are 7.1b, the contractors' payments 7.1c. On the server with the next release. Whole
   entry and report in docs/roadmap-done.md.
-- **7.1b The accounts' screens, and every payment names its account.** Split from 7.1 in its plan (1405/10/06): the payment's form and its API
-  change together, and the panel's files were 3.11's until it was done, the same day. The accounts' page for the owner and the
-  manager; a contractor's payment asks the account it left, by its name alone for the operator, and is a row of it, taken back
-  with it. To settle in its plan: whether the workshop's money is apart from the owner's (above); two payments from one account at one
-  moment; which account the payments recorded before it left. *Done when:* a contractor's payment lowers its account by itself, and
-  its reversal raises it again. Until then no account is filled, or those payments would be in it twice.
+- **7.1b The accounts' screens.** Done 1405/10/06 (ADR 0093 points 16 to 24): «بانک و صندوق» for the owner and the manager. On the
+  server with the next release. Whole entry and report in docs/roadmap-done.md. **Open**, found in its review and older than it: with the line
+  down, a contractor's account, a work order, receiving and the reports show the figures of their last visit as today's (nothing wrong
+  is saved, since the API refuses a stale revision); `useOnlyKept` in `shared/api/reading.ts` is the small fix, a task of its own.
+- **7.1c Every payment names its account.** Split from 7.1b in its plan (1405/10/06), because it changes the database and the form the
+  payments are recorded with every week, which is a review of its own. A contractor's payment asks the account it left, by its name
+  alone for the operator, and is a row of it, of a kind of its own, taken back with it. To settle in its plan, with what the plan of
+  7.1b proposed: the payments recorded before it keep no account, since which one they left was never written; only the bank accounts
+  are offered, as a contractor is never paid in cash; a payment dated before the account's first day; two payments from one account at
+  one moment (the second takes the next number and is not refused); such a row is taken back from the contractor's account alone; and
+  neither the contractors' app nor the printed statement says which account it was. *Done when:* a contractor's payment lowers its
+  account by itself, and its reversal raises it again. Until then no account is filled, or those payments would be in it twice.
 - **7.2 Cheques.** Received and issued, due date, status changes, bounced cheque reopens the debt.
   *Done when:* every status change posts the right ledger entries, proven by tests.
 - **7.3 Expenses.** Categories, recurring expenses (rent, power). *Done when:* monthly expense

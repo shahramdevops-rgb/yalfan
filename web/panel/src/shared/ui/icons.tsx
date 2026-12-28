@@ -122,6 +122,15 @@ export function MaterialsIcon({ className = 'size-5' }: { className?: string }) 
   );
 }
 
+/** The workshop's own money: a wallet, its clasp at the side. */
+export function MoneyIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M18 8V5.5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h13a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6.5M20 12h-4a2 2 0 0 0 0 4h4" />
+    </svg>
+  );
+}
+
 /** The contractors: one person, and the work going out of the workshop to him. */
 export function ContractorsIcon({ className = 'size-5' }: { className?: string }) {
   return (

@@ -141,6 +141,25 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
   // The SMS groups as this page's own turns left them.
   let smsGroups = sample.smsGroups;
 
+  // The workshop's own accounts (ADR 0093), as this page's own rows and changes left them: a page reads its rows again
+  // after each save. A row sent with another number than the last one's is refused, as the API refuses it.
+  let money = sample.moneyAccounts;
+  const ofMoney = (id: string | undefined, answer: (account: sample.SampleMoneyAccount) => Answer): Answer => {
+    const found = money.find((each) => each.id === id);
+    return found ? answer(found) : notFound('money_account.not_found');
+  };
+  const changeMoney = (id: string | undefined, change: () => sample.SampleMoneyAccount[]): Answer =>
+    ofMoney(id, () => {
+      money = change();
+      return ofMoney(id, (account) => ({ body: sample.moneyDetails(account) }));
+    });
+  const writeMoney = (id: string | undefined, body: unknown, change: () => sample.SampleMoneyAccount[]): Answer =>
+    ofMoney(id, (account) =>
+      (body as { revision: number }).revision === sample.moneyDetails(account).revision
+        ? changeMoney(id, change)
+        : { status: 409, body: { code: 'money_account.changed' } },
+    );
+
   return [
     [
       'POST',
@@ -462,6 +481,18 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       ([, id]) => withStock(id, (stock) => ({ body: stock })),
     ],
     ['GET', /^\/panel\/inventory\/low$/, () => ({ body: sample.lowMaterials })],
+    // The workshop's own accounts (7.1b, ADR 0093), and the rows of one, the last first.
+    ['GET', /^\/panel\/money-accounts$/, () => ({ body: money.map(sample.moneyDetails) })],
+    [
+      'GET',
+      new RegExp(`^/panel/money-accounts/${uuid}$`),
+      ([, id]) => ofMoney(id, (account) => ({ body: sample.moneyDetails(account) })),
+    ],
+    [
+      'GET',
+      new RegExp(`^/panel/money-accounts/${uuid}/movements$`),
+      ([, id], query) => ofMoney(id, (account) => ({ body: paged(account.rows.toReversed(), query) })),
+    ],
     ['GET', /^\/panel\/users$/, () => ({ body: sample.users })],
     // The owner's SMS page (10.1d, ADR 0055).
     ['GET', /^\/panel\/sms\/groups$/, () => ({ body: smsGroups })],
@@ -532,6 +563,93 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         withStock(id, (stock) => ({
           body: sample.withTakenBack(stock, movementId!, (body as Schemas['MovementReversalRequest']).reason!),
         })),
+    ],
+    // A new account, its name, kind and switch, and its rows (7.1b, ADR 0093).
+    [
+      'POST',
+      /^\/panel\/money-accounts$/,
+      (_, __, body) => {
+        const { name, kind, openingBalance } = body as Schemas['CreateMoneyAccountCommand'];
+        if (money.some((each) => each.name === name)) {
+          return { status: 409, body: { code: 'money_account.name_taken' } };
+        }
+
+        const added = sample.newMoneyAccount(name!, kind!);
+        money = [...money, added];
+        return openingBalance
+          ? changeMoney(added.id, () =>
+              sample.withMoneyRow(money, added.id, {
+                kind: 'opening',
+                amount: openingBalance,
+                occurredOn: added.openedOn,
+              }),
+            )
+          : { body: sample.moneyDetails(added) };
+      },
+    ],
+    [
+      'PUT',
+      new RegExp(`^/panel/money-accounts/${uuid}$`),
+      ([, id], __, body) =>
+        changeMoney(id, () => money.map((each) => (each.id === id ? { ...each, ...(body as object) } : each))),
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/money-accounts/${uuid}/(deactivate|activate)$`),
+      ([, id, turn]) =>
+        changeMoney(id, () =>
+          money.map((each) => (each.id === id ? { ...each, isActive: turn === 'activate' } : each)),
+        ),
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/money-accounts/${uuid}/movements$`),
+      ([, id], __, body) => {
+        const { kind, amount, occurredOn, reason } = body as Schemas['MoneyMovementRequest'];
+        return writeMoney(id, body, () =>
+          sample.withMoneyRow(money, id!, {
+            kind: kind!,
+            amount: kind === 'in' ? amount! : -amount!,
+            occurredOn: occurredOn!,
+            reason: reason!,
+          }),
+        );
+      },
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/money-accounts/${uuid}/transfers$`),
+      ([, id], __, body) => {
+        const { toAccountId, amount, occurredOn } = body as Schemas['MoneyTransferRequest'];
+        return writeMoney(id, body, () =>
+          sample.withMoneyRow(money, id!, {
+            kind: 'transfer',
+            amount: -amount!,
+            occurredOn: occurredOn!,
+            toAccountId: toAccountId!,
+          }),
+        );
+      },
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/money-accounts/${uuid}/opening$`),
+      ([, id], __, body) =>
+        writeMoney(id, body, () =>
+          sample.withMoneyRow(money, id!, {
+            kind: 'opening',
+            amount: (body as Schemas['OpeningBalanceRequest']).amount!,
+            occurredOn: money.find((each) => each.id === id)!.openedOn,
+          }),
+        ),
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/money-accounts/${uuid}/movements/${uuid}/reversal$`),
+      ([, id, movementId], __, body) =>
+        writeMoney(id, body, () =>
+          sample.withMoneyTakenBack(money, id!, movementId!, (body as Schemas['MoneyMovementReversalRequest']).reason!),
+        ),
     ],
     ['POST', /^\/panel\/production\/rates$/, () => ({ body: sample.rateHistory[0] })],
     // A new order is not started: no work order is issued from it yet.

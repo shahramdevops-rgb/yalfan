@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { helpAddress, topicAddress } from '../src/features/help/help';
 import { accountAddress } from '../src/features/ledger/account';
+import { moneyAccountAddress, moneyAddress } from '../src/features/money/money';
 import { addressOf, jobTitle } from '../src/features/production/issueSteps';
 import { modelTitle } from '../src/features/production/orderForm';
 import { receiveAddress, workOrderAddress } from '../src/features/production/receiveSteps';
@@ -71,6 +72,20 @@ const screens: Screen[] = [
   { name: 'reports-work-out', path: '/reports/work-out', shows: t('issue.workOrder', { number: '۳۳' }) },
   { name: 'reports-balances', path: '/reports/balances', shows: sample.balances.contractors[3]!.contractor.fullName },
   { name: 'reports-quality', path: '/reports/quality', shows: sample.quality[3]!.contractor.fullName },
+  // The workshop's own accounts (7.1b): the list with what is in all; one with a row of each kind; one below zero, whose
+  // opening balance can be written; and the new one's form, which loads nothing.
+  { name: 'money', path: moneyAddress, shows: sample.moneyAccounts[0]!.name },
+  {
+    name: 'money-account',
+    path: moneyAccountAddress(sample.moneyAccounts[0]!.id),
+    shows: sample.moneyAccounts[0]!.name,
+  },
+  {
+    name: 'money-account-below-zero',
+    path: moneyAccountAddress(sample.moneyAccounts[2]!.id),
+    shows: t('moneyAccount.openingWrite'),
+  },
+  { name: 'money-account-new', path: `${moneyAddress}/new`, shows: null },
   { name: 'models', path: '/models', shows: sample.modelList[2]!.name },
   { name: 'model', path: `/models/${sample.model.id}`, shows: sample.model.name },
   // The category's own box: its list has loaded.

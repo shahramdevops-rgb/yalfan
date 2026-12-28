@@ -16,6 +16,9 @@ import { MaterialPage } from '../features/inventory/MaterialPage';
 import { MaterialsPage } from '../features/inventory/MaterialsPage';
 import { NewMaterialPage } from '../features/inventory/NewMaterialPage';
 import { AccountPage } from '../features/ledger/AccountPage';
+import { MoneyAccountPage } from '../features/money/MoneyAccountPage';
+import { MoneyAccountsPage } from '../features/money/MoneyAccountsPage';
+import { NewMoneyAccountPage } from '../features/money/NewMoneyAccountPage';
 import { NewPartyPage } from '../features/parties/NewPartyPage';
 import { PartyListPage } from '../features/parties/PartyListPage';
 import { PartyPage } from '../features/parties/PartyPage';
@@ -61,6 +64,11 @@ const router = createBrowserRouter([
           // The contractors' reports (2.11b, ADR 0043), a tab each in the address; for every staff role.
           { path: 'reports', element: <Navigate to="/reports/work-out" replace /> },
           { path: 'reports/:tab', element: <ReportsPage /> },
+          // The workshop's own bank accounts and cash (7.1b, ADR 0093): «not found» to anyone but the owner and
+          // the manager, and the API refuses them.
+          { path: 'money', element: <MoneyAccountsPage /> },
+          { path: 'money/new', element: <NewMoneyAccountPage /> },
+          { path: 'money/:id', element: <MoneyAccountPage /> },
           { path: 'models', element: <ModelsPage /> },
           { path: 'models/new', element: <NewModelPage /> },
           { path: 'models/:id', element: <ModelPage /> },

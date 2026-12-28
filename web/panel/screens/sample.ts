@@ -1650,3 +1650,188 @@ export const asked = {
     answer: 'می‌توانید کاری را که دستش مانده از او بگیرید و به کنتراتی دیگری بدهید.',
   } satisfies Schemas['HowToAnswer'],
 };
+
+type MoneyRow = Schemas['MoneyMovementDetails'];
+type MoneyKind = MoneyRow['kind'];
+
+/** One of the workshop's own accounts as the sample API keeps it: what is in it is its rows added up (ADR 0093). */
+export interface SampleMoneyAccount {
+  id: string;
+  name: string;
+  kind: Schemas['MoneyAccountKind'];
+  isActive: boolean;
+  openedOn: string;
+  /** In the order they were written; the API answers the last first. */
+  rows: MoneyRow[];
+}
+
+const melat = { id: id(7001), name: 'ملت کارگاه' };
+const till = { id: id(7002), name: 'صندوق' };
+const saman = { id: id(7003), name: 'سامان ۴۵۲۱' };
+
+const moneyRow = (
+  n: number,
+  number: number,
+  kind: MoneyKind,
+  amount: number,
+  occurredOn: string,
+  more: Partial<MoneyRow> = {},
+): MoneyRow => ({
+  id: id(7100 + n),
+  number,
+  kind,
+  amount,
+  occurredOn,
+  recordedAt: `${occurredOn}T08:00:00Z`,
+  reason: null,
+  otherAccount: null,
+  reverses: null,
+  reversedBy: null,
+  ...more,
+});
+
+/**
+ * The workshop's own accounts (7.1b, ADR 0093): a bank account with a row of each kind, one of them taken back and
+ * written again a day late; the cash, with the other sides of its transfers; one below zero, whose opening balance was
+ * never written; and an old one switched off.
+ */
+export const moneyAccounts: SampleMoneyAccount[] = [
+  {
+    ...melat,
+    kind: 'bank',
+    isActive: true,
+    openedOn: '2026-11-14',
+    rows: [
+      moneyRow(1, 1, 'opening', 850_000_000, '2026-11-14'),
+      moneyRow(2, 2, 'in', 240_000_000, '2026-11-16', { reason: 'فروش ۴۰ کوله' }),
+      moneyRow(3, 3, 'transfer', -50_000_000, '2026-11-17', { otherAccount: till }),
+      moneyRow(4, 4, 'out', -180_000_000, '2026-11-18', { reason: 'اجارهٔ آبان', reversedBy: id(7105) }),
+      moneyRow(5, 5, 'out', 180_000_000, '2026-11-18', {
+        recordedAt: '2026-11-19T08:00:00Z',
+        reason: 'یک صفر زیادی زدم',
+        reverses: id(7104),
+      }),
+      moneyRow(6, 6, 'out', -18_000_000, '2026-11-18', {
+        recordedAt: '2026-11-19T08:05:00Z',
+        reason: 'اجارهٔ آبان',
+      }),
+      moneyRow(7, 7, 'out', -126_500_000, '2026-11-22', { reason: 'خرید پارچهٔ برزنت' }),
+      moneyRow(8, 8, 'transfer', 20_000_000, '2026-11-24', { otherAccount: till }),
+    ],
+  },
+  {
+    ...till,
+    kind: 'cash',
+    isActive: true,
+    openedOn: '2026-11-14',
+    rows: [
+      moneyRow(11, 1, 'opening', 12_000_000, '2026-11-14'),
+      moneyRow(12, 2, 'transfer', 50_000_000, '2026-11-17', { otherAccount: melat }),
+      moneyRow(13, 3, 'out', -4_350_000, '2026-11-23', { reason: 'ناهار کارگاه' }),
+      moneyRow(14, 4, 'transfer', -20_000_000, '2026-11-24', { otherAccount: melat }),
+    ],
+  },
+  {
+    ...saman,
+    kind: 'bank',
+    isActive: true,
+    openedOn: '2026-11-21',
+    rows: [moneyRow(21, 1, 'out', -2_000_000, '2026-11-23', { reason: 'قبض برق' })],
+  },
+  { id: id(7004), name: 'صادرات قدیم', kind: 'bank', isActive: false, openedOn: '2026-11-14', rows: [] },
+];
+
+/** An account just added, with nothing in it yet. */
+export const newMoneyAccount = (name: string, kind: Schemas['MoneyAccountKind']): SampleMoneyAccount => ({
+  id: id(7005),
+  name,
+  kind,
+  isActive: true,
+  openedOn: today,
+  rows: [],
+});
+
+const summed = (rows: readonly MoneyRow[]) => rows.reduce((sum, row) => sum + row.amount, 0);
+
+/** An account as the API answers it. */
+export const moneyDetails = ({ rows, ...account }: SampleMoneyAccount): Schemas['MoneyAccountDetails'] => ({
+  ...account,
+  openingBalance: summed(rows.filter((row) => row.kind === 'opening')),
+  balance: summed(rows),
+  revision: rows.at(-1)?.number ?? 0,
+});
+
+/** The accounts once a row is written in one, and the other side of a transfer in the other. */
+export function withMoneyRow(
+  accounts: SampleMoneyAccount[],
+  accountId: string,
+  row: { kind: MoneyKind; amount: number; occurredOn: string; reason?: string; toAccountId?: string },
+): SampleMoneyAccount[] {
+  const from = accounts.find((each) => each.id === accountId)!;
+  const to = accounts.find((each) => each.id === row.toAccountId);
+  const made = accounts.reduce((count, each) => count + each.rows.length, 0) + 50;
+  const written = (n: number, account: SampleMoneyAccount, amount: number, other?: SampleMoneyAccount) => ({
+    ...account,
+    rows: [
+      ...account.rows,
+      moneyRow(n, moneyDetails(account).revision + 1, row.kind, amount, row.occurredOn, {
+        recordedAt: now.toISOString(),
+        reason: row.reason ?? null,
+        otherAccount: other ? { id: other.id, name: other.name } : null,
+      }),
+    ],
+  });
+  return accounts.map((each) =>
+    each === from
+      ? written(made, each, row.amount, to)
+      : each === to
+        ? written(made + 1, each, -row.amount, from)
+        : each,
+  );
+}
+
+/** The accounts once a row is taken back, in both of them when it is a transfer's. */
+export function withMoneyTakenBack(
+  accounts: SampleMoneyAccount[],
+  accountId: string,
+  movementId: string,
+  reason: string,
+): SampleMoneyAccount[] {
+  const row = accounts.find((each) => each.id === accountId)!.rows.find((each) => each.id === movementId)!;
+  const isSame = (account: SampleMoneyAccount, each: MoneyRow) =>
+    each.id === row.id ||
+    (account.id === row.otherAccount?.id && each.amount === -row.amount && each.occurredOn === row.occurredOn);
+  return accounts.map((account, index) => {
+    const taken = account.rows.find((each) => isSame(account, each));
+    if (!taken) {
+      return account;
+    }
+
+    const back: MoneyRow = {
+      ...taken,
+      id: id(7180 + index),
+      number: moneyDetails(account).revision + 1,
+      amount: -taken.amount,
+      recordedAt: now.toISOString(),
+      reason,
+      reverses: taken.id,
+    };
+    return {
+      ...account,
+      rows: [...account.rows.map((each) => (each === taken ? { ...each, reversedBy: back.id } : each)), back],
+    };
+  });
+}
+
+/** An account with more rows than a page holds: a payment of 1,000,000 Rial a row, after the opening balance. */
+export const longMoneyAccount: SampleMoneyAccount = {
+  ...moneyAccounts[0]!,
+  rows: [
+    moneyRow(200, 1, 'opening', 100_000_000, '2026-11-14'),
+    ...Array.from({ length: 24 }, (_, index) =>
+      moneyRow(201 + index, 2 + index, 'out', -1_000_000 - index * 10_000, '2026-11-20', {
+        reason: `خرج ${index + 1}`,
+      }),
+    ),
+  ],
+};

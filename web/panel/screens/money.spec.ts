@@ -1,0 +1,648 @@
+import { expect, test, type Page } from '@playwright/test';
+import { magnitude } from '@yalfan/shared/format/balance';
+import { formatDay } from '@yalfan/shared/format/dates';
+import { formatRial } from '@yalfan/shared/format/money';
+import { moneyAccountAddress, moneyAddress, movementTitle } from '../src/features/money/money';
+import { errorMessage, t } from '../src/shared/i18n/fa';
+import { onPage, onWholePixel, recordRequests } from './open';
+import * as sample from './sample';
+
+// Behaviour tests of the workshop's own accounts (task 7.1b, ADR 0093): money that came in, went out or went to another
+// account, a row taken back, an opening balance written again, a page that has gone stale, and nobody but the owner and
+// the manager. The names are one word each, which is how scripts/check.ps1 names a failed one.
+
+const [bank, till, saman, old] = sample.moneyAccounts as [
+  sample.SampleMoneyAccount,
+  sample.SampleMoneyAccount,
+  sample.SampleMoneyAccount,
+  sample.SampleMoneyAccount,
+];
+const path = (account: sample.SampleMoneyAccount) => moneyAccountAddress(account.id);
+
+const recordButton = (page: Page) => page.getByRole('button', { name: t('moneyForm.open'), exact: true });
+const form = (page: Page) => page.getByRole('form', { name: t('moneyForm.title') });
+const chip = (page: Page, name: string) => form(page).getByRole('button', { name, exact: true });
+const kind = (page: Page, which: 'in' | 'out' | 'transfer') => chip(page, t(`moneyForm.kind.${which}`));
+const save = (page: Page, which: 'in' | 'out' | 'transfer') =>
+  form(page).getByRole('button', { name: t(`moneyForm.save.${which}`) });
+const amount = (page: Page) => page.getByRole('textbox', { name: t('pay.amount') });
+const reason = (page: Page, which: 'in' | 'out') => page.getByLabel(t(`moneyForm.reason.${which}`));
+/** What is in the account, at the top of its page. */
+const balance = (page: Page) => page.getByRole('definition').first();
+/** What will be in it, in the open form. */
+const after = (page: Page) => form(page).getByRole('definition').last();
+const table = (page: Page) => page.getByRole('table', { name: t('moneyRows.title') });
+const rows = (page: Page) => table(page).getByRole('row');
+const dialog = (page: Page) => page.getByRole('dialog');
+const takeBackButton = (page: Page, row: sample.SampleMoneyAccount['rows'][number]) =>
+  page
+    .getByRole('button', {
+      name: t('movements.takeBackLabel', {
+        title: movementTitle(row),
+        amount: formatRial(magnitude(row.amount)),
+        date: formatDay(row.occurredOn),
+      }),
+      exact: true,
+    })
+    .filter({ visible: true });
+
+/** What was sent to the accounts, in order: the path's last word and the body. */
+function recordWrites(page: Page): unknown[] {
+  const sent: unknown[] = [];
+  page.on('request', (request) => {
+    const address = new URL(request.url()).pathname;
+    if (request.method() !== 'GET' && address.startsWith('/panel/money-accounts')) {
+      sent.push([address.split('/').at(-1), request.postDataJSON()]);
+    }
+  });
+  return sent;
+}
+
+/** Answers the reads of an account as another one, as someone else has left it. */
+async function answerAs(page: Page, account: sample.SampleMoneyAccount) {
+  const items = account.rows.toReversed();
+  await page.route(`**/panel/money-accounts/${account.id}`, (route) =>
+    route.fulfill({ json: sample.moneyDetails(account) }),
+  );
+  await page.route(`**/panel/money-accounts/${account.id}/movements?*`, (route) => {
+    const asked = Number(new URL(route.request().url()).searchParams.get('page'));
+    return route.fulfill({
+      json: { items: items.slice((asked - 1) * 20, asked * 20), totalCount: items.length, page: asked, pageSize: 20 },
+    });
+  });
+}
+
+test('money-out', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const sent = recordWrites(page);
+
+  await onPage(page, path(bank), bank.name, async () => {
+    await expect(balance(page)).toContainText(formatRial(915_500_000));
+
+    // From the keyboard alone: what happened, with nothing chosen, then the amount, the day as it stands, what for.
+    await recordButton(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(kind(page, 'in')).toBeFocused();
+    await expect(kind(page, 'in')).toHaveAttribute('aria-pressed', 'false');
+    await expect(amount(page)).toHaveCount(0);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Space');
+    await expect(amount(page)).toBeFocused();
+    await page.keyboard.type('15500000');
+    await expect(after(page)).toContainText(formatRial(900_000_000));
+    for (let press = 0; press < 4; press++) {
+      await page.keyboard.press('Enter');
+    }
+
+    await expect(reason(page, 'out')).toBeFocused();
+    await page.keyboard.type('قبض گاز');
+    await page.keyboard.press('Enter');
+    await expect(save(page, 'out')).toBeFocused();
+    expect(sent).toEqual([]);
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByText(t('moneyForm.done', { title: t('moneyRows.out') }))).toBeVisible();
+    await expect(balance(page)).toContainText(formatRial(900_000_000));
+    await expect(rows(page).nth(1)).toContainText(t('account.for', { reason: 'قبض گاز' }));
+    await expect(recordButton(page)).toBeFocused();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(sent).toEqual([
+      ['movements', { revision: 8, kind: 'out', amount: 15_500_000, occurredOn: sample.today, reason: 'قبض گاز' }],
+    ]);
+  });
+});
+
+test('money-refused', async ({ page }) => {
+  const sent = recordWrites(page);
+
+  await onPage(page, path(till), till.name, async () => {
+    await recordButton(page).click();
+    await kind(page, 'out').click();
+    await save(page, 'out').click();
+    await expect(form(page)).toContainText(t('pay.amountMissing'));
+    await expect(form(page)).toContainText(t('moneyForm.reasonMissing'));
+    await expect(amount(page)).toBeFocused();
+
+    // More than there is: told, and not refused.
+    await amount(page).fill('40000000');
+    await reason(page, 'out').fill('خرید زیپ');
+    await expect(after(page)).toContainText(t('moneyAccounts.belowZero'));
+    await expect(form(page)).toContainText(t('moneyForm.belowZero'));
+
+    // The day the account was added says what is in its balance already; one before it is refused, none sent.
+    await form(page).getByLabel(t('date.month')).selectOption('8');
+    await form(page).getByLabel(t('date.day')).selectOption('23');
+    await expect(form(page)).toContainText(t('moneyForm.firstDay', { name: till.name }));
+    await form(page).getByLabel(t('date.day')).selectOption('22');
+    await expect(form(page)).not.toContainText(t('moneyForm.firstDay', { name: till.name }));
+    await save(page, 'out').click();
+    await expect(form(page)).toContainText(errorMessage('money_account.occurred_before_opening'));
+    await expect(form(page).getByLabel(t('date.day'))).toBeFocused();
+    await page.mouse.move(0, 0);
+    await expect(page).toHaveScreenshot('money-refused.png', { fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    expect(sent).toEqual([]);
+
+    await amount(page).press('Escape');
+    await expect(form(page)).toHaveCount(0);
+    await expect(recordButton(page)).toBeFocused();
+  });
+});
+
+test('money-transfer', async ({ page }) => {
+  const sent = recordWrites(page);
+
+  await onPage(page, path(bank), bank.name, async () => {
+    await recordButton(page).click();
+
+    // Money from another account of the workshop's is not typed as money that came in: it would stay in both.
+    await kind(page, 'in').click();
+    await expect(form(page)).toContainText(
+      t('moneyForm.fromOwn', { transfer: t('moneyForm.kind.transfer') }).slice(0, 30),
+    );
+
+    // The one switched off is not offered, and with two to choose from none is chosen.
+    await kind(page, 'transfer').click();
+    await expect(chip(page, old.name)).toHaveCount(0);
+    await expect(chip(page, till.name)).toHaveAttribute('aria-pressed', 'false');
+    await amount(page).fill('5500000');
+    await save(page, 'transfer').click();
+    await expect(form(page)).toContainText(t('moneyForm.toMissing'));
+    await chip(page, till.name).click();
+    await expect(after(page)).toContainText(formatRial(910_000_000));
+    await page.mouse.move(0, 0);
+    await expect(page).toHaveScreenshot('money-transfer.png', { fullPage: true });
+    await save(page, 'transfer').click();
+
+    const title = t('moneyRows.transferTo', { name: till.name });
+    await expect(page.getByText(t('moneyForm.done', { title }))).toBeVisible();
+    await expect(balance(page)).toContainText(formatRial(910_000_000));
+    expect(sent).toEqual([
+      ['transfers', { revision: 8, toAccountId: till.id, amount: 5_500_000, occurredOn: sample.today }],
+    ]);
+
+    // Its row opens the other account, where the other side is.
+    await page.getByRole('link', { name: title }).filter({ visible: true }).first().click();
+    await expect(page).toHaveURL(new RegExp(`${path(till)}$`));
+    await expect(balance(page)).toContainText(formatRial(43_150_000));
+  });
+});
+
+test('money-transfer-one', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+
+  await onPage(page, path(bank), bank.name, async () => {
+    // One place it can go shows as chosen; none, and it is not offered.
+    await page.route('**/panel/money-accounts', (route) =>
+      route.fulfill({ json: [bank, till].map(sample.moneyDetails) }),
+    );
+    await page.reload();
+    await recordButton(page).click();
+    await kind(page, 'transfer').click();
+    await expect(chip(page, till.name)).toHaveAttribute('aria-pressed', 'true');
+
+    await page.route('**/panel/money-accounts', (route) => route.fulfill({ json: [bank].map(sample.moneyDetails) }));
+    await page.reload();
+    await recordButton(page).click();
+    await expect(kind(page, 'out')).toBeVisible();
+    await expect(kind(page, 'transfer')).toHaveCount(0);
+  });
+});
+
+test('money-transfer-day', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const sent = recordWrites(page);
+  const day = (date: string) => form(page).getByLabel(t('date.day')).selectOption(date);
+  const words = (message: 'beforeOther' | 'firstDayOther', which: 'in' | 'out') =>
+    t(`moneyForm.${message}.${which}`, {
+      name: saman.name,
+      other: bank.name,
+      kind: t(`moneyForm.kind.${which}`),
+    });
+
+  // An account added a week after the other: what moved before it is in its opening balance, and is still to be written
+  // in the older one, so the person is not told that there is nothing to write.
+  await onPage(page, path(bank), bank.name, async () => {
+    await recordButton(page).click();
+    await kind(page, 'transfer').click();
+    await chip(page, saman.name).click();
+    await amount(page).fill('4000000');
+    await form(page).getByLabel(t('date.month')).selectOption('8');
+    await day('30');
+    await expect(form(page)).toContainText(words('firstDayOther', 'out'));
+    await day('29');
+    await expect(form(page)).not.toContainText(words('firstDayOther', 'out'));
+    await save(page, 'transfer').click();
+    await expect(form(page)).toContainText(words('beforeOther', 'out'));
+    // It was of that account alone, so choosing another takes it away.
+    await chip(page, till.name).click();
+    await expect(form(page)).not.toContainText(words('beforeOther', 'out'));
+
+    await page.goto(path(saman));
+    await recordButton(page).click();
+    await kind(page, 'transfer').click();
+    await chip(page, bank.name).click();
+    await amount(page).fill('4000000');
+    await form(page).getByLabel(t('date.month')).selectOption('8');
+    await day('29');
+    await save(page, 'transfer').click();
+    await expect(form(page)).toContainText(words('beforeOther', 'in'));
+    expect(sent).toEqual([]);
+  });
+});
+
+test('money-from-closed', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+
+  await onPage(
+    page,
+    path(bank),
+    bank.name,
+    async () => {
+      // The only other account is switched off: nothing is moved to it, and what is left in it is still moved from it.
+      await recordButton(page).click();
+      await expect(kind(page, 'transfer')).toHaveCount(0);
+      await kind(page, 'in').click();
+      await expect(form(page)).toContainText(t('moneyForm.fromOwn', { transfer: t('moneyForm.kind.transfer') }));
+    },
+    async () => {
+      await page.route('**/panel/money-accounts', (route) =>
+        route.fulfill({ json: [bank, old].map(sample.moneyDetails) }),
+      );
+    },
+  );
+});
+
+test('money-take-back', async ({ page }) => {
+  const sent = recordWrites(page);
+  const transfer = bank.rows[7]!;
+
+  await onPage(page, path(bank), bank.name, async () => {
+    await takeBackButton(page, transfer).click();
+    await expect(page.getByLabel(t('movements.takeBackReason'))).toBeFocused();
+    await expect(dialog(page)).toContainText(t('moneyRows.takeBackTransfer', { name: till.name }));
+    await expect(dialog(page)).toContainText(formatRial(895_500_000));
+    const confirm = dialog(page).getByRole('button', {
+      name: t('movements.takeBackSave', { title: movementTitle(transfer) }),
+    });
+    await confirm.click();
+    await expect(dialog(page)).toContainText(t('movements.takeBackReasonMissing'));
+    expect(sent).toEqual([]);
+    await page.getByLabel(t('movements.takeBackReason')).fill('دو بار ثبت شده بود');
+    await onWholePixel(page, dialog(page));
+    await expect(page).toHaveScreenshot('money-take-back.png');
+    await confirm.click();
+
+    await expect(page.getByText(t('movements.takenBack', { title: movementTitle(transfer) }))).toBeVisible();
+    await expect(page.getByRole('heading', { name: t('moneyRows.title') })).toBeFocused();
+    await expect(balance(page)).toContainText(formatRial(895_500_000));
+    await expect(takeBackButton(page, transfer)).toHaveCount(0);
+    expect(sent).toEqual([['reversal', { revision: 8, reason: 'دو بار ثبت شده بود' }]]);
+  });
+});
+
+test('money-rows', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the table is for a wide screen');
+
+  await onPage(page, path(bank), bank.name, async () => {
+    // The head, then the last written first; money in one column or the other, and only a row that stands taken back.
+    await expect(rows(page)).toHaveCount(9);
+    const cells = (row: number) => rows(page).nth(row).getByRole('cell');
+    await expect(cells(1).nth(2)).toContainText(formatRial(20_000_000));
+    await expect(cells(1).nth(3)).toBeEmpty();
+    await expect(cells(2).nth(2)).toBeEmpty();
+    await expect(cells(2).nth(3)).toContainText(formatRial(126_500_000));
+    // The row that takes one back stands in its column, with a minus, and says why.
+    await expect(cells(4).nth(2)).toBeEmpty();
+    await expect(cells(4).nth(3)).toContainText(formatRial(-180_000_000));
+    await expect(cells(4).nth(1)).toContainText(t('workOrder.reason', { reason: 'یک صفر زیادی زدم' }));
+    await expect(cells(5).nth(1)).toContainText(t('workOrder.reversed'));
+    await expect(table(page).getByRole('button')).toHaveCount(6);
+  });
+});
+
+test('money-opening', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const sent = recordWrites(page);
+  const write = page.getByRole('button', { name: t('moneyAccount.openingWrite') });
+  const openingForm = page.getByRole('form', { name: t('moneyRows.opening') });
+
+  await onPage(page, path(saman), t('moneyAccount.openingWrite'), async () => {
+    await expect(page.getByText(t('moneyAccount.belowZeroNote'))).toBeVisible();
+    await write.click();
+    await expect(amount(page)).toBeFocused();
+    await openingForm.getByRole('button', { name: t('openingForm.save') }).click();
+    await expect(openingForm).toContainText(t('pay.amountMissing'));
+    await amount(page).fill('30000000');
+    await openingForm.getByRole('button', { name: t('openingForm.save') }).click();
+    await expect(balance(page)).toContainText(formatRial(28_000_000));
+    await expect(page.getByText(t('moneyAccount.belowZeroNote'))).toHaveCount(0);
+    await expect(write).toHaveCount(0);
+
+    // A wrong one is taken back, and the focus goes to where the right one is written, which is in sight.
+    await page
+      .getByRole('button', { name: new RegExp(`^${t('movements.takeBack')} ${t('moneyRows.opening')}`) })
+      .filter({ visible: true })
+      .click();
+    await expect(dialog(page)).toContainText(t('moneyRows.takeBackOpening'));
+    await page.getByLabel(t('movements.takeBackReason')).fill('مبلغ اشتباه بود');
+    await dialog(page)
+      .getByRole('button', { name: t('movements.takeBackSave', { title: t('moneyRows.opening') }) })
+      .click();
+    await expect(write).toBeFocused();
+    await expect(write).toBeInViewport();
+    expect(sent).toEqual([
+      ['opening', { revision: 1, amount: 30_000_000 }],
+      ['reversal', { revision: 2, reason: 'مبلغ اشتباه بود' }],
+    ]);
+  });
+});
+
+test('money-stale', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+
+  await onPage(page, path(bank), bank.name, async () => {
+    await page.route('**/panel/money-accounts/*/movements', (route) =>
+      route.fulfill({ status: 409, json: { code: 'money_account.changed' } }),
+    );
+
+    // Refused for the other account's sake alone, or for a row that did not land: nothing new to look at, so the form
+    // stays as it was typed and says to send it again.
+    await recordButton(page).click();
+    await kind(page, 'in').click();
+    await amount(page).fill('7000000');
+    await reason(page, 'in').fill('فروش دو کیف');
+    await save(page, 'in').click();
+    await expect(form(page).getByRole('alert')).toHaveText(errorMessage('money_account.changed'));
+    await expect(amount(page)).toHaveValue('۷٬۰۰۰٬۰۰۰');
+    await expect(page.getByText(t('moneyAccount.changed'))).toHaveCount(0);
+
+    // Someone else wrote a row meanwhile: the form closes on the account as it is now, and it is said.
+    const [now] = sample.withMoneyRow(sample.moneyAccounts, bank.id, {
+      kind: 'in',
+      amount: 7_000_000,
+      occurredOn: sample.today,
+      reason: 'فروش دو کیف',
+    });
+    await answerAs(page, now!);
+    await save(page, 'in').click();
+    await expect(page.getByRole('alert')).toContainText(t('moneyAccount.changed'));
+    await expect(form(page)).toHaveCount(0);
+    await expect(balance(page)).toContainText(formatRial(922_500_000));
+    await expect(rows(page).nth(1)).toContainText('فروش دو کیف');
+  });
+});
+
+test('money-unread', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+
+  await onPage(page, path(till), till.name, async () => {
+    // Saved, and the line went before its rows could be read again: what is in the account is right all the same, the
+    // rows say they are not, and the form has closed, so it is not sent twice.
+    await recordButton(page).click();
+    await kind(page, 'in').click();
+    await amount(page).fill('2350000');
+    await reason(page, 'in').fill('فروش یک کیف');
+    await page.route('**/panel/money-accounts/*/movements?*', (route) => route.abort());
+    await save(page, 'in').click();
+    await expect(page.getByText(t('moneyForm.done', { title: t('moneyRows.in') }))).toBeVisible({ timeout: 10_000 });
+    await expect(form(page)).toHaveCount(0);
+    await expect(balance(page)).toContainText(formatRial(40_000_000));
+    await expect(page.getByRole('alert').filter({ hasText: t('moneyAccount.unread') })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: errorMessage('network.unreachable') })).toBeVisible();
+
+    // Nothing more is typed beside rows that lack the last one: they are read first, by the button that has the focus.
+    const read = page.getByRole('button', { name: t('moneyAccount.readRows') });
+    await expect(recordButton(page)).toHaveCount(0);
+    await expect(takeBackButton(page, till.rows.at(-1)!)).toBeDisabled();
+    await expect(read).toBeFocused();
+    await page.unroute('**/panel/money-accounts/*/movements?*');
+    await page.keyboard.press('Enter');
+    await expect(rows(page).nth(1)).toContainText('فروش یک کیف');
+    await expect(recordButton(page)).toBeFocused();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    // Its own row, so nobody else's is told of.
+    await expect(page.getByText(t('moneyAccount.changed'))).toHaveCount(0);
+  });
+});
+
+test('money-refused-unread', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+
+  await onPage(page, path(bank), bank.name, async () => {
+    // Refused for a row written meanwhile, and the line went before it could be read: it may be this very one, saved with
+    // its answer lost, so the person is told of the line and not to send it again.
+    await recordButton(page).click();
+    await kind(page, 'in').click();
+    await amount(page).fill('7000000');
+    await reason(page, 'in').fill('فروش دو کیف');
+    await page.route('**/panel/money-accounts/*/movements', (route) =>
+      route.fulfill({ status: 409, json: { code: 'money_account.changed' } }),
+    );
+    await page.route('**/panel/money-accounts/*/movements?*', (route) => route.abort());
+    await save(page, 'in').click();
+    await expect(form(page)).toContainText(errorMessage('network.unreachable'), { timeout: 10_000 });
+    await expect(form(page)).not.toContainText(errorMessage('money_account.changed'));
+    await expect(amount(page)).toHaveValue('۷٬۰۰۰٬۰۰۰');
+  });
+});
+
+test('money-kept', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const asked = recordRequests(page);
+
+  await onPage(page, moneyAddress, bank.name, async () => {
+    // An account is read once as it opens.
+    const before = asked.length;
+    await page.getByRole('link', { name: bank.name }).filter({ visible: true }).first().click();
+    await expect(rows(page)).toHaveCount(9);
+    await page.waitForLoadState('networkidle');
+    expect(asked.slice(before).filter((each) => each.includes('/movements'))).toHaveLength(1);
+
+    // With the line down, what was there when the pages were last open is not shown as what is there now.
+    await page.route('**/panel/money-accounts**', (route) => route.abort());
+    await page.route('**/panel/money-accounts/**', (route) => route.abort());
+    await page.getByRole('link', { name: t('moneyAccounts.back') }).click();
+    await expect(page.getByRole('alert')).toHaveText(errorMessage('network.unreachable'), { timeout: 10_000 });
+    await expect(page.getByText(formatRial(951_150_000))).toHaveCount(0);
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveText(errorMessage('network.unreachable'), { timeout: 10_000 });
+    await expect(page.getByText(formatRial(915_500_000))).toHaveCount(0);
+
+    await page.unroute('**/panel/money-accounts**');
+    await page.unroute('**/panel/money-accounts/**');
+    await page.getByRole('button', { name: t('list.retry') }).click();
+    await expect(balance(page)).toContainText(formatRial(915_500_000));
+  });
+});
+
+test('money-left', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const { longMoneyAccount: long } = sample;
+
+  await onPage(
+    page,
+    `${path(long)}?page=2`,
+    long.name,
+    async () => {
+      // Left while a row is being taken back: the page opened meanwhile keeps its own address.
+      let answer = () => {};
+      const answered = new Promise<void>((resolve) => (answer = resolve));
+      await page.route('**/reversal', async (route) => {
+        await answered;
+        await route.fulfill({ json: { ...sample.moneyDetails(long), revision: 26 } });
+      });
+      await takeBackButton(page, long.rows[1]!).click();
+      await page.getByLabel(t('movements.takeBackReason')).fill('اشتباه بود');
+      await dialog(page)
+        .getByRole('button', { name: t('movements.takeBackSave', { title: t('moneyRows.out') }) })
+        .click();
+      // The dialog holds the page while it saves, so the person leaves by the address of a list, within the app.
+      await page.evaluate(() => {
+        window.history.pushState(null, '', '/contractors?page=1&search=a');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      await expect(page).toHaveURL(/search=a/);
+      answer();
+      await expect(page.getByText(t('movements.takenBack', { title: t('moneyRows.out') }))).toBeVisible();
+      await expect(page).toHaveURL(/search=a/);
+    },
+    () => answerAs(page, long),
+  );
+});
+
+test('money-pages', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const { longMoneyAccount: long } = sample;
+  const sent = recordWrites(page);
+
+  await onPage(
+    page,
+    path(long),
+    long.name,
+    async () => {
+      await expect(rows(page)).toHaveCount(21);
+      await page.getByRole('button', { name: t('pager.next') }).click();
+      await expect(rows(page)).toHaveCount(6);
+      await expect(page).toHaveURL(/page=2$/);
+      await expect(page.getByRole('heading', { name: t('moneyRows.title') })).toBeInViewport();
+
+      // An old row is taken back from its own page, by the number of the last row of all.
+      await takeBackButton(page, long.rows[1]!).click();
+      await page.getByLabel(t('movements.takeBackReason')).fill('اشتباه بود');
+      await dialog(page)
+        .getByRole('button', { name: t('movements.takeBackSave', { title: t('moneyRows.out') }) })
+        .click();
+      await expect.poll(() => sent).toEqual([['reversal', { revision: 25, reason: 'اشتباه بود' }]]);
+      await expect(dialog(page)).toContainText(errorMessage('money_account.changed'));
+      await page.keyboard.press('Escape');
+
+      // A new row is typed beside the last ones, or one already there would be typed again.
+      await page.goto(`${path(long)}?page=2`);
+      await expect(rows(page)).toHaveCount(6);
+      await recordButton(page).click();
+      await expect(rows(page)).toHaveCount(21);
+      await expect(kind(page, 'in')).toBeVisible();
+      await expect(page).not.toHaveURL(/page=/);
+    },
+    () => answerAs(page, long),
+  );
+});
+
+test('money-new', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const sent = recordWrites(page);
+  const saveNew = page.getByRole('button', { name: t('newMoneyAccount.save') });
+  const name = page.getByLabel(t('newMoneyAccount.name'));
+  const opening = page.getByRole('textbox', { name: t('newMoneyAccount.opening') });
+
+  await onPage(page, moneyAddress, bank.name, async () => {
+    // What is in all of them, the one below zero and the one switched off counted too.
+    await expect(balance(page)).toContainText(formatRial(951_150_000));
+    await page.getByRole('link', { name: t('moneyAccounts.new') }).click();
+    await expect(name).toBeFocused();
+    await saveNew.click();
+    await expect(page.getByText(errorMessage('money_account.name_required'))).toBeVisible();
+    await expect(page.getByText(t('newMoneyAccount.kindMissing'))).toBeVisible();
+    await expect(page.getByText(t('newMoneyAccount.openingMissing'))).toBeVisible();
+    expect(sent).toEqual([]);
+
+    await name.fill(till.name);
+    await page.getByRole('button', { name: t('moneyKind.cash') }).click();
+    // An empty one is said to be: zero is an answer, and nothing is not.
+    await opening.fill('0');
+    await saveNew.click();
+    await expect(page.getByText(errorMessage('money_account.name_taken'))).toBeVisible();
+    await expect(name).toBeFocused();
+    await name.fill('صندوق فروشگاه');
+    await saveNew.click();
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('صندوق فروشگاه');
+    await expect(page.getByText(t('moneyRows.empty'))).toBeVisible();
+    await expect(page.getByRole('button', { name: t('moneyAccount.openingWrite') })).toBeVisible();
+    expect(sent.at(-1)).toEqual(['money-accounts', { name: 'صندوق فروشگاه', kind: 'cash', openingBalance: 0 }]);
+    // The form is not a step to go back to.
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`${moneyAddress}$`));
+  });
+});
+
+test('money-settings', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const sent = recordWrites(page);
+
+  await onPage(page, path(bank), bank.name, async () => {
+    await page.getByRole('heading', { level: 1 }).getByRole('button').click();
+    await page.getByLabel(t('list.renameLabel', { name: bank.name })).fill('ملت ۴۵۲۱');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('ملت ۴۵۲۱');
+    const cash = page.getByRole('button', { name: t('moneyKind.cash'), exact: true });
+    await cash.click();
+    await expect(cash).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('switch', { name: t('list.activeLabel', { name: 'ملت ۴۵۲۱' }) }).click();
+    await expect(page.getByText(t('moneyAccount.inactiveNote'))).toBeVisible();
+    // A closed account's last money still goes somewhere (ADR 0093 point 15).
+    await expect(recordButton(page)).toBeEnabled();
+    expect(sent).toEqual([
+      [bank.id, { name: 'ملت ۴۵۲۱', kind: 'bank' }],
+      [bank.id, { name: 'ملت ۴۵۲۱', kind: 'cash' }],
+      ['deactivate', null],
+    ]);
+  });
+});
+
+test('money-roles', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const signedInAs = async (role: 'manager' | 'operator') => {
+    await page.route('**/panel/auth/refresh', (route) =>
+      route.fulfill({ json: { ...sample.session, user: { ...sample.session.user, role } } }),
+    );
+    await page.route('**/panel/auth/me', (route) => route.fulfill({ json: { ...sample.owner, role } }));
+  };
+  const inMenu = page.getByRole('link', { name: t('nav.money'), exact: true });
+  const sent = recordRequests(page);
+
+  await onPage(
+    page,
+    moneyAddress,
+    t('notFound.title'),
+    async () => {
+      // Nothing of it for the operator: not in the menu, no page, and nothing asked of the API.
+      await expect(page.getByRole('link', { name: t('nav.reports'), exact: true })).toBeVisible();
+      await expect(inMenu).toHaveCount(0);
+      for (const address of [path(bank), `${moneyAddress}/new`]) {
+        await page.goto(address);
+        await expect(page.getByText(t('notFound.title'))).toBeVisible();
+      }
+
+      expect(sent.filter((each) => each.includes('money-accounts'))).toEqual([]);
+
+      await signedInAs('manager');
+      await page.goto('/');
+      await inMenu.click();
+      await expect(balance(page)).toContainText(formatRial(951_150_000));
+    },
+    () => signedInAs('operator'),
+  );
+});
