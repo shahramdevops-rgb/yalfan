@@ -182,6 +182,12 @@ test('help-operator', async ({ page, isMobile }) => {
         .filter({ hasText: findTopic('correct-delivery')!.title })
         .click();
       await expect(page.getByText(t('help.managersOnly'))).toBeVisible();
+      await expect(page.getByRole('link', { name: t('help.open', { page: t('reports.tab.work-out') }) })).toBeVisible();
+
+      // Nor are they led to a page they have no way into.
+      await page.goto(topicAddress('record-money'));
+      await expect(page.getByText(t('help.managersOnly'))).toBeVisible();
+      await expect(page.getByRole('link', { name: t('help.open', { page: t('nav.money') }) })).toHaveCount(0);
     },
     async () => {
       await page.route('**/panel/auth/refresh', (route) =>

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { accountAddress } from '../src/features/ledger/account';
 import { formatRial } from '@yalfan/shared/format/money';
+import { moneyAddress } from '../src/features/money/money';
 import { errorMessage, t } from '../src/shared/i18n/fa';
 import { onPage, onWholePixel } from './open';
 import * as sample from './sample';
@@ -23,6 +24,12 @@ const payForm = (page: Page) => page.getByRole('form', { name: t('pay.title', { 
 const amountField = (page: Page) => payForm(page).getByLabel(new RegExp(`^${t('pay.amount')} `));
 const dayList = (page: Page) => payForm(page).getByLabel(t('date.day'));
 const kindChip = (page: Page, kind: Kind) => payForm(page).getByRole('button', { name: kindName(kind), exact: true });
+/** The workshop's accounts a payment can leave, and the last payment's (7.1c). */
+const [melat, saman] = sample.paymentAccounts(sample.moneyAccounts).accounts as [
+  { id: string; name: string },
+  { id: string; name: string },
+];
+const fromChip = (page: Page, name: string) => payForm(page).getByRole('button', { name, exact: true });
 const save = (page: Page, kind: Kind) =>
   payForm(page).getByRole('button', { name: t('pay.save', { kind: kindName(kind) }) });
 const question = (page: Page) => page.getByRole('alertdialog');
@@ -70,6 +77,11 @@ async function answerAccount(page: Page, change: Partial<typeof account>) {
   await page.route(`**/panel/ledger/contractors/${account.contractor.id}`, (route) =>
     route.fulfill({ json: { ...account, ...change } }),
   );
+}
+
+/** Answers which of the workshop's accounts a payment can leave as something else. */
+async function answerAccounts(page: Page, accounts: { id: string; name: string }[], lastPaidFrom: string | null) {
+  await page.route('**/panel/ledger/payment-accounts', (route) => route.fulfill({ json: { accounts, lastPaidFrom } }));
 }
 
 /** Answers one write with a refusal. */
@@ -214,9 +226,10 @@ test.describe('one width', () => {
       await page.keyboard.press('Escape');
       await expect(openPay(page)).toBeFocused();
       await page.keyboard.press('Enter');
+      await expect(fromChip(page, melat.name)).toBeVisible();
 
       // Through to the button with Enter alone: an amount left out is refused, and nothing is asked.
-      for (let field = 0; field < 5; field++) {
+      for (let field = 0; field < 6; field++) {
         await page.keyboard.press('Enter');
       }
       await expect(save(page, 'payment')).toBeFocused();
@@ -226,6 +239,10 @@ test.describe('one width', () => {
       await expect(question(page)).toHaveCount(0);
 
       await page.keyboard.type('۳۰۰۰۰۰۰');
+      await page.keyboard.press('Enter');
+      // The account the last payment left is ticked, so Enter goes past it.
+      await expect(fromChip(page, melat.name)).toHaveAttribute('aria-pressed', 'true');
+      await expect(fromChip(page, melat.name)).toBeFocused();
       await page.keyboard.press('Enter');
       await page.keyboard.type('۱۲۳ ۴۵۶');
       // The day, month and year are today's.
@@ -241,6 +258,7 @@ test.describe('one width', () => {
       await expect(question(page)).toContainText('سیصد هزار تومان');
       await expect(question(page)).toContainText('•••• ۲۰۰۲');
       await expect(question(page)).toContainText('۱۲۳ ۴۵۶');
+      await expect(question(page)).toContainText(melat.name);
       await expect(question(page)).toContainText(t('account.reworkNote', { name: him, count: '۱۰' }));
       await expect(question(page)).toContainText(formatRial(2_000_000));
       await expect(confirm(page, 'pay.saveAnyway', 'payment')).toBeVisible();
@@ -267,7 +285,14 @@ test.describe('one width', () => {
       expect(sent).toEqual([
         [
           'transfers',
-          { revision: 9, kind: 'payment', amount: 3_000_000, paidOn: sample.today, bankReference: '۱۲۳ ۴۵۶' },
+          {
+            revision: 9,
+            kind: 'payment',
+            amount: 3_000_000,
+            fromAccountId: melat.id,
+            paidOn: sample.today,
+            bankReference: '۱۲۳ ۴۵۶',
+          },
         ],
       ]);
     };
@@ -311,7 +336,17 @@ test.describe('one width', () => {
       await confirm(page, 'pay.save', 'advance').click();
       await expect(payForm(page)).toHaveCount(0);
       expect(sent).toEqual([
-        ['transfers', { revision: 9, kind: 'advance', amount: 2_000_000, paidOn: sample.today, bankReference: null }],
+        [
+          'transfers',
+          {
+            revision: 9,
+            kind: 'advance',
+            amount: 2_000_000,
+            fromAccountId: melat.id,
+            paidOn: sample.today,
+            bankReference: null,
+          },
+        ],
       ]);
     };
     await onPage(page, path, title, steps, () => answerAccount(page, { balance: -700_000, reworkOutstanding: 0 }));
@@ -371,6 +406,150 @@ test.describe('one width', () => {
       expect(sent).toEqual([['deductions', { revision: 9, amount: 400_000, reason: 'یک تکهٔ خراب برگهٔ کار ۱۹' }]]);
     };
     await onPage(page, path, title, steps, () => answerAccount(page, noIban));
+  });
+
+  test('pay-from', async ({ page }) => {
+    const sent = recordWrites(page);
+    const steps = async () => {
+      // No payment left one of these yet: none is ticked, and it is asked for before anything else is.
+      await openPay(page).click();
+      await expect(fromChip(page, saman.name)).toHaveAttribute('aria-pressed', 'false');
+      await amountField(page).fill('1000000');
+      await save(page, 'payment').click();
+      await expect(payForm(page).getByText(t('pay.fromMissing'))).toBeVisible();
+      await expect(fromChip(page, melat.name)).toBeFocused();
+      await expect(question(page)).toHaveCount(0);
+
+      await fromChip(page, saman.name).click();
+      await expect(payForm(page).getByText(t('pay.fromMissing'))).toHaveCount(0);
+      await save(page, 'payment').click();
+      await expect(question(page)).toContainText(saman.name);
+      await expect(question(page)).not.toContainText(melat.name);
+      await confirm(page, 'pay.saveAnyway', 'payment').click();
+      await expect(payForm(page)).toHaveCount(0);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toEqual(['transfers', expect.objectContaining({ fromAccountId: saman.id })]);
+
+      // The next one starts with it. The ledger says it, and says nothing of a payment recorded before the accounts were.
+      await openPay(page).click();
+      await expect(fromChip(page, saman.name)).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('Escape');
+      await ledgerButton(page, '۱۱').click();
+      await expect(rows(page).nth(1)).toContainText(t('account.sentFrom', { name: saman.name }));
+      await expect(rows(page).nth(2)).toContainText(t('account.sentFrom', { name: melat.name }));
+      await expect(page.getByRole('table').getByText(/^از حساب/)).toHaveCount(2);
+    };
+    await onPage(page, path, title, steps, () => answerAccounts(page, [melat, saman], null));
+  });
+
+  test('pay-from-back', async ({ page }) => {
+    await onPage(page, path, title, async () => {
+      // Paid out of the wrong account and taken back: the next one starts with the last that stands, not with the mistake.
+      await openPay(page).click();
+      await amountField(page).fill('1000000');
+      await fromChip(page, saman.name).click();
+      await save(page, 'payment').click();
+      await confirm(page, 'pay.saveAnyway', 'payment').click();
+      await expect(payForm(page)).toHaveCount(0);
+      await ledgerButton(page, '۱۱').click();
+      await takeBackPayment(page).first().click();
+      await takeBackReason(page).fill('از حساب دیگری رفته بود');
+      await takeBackSave(page).click();
+      await expect(takeBackDialog(page)).toHaveCount(0);
+      await openPay(page).click();
+      await expect(fromChip(page, melat.name)).toHaveAttribute('aria-pressed', 'true');
+      await expect(fromChip(page, saman.name)).toHaveAttribute('aria-pressed', 'false');
+    });
+  });
+
+  test('pay-from-one', async ({ page }) => {
+    const sent = recordWrites(page);
+    const steps = async () => {
+      // With one account there is nothing to ask: it is only said, in the form and in the summary.
+      await askPayment(page, '1000000');
+      await expect(payForm(page).getByText(melat.name)).toBeVisible();
+      await expect(fromChip(page, melat.name)).toHaveCount(0);
+      await expect(question(page)).toContainText(melat.name);
+      await confirm(page, 'pay.saveAnyway', 'payment').click();
+      await expect(payForm(page)).toHaveCount(0);
+      expect(sent[0]).toEqual(['transfers', expect.objectContaining({ fromAccountId: melat.id })]);
+    };
+    await onPage(page, path, title, steps, () => answerAccounts(page, [melat], null));
+  });
+
+  test('pay-from-none', async ({ page }) => {
+    const sent = recordWrites(page);
+    const steps = async () => {
+      // No bank account yet: no money is recorded, and the operator is told whom to ask; a deduction moves none.
+      await openPay(page).click();
+      await expect(payForm(page).getByText(t('pay.noAccount'))).toBeVisible();
+      await expect(payForm(page).getByText(t('pay.noAccountAsk', { page: t('moneyAccounts.title') }))).toBeVisible();
+      await expect(payForm(page).getByRole('link')).toHaveCount(0);
+      await expect(amountField(page)).toHaveCount(0);
+      await expect(save(page, 'payment')).toHaveCount(0);
+      await expect(kindChip(page, 'payment')).toBeFocused();
+
+      await kindChip(page, 'deduction').click();
+      await amountField(page).fill('400000');
+      await payForm(page).getByLabel(t('pay.reason')).fill('یک تکهٔ خراب');
+      await save(page, 'deduction').click();
+      await confirm(page, 'pay.save', 'deduction').click();
+      await expect(payForm(page)).toHaveCount(0);
+      expect(sent).toHaveLength(1);
+
+      // The owner and the manager add it themselves.
+      await signedInAs(page, 'manager');
+      await page.reload();
+      await openPay(page).click();
+      await expect(payForm(page).getByText(t('pay.noAccount'))).toBeVisible();
+      await expect(payForm(page).getByText(t('pay.noAccountAsk', { page: t('moneyAccounts.title') }))).toHaveCount(0);
+      await expect(
+        payForm(page).getByRole('link', { name: t('pay.toAccounts', { page: t('moneyAccounts.title') }) }),
+      ).toHaveAttribute('href', moneyAddress);
+    };
+    await onPage(page, path, title, steps, async () => {
+      await signedInAs(page, 'operator');
+      await answerAccounts(page, [], null);
+    });
+  });
+
+  test('pay-from-unread', async ({ page }) => {
+    const steps = async () => {
+      // The accounts could not be read: nothing is saved without one, what was typed stays, and they are asked for again.
+      await openPay(page).click();
+      await amountField(page).fill('1000000');
+      const failed = payForm(page).getByRole('alert');
+      await expect(failed).toHaveText(errorMessage('network.unreachable'), { timeout: 10_000 });
+      await expect(save(page, 'payment')).toBeDisabled();
+      await page.unroute('**/panel/ledger/payment-accounts');
+      await payForm(page)
+        .getByRole('button', { name: t('list.retry') })
+        .click();
+      await expect(fromChip(page, melat.name)).toHaveAttribute('aria-pressed', 'true');
+      await expect(amountField(page)).toHaveValue('۱٬۰۰۰٬۰۰۰');
+      await expect(save(page, 'payment')).toBeEnabled();
+      // The button pressed is gone; the focus stays in the form.
+      await expect(kindChip(page, 'payment')).toBeFocused();
+    };
+    await onPage(page, path, title, steps, async () => {
+      await page.route('**/panel/ledger/payment-accounts', (route) => route.abort());
+    });
+  });
+
+  test('pay-from-gone', async ({ page }) => {
+    await onPage(page, path, title, async () => {
+      // Made the cash meanwhile, it is a payment's no longer: said beside the accounts, read again, with the rest kept.
+      await refuse(page, '**/transfers', 404, 'ledger.payment_account_not_found');
+      await askPayment(page, '1000000');
+      await answerAccounts(page, [saman, { id: sample.account.contractor.id, name: 'تجارت' }], null);
+      await confirm(page, 'pay.saveAnyway', 'payment').click();
+      await expect(payForm(page).getByText(errorMessage('ledger.payment_account_not_found'))).toBeVisible();
+      await expect(fromChip(page, melat.name)).toHaveCount(0);
+      await expect(fromChip(page, saman.name)).toHaveAttribute('aria-pressed', 'false');
+      await expect(fromChip(page, saman.name)).toBeFocused();
+      await expect(amountField(page)).toHaveValue('۱٬۰۰۰٬۰۰۰');
+      await expect(changed(page)).toHaveCount(0);
+    });
   });
 
   test('pay-refused', async ({ page }) => {

@@ -149,10 +149,11 @@ this (only the colours are checked by a test); the review does.
 - Both apps and the SMS say the workshop's words alike: a work order is «برگهٔ کار», never a bare
   «برگه», and a credit is «کم‌پرداخت», never «جبران» (task 10.1c, `docs/design/sms.md`);
   `web/checks/words.test.ts` refuses either old word in any string of either app.
-- A screen whose steps change changes its piece of the how-to in the same task (`src/shared/i18n/help.fa.ts`, ADR 0091), when
-  it has one: the operator and the assistant (3.11, ADR 0092) go by it, and `npm test` then rewrites the assistant's copy,
-  `how-to.fa.json`, to be committed with it. A new job gets none since 1405/10/06, unless the assistant's kept questions
-  show one missing (roadmap, 3.5c). A button's new name needs nothing, since the how-to reads it from `fa.ts`.
+- The how-to is never behind the program (the developer, 1405/10/07: «همیشه راهنما رو بروز رسانی کن که هیچ موقع عقب نمونه از
+  برنامه»): a screen whose steps change changes its piece in the same task, and a new job gets one of its own
+  (`src/shared/i18n/help.fa.ts`, ADR 0091), with two or three questions as people ask them in `help.test.ts`. The operator and
+  the assistant (3.11, ADR 0092) go by it, and `npm test` then rewrites the assistant's copy, `how-to.fa.json`, to be committed
+  with it. A button's new name needs nothing, since the how-to reads it from `fa.ts`.
 - One `h1` per page; card titles are `h2`.
 - A form checks its own fields and says what is wrong in Persian (`noValidate`), and a refused
   save puts the focus on the first wrong field: one marked `aria-invalid`, or the first control

@@ -702,17 +702,24 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         return { body: account };
       },
     ],
-    // What is typed on the account's own page (2.10).
+    // What is typed on the account's own page (2.10), and which of the workshop's accounts it can leave (7.1c).
+    ['GET', /^\/panel\/ledger\/payment-accounts$/, () => ({ body: sample.paymentAccounts(money) })],
     [
       'POST',
       new RegExp(`^/panel/ledger/contractors/${uuid}/transfers$`),
       (_, __, body) => {
-        const { kind, amount, paidOn, bankReference } = body as Schemas['TransferRequest'];
+        const { kind, amount, fromAccountId, paidOn, bankReference } = body as Schemas['TransferRequest'];
+        const from = sample.paymentAccounts(money).accounts.find((each) => each.id === fromAccountId);
+        if (!from) {
+          return notFound('ledger.payment_account_not_found');
+        }
+
         account = sample.withEntry(account, kind ?? 'payment', -(amount ?? 0), {
           transfer: {
             paidOn: paidOn ?? sample.today,
             maskedIban: account.contractor.maskedIban ?? '',
             bankReference: bankReference ?? null,
+            fromAccount: from,
           },
         });
         return { body: account };

@@ -12,7 +12,8 @@ namespace Yalfan.Application.Ledger.ReverseEntry;
 /// An entry typed in a contractor's account taken back (task 2.6, ADR 0039): an advance, a payment,
 /// a deduction or a credit (task 2.7b, ADR 0041), with why, and the account's revision the page was
 /// showing. The entry stays; its reversal, the amount negated, sits beside it, so the balance is as
-/// before and both are visible.
+/// before and both are visible. An advance's or a payment's row in the workshop's own account is
+/// taken back in the same save, for the same reason (task 7.1c, ADR 0093).
 /// </summary>
 public sealed record ReverseEntryCommand(Guid ContractorId, Guid EntryId, int? Revision, string? Reason);
 
@@ -31,7 +32,7 @@ public sealed class ReverseEntryValidator : AbstractValidator<ReverseEntryComman
 /// 2.6). The API's policy checks it, and the audit records who. A work entry is refused with a
 /// code of its own, because only its delivery's correction takes it back (ADR 0038).
 /// </summary>
-internal sealed class ReverseEntryHandler(IAppDbContext db, ContractorNotices notices, IClock clock)
+internal sealed class ReverseEntryHandler(IAppDbContext db, IMoneyAccountTurns turns, ContractorNotices notices, IClock clock)
     : ICommandHandler<ReverseEntryCommand, ContractorAccount>
 {
     public async Task<Result<ContractorAccount>> Handle(ReverseEntryCommand command, CancellationToken cancellationToken)
@@ -73,13 +74,32 @@ internal sealed class ReverseEntryHandler(IAppDbContext db, ContractorNotices no
             return LedgerErrors.EntryReversed;
         }
 
-        var reversal = entry.ReverseTyped(command.Reason, revision + 1, clock.UtcNow);
+        // None for a deduction or a credit, which move no money, for a payment sent before the workshop's
+        // account was added, and for one recorded before those accounts were kept.
+        var paid = entry.BankTransferId is null
+            ? null
+            : await db.MoneyMovements.AsNoTracking().SingleOrDefaultAsync(row => row.BankTransferId == entry.BankTransferId, cancellationToken);
+        await using var turn = paid is null ? null : await turns.TakeAsync(paid.AccountId, cancellationToken);
+
+        var now = clock.UtcNow;
+        var reversal = entry.ReverseTyped(command.Reason, revision + 1, now);
         if (reversal.IsFailure)
         {
             return reversal.Error;
         }
 
         db.LedgerEntries.Add(reversal.Value);
+
+        if (paid is not null)
+        {
+            var back = paid.TakeBack(command.Reason, turn!.NextNumber, now);
+            if (back.IsFailure)
+            {
+                return back.Error;
+            }
+
+            db.MoneyMovements.Add(back.Value);
+        }
 
         // Otherwise he believes he was paid, or charged, what he was not (task 10.5).
         await notices.EntryReversedAsync(entry, cancellationToken);
@@ -88,6 +108,11 @@ internal sealed class ReverseEntryHandler(IAppDbContext db, ContractorNotices no
         if (saved.IsFailure)
         {
             return saved.Error;
+        }
+
+        if (turn is not null)
+        {
+            await turn.CommitAsync(cancellationToken);
         }
 
         return (await LedgerRecords.AccountAsync(db, command.ContractorId, cancellationToken))!;

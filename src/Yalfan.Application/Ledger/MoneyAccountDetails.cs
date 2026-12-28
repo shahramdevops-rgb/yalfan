@@ -21,8 +21,8 @@ public sealed record MoneyAccountDetails(
 /// <summary>
 /// One row of an account. <paramref name="Number"/> is its number in the account; a page sends back that of the last row it
 /// shows, as the revision it saw. <paramref name="Amount"/> is signed, positive when money came in. <paramref name="OtherAccount"/>
-/// is where a transfer's other side is; <paramref name="Reverses"/> is the row this one takes back, and
-/// <paramref name="ReversedBy"/> the one that took it back.
+/// is where a transfer's other side is, and <paramref name="Payment"/> whom a payment went to, on the row that takes one back
+/// too; <paramref name="Reverses"/> is the row this one takes back, and <paramref name="ReversedBy"/> the one that took it back.
 /// </summary>
 public sealed record MoneyMovementDetails(
     Guid Id,
@@ -33,8 +33,15 @@ public sealed record MoneyMovementDetails(
     DateTimeOffset RecordedAt,
     string? Reason,
     OtherMoneyAccount? OtherAccount,
+    MovementPayment? Payment,
     Guid? Reverses,
     Guid? ReversedBy);
 
 /// <summary>The account on the other side of a transfer.</summary>
 public sealed record OtherMoneyAccount(Guid Id, string Name);
+
+/// <summary>
+/// The contractor a payment went to (task 7.1c), whether it was an advance or a payment in their account, and the bank's
+/// tracking number when it was typed, which finds the row in the bank's own list.
+/// </summary>
+public sealed record MovementPayment(Guid ContractorId, string FullName, LedgerEntryKind Kind, string? BankReference);

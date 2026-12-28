@@ -21,9 +21,20 @@ internal static class LedgerApi
     public static async Task<int> RevisionAsync(this HttpClient client, Guid contractor) =>
         (await client.GetAccountAsync(contractor)).GetProperty("revision").GetInt32();
 
+    /// <summary>An advance or a payment out of <paramref name="from"/>, or of the tests' own bank account.</summary>
     public static Task<HttpResponseMessage> PostTransferAsync(
-        this HttpClient client, Guid contractor, int revision, string kind, long amount, DateOnly paidOn, string? bankReference = null) =>
-        client.PostAsJsonAsync($"{Accounts}/{contractor}/transfers", new { revision, kind, amount, paidOn, bankReference }, Cancel);
+        this HttpClient client,
+        Guid contractor,
+        int revision,
+        string kind,
+        long amount,
+        DateOnly paidOn,
+        string? bankReference = null,
+        Guid? from = null) =>
+        client.PostAsJsonAsync(
+            $"{Accounts}/{contractor}/transfers",
+            new { revision, kind, amount, paidOn, bankReference, fromAccountId = from ?? ApiFactory.BankAccountId },
+            Cancel);
 
     public static Task<HttpResponseMessage> PostDeductionAsync(this HttpClient client, Guid contractor, int revision, long amount, string reason) =>
         client.PostAsJsonAsync($"{Accounts}/{contractor}/deductions", new { revision, amount, reason }, Cancel);
@@ -40,9 +51,10 @@ internal static class LedgerApi
     /// answers the account; fails the test if it is refused.
     /// </summary>
     public static async Task<JsonElement> RecordTransferAsync(
-        this HttpClient client, Guid contractor, string kind, long amount, DateOnly paidOn, string? bankReference = null)
+        this HttpClient client, Guid contractor, string kind, long amount, DateOnly paidOn, string? bankReference = null, Guid? from = null)
     {
-        var response = await client.PostTransferAsync(contractor, await client.RevisionAsync(contractor), kind, amount, paidOn, bankReference);
+        var response = await client.PostTransferAsync(
+            contractor, await client.RevisionAsync(contractor), kind, amount, paidOn, bankReference, from);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await response.Body();
     }

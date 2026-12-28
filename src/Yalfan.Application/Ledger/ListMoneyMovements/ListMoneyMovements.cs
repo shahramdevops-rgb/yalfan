@@ -58,6 +58,8 @@ internal sealed class ListMoneyMovementsHandler(IAppDbContext db) : IQueryHandle
             .Select(account => new OtherMoneyAccount(account.Id, account.Name))
             .ToDictionaryAsync(account => account.Id, cancellationToken);
 
+        var payments = await PaymentsAsync(rows, cancellationToken);
+
         var items = rows
             .Select(row => new MoneyMovementDetails(
                 row.Id,
@@ -68,10 +70,43 @@ internal sealed class ListMoneyMovementsHandler(IAppDbContext db) : IQueryHandle
                 row.RecordedAt,
                 row.Reason,
                 row.OtherAccountId is { } other ? others[other] : null,
+                payments.GetValueOrDefault(row.Id),
                 row.ReversesId,
                 reversedBy.TryGetValue(row.Id, out var by) ? by : null))
             .ToList();
 
         return new PagedList<MoneyMovementDetails>(items, totalCount, page, pageSize);
+    }
+
+    /// <summary>
+    /// Whom each payment on the page went to, by its row (task 7.1c). A row that takes one back names no transfer of its own,
+    /// so it is read by the row it takes back, which may be on another page.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, MovementPayment>> PaymentsAsync(
+        IReadOnlyList<MoneyMovement> rows, CancellationToken cancellationToken)
+    {
+        var paidBy = rows.Where(row => row.Kind == MoneyMovementKind.Payment).ToDictionary(row => row.Id, row => row.ReversesId ?? row.Id);
+        if (paidBy.Count == 0)
+        {
+            return new Dictionary<Guid, MovementPayment>();
+        }
+
+        var paidIds = paidBy.Values.Distinct().ToList();
+        var payments = await db.MoneyMovements.AsNoTracking()
+            .Where(movement => paidIds.Contains(movement.Id))
+            .Join(db.BankTransfers, movement => movement.BankTransferId, transfer => transfer.Id, (movement, transfer) => new { movement.Id, transfer })
+            .Join(db.LedgerEntries, paid => paid.transfer.Id, entry => entry.BankTransferId, (paid, entry) => new { paid.Id, paid.transfer.BankReference, entry })
+            .Join(
+                db.Contractors,
+                paid => paid.entry.ContractorId,
+                contractor => contractor.Id,
+                (paid, contractor) => new
+                {
+                    paid.Id,
+                    Payment = new MovementPayment(contractor.Id, contractor.FullName, paid.entry.Kind, paid.BankReference),
+                })
+            .ToDictionaryAsync(paid => paid.Id, paid => paid.Payment, cancellationToken);
+
+        return paidBy.ToDictionary(row => row.Key, row => payments[row.Value]);
     }
 }

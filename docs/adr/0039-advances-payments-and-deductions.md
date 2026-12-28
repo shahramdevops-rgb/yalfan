@@ -18,6 +18,8 @@
   2.7b): a credit is a typed entry too, numbered and taken back like the others (points 11, 12, 16),
   with its reason, recorded by the owner or the manager only
 - Extended: 2026-12-04 (1405/09/13), task 2.10: the account's page, points 19 to 30
+- Extended: 2026-12-28 (1405/10/07), task 7.1c: an advance or a payment names the workshop's bank account it left and is a row of
+  it, taken back with it (ADR 0093 points 25 to 31)
 
 ## Context
 

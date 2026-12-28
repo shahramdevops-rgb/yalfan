@@ -247,9 +247,19 @@ internal static class LedgerRecords
             .Where(transfer => ids.Contains(transfer.Id))
             .ToListAsync(cancellationToken);
 
+        var accountIds = transfers.Select(transfer => transfer.MoneyAccountId).Distinct().ToList();
+        var accounts = await db.MoneyAccounts.AsNoTracking()
+            .Where(account => accountIds.Contains(account.Id))
+            .Select(account => new PaymentAccount(account.Id, account.Name))
+            .ToDictionaryAsync(account => account.Id, cancellationToken);
+
         return transfers.ToDictionary(
             transfer => transfer.Id,
-            transfer => new TransferDetails(transfer.PaidOn, transfer.Iban.Masked, transfer.BankReference));
+            transfer => new TransferDetails(
+                transfer.PaidOn,
+                transfer.Iban.Masked,
+                transfer.BankReference,
+                transfer.MoneyAccountId is { } account ? accounts[account] : null));
     }
 
     /// <summary>

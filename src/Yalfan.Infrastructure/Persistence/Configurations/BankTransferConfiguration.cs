@@ -7,7 +7,8 @@ namespace Yalfan.Infrastructure.Persistence.Configurations;
 /// <summary>
 /// The money sent to contractors' IBANs (ADR 0039), each named by its advance or payment. The
 /// table's trigger refuses an UPDATE, a DELETE and a TRUNCATE: a transfer is what was recorded,
-/// and a mistake is taken back by reversing its entry.
+/// and a mistake is taken back by reversing its entry. Another, asked as the save ends, refuses one
+/// that names no account of the workshop's, or has no row there when it should (task 7.1c, ADR 0093).
 /// </summary>
 internal sealed class BankTransferConfiguration : IEntityTypeConfiguration<BankTransfer>
 {
@@ -25,5 +26,8 @@ internal sealed class BankTransferConfiguration : IEntityTypeConfiguration<BankT
 
         builder.Property(transfer => transfer.BankReference).HasMaxLength(BankTransfer.BankReferenceMaxLength);
         builder.Property(transfer => transfer.PaidOn);
+
+        // Restrict: an account is only switched off (ADR 0022). Null on the transfers recorded before 7.1c.
+        builder.HasOne<MoneyAccount>().WithMany().HasForeignKey(transfer => transfer.MoneyAccountId).OnDelete(DeleteBehavior.Restrict);
     }
 }

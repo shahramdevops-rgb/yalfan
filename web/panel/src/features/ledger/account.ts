@@ -8,7 +8,7 @@ import { sideOf } from '@yalfan/shared/format/balance';
 import type { Sum } from '@yalfan/shared/format/ledger';
 import type { RialAmount } from '@yalfan/shared/format/money';
 import { t } from '../../shared/i18n/fa';
-import type { LedgerEntry } from './accountApi';
+import type { LedgerEntry, PaymentAccount, PaymentAccounts } from './accountApi';
 
 const asSum = (value: bigint) => value.toString() as Sum;
 
@@ -61,6 +61,17 @@ export const startKind = (balance: RialAmount): PaymentKind => (sideOf(balance) 
 export const isTransfer = (kind: PaymentKind): kind is 'payment' | 'advance' => kind !== 'deduction';
 
 /**
+ * The workshop's account a payment leaves (task 7.1c): the one picked, else the only one there is, else the one the last
+ * payment left. Undefined when none of these is there, so the person picks it.
+ */
+export const accountPaidFrom = (
+  { accounts, lastPaidFrom }: PaymentAccounts,
+  pickedId: string | undefined,
+): PaymentAccount | undefined =>
+  accounts.find((each) => each.id === pickedId) ??
+  (accounts.length === 1 ? accounts[0] : accounts.find((each) => each.id === lastPaidFrom));
+
+/**
  * How much of an amount is beyond what he is owed, which becomes his debt; null for none. Only
  * said, never refused (ADR 0039 point 2), and not of an advance, which is paid ahead of the work.
  */
@@ -101,11 +112,12 @@ export const reasonMaxLength = 200;
 export const referenceMaxLength = 40;
 
 /** The field of the payment's form a refusal belongs to, said beside it; `form` is the whole of it. */
-export type PaymentField = 'amount' | 'reference' | 'paidOn' | 'reason' | 'form';
+export type PaymentField = 'amount' | 'fromAccount' | 'reference' | 'paidOn' | 'reason' | 'form';
 
 const refusedField: Readonly<Record<string, PaymentField>> = {
   'ledger.amount_not_positive': 'amount',
   'ledger.amount_too_large': 'amount',
+  'ledger.payment_account_not_found': 'fromAccount',
   'ledger.paid_on_future': 'paidOn',
   'ledger.paid_on_too_old': 'paidOn',
   'ledger.bank_reference_too_long': 'reference',
@@ -116,6 +128,7 @@ const refusedField: Readonly<Record<string, PaymentField>> = {
 /** The names the API gives the fields, each to the form's own. */
 const apiFields: Readonly<Record<string, PaymentField>> = {
   amount: 'amount',
+  fromAccountId: 'fromAccount',
   bankReference: 'reference',
   paidOn: 'paidOn',
   reason: 'reason',

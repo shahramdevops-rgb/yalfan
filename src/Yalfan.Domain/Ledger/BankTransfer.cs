@@ -15,6 +15,10 @@ namespace Yalfan.Domain.Ledger;
 /// database refuses it); a mistake is taken back by reversing its entry, and the transfer stays as
 /// what was recorded.
 /// </para>
+/// <para>
+/// It also says which of the workshop's own accounts the money left (task 7.1c, ADR 0093), whose row
+/// is written with it.
+/// </para>
 /// </summary>
 public sealed class BankTransfer : Entity
 {
@@ -31,15 +35,22 @@ public sealed class BankTransfer : Entity
     {
     }
 
-    private BankTransfer(Iban iban, string? bankReference, DateOnly paidOn)
+    private BankTransfer(Iban iban, Guid moneyAccountId, string? bankReference, DateOnly paidOn)
     {
         Iban = iban;
+        MoneyAccountId = moneyAccountId;
         BankReference = bankReference;
         PaidOn = paidOn;
     }
 
     /// <summary>The IBAN the money was sent to, copied from his profile when it was recorded.</summary>
     public Iban Iban { get; private init; } = null!;
+
+    /// <summary>
+    /// The workshop's bank account it left. Null only on a transfer recorded before the workshop's
+    /// accounts were kept (task 7.1c): which one that left was never written down.
+    /// </summary>
+    public Guid? MoneyAccountId { get; private init; }
 
     /// <summary>
     /// The bank's tracking number, optional (2.0: the owner does not always have it at hand), so
@@ -55,13 +66,19 @@ public sealed class BankTransfer : Entity
     public DateOnly PaidOn { get; private init; }
 
     /// <summary>
-    /// A transfer to <paramref name="iban"/>, the IBAN on his profile now, on
-    /// <paramref name="paidOn"/>: today or a day of the last month, never ahead of
-    /// <paramref name="today"/>, the workshop's day.
+    /// A transfer to <paramref name="iban"/>, the IBAN on his profile now, out of
+    /// <paramref name="from"/>, a bank account of the workshop's, on <paramref name="paidOn"/>: today
+    /// or a day of the last month, never ahead of <paramref name="today"/>, the workshop's day.
     /// </summary>
-    public static Result<BankTransfer> Create(Iban iban, string? bankReference, DateOnly paidOn, DateOnly today)
+    public static Result<BankTransfer> Create(Iban iban, MoneyAccount from, string? bankReference, DateOnly paidOn, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(iban);
+        ArgumentNullException.ThrowIfNull(from);
+
+        if (from.Kind != MoneyAccountKind.Bank)
+        {
+            throw new ArgumentException("A transfer leaves a bank account: nobody is paid in cash (1405/09/06).", nameof(from));
+        }
 
         if (paidOn > today)
         {
@@ -79,6 +96,6 @@ public sealed class BankTransfer : Entity
             return LedgerErrors.BankReferenceTooLong;
         }
 
-        return new BankTransfer(iban, string.IsNullOrEmpty(reference) ? null : reference, paidOn);
+        return new BankTransfer(iban, from.Id, string.IsNullOrEmpty(reference) ? null : reference, paidOn);
     }
 }

@@ -805,12 +805,19 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnName("iban")
                         .HasAnnotation("Yalfan:Audit:Redacted", true);
 
+                    b.Property<Guid?>("MoneyAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("money_account_id");
+
                     b.Property<DateOnly>("PaidOn")
                         .HasColumnType("date")
                         .HasColumnName("paid_on");
 
                     b.HasKey("Id")
                         .HasName("pk_bank_transfers");
+
+                    b.HasIndex("MoneyAccountId")
+                        .HasDatabaseName("ix_bank_transfers_money_account_id");
 
                     b.ToTable("bank_transfers", null, t =>
                         {
@@ -984,6 +991,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
+                    b.Property<Guid?>("BankTransferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_transfer_id");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -1037,6 +1048,11 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_money_movements");
 
+                    b.HasIndex("BankTransferId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_money_movements_bank_transfer_id")
+                        .HasFilter("bank_transfer_id IS NOT NULL");
+
                     b.HasIndex("OtherAccountId")
                         .HasDatabaseName("ix_money_movements_other_account_id")
                         .HasFilter("other_account_id IS NOT NULL");
@@ -1061,11 +1077,13 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_money_movements_currency", "currency = 'IRR'");
 
-                            t.HasCheckConstraint("ck_money_movements_kind", "kind IN ('Opening', 'In', 'Out', 'Transfer')");
+                            t.HasCheckConstraint("ck_money_movements_kind", "kind IN ('Opening', 'In', 'Out', 'Transfer', 'Payment')");
 
                             t.HasCheckConstraint("ck_money_movements_not_self", "reverses_id IS NULL OR reverses_id <> id");
 
                             t.HasCheckConstraint("ck_money_movements_number", "number > 0");
+
+                            t.HasCheckConstraint("ck_money_movements_payment", "(kind = 'Payment' AND reverses_id IS NULL) = (bank_transfer_id IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_money_movements_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL OR kind IN ('In', 'Out'))");
 
@@ -2139,6 +2157,15 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_stock_movements_stock_movements_reverses_id");
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Ledger.BankTransfer", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Ledger.MoneyAccount", null)
+                        .WithMany()
+                        .HasForeignKey("MoneyAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_bank_transfers_money_accounts_money_account_id");
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Ledger.LedgerEntry", b =>
                 {
                     b.HasOne("Yalfan.Domain.Ledger.BankTransfer", null)
@@ -2181,6 +2208,12 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_money_movements_money_accounts_account_id");
+
+                    b.HasOne("Yalfan.Domain.Ledger.BankTransfer", null)
+                        .WithMany()
+                        .HasForeignKey("BankTransferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_money_movements_bank_transfers_bank_transfer_id");
 
                     b.HasOne("Yalfan.Domain.Ledger.MoneyAccount", null)
                         .WithMany()

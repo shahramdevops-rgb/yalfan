@@ -7,8 +7,8 @@ namespace Yalfan.Infrastructure.Persistence.Configurations;
 /// <summary>
 /// What came into each of the workshop's own accounts and went out of it (task 7.1, ADR 0093). The table's trigger refuses
 /// an UPDATE, a DELETE and a TRUNCATE, a row out of turn or of a day before its account was added, a second opening balance
-/// while one stands, and one that takes back a row it does not undo; another, asked as the save ends, refuses one side of a
-/// transfer without the other.
+/// while one stands, and one that takes back a row it does not undo; others, asked as the save ends, refuse one side of a
+/// transfer without the other, and a contractor's payment here without its entry in the contractor's account.
 /// </summary>
 internal sealed class MoneyMovementConfiguration : IEntityTypeConfiguration<MoneyMovement>
 {
@@ -17,7 +17,7 @@ internal sealed class MoneyMovementConfiguration : IEntityTypeConfiguration<Mone
         // The Domain's rules on one row, repeated where a bug or a hand-written query cannot pass them.
         builder.ToTable("money_movements", table =>
         {
-            table.HasCheckConstraint("ck_money_movements_kind", "kind IN ('Opening', 'In', 'Out', 'Transfer')");
+            table.HasCheckConstraint("ck_money_movements_kind", "kind IN ('Opening', 'In', 'Out', 'Transfer', 'Payment')");
             table.HasCheckConstraint("ck_money_movements_amount", "amount <> 0 AND abs(amount) <= 999999999999999");
 
             // The kind gives the sign, and a row that takes another back carries the opposite one. A transfer has a side
@@ -37,6 +37,10 @@ internal sealed class MoneyMovementConfiguration : IEntityTypeConfiguration<Mone
                 "ck_money_movements_transfer",
                 "(kind = 'Transfer') = (transfer_id IS NOT NULL) AND (kind = 'Transfer') = (other_account_id IS NOT NULL)");
             table.HasCheckConstraint("ck_money_movements_two_accounts", "other_account_id IS NULL OR other_account_id <> account_id");
+
+            // A payment names the money sent to the contractor's IBAN; the row that takes it back sends none (ADR 0039).
+            table.HasCheckConstraint(
+                "ck_money_movements_payment", "(kind = 'Payment' AND reverses_id IS NULL) = (bank_transfer_id IS NOT NULL)");
         });
         builder.HasKey(movement => movement.Id);
         builder.Property(movement => movement.Id).ValueGeneratedNever();
@@ -59,6 +63,10 @@ internal sealed class MoneyMovementConfiguration : IEntityTypeConfiguration<Mone
 
         // One side of a transfer in each account.
         builder.HasIndex(movement => new { movement.TransferId, movement.AccountId }).IsUnique().HasFilter("transfer_id IS NOT NULL");
+
+        // Restrict, and unique: a transfer leaves one account, once.
+        builder.HasOne<BankTransfer>().WithMany().HasForeignKey(movement => movement.BankTransferId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(movement => movement.BankTransferId).IsUnique().HasFilter("bank_transfer_id IS NOT NULL");
 
         // Restrict, and unique: a row is taken back once, even by two saves at the same moment.
         builder.HasOne<MoneyMovement>().WithMany().HasForeignKey(movement => movement.ReversesId).OnDelete(DeleteBehavior.Restrict);

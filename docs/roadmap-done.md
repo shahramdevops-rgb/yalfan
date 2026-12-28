@@ -3599,6 +3599,43 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     frontends' 621; the panel's browser run 347, with 14 new pictures and 65 taken again (the menu has one item more); the contractors'
     app 51, the store 172; the stack 115.
   - Not checked: the workshop's real accounts, which wait for 7.1c.
+
+- **7.1c Every payment names its account.** Split from 7.1b in its plan (1405/10/06), because it changes the database and the form the
+  payments are recorded with every week, which is a review of its own. A contractor's payment asks the account it left, by its name
+  alone for the operator, and is a row of it, of a kind of its own, taken back with it. To settle in its plan, with what the plan of
+  7.1b proposed: the payments recorded before it keep no account, since which one they left was never written; only the bank accounts
+  are offered, as a contractor is never paid in cash; a payment dated before the account's first day; two payments from one account at
+  one moment (the second takes the next number and is not refused); such a row is taken back from the contractor's account alone; and
+  neither the contractors' app nor the printed statement says which account it was. *Done when:* a contractor's payment lowers its
+  account by itself, and its reversal raises it again. Until then no account is filled, or those payments would be in it twice.
+  **Its plan** (1405/10/07): all of that as proposed, and with it, for a payment of the account's first day, a sentence in the new
+  account's form; accepted as it was («درسته برنامه»), with the rule that the how-to is never behind the program.
+  **Done 1405/10/07** (ADR 0093 points 25 to 31).
+  - One migration: `bank_transfers.money_account_id`, `money_movements.bank_transfer_id` and three triggers asked as the save ends, so
+    neither account has the payment, or its reversal, without the other. The payments recorded before keep no account.
+  - One new route, the bank accounts by name for every staff role; a transfer takes `fromAccountId`; a transfer's details say the account,
+    and the workshop's rows say whom a payment went to. The app's contract did not change.
+  - The payment's form asks «از کدام حساب کارگاه رفت؟» with the last payment's ticked, asks nothing with one account, and says why and
+    whom to ask with none; the summary names it. The ledger, taking back and «بانک و صندوق» follow it.
+  - The how-to: paying and taking back changed, and three new pieces for «بانک و صندوق», which 7.1b had left without: an account added,
+    money recorded, a mistake put right. The operator, who has no such page, gets the steps without the link to it.
+  - Found while building: `IbanCheckTests` used a fixed day and would have gone red on 2027-01-01, thirty days after it; it asks the clock
+    now. In the browser's tests, Enter pressed from habit passed the accounts by while they were still being read, so they are read as the
+    page opens and not with the form.
+  - Walked in Chrome against the real API with a database of its own: the operator paid out of the second account and the next form began
+    with it; the workshop's account went from 55,000,000 to 53,000,000 and, taken back by the owner from the contractor's account, to
+    55,000,000 again; a payment sent before the account was added left its balance as it was.
+  - Reviewed by `reviewer` on opus (money and access): no blocker, four should-fix, five small, all taken. The ones that mattered: after
+    a payment taken back for its wrong account, the form ticked that account again (a test now goes that way); and three sentences that
+    led to a wrong balance for good: a second bank account's form did not say that only what left *it* is added, the opening balance
+    written again did not count the day's payments still to be recorded, and a note of the how-to said "before the account was added"
+    where it is "before the day". The small ones: the dialog forbade what the how-to advises for a wrong account; «پول رفت» warns that
+    a contractor's payment is not written there; what an older release does on the new schema is in docs/server.md. Its two gaps in
+    the tests are filled: two people taking one payment back, at each moment, and a payment out of an account since made the cash.
+  - `check.ps1`: .NET 1,653 passed, 1 skipped (it runs on Linux only); the frontends' 632; the panel's browser run 353, with 18 pictures
+    taken again; the contractors' app 51, the store 172; the stack 115.
+  - Not checked: the workshop's real accounts, and what an operator makes of the question without help.
+
 ## Phase 10 — Worker and contractor app, and SMS
 
 - **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*

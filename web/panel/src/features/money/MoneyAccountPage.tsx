@@ -24,7 +24,7 @@ import { useOthersChanges } from '../../shared/ui/useOthersChanges';
 import { useSession } from '../auth/useSession';
 import { AccountBalance } from './AccountBalance';
 import { KindChips } from './KindChips';
-import { isBelowZero, lastNumber, maySeeMoney, moneyAddress, nameMaxLength, stands } from './money';
+import { isBelowZero, lastNumber, mayBeTakenBack, maySeeMoney, moneyAddress, nameMaxLength } from './money';
 import {
   moneyAccountKey,
   moneyApi,
@@ -157,7 +157,7 @@ function AccountView({ data, reload }: AccountViewProps) {
     }
   };
 
-  const takingBack = rows.data?.items.find((row) => form.open === `takeBack:${row.id}` && stands(row));
+  const takingBack = rows.data?.items.find((row) => form.open === `takeBack:${row.id}` && mayBeTakenBack(row));
   const shared = {
     account,
     revision,

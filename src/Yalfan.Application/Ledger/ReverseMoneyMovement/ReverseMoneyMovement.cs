@@ -9,7 +9,8 @@ namespace Yalfan.Application.Ledger.ReverseMoneyMovement;
 
 /// <summary>
 /// A row of an account taken back, with why and the account's revision the page was showing (task 7.1, ADR 0093). Both rows
-/// stay. A transfer is taken back in both its accounts at once, from the page of either.
+/// stay. A transfer is taken back in both its accounts at once, from the page of either; a contractor's payment only in the
+/// contractor's account, which takes its row here back with it (task 7.1c).
 /// </summary>
 public sealed record ReverseMoneyMovementCommand(Guid AccountId, Guid MovementId, int? Revision, string? Reason);
 
@@ -44,6 +45,11 @@ internal sealed class ReverseMoneyMovementHandler(IAppDbContext db, IClock clock
         if (movement is null)
         {
             return MoneyAccountErrors.MovementNotFound;
+        }
+
+        if (movement.Kind == MoneyMovementKind.Payment)
+        {
+            return MoneyAccountErrors.PaymentNotReversible;
         }
 
         if (isTakenBack)

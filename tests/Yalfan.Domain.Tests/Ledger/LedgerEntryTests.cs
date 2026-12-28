@@ -19,7 +19,8 @@ public class LedgerEntryTests
 
     private static readonly Iban Iban = Iban.Create("IR710570029971601460641001").Value;
 
-    private static BankTransfer Transfer() => BankTransfer.Create(Iban, null, Today, Today).Value;
+    private static BankTransfer Transfer() => BankTransfer.Create(
+        Iban, MoneyAccount.Create("ملت", MoneyAccountKind.Bank, Today).Value, null, Today, Today).Value;
 
     /// <summary>A typed entry of <paramref name="kind"/>, as the account's typed entry 1 unless another is given.</summary>
     private static LedgerEntry Entry(LedgerEntryKind kind, long rial, DateTimeOffset? at = null, int number = 1) => kind == LedgerEntryKind.Deduction

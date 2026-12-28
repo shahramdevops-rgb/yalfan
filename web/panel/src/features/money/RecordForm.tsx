@@ -124,6 +124,10 @@ export function RecordForm({ others, ...props }: RecordFormProps) {
           {kind === 'in' && others.some((other) => other.openedOn <= occurredOn) && (
             <p className="text-sm text-body">{t('moneyForm.fromOwn', { transfer: t('moneyForm.kind.transfer') })}</p>
           )}
+          {/* Typed here as well, it would be out of the account twice (ADR 0093 point 26). Nobody is paid in cash. */}
+          {kind === 'out' && account.kind === 'bank' && (
+            <p className="text-sm text-body">{t('moneyForm.notPayments')}</p>
+          )}
           {kind === 'transfer' && (
             <Field label={t('moneyForm.to')}>
               <div className="flex flex-wrap gap-2">

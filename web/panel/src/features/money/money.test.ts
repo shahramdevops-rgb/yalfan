@@ -8,14 +8,14 @@ import {
   inAll,
   isBelowZero,
   lastNumber,
+  mayBeTakenBack,
   maySeeMoney,
   movementTitle,
   oneSided,
   refusedAt,
-  stands,
 } from './money';
 
-const row = { kind: 'in', amount: 500, reverses: null, otherAccount: null } as const;
+const row = { kind: 'in', amount: 500, reverses: null, otherAccount: null, payment: null } as const;
 const cash = { id: 'cash', name: 'صندوق' };
 
 describe('the accounts', () => {
@@ -58,12 +58,21 @@ describe('a row', () => {
     expect(movementTitle({ ...row, kind: 'transfer', otherAccount: cash })).toBe('انتقال از صندوق');
     // The one that takes a transfer back puts the money where it was, and is named by the transfer.
     expect(movementTitle({ ...row, kind: 'transfer', reverses: 'row', otherAccount: cash })).toBe('انتقال به صندوق');
+    const paid = { ...row, kind: 'payment', amount: -500 } as const;
+    expect(movementTitle({ ...paid, payment: { kind: 'payment', fullName: 'رضا احمدی' } })).toBe('پرداخت به رضا احمدی');
+    expect(movementTitle({ ...paid, payment: { kind: 'advance', fullName: 'رضا احمدی' } })).toBe(
+      'پیش‌پرداخت به رضا احمدی',
+    );
   });
 
   it('is taken back once, and one that takes another back never is', () => {
-    expect(stands({ reverses: null, reversedBy: null })).toBe(true);
-    expect(stands({ reverses: null, reversedBy: 'back' })).toBe(false);
-    expect(stands({ reverses: 'row', reversedBy: null })).toBe(false);
+    expect(mayBeTakenBack({ kind: 'out', reverses: null, reversedBy: null })).toBe(true);
+    expect(mayBeTakenBack({ kind: 'out', reverses: null, reversedBy: 'back' })).toBe(false);
+    expect(mayBeTakenBack({ kind: 'out', reverses: 'row', reversedBy: null })).toBe(false);
+  });
+
+  it('that paid a contractor is taken back in the contractor’s account, never here', () => {
+    expect(mayBeTakenBack({ kind: 'payment', reverses: null, reversedBy: null })).toBe(false);
   });
 });
 

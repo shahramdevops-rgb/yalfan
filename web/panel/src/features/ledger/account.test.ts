@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  accountPaidFrom,
   balanceAfter,
   balanceWord,
   beyondBalance,
@@ -95,6 +96,21 @@ describe('recording a payment', () => {
     expect(beyondBalance('payment', '', 5000)).toBeNull();
   });
 
+  it('leaves the account picked, the only one, or the last payment’s, and otherwise is asked', () => {
+    const [melat, saman] = [
+      { id: 'melat', name: 'ملت' },
+      { id: 'saman', name: 'سامان' },
+    ];
+    const several = { accounts: [melat, saman], lastPaidFrom: 'saman' };
+    expect(accountPaidFrom(several, undefined)).toBe(saman);
+    expect(accountPaidFrom(several, 'melat')).toBe(melat);
+    expect(accountPaidFrom({ ...several, lastPaidFrom: null }, undefined)).toBeUndefined();
+    expect(accountPaidFrom({ accounts: [melat], lastPaidFrom: null }, undefined)).toBe(melat);
+    expect(accountPaidFrom({ accounts: [], lastPaidFrom: null }, undefined)).toBeUndefined();
+    // One picked that is no longer among them is not kept.
+    expect(accountPaidFrom({ ...several, lastPaidFrom: null }, 'gone')).toBeUndefined();
+  });
+
   it('takes a day from thirty days ago to today, as the API does', () => {
     expect(earliestPaidOn('2026-12-04')).toBe('2026-11-04');
     expect(earliestPaidOn('2026-03-01')).toBe('2026-01-30');
@@ -107,6 +123,7 @@ describe('recording a payment', () => {
   it('says a refusal beside the field it belongs to', () => {
     expect(refusedAt({ code: 'ledger.paid_on_future' })).toEqual({ field: 'paidOn', code: 'ledger.paid_on_future' });
     expect(refusedAt({ code: 'ledger.amount_too_large' }).field).toBe('amount');
+    expect(refusedAt({ code: 'ledger.payment_account_not_found' }).field).toBe('fromAccount');
     expect(refusedAt({ code: 'ledger.reason_too_long' }).field).toBe('reason');
     expect(
       refusedAt({

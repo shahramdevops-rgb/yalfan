@@ -406,6 +406,9 @@ and installing the backup's units.
   17): the deploy stops the store's server, saying so, since the older proxy would show it to search engines, and
   `yalfan.ir` answers 502 until a newer release is back, which starts it again. If it says `NOTE` instead, stop it by
   hand: `ssh yalfan 'cd /opt/yalfan && docker compose --profile store rm --stop --force store'`.
+  **A release older than 7.1c does not know the workshop's account a payment leaves** (ADR 0093 point 25): on the newer schema
+  every advance and payment it is asked to record, and the taking back of one recorded since, fails with "unexpected error" and
+  saves nothing; the rest works. Record them after a newer release is back.
 - **How much a deploy sends:** a few MB when only our code changed, but up to the whole file, about 370 MiB, when
   the base images were refreshed since the release running there, which every build for the server does if there is
   something newer: the layers of an older base are not the new one's (seen in 11.2d's rehearsal, 5 of 51 shared).

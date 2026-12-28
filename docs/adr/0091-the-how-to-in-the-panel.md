@@ -35,7 +35,9 @@ the orders that began on paper («با سفارش های قدیمی کاری ن�
    **The second part set aside 1405/10/06** by the developer: two or three people use the panel and soon know it, so more
    pieces are not worth their work; these fourteen stay, with the storeroom's three (6.2b), for the assistant (3.11) to be
    built and tried on. **Two more in 3.11**, a new model with its rates and a new contractor, because questions about them were
-   among the first anyone would ask it: nineteen now.
+   among the first anyone would ask it: nineteen now. **Changed 1405/10/07** by the developer («همیشه راهنما رو بروز رسانی کن که هیچ
+   موقع عقب نمونه از برنامه»): a task that brings a new job brings its piece. «بانک و صندوق», built the day before without
+   one, got its three in 7.1c: twenty-two. The older jobs without a piece are still 3.5c.
 7. **No pictures of the screens.** A picture is old at the first change of a screen, and nobody sees that it is; the link
    to the page itself takes its place.
 8. **A button's or a page's name is never written out in a piece: `word('order.open')` reads it from `fa.ts`.** A button

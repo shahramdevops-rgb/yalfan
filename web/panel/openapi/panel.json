@@ -2472,6 +2472,25 @@
         }
       }
     },
+    "/panel/ledger/payment-accounts": {
+      "get": {
+        "tags": [
+          "Ledger"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccounts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/money-accounts": {
       "get": {
         "tags": [
@@ -7072,6 +7091,7 @@
           "recordedAt",
           "reason",
           "otherAccount",
+          "payment",
           "reverses",
           "reversedBy"
         ],
@@ -7116,6 +7136,16 @@
               }
             ]
           },
+          "payment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MovementPayment"
+              }
+            ]
+          },
           "reverses": {
             "type": [
               "null",
@@ -7137,7 +7167,8 @@
           "opening",
           "in",
           "out",
-          "transfer"
+          "transfer",
+          "payment"
         ]
       },
       "MoneyMovementRequest": {
@@ -7247,6 +7278,33 @@
               "string"
             ],
             "format": "date"
+          }
+        }
+      },
+      "MovementPayment": {
+        "required": [
+          "contractorId",
+          "fullName",
+          "kind",
+          "bankReference"
+        ],
+        "type": "object",
+        "properties": {
+          "contractorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LedgerEntryKind"
+          },
+          "bankReference": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -8038,6 +8096,44 @@
           "rate": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "PaymentAccount": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymentAccounts": {
+        "required": [
+          "accounts",
+          "lastPaidFrom"
+        ],
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentAccount"
+            }
+          },
+          "lastPaidFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -9419,7 +9515,8 @@
         "required": [
           "paidOn",
           "maskedIban",
-          "bankReference"
+          "bankReference",
+          "fromAccount"
         ],
         "type": "object",
         "properties": {
@@ -9435,6 +9532,16 @@
               "null",
               "string"
             ]
+          },
+          "fromAccount": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PaymentAccount"
+              }
+            ]
           }
         }
       },
@@ -9444,7 +9551,8 @@
           "kind",
           "amount",
           "paidOn",
-          "bankReference"
+          "bankReference",
+          "fromAccountId"
         ],
         "type": "object",
         "properties": {
@@ -9484,6 +9592,13 @@
               "null",
               "string"
             ]
+          },
+          "fromAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

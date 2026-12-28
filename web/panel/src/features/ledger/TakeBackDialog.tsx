@@ -27,7 +27,8 @@ interface TakeBackDialogProps {
 /**
  * «برگشت زدن» (ADR 0037, ADR 0039): which entry, why, and the balance once it is taken back, all in
  * the dialog that asks it, so nothing else asks again. The entry stays in the ledger and its
- * reversal beside it. It moves no money: one who was really paid is not paid less by it.
+ * reversal beside it. It moves no money: one who was really paid is not paid less by it. A payment goes back to the
+ * workshop's account it was taken from as well, in the same save (task 7.1c).
  */
 export function TakeBackDialog({
   account,
@@ -98,6 +99,10 @@ export function TakeBackDialog({
       <p className="text-sm text-body">
         {t(transfer ? 'account.takeBackTransferHint' : 'account.takeBackHint', { title })}
       </p>
+      {/* «اگر», since one sent before that account was added was never taken from it (ADR 0093 point 28). */}
+      {transfer?.fromAccount && (
+        <p className="text-sm text-body">{t('account.takeBackFromHint', { name: transfer.fromAccount.name })}</p>
+      )}
       <TextField
         ref={field}
         label={t('account.takeBackReason')}

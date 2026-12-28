@@ -152,7 +152,8 @@ function EntryText({ row: { entry, takesBack }, onTakeBack, disabled }: EntryTex
 
 /**
  * The quieter lines under an entry's name: the pieces it pays, where a transfer went, or why. The printed
- * statement says the same, smaller (`small`), so a page holds the rows since a settlement.
+ * statement says the same, smaller (`small`), so a page holds the rows since a settlement; it leaves out which of the
+ * workshop's accounts a transfer left, which is the workshop's own business (task 7.1c).
  */
 export function EntryDetail({ entry, small = false }: { entry: LedgerEntry; small?: boolean }) {
   const { payLine, transfer, reason } = entry;
@@ -169,6 +170,9 @@ export function EntryDetail({ entry, small = false }: { entry: LedgerEntry; smal
         <span className={line}>
           {t('account.sentOn', { date: formatDay(transfer.paidOn) })} <MaskedIban masked={transfer.maskedIban} />
         </span>
+      )}
+      {!small && transfer?.fromAccount && (
+        <span className={line}>{t('account.sentFrom', { name: transfer.fromAccount.name })}</span>
       )}
       {transfer?.bankReference && (
         <span className={line}>

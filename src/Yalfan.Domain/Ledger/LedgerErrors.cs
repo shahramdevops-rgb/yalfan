@@ -50,6 +50,12 @@ public static class LedgerErrors
     public static readonly Error IbanNotSet = Error.Rule("ledger.iban_not_set");
 
     /// <summary>
+    /// The workshop's account an advance or a payment is said to have left is not there, or is the
+    /// cash, from which nobody is paid (task 7.1c, ADR 0093).
+    /// </summary>
+    public static readonly Error PaymentAccountNotFound = Error.NotFound("ledger.payment_account_not_found");
+
+    /// <summary>
     /// A work entry is taken back only by its delivery's correction (ADR 0038), never from the
     /// account, or the account and the deliveries would disagree.
     /// </summary>

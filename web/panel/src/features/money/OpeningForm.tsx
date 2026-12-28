@@ -47,6 +47,7 @@ export function OpeningForm(props: MoneyFormProps) {
         disabled={busy}
         autoFocus
       />
+      {account.kind === 'bank' && <p className="text-sm text-body">{t('openingForm.paid')}</p>}
     </MoneyForm>
   );
 }

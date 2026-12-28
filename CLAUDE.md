@@ -18,7 +18,7 @@ works alone; the workshop owner is his brother and is treated as a client.
 - Architecture decisions, once written: docs/adr/
 - How panel screens are built (colours, sizes, shared parts): docs/design/UI.md
 - The panel's how-to, «راهنما», one piece per job: web/panel/src/shared/i18n/help.fa.ts (ADR 0091). A task that
-  changes a screen's steps changes its piece too; `npm test` then rewrites the assistant's copy of it,
+  changes a screen's steps changes its piece too, and a new job gets one (1405/10/07); `npm test` then rewrites the assistant's copy of it,
   `src/Yalfan.Application/Assistant/how-to.fa.json`, and fails once: review it and commit it (ADR 0092)
 - The store's look: docs/design/store-brief.md (read before any store work) and
   docs/design/store.md. Two skills for the store only, pinned in `.claude/skills/` (1405/09/24):
@@ -276,7 +276,7 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/translations.spec.ts`, its texts in Arabic and English and a fabric's, ADR 0084;
   `screens/help.spec.ts`, the how-to, ADR 0091, and asking its assistant, ADR 0092;
   `screens/materials.spec.ts`, a new material and its own page, and `screens/stock.spec.ts`, what was bought and counted of it, ADR 0004;
-  `screens/money.spec.ts`, the workshop's own bank accounts and cash, ADR 0093;
+  `screens/money.spec.ts`, the workshop's own bank accounts and cash, ADR 0093 (which of them a payment left is in `account.spec.ts`);
   `screens/store-page.spec.ts`, the workshop's own photos on the store's first page, ADR 0087; the sample's photos are
   drawings, which show a page's layout as well; the workshop's own photos may be committed since 1405/10/01,
   ADR 0069 point 11)

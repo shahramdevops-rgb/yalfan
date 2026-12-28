@@ -45,4 +45,10 @@ public static class MoneyAccountErrors
 
     /// <summary>The row is taken back already, or itself takes one back; it is made again instead.</summary>
     public static readonly Error MovementReversed = Error.Conflict("money_account.movement_reversed");
+
+    /// <summary>
+    /// A contractor's payment is taken back in the contractor's account, which takes its row here back with it (task 7.1c).
+    /// Taken back from here alone, the two accounts would disagree.
+    /// </summary>
+    public static readonly Error PaymentNotReversible = Error.Rule("money_account.payment_not_reversible");
 }

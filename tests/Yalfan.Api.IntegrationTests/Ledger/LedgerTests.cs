@@ -229,16 +229,17 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         late.DefaultRequestHeaders.Authorization = client.DefaultRequestHeaders.Authorization;
 
         // The other reversal is saved before the first command of this one, then before the second,
-        // and so on to its own save, each time in an account of its own.
+        // and so on to its own save, each time in an account of its own. Of a deduction, which moves no
+        // money: a payment's holds the workshop's account meanwhile, so the other one waits for it (7.1c).
         var answers = new List<(string Before, string? Code)>();
         do
         {
             var contractor = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
-            var payment = (await client.RecordTransferAsync(contractor, "payment", 500_000, Today)).LastEntry();
+            var deduction = (await client.RecordDeductionAsync(contractor, 500_000)).LastEntry();
             moment.Before(answers.Count + 1, async () =>
-                Assert.Equal(HttpStatusCode.OK, (await client.PostReversalAsync(contractor, payment, 1, "دلیل")).StatusCode));
+                Assert.Equal(HttpStatusCode.OK, (await client.PostReversalAsync(contractor, deduction, 1, "دلیل")).StatusCode));
 
-            var refused = await late.PostReversalAsync(contractor, payment, 1, "دلیل");
+            var refused = await late.PostReversalAsync(contractor, deduction, 1, "دلیل");
 
             Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
             answers.Add((Assert.IsType<string>(moment.Command), await refused.ErrorCode()));
@@ -274,7 +275,10 @@ public sealed class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         using var client = await factory.CreateClientAsAsync(Role.Manager);
         var contractor = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
         var other = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
-        var payment = (await client.RecordTransferAsync(contractor, "payment", 500_000, Today)).LastEntry();
+
+        // Sent before its account was added, so no row there is to be taken back with it (7.1c).
+        var bank = (await client.CreateMoneyAccountAsync()).Id();
+        var payment = (await client.RecordTransferAsync(contractor, "payment", 500_000, Today.AddDays(-1), from: bank)).LastEntry();
         var reversed = (await client.RecordDeductionAsync(contractor, 70_000)).LastEntry();
         var reversal = (await client.ReverseEntryAsync(contractor, reversed)).LastEntry();
 

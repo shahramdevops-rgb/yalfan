@@ -1158,10 +1158,19 @@ const accountEntry = (n: number, kind: Entry['kind'], amount: number, entry: Par
 
 const credited = (of: Schemas['WorkOrderDetails']): Entry['workOrder'] => ({ id: of.id, number: of.number });
 
-const sentTo = (paidOn: string, bankReference: string | null): Entry['transfer'] => ({
+/** The workshop's bank account its payments leave (7.1c). */
+const melat = { id: id(7001), name: 'ملت کارگاه' };
+
+/** A transfer to his IBAN; one recorded before 7.1c says no account of the workshop's. */
+const sentTo = (
+  paidOn: string,
+  bankReference: string | null,
+  fromAccount: Schemas['PaymentAccount'] | null = null,
+): Entry['transfer'] => ({
   paidOn,
   maskedIban: contractorDetails.maskedIban ?? '',
   bankReference,
+  fromAccount,
 });
 
 type Unsettled = Schemas['UnsettledWorkOrder'];
@@ -1245,7 +1254,7 @@ export const account: Schemas['ContractorAccount'] = {
     }),
     accountEntry(55, 'payment', -12_000_000, {
       recordedAt: '2026-11-25T06:10:00Z',
-      transfer: sentTo('2026-11-24', '140509031200457'),
+      transfer: sentTo('2026-11-24', '140509031200457', melat),
     }),
   ],
   unsettledWorkOrders: [unsettled31],
@@ -1665,7 +1674,6 @@ export interface SampleMoneyAccount {
   rows: MoneyRow[];
 }
 
-const melat = { id: id(7001), name: 'ملت کارگاه' };
 const till = { id: id(7002), name: 'صندوق' };
 const saman = { id: id(7003), name: 'سامان ۴۵۲۱' };
 
@@ -1685,6 +1693,7 @@ const moneyRow = (
   recordedAt: `${occurredOn}T08:00:00Z`,
   reason: null,
   otherAccount: null,
+  payment: null,
   reverses: null,
   reversedBy: null,
   ...more,
@@ -1692,7 +1701,7 @@ const moneyRow = (
 
 /**
  * The workshop's own accounts (7.1b, ADR 0093): a bank account with a row of each kind, one of them taken back and
- * written again a day late; the cash, with the other sides of its transfers; one below zero, whose opening balance was
+ * written again a day late, and the payment contractor 2's account shows (7.1c); the cash, with the other sides of its transfers; one below zero, whose opening balance was
  * never written; and an old one switched off.
  */
 export const moneyAccounts: SampleMoneyAccount[] = [
@@ -1717,6 +1726,15 @@ export const moneyAccounts: SampleMoneyAccount[] = [
       }),
       moneyRow(7, 7, 'out', -126_500_000, '2026-11-22', { reason: 'خرید پارچهٔ برزنت' }),
       moneyRow(8, 8, 'transfer', 20_000_000, '2026-11-24', { otherAccount: till }),
+      moneyRow(9, 9, 'payment', -12_000_000, '2026-11-24', {
+        recordedAt: '2026-11-25T06:10:00Z',
+        payment: {
+          contractorId: contractorDetails.id,
+          fullName: contractorDetails.fullName,
+          kind: 'payment',
+          bankReference: '140509031200457',
+        },
+      }),
     ],
   },
   {
@@ -1759,6 +1777,14 @@ export const moneyDetails = ({ rows, ...account }: SampleMoneyAccount): Schemas[
   openingBalance: summed(rows.filter((row) => row.kind === 'opening')),
   balance: summed(rows),
   revision: rows.at(-1)?.number ?? 0,
+});
+
+/** Those a contractor's payment can leave, as the API answers them: the banks in use, and the last payment's (7.1c). */
+export const paymentAccounts = (accounts: readonly SampleMoneyAccount[]): Schemas['PaymentAccounts'] => ({
+  accounts: accounts
+    .filter((account) => account.kind === 'bank' && account.isActive)
+    .map((account) => ({ id: account.id, name: account.name })),
+  lastPaidFrom: melat.id,
 });
 
 /** The accounts once a row is written in one, and the other side of a transfer in the other. */

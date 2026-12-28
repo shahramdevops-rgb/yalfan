@@ -2,6 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useId, type RefObject } from 'react';
 import { magnitude } from '@yalfan/shared/format/balance';
 import { dayInTehran, formatDate, formatDay } from '@yalfan/shared/format/dates';
+import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { formatRial } from '@yalfan/shared/format/money';
 import { Button } from '@yalfan/shared/ui/Button';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
@@ -10,7 +11,8 @@ import { StatusBadge } from '@yalfan/shared/ui/StatusBadge';
 import { t } from '../../shared/i18n/fa';
 import { PagedTable, type Column } from '../../shared/ui/DataTable';
 import { TextLink } from '../../shared/ui/Links';
-import { cameIn, moneyAccountAddress, movementTitle, stands } from './money';
+import { accountAddress } from '../ledger/account';
+import { cameIn, mayBeTakenBack, moneyAccountAddress, movementTitle } from './money';
 import type { MoneyAccountPageData, MoneyMovement } from './moneyApi';
 
 interface MoneyRowsCardProps {
@@ -91,9 +93,12 @@ interface EntryProps {
   onTakeBack: (movement: MoneyMovement) => void;
 }
 
-/** What a row is, what it was for or why it was taken back, and taking it back. */
+/**
+ * What a row is, what it was for or why it was taken back, and taking it back. A payment leads to the contractor's
+ * account, where it was recorded and where it is taken back.
+ */
 function Entry({ movement, disabled, onTakeBack }: EntryProps) {
-  const { reverses, reversedBy, reason, otherAccount } = movement;
+  const { reverses, reversedBy, reason, otherAccount, payment } = movement;
   const title = movementTitle(movement);
   const date = formatDay(movement.occurredOn);
 
@@ -105,6 +110,8 @@ function Entry({ movement, disabled, onTakeBack }: EntryProps) {
             t('movements.reversalOf', { title, date })
           ) : otherAccount ? (
             <TextLink to={moneyAccountAddress(otherAccount.id)}>{title}</TextLink>
+          ) : payment ? (
+            <TextLink to={accountAddress(payment.contractorId)}>{title}</TextLink>
           ) : (
             title
           )}
@@ -116,12 +123,17 @@ function Entry({ movement, disabled, onTakeBack }: EntryProps) {
           {t(reverses === null ? 'account.for' : 'workOrder.reason', { reason })}
         </span>
       )}
+      {reverses === null && payment?.bankReference && (
+        <span className="text-sm text-muted">
+          {t('account.reference')} <bdi>{toPersianDigits(payment.bankReference)}</bdi>
+        </span>
+      )}
       {reverses === null && dayInTehran(new Date(movement.recordedAt)) !== movement.occurredOn && (
         <span className="text-sm text-muted">
           {t('movements.recordedOn', { date: formatDate(movement.recordedAt) })}
         </span>
       )}
-      {stands(movement) && (
+      {mayBeTakenBack(movement) && (
         <Button
           variant="link"
           disabled={disabled}

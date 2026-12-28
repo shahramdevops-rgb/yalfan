@@ -28,6 +28,7 @@ import { SettleCard } from './SettleCard';
 import { SettlementsCard } from './SettlementsCard';
 import type { UnsettledWorkOrder } from './settling';
 import { TakeBackDialog } from './TakeBackDialog';
+import { usePaymentAccounts } from './usePaymentAccounts';
 
 /** The forms of the page: recording a payment, an entry taken back, named by the entry, and settling. */
 type AccountForm = 'pay' | `takeBack:${string}` | 'settle';
@@ -69,6 +70,7 @@ function AccountView({ account, reload }: { account: ContractorAccount; reload: 
   const queryClient = useQueryClient();
   const others = useOthersChanges(account.revision);
   const form = useOneForm<AccountForm>(account.revision);
+  const paymentAccounts = usePaymentAccounts(Boolean(account.contractor.maskedIban));
   const [ledgerOpen, setLedgerOpen] = useState(false);
   // The settlement whose receipt is being printed; otherwise the page's paper is the statement.
   const [receipt, setReceipt] = useState<string | null>(null);
@@ -113,7 +115,9 @@ function AccountView({ account, reload }: { account: ContractorAccount; reload: 
     form.close();
     queryClient.setQueryData(accountKey(contractor.id), next);
   };
+  // Whose payment was the last one may have changed with it, so the accounts are read again too.
   const onStale = async () => {
+    void paymentAccounts.read();
     await reload();
   };
   // A settlement writes nothing to the account, so it answers on the same revision: another one means an
@@ -187,6 +191,7 @@ function AccountView({ account, reload }: { account: ContractorAccount; reload: 
         {form.open === 'pay' ? (
           <PaymentForm
             account={account}
+            accounts={paymentAccounts}
             busy={form.busy}
             setBusy={form.setBusy}
             onSaved={onSaved}
@@ -243,6 +248,8 @@ function AccountView({ account, reload }: { account: ContractorAccount; reload: 
           busy={form.busy}
           setBusy={form.setBusy}
           onSaved={(next) => {
+            // The account of the last payment that stands is another one now, or this one's mistake would be ticked again.
+            void paymentAccounts.read();
             onSaved(next);
             toast(t('account.takenBack', { title: entryTitle(takingBack) }));
           }}

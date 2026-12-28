@@ -33,8 +33,13 @@ type Direction = Pick<MoneyMovement, 'amount' | 'reverses'>;
  */
 export const cameIn = ({ amount, reverses }: Direction) => amount > 0 === (reverses === null);
 
-/** What a row is: «ورود پول», «انتقال به صندوق»; one that takes another back is named by the other. */
-export function movementTitle(movement: Direction & Pick<MoneyMovement, 'kind' | 'otherAccount'>): string {
+/** What a row is: «ورود پول», «انتقال به صندوق», «پرداخت به …»; one that takes another back is named by the other. */
+export function movementTitle(
+  movement: Direction &
+    Pick<MoneyMovement, 'kind' | 'otherAccount'> & {
+      payment: Pick<NonNullable<MoneyMovement['payment']>, 'kind' | 'fullName'> | null;
+    },
+): string {
   switch (movement.kind) {
     case 'opening':
       return t('moneyRows.opening');
@@ -46,12 +51,20 @@ export function movementTitle(movement: Direction & Pick<MoneyMovement, 'kind' |
       return t(cameIn(movement) ? 'moneyRows.transferFrom' : 'moneyRows.transferTo', {
         name: movement.otherAccount?.name ?? '',
       });
+    case 'payment':
+      return t('moneyRows.paidTo', {
+        kind: t(`account.kind.${movement.payment?.kind ?? 'payment'}`),
+        name: movement.payment?.fullName ?? '',
+      });
   }
 }
 
-/** A row nothing has taken back, which can still be. */
-export const stands = (movement: Pick<MoneyMovement, 'reverses' | 'reversedBy'>) =>
-  movement.reverses === null && movement.reversedBy === null;
+/**
+ * A row nothing has taken back, which can still be. A contractor's payment never is from here: it is in the contractor's
+ * account as well, and is taken back there, in both (ADR 0093 point 26).
+ */
+export const mayBeTakenBack = (movement: Pick<MoneyMovement, 'kind' | 'reverses' | 'reversedBy'>) =>
+  movement.kind !== 'payment' && movement.reverses === null && movement.reversedBy === null;
 
 /** What the form records: money that came in, that went out, or that went to another of the workshop's accounts. */
 export type RecordKind = 'in' | 'out' | 'transfer';

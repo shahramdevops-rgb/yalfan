@@ -66,9 +66,16 @@ public sealed record EntryWorkOrder(Guid Id, int Number);
 /// <summary>
 /// Where an advance or a payment went (task 2.6, ADR 0039): the day it was sent, the IBAN it was
 /// sent to, as it was then and masked as on every screen (ADR 0019), and the bank's tracking
-/// number when it was typed.
+/// number when it was typed. <see cref="FromAccount"/> is the workshop's account it left (task 7.1c),
+/// null for one recorded before those were kept; for the office only, never in his app (ADR 0047).
 /// </summary>
-public sealed record TransferDetails(DateOnly PaidOn, string MaskedIban, string? BankReference);
+public sealed record TransferDetails(DateOnly PaidOn, string MaskedIban, string? BankReference, PaymentAccount? FromAccount);
+
+/// <summary>
+/// One of the workshop's bank accounts as the person who records a payment knows it (task 7.1c, ADR
+/// 0093): its name alone, never what is in it, because the operator records payments too.
+/// </summary>
+public sealed record PaymentAccount(Guid Id, string Name);
 
 /// <summary>
 /// The contractor whose account it is, with his active flag (ADR 0022): a switched-off contractor

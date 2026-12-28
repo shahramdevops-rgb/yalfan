@@ -18,6 +18,10 @@ namespace Yalfan.Domain.Ledger;
 /// Money moved between two accounts is two rows, one in each, written and taken back together, so what the workshop has
 /// in all never changes by it.
 /// </para>
+/// <para>
+/// A contractor's advance or payment is a row too (task 7.1c), saved with its entry in the contractor's account and taken
+/// back with it, never here alone.
+/// </para>
 /// </summary>
 public sealed class MoneyMovement : Entity
 {
@@ -44,7 +48,8 @@ public sealed class MoneyMovement : Entity
         string? reason = null,
         Guid? transferId = null,
         Guid? otherAccountId = null,
-        Guid? reversesId = null)
+        Guid? reversesId = null,
+        Guid? bankTransferId = null)
     {
         if (number < 1)
         {
@@ -61,6 +66,7 @@ public sealed class MoneyMovement : Entity
         TransferId = transferId;
         OtherAccountId = otherAccountId;
         ReversesId = reversesId;
+        BankTransferId = bankTransferId;
     }
 
     public Guid AccountId { get; private init; }
@@ -82,8 +88,8 @@ public sealed class MoneyMovement : Entity
     public DateTimeOffset RecordedAt { get; private init; }
 
     /// <summary>
-    /// What money typed by hand was for, or why a row was taken back; set exactly on those. An opening balance and a
-    /// transfer say it themselves.
+    /// What money typed by hand was for, or why a row was taken back; set exactly on those. An opening balance, a transfer
+    /// and a payment say it themselves.
     /// </summary>
     public string? Reason { get; private init; }
 
@@ -95,6 +101,12 @@ public sealed class MoneyMovement : Entity
 
     /// <summary>The row this one takes back, or null.</summary>
     public Guid? ReversesId { get; private init; }
+
+    /// <summary>
+    /// The transfer to a contractor's IBAN a payment is the row of; null on every other kind, and on the row that takes one
+    /// back, which sends no money (ADR 0039 point 5).
+    /// </summary>
+    public Guid? BankTransferId { get; private init; }
 
     public bool IsReversal => ReversesId is not null;
 
@@ -204,8 +216,34 @@ public sealed class MoneyMovement : Entity
     }
 
     /// <summary>
+    /// The row of <paramref name="transfer"/>, <paramref name="amount"/> sent to a contractor's IBAN out of
+    /// <paramref name="account"/>, to be saved with its entry in the contractor's account, whose rules the amount and the
+    /// day have passed. One sent before the account was added has no row (<see cref="MoneyAccount.HadBeforeOpening"/>).
+    /// </summary>
+    public static MoneyMovement ForPayment(
+        MoneyAccount account, BankTransfer transfer, Money amount, int number, DateTimeOffset recordedAt)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        ArgumentNullException.ThrowIfNull(transfer);
+
+        if (transfer.MoneyAccountId != account.Id || account.HadBeforeOpening(transfer.PaidOn))
+        {
+            throw new ArgumentException("A payment is a row of the account it left, on a day since that account was added.", nameof(transfer));
+        }
+
+        if (CheckAmount(amount).IsFailure)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "The contractor's entry has the same amount and was checked first.");
+        }
+
+        return new MoneyMovement(
+            account.Id, MoneyMovementKind.Payment, amount.Negate(), transfer.PaidOn, number, recordedAt, bankTransferId: transfer.Id);
+    }
+
+    /// <summary>
     /// Takes this row back with <paramref name="reason"/>: a row of its own beside this one, which never changes. The use
-    /// case asks first that no other row took it back. A transfer is taken back whole (<see cref="MoneyTransfer.TakeBack"/>).
+    /// case asks first that no other row took it back. A transfer is taken back whole (<see cref="MoneyTransfer.TakeBack"/>),
+    /// and a payment with its entry in the contractor's account.
     /// </summary>
     public Result<MoneyMovement> TakeBack(string? reason, int number, DateTimeOffset recordedAt)
     {
@@ -272,7 +310,7 @@ public sealed class MoneyMovement : Entity
 
         foreach (var account in accounts)
         {
-            if (occurredOn < account.OpenedOn)
+            if (account.HadBeforeOpening(occurredOn))
             {
                 return MoneyAccountErrors.OccurredBeforeOpening;
             }

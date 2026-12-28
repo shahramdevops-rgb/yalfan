@@ -259,12 +259,14 @@ const messages = {
   'newMoneyAccount.opening': 'الان چقدر در آن هست؟',
   'newMoneyAccount.openingHint':
     'برای بانک، موجودی‌ای که بانک نشان می‌دهد؛ برای صندوق، پولی که شمردید. اگر خالی است، صفر بنویسید. از این به بعد هر چه بیاید یا برود جدا ثبت می‌شود.',
+  'newMoneyAccount.openingPaid':
+    'اگر امروز از این حساب پولی به کنتراتی‌ها واریز کرده‌اید که هنوز در پنل ثبت نشده، آن را هم به این عدد اضافه کنید. وقتی ثبتش کنید، از موجودی کم می‌شود.',
   'newMoneyAccount.openingMissing': 'موجودی را بنویسید؛ اگر خالی است، صفر.',
   'newMoneyAccount.save': 'ثبت حساب',
   'newMoneyAccount.saved': '«{name}» ثبت شد',
 
   'moneyAccount.inactiveNote':
-    'این حساب غیرفعال است و برای انتقال تازه پیشنهاد نمی‌شود. ردیف‌هایش می‌مانند و هنوز می‌شود در آن ثبت کرد.',
+    'این حساب غیرفعال است و برای پرداخت و انتقال تازه پیشنهاد نمی‌شود. ردیف‌هایش می‌مانند و هنوز می‌شود در آن ثبت کرد.',
   'moneyAccount.belowZeroNote':
     'موجودی زیر صفر است: یا پولی آمده که ثبت نشده، یا موجودی روز اول کم نوشته شده، یا مبلغی اشتباه ثبت شده است.',
   'moneyAccount.changed':
@@ -278,6 +280,8 @@ const messages = {
   'moneyAccount.openingWrite': 'نوشتن موجودی روز اول',
 
   'openingForm.hint': 'فقط پولی که {date} در حساب بود، نه آنچه بعد از آن آمده یا رفته است.',
+  'openingForm.paid':
+    'پرداخت‌های همان روز از این حساب به کنتراتی‌ها، چه ثبت شده باشند چه هنوز نه، از این عدد کم می‌شوند؛ پس موجودی پیش از آن‌ها را بنویسید.',
   'openingForm.save': 'ثبت موجودی روز اول',
   'openingForm.done': 'موجودی روز اول ثبت شد',
 
@@ -297,6 +301,8 @@ const messages = {
   'moneyForm.reasonMissing': 'بنویسید بابت چه بود.',
   'moneyForm.fromOwn':
     'اگر از حساب دیگر خود کارگاه آمده، اینجا ننویسید. در صفحهٔ آن حساب «{transfer}» را بزنید تا از آن هم کم شود.',
+  'moneyForm.notPayments':
+    'پرداخت به کنتراتی را اینجا ننویسید. در حساب خود کنتراتی ثبت می‌شود و از اینجا هم خودش کم می‌شود.',
   'moneyForm.firstDay':
     '«{name}» همین روز با موجودی‌اش ثبت شده است. پولی را که پیش از آن آمده یا رفته ننویسید، چون در همان موجودی هست.',
   'moneyForm.firstDayOther.out':
@@ -323,6 +329,7 @@ const messages = {
   'moneyRows.out': 'خروج پول',
   'moneyRows.transferTo': 'انتقال به {name}',
   'moneyRows.transferFrom': 'انتقال از {name}',
+  'moneyRows.paidTo': '{kind} به {name}',
   'moneyRows.takeBackOpening': 'بعد از برگشت، موجودی درست آن روز را پایین همین صفحه دوباره بنویسید.',
   'moneyRows.takeBackTransfer': 'همین انتقال در «{name}» هم برگشت می‌خورد، چون دو طرف یک جابه‌جایی‌اند.',
 
@@ -719,6 +726,7 @@ const messages = {
   'account.reversalOf': 'برگشت {title}، {date}',
   'account.pieces': 'تحویل {delivery}، {count} تکهٔ سالم',
   'account.sentOn': 'واریز {date} به شبای',
+  'account.sentFrom': 'از حساب «{name}»',
   'account.reference': 'پیگیری',
   'account.for': 'بابت: {reason}',
   'account.recordedOn': 'ثبت {date}',
@@ -727,7 +735,8 @@ const messages = {
   'account.takeBackTitle': 'برگشت زدن {title}',
   'account.takeBackHint': 'برای چیزی که اشتباه ثبت شده است. این ردیف پاک نمی‌شود؛ ردیف برگشتی اثرش را برمی‌گرداند.',
   'account.takeBackTransferHint':
-    'برای «{title}»ی که اشتباه ثبت شده است. پولی جابه‌جا نمی‌شود: اگر پول واقعاً واریز شده، آن را برگشت نزنید. این ردیف پاک نمی‌شود؛ ردیف برگشتی اثرش را برمی‌گرداند.',
+    'برای «{title}»ی که اشتباه ثبت شده است؛ پولی را از بانک پس نمی‌گیرد. اگر پول واقعاً واریز شده و فقط مبلغ، روز یا حسابش اشتباه است، بعد از برگشت درستش را دوباره ثبت کنید. این ردیف پاک نمی‌شود؛ ردیف برگشتی اثرش را برمی‌گرداند.',
+  'account.takeBackFromHint': 'اگر از موجودی «{name}» کم شده باشد، به آن برمی‌گردد.',
   'account.takeBackReason': 'چرا برگشت می‌خورد؟',
   'account.takeBackReasonHint': 'مثلاً «مبلغ را اشتباه نوشته بودیم».',
   'account.takeBackSave': 'برگشت زدن {title}',
@@ -744,6 +753,13 @@ const messages = {
   'pay.from': 'از حساب',
   'pay.forWhat': 'بابت',
   'pay.toIban': 'به شبای',
+  'pay.fromWhich': 'از کدام حساب کارگاه رفت؟',
+  'pay.fromAccount': 'از حساب کارگاه',
+  'pay.fromMissing': 'حسابی را که پول از آن رفت بزنید.',
+  'pay.noAccount':
+    'کارگاه هنوز حساب بانکی فعالی در پنل ندارد. تا حسابی نباشد پرداخت و پیش‌پرداخت ثبت نمی‌شود، چون باید معلوم باشد پول از کدام حساب رفته است.',
+  'pay.noAccountAsk': 'از مالک یا مدیر بخواهید حساب را در «{page}» ثبت کند.',
+  'pay.toAccounts': 'ثبت حساب در «{page}»',
   'pay.reference': 'شمارهٔ پیگیری بانک',
   'pay.referenceHint': 'اختیاری؛ از پیام یا رسید بانک.',
   'pay.paidOn': 'روز واریز',
@@ -1441,6 +1457,8 @@ const errorMessages: Record<string, string> = {
   'money_account.same_account': 'حساب مقصد باید حساب دیگری باشد.',
   'money_account.movement_not_found': 'این ردیف در حساب پیدا نشد. صفحه را دوباره باز کنید.',
   'money_account.movement_reversed': 'این ردیف پیش از این برگشت خورده است.',
+  'money_account.payment_not_reversible':
+    'پرداخت به کنتراتی از صفحهٔ حساب خود او برگشت زده می‌شود، تا در هر دو حساب درست شود.',
   'ledger.contractor_not_found': 'این کنتراتی پیدا نشد.',
   'ledger.account_changed': 'در این فاصله چیز دیگری در حساب این کنتراتی ثبت شده است. حساب را دوباره ببینید.',
   'ledger.amount_not_positive': 'مبلغ باید بیشتر از صفر باشد.',
@@ -1448,6 +1466,7 @@ const errorMessages: Record<string, string> = {
   'ledger.reason_required': 'دلیل را بنویسید.',
   'ledger.reason_too_long': 'دلیل بیش از ۲۰۰ حرف نمی‌شود.',
   'ledger.iban_not_set': 'این کنتراتی شبا ندارد. اول شبایش را در صفحهٔ خودش ثبت کنید.',
+  'ledger.payment_account_not_found': 'این حساب بانکی پیدا نشد. حساب دیگری را بزنید یا صفحه را دوباره باز کنید.',
   'ledger.paid_on_future': 'روز واریز نمی‌تواند بعد از امروز باشد.',
   'ledger.paid_on_too_old': 'روز واریز بیش از ۳۰ روز پیش است. ماه و سال را دوباره نگاه کنید.',
   'ledger.bank_reference_too_long': 'شمارهٔ پیگیری بیش از ۴۰ حرف نمی‌شود.',

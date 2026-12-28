@@ -6,6 +6,9 @@ type Schemas = components['schemas'];
 
 export type ContractorAccount = Schemas['ContractorAccount'];
 export type LedgerEntry = Schemas['LedgerEntryDetails'];
+/** One of the workshop's bank accounts a payment can leave: its name alone, never what is in it (ADR 0093). */
+export type PaymentAccount = Schemas['PaymentAccount'];
+export type PaymentAccounts = Schemas['PaymentAccounts'];
 
 /** «کم‌پرداخت» (ADR 0041): what it names, in Rial, and what it is for. */
 export interface NewCredit {
@@ -14,10 +17,14 @@ export interface NewCredit {
   reason: string;
 }
 
-/** An advance or a payment sent to his IBAN (ADR 0039): in Rial, the day it was sent, and the bank's number if known. */
+/**
+ * An advance or a payment sent to his IBAN (ADR 0039): in Rial, which of the workshop's accounts it left (task 7.1c),
+ * the day it was sent, and the bank's number if known.
+ */
 export interface NewTransfer {
   kind: 'payment' | 'advance';
   amount: number;
+  fromAccountId: string;
   paidOn: string;
   bankReference: string | null;
 }
@@ -43,6 +50,8 @@ export const accountApi = {
         body: { revision, ...credit },
       }),
     ),
+  /** The workshop's bank accounts in use, and the one the last payment left. */
+  paymentAccounts: () => unwrap(api.GET('/panel/ledger/payment-accounts')),
   transfer: (contractorId: string, revision: number, transfer: NewTransfer) =>
     unwrap(
       api.POST('/panel/ledger/contractors/{contractorId}/transfers', {
@@ -80,6 +89,9 @@ export const accountApi = {
 
 /** An account: every check, correction and typed entry of his changes it. */
 export const accountKey = (contractorId: string) => ['ledger', 'account', contractorId] as const;
+
+/** The accounts a payment can leave: read again each time a contractor's account opens, since one may have been added. */
+export const paymentAccountsKey = ['ledger', 'payment-accounts'] as const;
 
 /** The code of an entry refused because another was typed in the account since its page read it (ADR 0039). */
 export const accountChanged = 'ledger.account_changed';

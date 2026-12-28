@@ -258,6 +258,7 @@ public sealed class PaymentTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("validation.required", await (await client.PostAsJsonAsync(transfers, new { }, Cancel)).FieldCodeAsync("kind"));
         Assert.Equal("validation.required", await (await client.PostAsJsonAsync(transfers, new { }, Cancel)).FieldCodeAsync("amount"));
         Assert.Equal("validation.required", await (await client.PostAsJsonAsync(transfers, new { }, Cancel)).FieldCodeAsync("paidOn"));
+        Assert.Equal("validation.required", await (await client.PostAsJsonAsync(transfers, new { }, Cancel)).FieldCodeAsync("fromAccountId"));
 
         // Nothing refused was saved.
         Assert.Equal(0, await client.RevisionAsync(contractor));
@@ -469,37 +470,41 @@ public sealed class PaymentTests(ApiFactory factory) : IClassFixture<ApiFactory>
             Assert.StartsWith("BankTransfers: ledger_entries holds entries typed before task 2.6", refused.MessageText, StringComparison.Ordinal);
         }
 
-        // A transfer is money: rolling the migration back refuses while there is one.
+        // A transfer is money: rolling the migration back refuses while there is one. Written by hand as it was then,
+        // since the transfers of today have more columns (PaymentsFromAccounts, which refuses for itself).
         var (after, afterConnection) = await NewDatabaseAsync();
         await using (var db = after)
         {
             var migrator = db.GetService<IMigrator>();
-            await migrator.MigrateAsync(cancellationToken: Cancel);
+            await migrator.MigrateAsync("20261130161932_BankTransfers", Cancel);
             await ExecuteOnAsync(
                 afterConnection,
-                "INSERT INTO contractors (id, full_name, mobile_number, is_active, created_at) VALUES ('0193a9c0-0000-7000-8000-000000000002', 'رضا', '09120000022', TRUE, now())");
-            var transfer = BankTransfer.Create(Iban.Create(ContractorApi.Iban).Value, null, Today, Today).Value;
-            db.BankTransfers.Add(transfer);
-            db.LedgerEntries.Add(LedgerEntry.ForTransfer(
-                Guid.Parse("0193a9c0-0000-7000-8000-000000000002"), LedgerEntryKind.Payment, Money.Rial(100), transfer, 1, factory.Time.GetUtcNow()).Value);
-            await db.SaveChangesAsync(Cancel);
+                """
+                INSERT INTO contractors (id, full_name, mobile_number, is_active, created_at) VALUES ('0193a9c0-0000-7000-8000-000000000002', 'رضا', '09120000022', TRUE, now());
+                INSERT INTO bank_transfers (id, iban, paid_on) VALUES ('0193a9c0-0000-7000-8000-000000000003', 'encrypted', current_date);
+                INSERT INTO ledger_entries (id, contractor_id, kind, amount, currency, recorded_at, typed_number, bank_transfer_id)
+                VALUES (gen_random_uuid(), '0193a9c0-0000-7000-8000-000000000002', 'Payment', -100, 'IRR', now(), 1, '0193a9c0-0000-7000-8000-000000000003');
+                """);
 
             var refused = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync("20261129214033_PayLines", Cancel));
             Assert.StartsWith("BankTransfers cannot be rolled back", refused.MessageText, StringComparison.Ordinal);
-            Assert.Equal(1, await db.BankTransfers.CountAsync(Cancel));
         }
     }
 
-    /// <summary>Writes payment 1 of <paramref name="contractor"/>, of 100,000 Rial, on an open transaction of <paramref name="connection"/>.</summary>
+    /// <summary>
+    /// Writes payment 1 of <paramref name="contractor"/>, of 100,000 Rial, on an open transaction of <paramref name="connection"/>. Of a
+    /// day before the tests' bank account was added, so it has no row there and nothing but the contractor's number to wait for.
+    /// </summary>
     private static async Task PayOneAsync(NpgsqlConnection connection, Guid contractor, IbanCipher cipher)
     {
         var transfer = Guid.CreateVersion7();
         await using var command = new NpgsqlCommand(
-            "insert into bank_transfers (id, iban, paid_on) values (@transfer, @iban, current_date); "
+            "insert into bank_transfers (id, iban, money_account_id, paid_on) values (@transfer, @iban, @account, '2025-12-31'); "
             + "insert into ledger_entries (id, contractor_id, kind, amount, currency, recorded_at, typed_number, bank_transfer_id) "
             + "values (gen_random_uuid(), @contractor, 'Payment', -100000, 'IRR', now(), 1, @transfer)",
             connection);
         command.Parameters.AddWithValue("transfer", transfer);
+        command.Parameters.AddWithValue("account", ApiFactory.BankAccountId);
         command.Parameters.AddWithValue("iban", cipher.Encrypt(ContractorApi.Iban));
         command.Parameters.AddWithValue("contractor", contractor);
         await command.ExecuteNonQueryAsync(Cancel);

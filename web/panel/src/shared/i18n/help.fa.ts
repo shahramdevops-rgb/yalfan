@@ -25,6 +25,9 @@ export type HelpSlug =
   | 'settle'
   | 'take-back-entry'
   | 'credit'
+  | 'new-money-account'
+  | 'record-money'
+  | 'correct-money'
   | 'buy-material'
   | 'count-material'
   | 'correct-stock';
@@ -43,8 +46,8 @@ export interface HelpTopic {
   mistake?: string;
   /** Pieces near this one, the first the way back from a mistake when there is one. */
   see?: readonly HelpSlug[];
-  /** The page the first step starts on. */
-  opens: { to: string; page: MessageKey };
+  /** The page the first step starts on. One the operator has no way into is not offered to them. */
+  opens: { to: string; page: MessageKey; managersOnly?: boolean };
   /** The API lets only the owner and the manager do it; the operator is told to ask them. */
   managersOnly?: boolean;
   /** Other words people ask it with, only for the search. */
@@ -65,6 +68,7 @@ function word(key: MessageKey, params?: Record<string, string>): string {
 
 const toAccount = `در ${word('nav.contractors')} روی نام کنتراتی بزنید و بعد ${word('account.open')} را بزنید.`;
 const toWorkOut = `در ${word('nav.reports')}، ${word('reports.tab.work-out')}، روی برگهٔ کار او بزنید.`;
+const toMoneyAccount = `در ${word('nav.money')} روی نام حساب بزنید.`;
 const toMaterial = `در ${word('nav.materials')} روی نام جنس بزنید.`;
 const credit = word('account.kind.credit');
 const deduction = word('account.kind.deduction');
@@ -294,6 +298,7 @@ export const helpTopics: readonly HelpTopic[] = [
       toAccount,
       `${word('pay.open')} را بزنید و ${word('account.kind.payment')} یا ${word('account.kind.advance')} را انتخاب کنید.`,
       `مبلغی را که واریز شده به ریال بنویسید؛ زیرش به تومان و با حروف می‌آید. ${word('pay.all')} همهٔ طلبش را می‌نویسد.`,
+      `اگر پرسید ${word('pay.fromWhich')}، همان حساب را بزنید؛ حساب آخرین پرداخت از پیش انتخاب شده است. اگر کارگاه یک حساب بانکی دارد، چیزی نمی‌پرسد و نامش را می‌نویسد.`,
       `${word('pay.paidOn')} را درست کنید و اگر خواستید ${word('pay.reference')} را هم بنویسید.`,
       'دکمهٔ ثبت را بزنید، خلاصه را بخوانید و اگر درست است دوباره ثبت را بزنید.',
     ],
@@ -301,10 +306,12 @@ export const helpTopics: readonly HelpTopic[] = [
     notes: [
       `${word('account.kind.advance')} پولی است که پیش از آمدن کار داده می‌شود و از مزد کارهای بعدی‌اش کم می‌شود.`,
       `بی‌شبا هیچ‌کدام ثبت نمی‌شود. شبا را در صفحهٔ خود کنتراتی، در بخش ${word('iban.title')}، ثبت کنید.`,
+      `تا حساب بانکی کارگاه در ${word('nav.money')} نباشد هم هیچ‌کدام ثبت نمی‌شود. آن را مالک یا مدیر کارگاه یک بار ثبت می‌کند.`,
+      `مبلغ از موجودی همان حساب کارگاه خودش کم می‌شود؛ در ${word('nav.money')} دوباره ننویسید.`,
       `شمارهٔ کامل شبا را فقط مالک می‌بیند: در همان بخش، ${word('iban.show')}.`,
       'اگر تکه‌ای برای تعمیر پیشش مانده باشد، پنل یادآوری می‌کند ولی جلوی پرداخت را نمی‌گیرد.',
     ],
-    see: ['take-back-entry', 'settle', 'deduct'],
+    see: ['take-back-entry', 'settle', 'deduct', 'new-money-account'],
     opens: { to: '/contractors', page: 'nav.contractors' },
     asked: 'پول واریز مساعده علی‌الحساب پیشپرداخت حقوق مزد دستمزد حساب بدم بدیم دادن پیمانکار کنتراتی',
   },
@@ -362,8 +369,9 @@ export const helpTopics: readonly HelpTopic[] = [
       'اگر لازم است، ردیف درست را دوباره ثبت کنید.',
     ],
     notes: [
-      'اگر فقط مبلغ یا روز را اشتباه نوشته‌اید هم برگشت بزنید و آنچه را واقعاً واریز شده دوباره ثبت کنید. ولی واریزی را که بیش از ۳۰ روز از آن گذشته، نمی‌شود با روز خودش دوباره ثبت کرد.',
+      'اگر فقط مبلغ، روز یا حسابی را که پول از آن رفته اشتباه نوشته‌اید هم برگشت بزنید و آنچه را واقعاً واریز شده دوباره ثبت کنید. ولی واریزی را که بیش از ۳۰ روز از آن گذشته، نمی‌شود با روز خودش دوباره ثبت کرد.',
       'ردیفی را که درست است برگشت نزنید؛ برگشت زدن، پول را از بانک پس نمی‌گیرد.',
+      `پرداختی که از موجودی یک حساب کارگاه کم شده، با همین برگشت به آن هم برمی‌گردد؛ در ${word('nav.money')} کاری لازم نیست.`,
       `ردیف اشتباه پاک نمی‌شود؛ با نشان ${word('workOrder.reversed')} می‌ماند.`,
       `${word('account.kind.work')} این دکمه را ندارد؛ تا برگهٔ کارش تسویه نشده، با ${word('workOrder.correct')} همان تحویل درست می‌شود.`,
       contractorReads,
@@ -394,6 +402,74 @@ export const helpTopics: readonly HelpTopic[] = [
     see: ['take-back-entry', 'correct-delivery'],
     opens: { to: '/contractors', page: 'nav.contractors' },
     asked: 'کمپرداخت کم دادیم نرخ اشتباه بدهکار طلب اضافه مزد دستمزد پیمانکار کنتراتی',
+  },
+  {
+    slug: 'new-money-account',
+    group: 'money',
+    title: 'چطور حساب بانکی یا صندوق کارگاه را ثبت کنم؟',
+    managersOnly: true,
+    intro:
+      'هر حساب بانکی کارگاه و پول نقدش را یک بار ثبت می‌کنید و بعد پنل موجودی‌اش را حساب می‌کند. پیش از اولین پرداخت به کنتراتی‌ها، حسابی را که پول از آن می‌رود ثبت کنید.',
+    steps: [
+      `در ${word('nav.money')} ${word('moneyAccounts.new')} را بزنید و نامش را بنویسید.`,
+      `${word('moneyKind.bank')} یا ${word('moneyKind.cash')} را بزنید.`,
+      'بنویسید الان چقدر در آن هست: برای بانک همان که بانک نشان می‌دهد، برای صندوق پولی که شمردید. اگر خالی است، صفر.',
+      'اگر امروز از همین حساب پولی به کنتراتی‌ها واریز کرده‌اید که هنوز در پنل ثبت نشده، آن را هم به عدد بانک اضافه کنید؛ وقتی ثبتش کنید، از موجودی کم می‌شود.',
+      `${word('newMoneyAccount.save')} را بزنید.`,
+    ],
+    mistake: `در صفحهٔ حساب، نام را با زدن روی همان نام درست کنید و نوع را پایین صفحه. موجودی اشتباه را در ${word('moneyRows.title')} برگشت بزنید و بعد پایین همان صفحه دوباره بنویسید.`,
+    notes: [
+      'حسابی را که دیگر به کار نمی‌آید در صفحهٔ خودش خاموش کنید؛ بعد از آن برای پرداخت و انتقال پیشنهاد نمی‌شود و ردیف‌هایش می‌ماند.',
+      'پرداختی که پیش از روز ثبت شدن حساب به کنتراتی واریز شده، از موجودی کم نمی‌شود، چون در عدد روز اول هست.',
+      'اپراتور این صفحه را نمی‌بیند. هنگام ثبت پرداخت فقط نام حساب‌های بانکی را می‌بیند، نه موجودی‌شان را.',
+    ],
+    see: ['correct-money', 'record-money', 'pay'],
+    opens: { to: '/money/new', page: 'moneyAccounts.new', managersOnly: true },
+    asked: 'بانک بانکی صندوق نقد نقدی کارت حساب جدید تازه اضافه افزودن تعریف ساختن موجودی کارگاه',
+  },
+  {
+    slug: 'record-money',
+    group: 'money',
+    title: 'چطور پولی را که آمد، رفت یا جابه‌جا شد ثبت کنم؟',
+    managersOnly: true,
+    intro:
+      'مثل پول فروش، اجاره و قبض، یا پولی که از بانک به صندوق می‌برید. پرداخت به کنتراتی را این‌جا ننویسید؛ آن را در حساب خود او ثبت کنید تا خودش از حساب کارگاه هم کم شود.',
+    steps: [
+      toMoneyAccount,
+      `${word('moneyForm.open')} را بزنید و ${word('moneyForm.kind.in')}، ${word('moneyForm.kind.out')} یا ${word('moneyForm.kind.transfer')} را انتخاب کنید. برای آخری، حسابی را که پول به آن رفت هم بزنید.`,
+      'مبلغ را به ریال بنویسید و روزش را درست کنید. اگر پول آمده یا رفته، بنویسید از کجا یا برای چه.',
+      'ببینید موجودی چقدر می‌شود و دکمهٔ ثبت را بزنید.',
+    ],
+    mistake: 'ردیف اشتباه را در همان صفحه برگشت بزنید و درستش را دوباره ثبت کنید.',
+    notes: [
+      'جابه‌جایی بین حساب‌های خودتان را یک بار بنویسید، در حسابی که پول از آن رفته است. به حساب دیگر خودش اضافه می‌شود.',
+      'پولی را که پیش از ثبت شدن حساب در پنل آمده یا رفته ننویسید؛ در موجودی روز اول هست.',
+      'روزش می‌تواند تا ۳۰ روز پیش باشد.',
+    ],
+    see: ['correct-money', 'new-money-account', 'pay'],
+    opens: { to: '/money', page: 'nav.money', managersOnly: true },
+    asked: 'پول ورود خروج انتقال جابجا جابه‌جایی کارت به کارت بانک صندوق خرج هزینه اجاره قبض برق فروش درآمد نقد برداشت',
+  },
+  {
+    slug: 'correct-money',
+    group: 'money',
+    title: 'در بانک و صندوق چیزی اشتباه ثبت شده؛ چه کار کنم؟',
+    managersOnly: true,
+    steps: [
+      toMoneyAccount,
+      `در ${word('moneyRows.title')}، زیر ردیف اشتباه ${word('movements.takeBack')} را بزنید و بنویسید چرا.`,
+      `ببینید موجودی چقدر می‌شود و ${word('movements.takeBackSave')} را بزنید.`,
+      `درستش را دوباره ثبت کنید. اگر ${word('moneyRows.opening')} بود، پایین همان صفحه ${word('moneyAccount.openingWrite')} را بزنید.`,
+    ],
+    notes: [
+      'پرداخت به کنتراتی این دکمه را ندارد. روی نامش بزنید تا حساب او باز شود، و آن‌جا برگشتش بزنید؛ از هر دو حساب با هم برمی‌گردد.',
+      'انتقال هم در هر دو حساب با هم برگشت می‌خورد.',
+      `ردیف اشتباه پاک نمی‌شود؛ با نشان ${word('workOrder.reversed')} می‌ماند.`,
+      'اگر موجودی پنل با بانک یکی نیست، ردیف‌ها را با پیام‌های بانک مقایسه کنید: یا چیزی ثبت نشده، یا مبلغی اشتباه است.',
+    ],
+    see: ['take-back-entry', 'record-money'],
+    opens: { to: '/money', page: 'nav.money', managersOnly: true },
+    asked: 'غلط پاک حذف لغو برگشت موجودی بانک صندوق روز اول نمی‌خواند فرق مغایرت کم زیاد',
   },
   {
     slug: 'buy-material',

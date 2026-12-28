@@ -65,6 +65,12 @@ public sealed class MoneyAccount : Entity
     /// <summary>A name as it is stored and compared, its digits in Persian: «ملت 4521» and «ملت ۴۵۲۱» are one account.</summary>
     public static string NormalizeName(string? name) => Digits.ToPersian(PersianText.Normalize(name));
 
+    /// <summary>
+    /// Whether money that moved on <paramref name="day"/> is in the opening balance already, so no row is written of it. Of
+    /// the first day itself, a row is taken to have moved after the balance was read.
+    /// </summary>
+    public bool HadBeforeOpening(DateOnly day) => day < OpenedOn;
+
     public void Deactivate() => IsActive = false;
 
     public void Activate() => IsActive = true;

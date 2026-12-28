@@ -155,8 +155,40 @@ public class MoneyMovementTests
     }
 
     [Fact]
+    public void A_payment_is_a_row_of_the_account_it_left_on_the_day_it_was_sent()
+    {
+        var transfer = Sent(Bank, Today.AddDays(-2));
+
+        var row = MoneyMovement.ForPayment(Bank, transfer, Money.Rial(3_500_000), 4, Now);
+
+        Assert.Equal((MoneyMovementKind.Payment, Money.Rial(-3_500_000), 4), (row.Kind, row.Amount, row.Number));
+        Assert.Equal((Bank.Id, transfer.Id, transfer.PaidOn), (row.AccountId, row.BankTransferId, row.OccurredOn));
+        Assert.Null(row.Reason);
+
+        // The row that takes it back sends no money, so it names no transfer (ADR 0039 point 5).
+        var back = row.TakeBack("دو بار ثبت شد", 5, Now.AddHours(1)).Value;
+        Assert.Equal((MoneyMovementKind.Payment, Money.Rial(3_500_000), row.Id), (back.Kind, back.Amount, back.ReversesId));
+        Assert.Equal((transfer.PaidOn, "دو بار ثبت شد"), (back.OccurredOn, back.Reason));
+        Assert.Null(back.BankTransferId);
+    }
+
+    [Fact]
+    public void Money_sent_before_an_account_was_added_is_in_its_opening_and_has_no_row()
+    {
+        Assert.True(Bank.HadBeforeOpening(Opened.AddDays(-1)));
+
+        // Of the first day itself it is taken to have left after the balance was read.
+        Assert.False(Bank.HadBeforeOpening(Opened));
+        Assert.Equal(Opened, MoneyMovement.ForPayment(Bank, Sent(Bank, Opened), Money.Rial(5), 1, Now).OccurredOn);
+
+        Assert.Throws<ArgumentException>(() => MoneyMovement.ForPayment(Bank, Sent(Bank, Opened.AddDays(-1)), Money.Rial(5), 1, Now));
+    }
+
+    [Fact]
     public void What_only_a_bug_can_send_is_thrown()
     {
+        Assert.Throws<ArgumentException>(() => MoneyMovement.ForPayment(Account("تجارت"), Sent(Bank, Today), Money.Rial(5), 1, Now));
+        Assert.Throws<ArgumentOutOfRangeException>(() => MoneyMovement.ForPayment(Bank, Sent(Bank, Today), Money.Rial(0), 1, Now));
         Assert.Throws<ArgumentException>(() => Typed(MoneyMovementKind.Opening, 5));
         Assert.Throws<ArgumentException>(() => MoneyMovement.ForOpening(Bank, new Money(5, Currency.Usd), 1, Now));
         Assert.Throws<ArgumentOutOfRangeException>(() => MoneyMovement.ForOpening(Bank, Money.Rial(5), 0, Now));
@@ -168,6 +200,9 @@ public class MoneyMovementTests
 
     private static MoneyAccount Account(string name, MoneyAccountKind kind = MoneyAccountKind.Bank, DateOnly? openedOn = null) =>
         MoneyAccount.Create(name, kind, openedOn ?? Opened).Value;
+
+    private static BankTransfer Sent(MoneyAccount from, DateOnly paidOn) =>
+        BankTransfer.Create(Iban.Create("IR710570029971601460641001").Value, from, null, paidOn, Today).Value;
 
     private static Result<MoneyMovement> Typed(
         MoneyMovementKind kind, long amount, DateOnly? day = null, string? reason = "خرید نخ", MoneyAccount? account = null) =>

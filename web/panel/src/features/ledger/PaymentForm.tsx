@@ -12,12 +12,17 @@ import { ConfirmDialog } from '../../shared/ui/Dialog';
 import { Field, InsetForm } from '../../shared/ui/Form';
 import { JalaliDateField } from '../../shared/ui/JalaliDateField';
 import { TextLink } from '../../shared/ui/Links';
+import { FieldError } from '@yalfan/shared/ui/FieldError';
 import { Money } from '@yalfan/shared/ui/Money';
 import { Notice } from '@yalfan/shared/ui/Notice';
+import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { SummaryRow } from '../../shared/ui/SummaryRow';
 import { TextField } from '@yalfan/shared/ui/TextField';
 import { toast } from '../../shared/ui/toasts';
+import { useSession } from '../auth/useSession';
+import { maySeeMoney, moneyAddress } from '../money/money';
 import {
+  accountPaidFrom,
   balanceAfter,
   beyondBalance,
   earliestPaidOn,
@@ -32,12 +37,15 @@ import {
   type PaymentKind,
 } from './account';
 import { sideOf } from '@yalfan/shared/format/balance';
-import { accountApi, accountChanged, type ContractorAccount } from './accountApi';
+import { accountApi, accountChanged, type ContractorAccount, type PaymentAccount } from './accountApi';
 import { Balance } from './Balance';
 import { MaskedIban } from '@yalfan/shared/ui/MaskedIban';
+import type { PaymentAccountsRead } from './usePaymentAccounts';
 
 interface PaymentFormProps {
   account: ContractorAccount;
+  /** The workshop's accounts the money can have left. */
+  accounts: PaymentAccountsRead;
   busy: boolean;
   setBusy: (busy: boolean) => void;
   onSaved: (next: ContractorAccount) => void;
@@ -56,8 +64,12 @@ type Errors = Partial<Record<PaymentField, string>>;
  * and an amount filled in would be sent by an Enter pressed from habit. An amount beyond what he is
  * owed is said, never refused. Before it is saved, a dialog says all of it (promised by 1.7d), because
  * the operator cannot take it back himself.
+ *
+ * Money leaves one of the workshop's bank accounts (task 7.1c, ADR 0093 point 25): with one there is nothing to
+ * ask, with several the last payment's is ticked, and with none nothing is recorded, since what the bank says could
+ * then never be found again in the panel.
  */
-export function PaymentForm({ account, busy, setBusy, onSaved, onStale, onClose, line }: PaymentFormProps) {
+export function PaymentForm({ account, accounts, busy, setBusy, onSaved, onStale, onClose, line }: PaymentFormProps) {
   const titleId = useId();
   const { contractor, balance, revision } = account;
   const name = contractor.fullName;
@@ -69,20 +81,31 @@ export function PaymentForm({ account, busy, setBusy, onSaved, onStale, onClose,
   const [paidOn, setPaidOn] = useState(today);
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<Errors>({});
-  // The summary being read, with what its answer goes back to: the form's own save, waiting.
-  const [asking, setAsking] = useState<((yes: boolean) => void) | null>(null);
+  // The summary being read, with what its answer goes back to: the form's own save, waiting. The account is kept with
+  // it, so the one read there is the one saved, whatever is read of the accounts meanwhile.
+  const [asking, setAsking] = useState<{ from?: PaymentAccount; answer: (yes: boolean) => void } | null>(null);
 
   const transfer = isTransfer(kind);
+  const noIban = transfer && !contractor.maskedIban;
+  const paidFrom = accounts.data;
+  const [pickedId, setPickedId] = useState<string>();
+  const from = transfer && paidFrom ? accountPaidFrom(paidFrom, pickedId) : undefined;
+  const noAccount = transfer && !noIban && paidFrom?.accounts.length === 0;
   const typed = Number(amount) > 0;
   const beyond = beyondBalance(kind, amount, balance);
   const kindName = t(`account.kind.${kind}`);
-  // With no IBAN there is no amount to take the focus, which would fall to the start of the page.
+  // With no IBAN there is no amount to take the focus, which would fall to the start of the page. Nor is there once the
+  // accounts are read and there is none; and «دوباره» goes with the focus on it.
   const chips = useRef<HTMLDivElement>(null);
+  const drawn = useRef(false);
   useLayoutEffect(() => {
-    if (!chips.current?.closest('form')?.contains(document.activeElement)) {
+    const now = document.activeElement;
+    const lost = drawn.current ? now === null || now === document.body : !chips.current?.closest('form')?.contains(now);
+    drawn.current = true;
+    if (lost) {
       chips.current?.querySelector('button')?.focus();
     }
-  }, []);
+  }, [accounts.reading, paidFrom]);
 
   const clear = (field: PaymentField) => setErrors((before) => ({ ...before, [field]: undefined, form: undefined }));
 
@@ -91,6 +114,7 @@ export function PaymentForm({ account, busy, setBusy, onSaved, onStale, onClose,
     const late = transfer ? paidOnProblem(paidOn, today) : null;
     const found: Errors = {
       amount: typed ? undefined : t('pay.amountMissing'),
+      fromAccount: transfer && !from ? t('pay.fromMissing') : undefined,
       paidOn: late ? errorMessage(late) : undefined,
       reason: transfer || reason.trim() ? undefined : t('pay.reasonMissing'),
     };
@@ -99,7 +123,7 @@ export function PaymentForm({ account, busy, setBusy, onSaved, onStale, onClose,
       return;
     }
 
-    const yes = await new Promise<boolean>((resolve) => setAsking(() => resolve));
+    const yes = await new Promise<boolean>((answer) => setAsking({ from, answer }));
     setAsking(null);
     if (yes) {
       await send();
@@ -113,10 +137,16 @@ export function PaymentForm({ account, busy, setBusy, onSaved, onStale, onClose,
         ? await accountApi.transfer(contractor.id, revision, {
             kind,
             amount: Number(amount),
+            // None is refused above.
+            fromAccountId: from!.id,
             paidOn,
             bankReference: reference.trim() || null,
           })
         : await accountApi.deduct(contractor.id, revision, { amount: Number(amount), reason: reason.trim() });
+      if (from) {
+        accounts.paid(from.id);
+      }
+
       onSaved(next);
       toast(t('pay.done', { kind: kindName }));
     } catch (refused) {
@@ -127,6 +157,10 @@ export function PaymentForm({ account, busy, setBusy, onSaved, onStale, onClose,
       }
 
       const { field, code } = refusedAt(problem);
+      if (field === 'fromAccount') {
+        await accounts.read();
+      }
+
       setErrors({ [field]: errorMessage(code) });
     } finally {
       setBusy(false);
@@ -167,12 +201,16 @@ export function PaymentForm({ account, busy, setBusy, onSaved, onStale, onClose,
           </div>
         </Field>
 
-        {transfer && !contractor.maskedIban ? (
+        {noIban || noAccount ? (
           <>
-            <div className="flex flex-col items-start gap-2">
-              <Notice tone="danger">{t('pay.noIban', { name })}</Notice>
-              <TextLink to={`/contractors/${contractor.id}`}>{t('account.toProfile', { name })}</TextLink>
-            </div>
+            {noIban ? (
+              <div className="flex flex-col items-start gap-2">
+                <Notice tone="danger">{t('pay.noIban', { name })}</Notice>
+                <TextLink to={`/contractors/${contractor.id}`}>{t('account.toProfile', { name })}</TextLink>
+              </div>
+            ) : (
+              <NoAccount />
+            )}
             <div className="flex">
               <Button variant="secondary" onClick={onClose}>
                 {t('pay.close')}
@@ -215,6 +253,36 @@ export function PaymentForm({ account, busy, setBusy, onSaved, onStale, onClose,
                     <MaskedIban masked={contractor.maskedIban ?? ''} />
                   </p>
                 </Field>
+                {paidFrom?.accounts.length === 1 ? (
+                  <Field label={t('pay.fromAccount')}>
+                    <p className="text-ink">{paidFrom.accounts[0]!.name}</p>
+                    {errors.fromAccount && <FieldError>{errors.fromAccount}</FieldError>}
+                  </Field>
+                ) : (
+                  <Field label={t('pay.fromWhich')}>
+                    {paidFrom ? (
+                      <div className="flex flex-wrap gap-2">
+                        {paidFrom.accounts.map((each) => (
+                          <Chip
+                            key={each.id}
+                            label={each.name}
+                            on={each === from}
+                            onToggle={() => {
+                              setPickedId(each.id);
+                              clear('fromAccount');
+                            }}
+                            disabled={busy}
+                          />
+                        ))}
+                      </div>
+                    ) : accounts.reading ? (
+                      <ListSkeleton rows={1} />
+                    ) : (
+                      <LoadError error={accounts.error} onRetry={() => void accounts.read()} />
+                    )}
+                    {errors.fromAccount && <FieldError>{errors.fromAccount}</FieldError>}
+                  </Field>
+                )}
                 <TextField
                   label={t('pay.reference')}
                   autoComplete="off"
@@ -261,7 +329,8 @@ export function PaymentForm({ account, busy, setBusy, onSaved, onStale, onClose,
             <div aria-live="polite">{beyond && <Beyond name={name} amount={beyond} />}</div>
             {errors.form && <Notice tone="danger">{errors.form}</Notice>}
             <div className="flex flex-wrap gap-3">
-              <Button type="submit" busy={busy}>
+              {/* Until it is known which accounts there are, nothing can be said to have left one. */}
+              <Button type="submit" busy={busy} disabled={transfer && !paidFrom}>
                 {t('pay.save', { kind: kindName })}
               </Button>
               <Button variant="secondary" onClick={onClose} disabled={busy}>
@@ -277,13 +346,30 @@ export function PaymentForm({ account, busy, setBusy, onSaved, onStale, onClose,
           account={account}
           kind={kind}
           amount={amount as `${number}`}
+          from={asking.from}
           paidOn={paidOn}
           reference={reference.trim()}
           reason={reason.trim()}
-          onAnswer={asking}
+          onAnswer={asking.answer}
         />
       )}
     </>
+  );
+}
+
+/** Why no money is recorded before the workshop has a bank account in the panel, and who can add one. */
+function NoAccount() {
+  const session = useSession();
+  const mayAdd = maySeeMoney(session.status === 'signedIn' ? session.user.role : undefined);
+  const page = t('moneyAccounts.title');
+
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <Notice tone="danger">
+        {t('pay.noAccount')} {!mayAdd && t('pay.noAccountAsk', { page })}
+      </Notice>
+      {mayAdd && <TextLink to={moneyAddress}>{t('pay.toAccounts', { page })}</TextLink>}
+    </div>
   );
 }
 
@@ -301,6 +387,8 @@ interface PaymentSummaryProps {
   account: ContractorAccount;
   kind: PaymentKind;
   amount: RialAmount;
+  /** The workshop's account it left; none for a deduction, which moves no money. */
+  from?: PaymentAccount;
   paidOn: string;
   reference: string;
   reason: string;
@@ -309,11 +397,11 @@ interface PaymentSummaryProps {
 
 /**
  * What is about to be recorded, read before it is (promised by 1.7d): to whom, how much in figures and
- * in words, for what, to which IBAN, and the balance after it. The pieces he still has out for rework
+ * in words, for what, to which IBAN, out of which account, and the balance after it. The pieces he still has out for rework
  * are said beside any money paid to him, and the button then says that it is paid all the same
  * (decided 1405/09/06).
  */
-function PaymentSummary({ account, kind, amount, paidOn, reference, reason, onAnswer }: PaymentSummaryProps) {
+function PaymentSummary({ account, kind, amount, from, paidOn, reference, reason, onAnswer }: PaymentSummaryProps) {
   const { contractor, balance, reworkOutstanding } = account;
   const name = contractor.fullName;
   const kindName = t(`account.kind.${kind}`);
@@ -343,6 +431,9 @@ function PaymentSummary({ account, kind, amount, paidOn, reference, reason, onAn
           <>
             <SummaryRow label={t('pay.toIban')} beside>
               <MaskedIban masked={contractor.maskedIban ?? ''} />
+            </SummaryRow>
+            <SummaryRow label={t('pay.from')} beside>
+              {from?.name}
             </SummaryRow>
             <SummaryRow label={t('pay.paidOn')} beside>
               {formatWeekdayDay(paidOn)}

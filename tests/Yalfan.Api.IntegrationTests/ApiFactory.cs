@@ -61,6 +61,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// </summary>
     public static readonly string IbanKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
+    /// <summary>
+    /// A bank account of the workshop's in every test database, for the payments of tests that are not about it (task
+    /// 7.1c): a payment always leaves one, and only the owner and the manager can add it.
+    /// </summary>
+    public static readonly Guid BankAccountId = Guid.Parse("0193a9c0-0000-7000-8000-0000000000ba");
+
     private static int _nextMobile = 1000;
 
     /// <summary>This class's own, and the same for each API a test makes of it (<c>WithWebHostBuilder</c>), so a login at one holds at the other.</summary>
@@ -103,6 +109,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         }.ConnectionString;
 
         await MigrateAsOwnerAsync(_connectionString);
+        await AddBankAccountAsync();
 
         // A login code is sent a moment after the login answers (ADR 0054): reading the captured
         // codes first waits for it, so a test reads the code its request asked for.
@@ -167,6 +174,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // The owner's idle connections would stay open for minutes and take the slots the API needs.
         await using var owner = new NpgsqlConnection(ownerConnectionString);
         NpgsqlConnection.ClearPool(owner);
+    }
+
+    /// <summary>Straight to the database, before the API starts, so no test finds it in the audit; added long before any payment's day.</summary>
+    private async Task AddBankAccountAsync()
+    {
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "insert into money_accounts (id, name, kind, opened_on, is_active) values (@id, 'حساب آزمون', 'Bank', '2026-01-01', true)", connection);
+        command.Parameters.AddWithValue("id", BankAccountId);
+        await command.ExecuteNonQueryAsync();
     }
 
     /// <summary>A mobile number no other test uses, so codes and limits never mix.</summary>

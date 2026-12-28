@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Npgsql;
 using Yalfan.Api.IntegrationTests.Ledger;
 using Yalfan.Api.IntegrationTests.Parties;
+using Yalfan.Application.Common;
 using Yalfan.Domain.Identity;
 using Yalfan.Infrastructure;
 using Yalfan.Infrastructure.Persistence.Encryption;
@@ -28,7 +29,7 @@ public sealed class IbanCheckTests(ApiFactory factory) : IClassFixture<ApiFactor
         using var client = await factory.CreateClientAsAsync(Role.Manager);
         var contractor = (await client.CreateContractorAsync(iban: ContractorApi.Iban)).Id();
         await client.CreateWorkerAsync(iban: ContractorApi.OtherIban);
-        await client.RecordTransferAsync(contractor, "advance", 1_000_000, new DateOnly(2026, 12, 1));
+        await client.RecordTransferAsync(contractor, "advance", 1_000_000, factory.Services.GetRequiredService<IClock>().Today);
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;

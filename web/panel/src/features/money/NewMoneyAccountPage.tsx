@@ -109,6 +109,8 @@ function NewAccount() {
               error={errors.openingBalance}
             />
             <p className="text-sm text-muted">{t('newMoneyAccount.openingHint')}</p>
+            {/* Recorded once the account is there, such a payment is taken from this number (ADR 0093 point 28). */}
+            {kind === 'bank' && <p className="text-sm text-body">{t('newMoneyAccount.openingPaid')}</p>}
           </div>
         </FormFields>
 
