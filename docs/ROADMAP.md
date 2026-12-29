@@ -1822,6 +1822,20 @@ is applied for with (O.13), which is slow. Decided with it:
   2. *An × on each photo being sent.* One still in the queue is never sent; one on its way is stopped and not saved, the server's side
      included (`PhotoFiles.SaveAsync` does not look at the request again once it has begun).
   *Done when:* a photo of the workshop's is in within about 5 seconds on the server, and one called back is in neither the panel nor the store.
+- **11.7e Photos on their way, still seen after leaving the page.** A fault the developer found, 1405/10/08; **only noted, at his
+  word**: not built until he takes it up. While a model's photos are being sent in its store part, going to another page of the
+  panel takes every sign of them away, there and on coming back: nobody can tell whether they are still going, are in, or were
+  refused, though the sending itself goes on behind.
+  *The cause, read in the code, not tried:* what is on its way is kept in the page's own state (`useSending` in
+  `web/panel/src/features/catalog/sendPhotos.ts`), which goes with the page. Three more things go with it: a refusal's message,
+  so a photo that failed is never told; the browser's question before the tab is closed or reloaded, so the photos left are lost
+  without a word; and, on coming back, the lock on reordering while photos are being sent. The page «فروشگاه» uses the same
+  code, so it has the same fault.
+  *A way, to be settled in its plan:* the list of what is being sent kept above the pages, for the whole panel, so the tiles are
+  there again on coming back and a small line says it on every other page. It touches the same code as 11.7d's ×, so the two are
+  best planned together.
+  *Done when:* with photos on their way, any page of the panel shows that they are, and then that they are in or which was
+  refused; coming back shows them in their places; and closing the tab from any page asks first.
 - **11.7c Showcase release.** The catalog goes live on `yalfan.ir` without online payment, once the store is on the server (11.2d) and
   filled by the workshop. **From 11.2d** (ADR 0062 points 8 and 20): the proxy's `noindex` taken out with its check, and whether a CDN
   stands in front, by the speed measured from abroad. **From 11.6** (1405/10/04), since both need the public site: Google Search
