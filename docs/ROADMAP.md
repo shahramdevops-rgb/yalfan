@@ -1869,6 +1869,21 @@ is applied for with (O.13), which is slow. Decided with it:
   *To ask the owner first:* when a bag is over for good, and how often one comes back. «تمام شد» (11.7b) does not say it: such a bag
   stays in the store.
   *Done when:* a bag that is over takes a fraction of its room, is brought back from the panel or by one command, and its old orders still show its photo.
+- **11.7i The bags by group, ready for some twenty of them.** Asked by the developer, 1405/10/08 («کم کم باید دسته‌بندی رو اضافه کنیم ...
+  20 تا طرح وجود داره ... هر کس روی اون دسته‌بندیش بزنه و وارد اون بشه و تمام عکساشو یک جا ببینه»); **only noted, at his word**.
+  *There already:* the groups are made in «فهرست‌ها», «دسته‌بندی‌ها», and one is chosen on each model's page; in the store each has a
+  photo on the first page once two of them have bags (ADR 0087), and pressing it opens its list, a card for each bag with its first
+  photo, forty a page. So a first few groups need no code, only the workshop's names, with an English one for each (11.7c).
+  *Not ready for twenty* (read in the code, not tried): the look was drawn for three. The computer's header writes every group in its one
+  row (`Header.tsx`), and so do the phone's menu and the footer, one under another; the first page would show twenty wide photos, seven
+  rows on a computer and ten on a phone, above the newest bags. Their order is the one they were added in, and nothing in the panel changes it.
+  *To ask him first:* what the twenty are: kinds of bag (a group), models, or what is drawn on the cloth (a print, «طرح», which has its
+  own list, filter and squares on the first page, ADR 0085); and whether «all its photos» is a card for each bag, as now, or every
+  photo of every bag.
+  *Proposed, to be settled in its plan:* a few kinds at the top, and the twenty inside them, since a buyer first knows the kind they want
+  and twenty names in one row are read by nobody; «همهٔ دسته‌ها» in the header past the first few; the groups' order dragged in the panel.
+  Today a group has no group inside it, and a model has one at most. With 11.7f, whose list of bags is found by group too.
+  *Done when:* with twenty groups the header, the menu and the first page read well on a phone and a computer, and one press on a group shows all its bags.
 - **11.7c Showcase release.** The catalog goes live on `yalfan.ir` without online payment, once the store is on the server (11.2d) and
   filled by the workshop. **From 11.2d** (ADR 0062 points 8 and 20): the proxy's `noindex` taken out with its check, and whether a CDN
   stands in front, by the speed measured from abroad. **From 11.6** (1405/10/04), since both need the public site: Google Search
