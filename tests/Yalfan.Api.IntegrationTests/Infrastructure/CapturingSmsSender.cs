@@ -18,7 +18,7 @@ public sealed class CapturingSmsSender : ISmsSender
 {
     public const string Name = "Test";
 
-    private static readonly SmsHosts Hosts = new("panel.test", "app.test");
+    private static readonly SmsHosts Hosts = new("panel.test", "app.test", "store.test");
 
     private readonly ConcurrentQueue<SmsMessage> _sent = new();
     private readonly ConcurrentDictionary<string, SmsReceipt> _failures = new();
@@ -101,7 +101,7 @@ public sealed class CapturingSmsSender : ISmsSender
         return _cancellable[mobile];
     }
 
-    /// <summary>The login codes of this kind sent to this number: the panel's, or the app's (ADR 0046).</summary>
+    /// <summary>The login codes of this kind sent to this number: the panel's, the app's (ADR 0046) or the store's (ADR 0099).</summary>
     public int CountFor(string mobile, string kind = SmsKinds.LoginCode) => LoginCodes(mobile, kind).Count();
 
     public string LastCodeFor(string mobile, string kind = SmsKinds.LoginCode) =>

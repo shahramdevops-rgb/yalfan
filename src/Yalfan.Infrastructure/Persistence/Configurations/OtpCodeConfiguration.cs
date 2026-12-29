@@ -30,6 +30,9 @@ internal sealed class OtpCodeConfiguration : IEntityTypeConfiguration<OtpCode>
         // (ADR 0026: a code, its wait and its limit belong to one number).
         builder.HasIndex(code => new { code.UserId, code.MobileNumber, code.CreatedAt });
 
+        // The store's codes of the last hour and day, counted before each new one (ADR 0099).
+        builder.HasIndex(code => code.CreatedAt).HasFilter("user_id IS NULL");
+
         // PostgreSQL's xmin as a row version: two requests with the same right code cannot both
         // use it.
         builder.Property<uint>("Version").IsRowVersion();

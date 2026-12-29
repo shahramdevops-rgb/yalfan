@@ -3,11 +3,10 @@ import { createLimit } from './limit';
 
 function limitAt(options: { atOnce?: number; perSecond?: number; most?: number } = {}) {
   const clock = { ms: 1_000_000 };
-  const wait = createLimit({ now: () => clock.ms, atOnce: 3, perSecond: 0.5, most: 100, ...options });
-  return { clock, wait };
+  return { clock, ...createLimit({ now: () => clock.ms, atOnce: 3, perSecond: 0.5, most: 100, ...options }) };
 }
 
-describe('the limit on the pages one visitor opens', () => {
+describe('the limit on what one visitor asks for', () => {
   it('lets so many through at once, then says how long to wait', () => {
     const { wait } = limitAt();
     expect([wait('a'), wait('a'), wait('a')]).toEqual([0, 0, 0]);
@@ -36,6 +35,17 @@ describe('the limit on the pages one visitor opens', () => {
     clock.ms += 3_600_000;
     expect([wait('a'), wait('a')]).toEqual([0, 0]);
     expect(wait('a')).toBeGreaterThan(0);
+  });
+
+  it('gives back what came to nothing, and never more than he may have at once', () => {
+    const { wait, giveBack } = limitAt({ atOnce: 1 });
+    wait('a');
+    giveBack('a');
+    giveBack('a');
+    expect(wait('a')).toBe(0);
+    expect(wait('a')).toBeGreaterThan(0);
+    giveBack('nobody');
+    expect(wait('nobody')).toBe(0);
   });
 
   it('remembers only so many visitors, forgetting the one seen longest ago', () => {

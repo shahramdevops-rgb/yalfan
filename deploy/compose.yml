@@ -110,10 +110,15 @@ services:
       Sms__PanelHost: ${PANEL_HOST}
       # The app's host, on a contractor's login code (ADR 0046).
       Sms__AppHost: ${APP_HOST}
+      # The store's, on a customer's (ADR 0099).
+      Sms__StoreHost: ${STORE_HOST}
       Sms__Kavenegar__ApiKey: ${KAVENEGAR_API_KEY:-}
       Sms__Kavenegar__Sender: ${KAVENEGAR_SENDER:-}
       # Whether the messages name the sites; off until Kavenegar allows links (ADR 0044 point 17).
       Sms__Links: ${SMS_LINKS:-false}
+      # The most login codes the store sends, everybody's together (ADR 0099).
+      StoreLogin__CodesPerHour: ${STORE_CODES_PER_HOUR:-100}
+      StoreLogin__CodesPerDay: ${STORE_CODES_PER_DAY:-500}
       # Owner accounts (ADR 0026), as in the development stack; see .env.example.
       Identity__Owners__0__FullName: ${OWNER_FULL_NAME:-}
       Identity__Owners__0__MobileNumbers__0: ${OWNER_MOBILE:-}
@@ -311,7 +316,8 @@ services:
     # Two internal networks and no other: the proxy reaches it on one, it reaches the API on the
     # other, and nothing else, neither the database nor the internet. It is the one process facing
     # the public that runs a large tree of packages, so a flaw in one of them finds no way out and
-    # no data but what the store shows. Not on the proxy's network either, where the API would
+    # no data but what the store shows, and since ADR 0099 what its customers' door gives: codes sent,
+    # within the ceiling, and the logins of those who come meanwhile. Not on the proxy's network either, where the API would
     # believe the X-Forwarded-For it sent (Proxy:KnownNetworks).
     networks:
       store-front:

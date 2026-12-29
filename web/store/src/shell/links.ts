@@ -95,6 +95,8 @@ export const termsPath = '/terms';
 export const privacyPath = '/privacy';
 /** The cart (task 11.7b), on the Persian pages alone. */
 export const cartPath = '/cart';
+/** Where the cart is bought (task 12.1), on the Persian pages alone; nothing leads to it until the payment is there. */
+export const checkoutPath = '/checkout';
 
 export const links = {
   home: (locale: Locale) => `/${locale}`,
@@ -106,6 +108,7 @@ export const links = {
   terms: (locale: Locale) => `/${locale}${termsPath}`,
   privacy: (locale: Locale) => `/${locale}${privacyPath}`,
   cart: (locale: Locale) => `/${locale}${cartPath}`,
+  checkout: (locale: Locale) => `/${locale}${checkoutPath}`,
 };
 
 /**

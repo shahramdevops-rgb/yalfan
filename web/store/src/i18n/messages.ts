@@ -239,6 +239,9 @@ export interface Messages {
     lead: string;
     visit: string;
     visitText: string;
+    /** The login's cookie, his number and the SMS sent to it (ADR 0099). */
+    logIn: string;
+    logInText: string;
     order: string;
     orderText: string;
     elsewhere: string;

@@ -725,7 +725,8 @@ and installing the backup's units.
   second site with its own door to the API, cookies and manifest (ADR 0046, ADR 0052); it is a
   second A record to the same address, no new machine and no new port.
 - No AAAA: the server has no public IPv6 address (1405/09/18). If it gets one, the AAAA waits
-  until the API is proven to log IPv6 visitors' own addresses (ADR 0008 points 23 and 29); Let's
+  until the API is proven to log IPv6 visitors' own addresses (ADR 0008 points 23 and 29), and until the
+  store counts one by its /64 as the API does (`web/store/src/security/visitor.ts`), or its limits would hold nobody; Let's
   Encrypt prefers IPv6 when an AAAA exists, so an unproven path would also stop the certificate.
   No wildcard: a forgotten one sends every made-up name to the server.
 - `www` leads to `@` (ADR 0097), since some people type it: a browser that found nothing there would say the store

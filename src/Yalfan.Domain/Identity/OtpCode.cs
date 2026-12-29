@@ -5,8 +5,8 @@ using Yalfan.Domain.Common;
 namespace Yalfan.Domain.Identity;
 
 /// <summary>
-/// A one-time login code sent by SMS to one of the user's numbers. Only its hash is stored, so a
-/// database backup or a log of the table never shows a code that still works. A code works only
+/// A one-time login code sent by SMS to one of the user's numbers, or to a number typed at the store (ADR 0099). Only its
+/// hash is stored, so a database backup or a log of the table never shows a code that still works. A code works only
 /// with the number it was sent to (ADR 0026).
 /// </summary>
 public sealed class OtpCode : Entity
@@ -21,7 +21,7 @@ public sealed class OtpCode : Entity
     {
     }
 
-    private OtpCode(Guid userId, MobileNumber mobileNumber, string codeHash, DateTimeOffset createdAt)
+    private OtpCode(Guid? userId, MobileNumber mobileNumber, string codeHash, DateTimeOffset createdAt)
     {
         UserId = userId;
         MobileNumber = mobileNumber;
@@ -30,7 +30,11 @@ public sealed class OtpCode : Entity
         ExpiresAt = createdAt + Lifetime;
     }
 
-    public Guid UserId { get; private set; }
+    /// <summary>
+    /// The user it was sent for; null for a code of the store's door, where the number alone is known until the code
+    /// proves it (ADR 0099). So a code of one never works at the other: each looks only for its own.
+    /// </summary>
+    public Guid? UserId { get; private set; }
 
     /// <summary>
     /// The number the code was sent to. The waits and limits count per number, so a thief asking
@@ -53,6 +57,14 @@ public sealed class OtpCode : Entity
         ArgumentNullException.ThrowIfNull(mobileNumber);
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         return new OtpCode(userId, mobileNumber, Hash(userId, mobileNumber, code), now);
+    }
+
+    /// <summary>A code of the store's door, for whoever holds <paramref name="mobileNumber"/> (ADR 0099).</summary>
+    public static OtpCode IssueAtStore(MobileNumber mobileNumber, string code, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(mobileNumber);
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        return new OtpCode(null, mobileNumber, Hash(null, mobileNumber, code), now);
     }
 
     public bool IsUsable(DateTimeOffset now) =>
@@ -84,6 +96,6 @@ public sealed class OtpCode : Entity
         return Result.Success();
     }
 
-    private static string Hash(Guid userId, MobileNumber mobileNumber, string code) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{userId:N}:{mobileNumber.Value}:{code}")));
+    private static string Hash(Guid? userId, MobileNumber mobileNumber, string code) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{userId?.ToString("N") ?? "store"}:{mobileNumber.Value}:{code}")));
 }

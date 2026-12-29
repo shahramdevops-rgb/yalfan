@@ -23,6 +23,9 @@ public interface IAppDbContext
 
     DbSet<RefreshToken> RefreshTokens { get; }
 
+    /// <summary>The logins of the store's customers, one per browser (ADR 0099).</summary>
+    DbSet<CustomerSession> CustomerSessions { get; }
+
     DbSet<Category> Categories { get; }
 
     DbSet<Fabric> Fabrics { get; }
@@ -65,6 +68,9 @@ public interface IAppDbContext
 
     /// <summary>In-house workers; the stages each one does are reached through the worker (ADR 0020).</summary>
     DbSet<Worker> Workers { get; }
+
+    /// <summary>The store's customers, each known by his mobile (ADR 0099).</summary>
+    DbSet<Customer> Customers { get; }
 
     /// <summary>What the workshop buys and uses up: cloth, zips, hardware, thread (ADR 0004).</summary>
     DbSet<Material> Materials { get; }

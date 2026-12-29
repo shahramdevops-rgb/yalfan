@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,7 @@ public sealed class DevelopmentLoginCodeTests(ApiFactory factory) : IClassFixtur
 {
     private const string Route = "/panel/auth/dev/otp";
     private const string AppRoute = "/app/auth/dev/otp";
+    private const string StoreRoute = "/customer/auth/dev/otp";
 
     [Fact]
     public async Task Development_shows_the_code_just_sent_and_the_code_logs_in()
@@ -112,9 +114,28 @@ public sealed class DevelopmentLoginCodeTests(ApiFactory factory) : IClassFixtur
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync(AppRoute, new { mobileNumber = contractor }, Cancel)).StatusCode);
     }
 
+    [Fact]
+    public async Task The_stores_page_shows_the_stores_code_alone()
+    {
+        await using var development = InDevelopment();
+        using var client = BrowserClient(development);
+        var mobile = await factory.CreateUserAsync(Role.Operator);
+
+        await client.RequestCode(mobile);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync(StoreRoute, new { mobileNumber = mobile }, Cancel)).StatusCode);
+
+        await client.PostAsJsonAsync("/customer/auth/otp", new { mobileNumber = mobile }, Cancel);
+        var shown = await client.PostAsJsonAsync(StoreRoute, new { mobileNumber = mobile }, Cancel);
+
+        var code = (await shown.Body()).GetProperty("code").GetString()!;
+        var login = await client.PostAsJsonAsync("/customer/auth/login", new { mobileNumber = mobile, code }, Cancel);
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+    }
+
     [Theory]
     [InlineData("panel")]
     [InlineData("app")]
+    [InlineData("store")]
     public async Task The_route_stays_out_of_the_documents(string document)
     {
         // Only Development maps the route, so only its documents can show it (ApiDocumentTests runs in Testing).
@@ -142,6 +163,19 @@ public sealed class DevelopmentLoginCodeTests(ApiFactory factory) : IClassFixtur
 
         Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_stores_route_does_not_exist_outside_development()
+    {
+        // As at the other doors, an anonymous caller is refused like at any address; and no route is mapped.
+        using var anonymous = factory.CreateBrowserClient();
+        var refused = await anonymous.PostAsJsonAsync(StoreRoute, new { mobileNumber = ApiFactory.NextMobile() }, Cancel);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.DoesNotContain(
+            factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>(),
+            route => route.RoutePattern.RawText!.Contains("/dev/", StringComparison.Ordinal));
     }
 
     [Fact]

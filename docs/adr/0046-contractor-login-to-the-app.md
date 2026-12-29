@@ -172,4 +172,5 @@ host, or with a scheme, a port or a long one, does not start. Every route names 
   the panel's host forwards only `/panel/*`.
 - **3.0b**, when Kavenegar's key comes: the server's `.env` needs `APP_HOST=app.yalfan.ir`, or the
   API does not start with Kavenegar (point 15); new servers get it from `deploy/.env.example`.
+- **12.1** adds the store's door for customers, who are no users of either (ADR 0099).
 - **10.6** decides how one login shows a person who is both a worker and a contractor (ADR 0020).

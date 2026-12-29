@@ -379,6 +379,10 @@ function Invoke-SiteChecks($Site) {
     Add-Result "$($Site.Host): $($Site.OtherDoor)* is not forwarded to the API" (
         $other.Status -eq 200 -and $other.Body -match '<div id="root">' -and $other.Headers['cache-control'] -eq 'no-cache') (
         "$($other.Status) '$([string]$other.Headers['cache-control'])' $($other.Error)")
+    # Nor the store's customers' door, which only the store's server reaches, from inside (ADR 0099).
+    $customers = Invoke-Http "$base/customer/me"
+    Add-Result "$($Site.Host): /customer/* is not forwarded to the API" (
+        $customers.Status -eq 200 -and $customers.Body -match '<div id="root">') "$($customers.Status) $($customers.Error)"
 
     # Installing it (ADR 0052): the manifest served as one, and each icon it names, with the
     # iPhone's, as a picture. /apple-touch-icon.png starts with the letters of /app but is the
@@ -468,9 +472,12 @@ function Invoke-StoreChecks {
     $health = Invoke-Http "$base/health"
     $door = Invoke-Http "$base/store/fa/catalog"
     $type = [string]$door.Headers['content-type']
-    Add-Result "${storeHost}: neither its /health nor the API's /store door is reached from outside" (
-        $health.Status -eq 404 -and $health.Body -notmatch 'Healthy' -and $door.Status -eq 404 -and $type -match '^text/html') (
-        "/health $($health.Status); /store/fa/catalog $($door.Status) '$type'")
+    $customers = Invoke-Http "$base/customer/me"
+    $customersType = [string]$customers.Headers['content-type']
+    Add-Result "${storeHost}: neither its /health nor the API's /store and /customer doors are reached from outside" (
+        $health.Status -eq 404 -and $health.Body -notmatch 'Healthy' -and $door.Status -eq 404 -and $type -match '^text/html' -and
+        $customers.Status -eq 404 -and $customersType -match '^text/html') (
+        "/health $($health.Status); /store/fa/catalog $($door.Status) '$type'; /customer/me $($customers.Status) '$customersType'")
 
     # The bags' photos are the API's at this host too (ADR 0068): one there is none of is the API's
     # refusal, kept by no browser, never the store's page that does not exist.
@@ -555,6 +562,14 @@ const page = (address) => fetch('http://127.0.0.1:3000/fa/contact', { headers: {
     $read = Invoke-Compose @('exec', '-T', 'store', 'node', '-e',
         "fetch('http://api:8080/store/fa/catalog').then((r) => console.log(r.status), (e) => console.log(e.cause?.code ?? e.message))")
     Add-Result "the store's server reads the API's /store door" ($read.Output.Trim() -eq '200') $read.Output
+    # And its customers' door (ADR 0099): shut to one with no login, and a number that is none refused, so no SMS is sent.
+    $customers = Invoke-Compose @('exec', '-T', 'store', 'node', '-e', @'
+const ask = (path, init) => fetch('http://api:8080/customer/' + path, init).then((r) => r.status, (e) => e.cause?.code ?? e.message);
+(async () => console.log(await ask('me'), await ask('auth/otp', {
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mobileNumber: '123' }),
+})))();
+'@)
+    Add-Result "the store's server reaches the API's /customer door, shut to whoever is not logged in" ($customers.Output.Trim() -eq '401 400') $customers.Output
     $lookup = Invoke-Compose @('exec', '-T', 'store', 'node', '-e', "require('node:dns').lookup('db', (e) => console.log(e ? e.code : 'found'))")
     $way = Get-DefaultGateway 'store'
     Add-Result "the store's server has no way out of the stack and cannot find the database" (

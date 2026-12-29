@@ -5,13 +5,13 @@ import { sellsIn } from '../../../cart/cart';
 import { CartRow } from '../../../cart/CartRow';
 import { readCart } from '../../../cart/cookie';
 import { shownLines, totalOf } from '../../../cart/lines';
+import { TotalBox } from '../../../cart/TotalBox';
 import { bagIn, catalogIn } from '../../../catalog/catalog';
-import { Price } from '../../../catalog/Price';
 import { cartWords } from '../../../i18n/cart';
 import { currentLocale } from '../../../i18n/current';
 import { messagesFor } from '../../../i18n/messages';
 import { links } from '../../../shell/links';
-import { boxLink, mainLink, textLink } from '../../../shell/linkStyles';
+import { boxLink, mainLink } from '../../../shell/linkStyles';
 
 // Each visitor's own, so no search engine keeps it, and it has no other languages (ADR 0098).
 export const metadata: Metadata = { title: cartWords.title, robots: { index: false } };
@@ -70,25 +70,12 @@ export default async function CartPage() {
               {words.home.seeAllBags}
             </Link>
           ) : (
-            <div className="relative grid gap-5 rounded-thumb border border-hair bg-canvas px-7 py-7 shadow-lift before:pointer-events-none before:absolute before:inset-[7px] before:rounded-[0.3rem] before:border before:border-dashed before:border-gold/65 before:content-[''] wide:sticky wide:top-[calc(var(--header-height)+1.5rem)]">
-              <div className="grid gap-1">
-                {/* Read out as the number of a bag changes it. */}
-                <div role="status" className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <span className="font-semibold">{cartWords.total}</span>
-                  <Price price={total} locale={locale} words={words.price} large />
-                </div>
-                <p className="text-sm text-pretty text-muted">
-                  {cartWords.shipping}{' '}
-                  <Link href={links.terms(locale)} className={textLink}>
-                    {cartWords.shippingLink}
-                  </Link>
-                </p>
-              </div>
+            <TotalBox total={total} locale={locale} words={words}>
               <p className="border-t border-hair pt-4 text-sm text-pretty text-ink-soft">{cartWords.order}</p>
               <Link href={links.contact(locale)} className={mainLink}>
                 {words.shell.contact}
               </Link>
-            </div>
+            </TotalBox>
           )}
         </div>
       )}

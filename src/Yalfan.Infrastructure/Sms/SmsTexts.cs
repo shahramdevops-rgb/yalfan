@@ -6,7 +6,7 @@ namespace Yalfan.Infrastructure.Sms;
 /// <summary>
 /// The words of every SMS, kept in the application rather than as templates in the provider's
 /// panel, so changing them needs no one's approval (ADR 0044). Persian only: messages go to staff
-/// and contractors, whose panels are Persian. Every provider adapter words messages here. The
+/// and contractors, whose panels are Persian, and to the store's customers, who buy on its Persian pages (ADR 0099). Every provider adapter words messages here. The
 /// business messages are `docs/design/sms.md`'s, approved by the developer on 1405/09/20, with
 /// «برگهٔ کار» for a work order and «کم‌پرداخت» for a credit (ADR 0054).
 /// </summary>
@@ -66,6 +66,7 @@ internal static class SmsTexts
         {
             SmsKinds.LoginCode => LoginCode(values["code"], hosts?.Panel),
             SmsKinds.AppLoginCode => LoginCode(values["code"], hosts?.App),
+            SmsKinds.StoreLoginCode => LoginCode(values["code"], hosts?.Store),
             SmsKinds.WorkOrderIssued =>
                 $"یلفان: {WorkOrder} {Number(values["number"])} برای شما نوشته شد.\n"
                 + $"{Number(values["pieces"])} تکه، برگشت تا {Day(values["dueOn"])}",
@@ -90,7 +91,8 @@ internal static class SmsTexts
     /// <summary>
     /// The code appears only on the last line of its own words, as <c>@host #code</c>, the form
     /// phones read a code from (the developer, 1405/09/17: «کد ورود یلفان … همون پایینیه کافیه»).
-    /// The host is the site the code is for: the panel's, or the app's for a contractor (ADR 0046).
+    /// The host is the site the code is for: the panel's, the app's for a contractor (ADR 0046), the store's for a
+    /// customer (ADR 0099).
     /// Without a host (<c>Sms:Links</c> off) the line is the code alone.
     /// </summary>
     private static string LoginCode(string code, string? host) =>

@@ -1,8 +1,8 @@
 namespace Yalfan.Domain.Identity;
 
 /// <summary>
-/// What a person may do. Each user has exactly one role. The customer role comes with Phase 12;
-/// finer permissions sit on top of the role later.
+/// What a person may do. Each user has exactly one role; finer permissions sit on top of the role
+/// later. The store's customers have none: they are no users (ADR 0099).
 /// </summary>
 public enum Role
 {

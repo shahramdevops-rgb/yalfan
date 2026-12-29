@@ -49,7 +49,7 @@ try
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddErrorHandling();
-    builder.Services.AddStaffAuthentication();
+    builder.Services.AddLoginAuthentication();
     builder.Services.AddReverseProxy(builder.Configuration);
     builder.Services.AddLoginRateLimits(builder.Configuration);
     builder.Services.AddEndpointModules(typeof(Program).Assembly);

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
@@ -29,6 +30,12 @@ public static class Policies
     /// (ADR 0046).
     /// </summary>
     public const string Contractor = "contractor";
+
+    /// <summary>
+    /// A customer, logged in at the store (ADR 0099): the one policy with an authentication of its own
+    /// (<see cref="CustomerAuthenticationHandler"/>), so no token of the other doors is even read here, nor his there.
+    /// </summary>
+    public const string Customer = "customer";
 }
 
 public static class AuthenticationSetup
@@ -36,9 +43,12 @@ public static class AuthenticationSetup
     /// <summary>Small tolerance for clocks that differ a little between machines.</summary>
     private static readonly TimeSpan ClockSkew = TimeSpan.FromSeconds(30);
 
-    public static IServiceCollection AddStaffAuthentication(this IServiceCollection services)
+    /// <summary>The panel's and the app's logins, a token each request carries, and the customers' at the store.</summary>
+    public static IServiceCollection AddLoginAuthentication(this IServiceCollection services)
     {
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer()
+            .AddScheme<AuthenticationSchemeOptions, CustomerAuthenticationHandler>(CustomerAuthenticationHandler.SchemeName, configureOptions: null);
 
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>, TimeProvider>((bearer, jwt, time) =>
@@ -75,10 +85,14 @@ public static class AuthenticationSetup
                 nameof(Role.Owner), nameof(Role.Manager), nameof(Role.Operator)))
             .AddPolicy(Policies.Owner, policy => policy.RequireRole(nameof(Role.Owner)))
             .AddPolicy(Policies.OwnerOrManager, policy => policy.RequireRole(nameof(Role.Owner), nameof(Role.Manager)))
-            .AddPolicy(Policies.Contractor, policy => policy.RequireRole(nameof(Role.Contractor)));
+            .AddPolicy(Policies.Contractor, policy => policy.RequireRole(nameof(Role.Contractor)))
+            .AddPolicy(Policies.Customer, policy => policy
+                .AddAuthenticationSchemes(CustomerAuthenticationHandler.SchemeName)
+                .RequireClaim(CustomerAuthenticationHandler.CustomerClaim));
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddScoped<ICurrentCustomer, HttpCurrentCustomer>();
 
         return services;
     }

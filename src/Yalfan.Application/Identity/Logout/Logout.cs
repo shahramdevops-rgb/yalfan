@@ -21,7 +21,7 @@ internal sealed class LogoutHandler(IAppDbContext db, IClock clock) : ICommandHa
             return new LogoutResult(SessionEnded: false);
         }
 
-        var hash = SessionIssuer.HashRefreshToken(command.RefreshToken);
+        var hash = SecretToken.Hash(command.RefreshToken);
         var familyId = await db.RefreshTokens
             .Where(t => t.TokenHash == hash)
             .Select(t => (Guid?)t.FamilyId)

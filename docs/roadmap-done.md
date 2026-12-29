@@ -5864,3 +5864,33 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - Found and left: the picture `list-print-fa` differed twice in some fifty takes by one pixel, one of 255 in one colour, inside a card's small circle of a
     cloth; nothing of this task is near it. If CI goes red on it, ADR 0063 point 8 is where it belongs.
   - Not checked: on the real server; a screen reader itself.
+
+## Phase 12 — Store: retail orders
+
+- **12.1 A customer's login.** A mobile and a code in the store, on the page «تکمیل خرید» will open; no page asks for it before. A number of the
+  staff's or a contractor's is a customer's too, each door its own (ADR 0046). The privacy page says what the browser then keeps. *Done
+  when:* a code sent to a phone opens the next step, and a session of the store reaches nothing of the panel's or the app's.
+  **Done 1405/10/08** (ADR 0099). Two tables, `customers` and `customer_sessions`; `otp_codes.user_id` may be empty.
+  - The API: a third door, `/customer`, with a code, a login, a logout and «who am I», an authentication of its own, reached only by the store's
+    server. A customer is his mobile alone and no user of the panel; his number is kept out of the audit's copies.
+  - The codes' ceiling: ten a day to a number, 100 an hour and 500 a day over all (two settings), and for each visitor's address ten at once and
+    then twenty an hour. Asked for by twenty at the same moment, a store that may send four sends four.
+  - The store: `/fa/checkout`, the number and then the code beside the cart's label with the bags' photos; it works with no script. After it, that an
+    order on the site opens soon, with the way to the workshop, until 12.2. Nothing leads to it: the cart keeps «تماس با ما» (ADR 0098 point 14).
+  - The privacy page, in fa, ar and en: the login's cookie, that the number and the times of the SMS, the login and the logout are
+    recorded, and that the SMS company is given the number.
+  - Seen in the pictures and changed: the bags' photos were put in the label, since the page showed only a figure of what is bought; the number
+    is shown in groups, to be looked over.
+  - Tried on a running copy with the workshop's photos: a bag of 18,500,000 and one of 21,000,000 Rial came to 39,500,000 beside the login; the code of
+    the running API logged in; that session's secret was refused (401) at the panel's and the app's doors, and at its own once logged out.
+  - Found in the tests, not in the store: Playwright's click scrolled the page now and then to reach a button rising under its pointer, so a
+    picture differed; with a real mouse and the keyboard it did not in 32 tries. The page's tests then passed eight times over.
+  - Reviewed by `reviewer` on opus: nothing that blocks, and twelve findings, each fixed or answered. A flood at the store would have held the workshop's own login
+    codes behind it in the one line there was (now two); wrong tries sent at the same moment were counted as one, and the right code among them answered with
+    an error of its own (now each is judged again, at the three doors); the limit of an address was too small for a mobile operator's buyers and counted
+    mistyped numbers; a refused row could write a number in PostgreSQL's log; the privacy page left out the login's times; and ADR 0099 said less than
+    is so of what a flood can do. The tests of the first two were seen to fail without their fixes. Answered in ADR 0099: a flood from several
+    addresses, one process, and a customer's removal, which is 12.2's.
+  - The checks: .NET 1,737 passed and 1 skipped (the Linux test), web 710, screens 413, 54 and 224, the stack 121 (118 before: the customers'
+    door shut from outside at each site and answering inside).
+  - Not checked: on the real server; a real SMS from the store, and whether a phone offers its code; the Arabic, by a native reader.

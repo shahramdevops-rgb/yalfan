@@ -76,7 +76,8 @@ the list of messages sent (10.1b). Kavenegar's REST documentation (`kavenegar.co
    cost: if the API stops in that moment the code is lost, and the person asks again after the
    two-minute wait, as after a timeout. A login code is still never tried again: it lives two
    minutes, and a second send could bring two codes. Codes are sent one at a time; the limits on
-   asking (ADR 0008, ADR 0026) keep the line short.
+   asking (ADR 0008, ADR 0026) keep the line short. The store's codes, which anyone may ask for, wait in
+   a line of their own (ADR 0099 point 14).
 6. **The Development login page waits, two seconds at most, for the codes handed over to be
    sent** before it shows one (ADR 0012), so it needs no change of its own; the tests wait the
    same way before they read a code.

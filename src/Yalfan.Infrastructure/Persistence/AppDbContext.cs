@@ -24,6 +24,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<CustomerSession> CustomerSessions => Set<CustomerSession>();
+
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<Fabric> Fabrics => Set<Fabric>();
@@ -53,6 +55,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
     public DbSet<Contractor> Contractors => Set<Contractor>();
 
     public DbSet<Worker> Workers => Set<Worker>();
+
+    public DbSet<Customer> Customers => Set<Customer>();
 
     public DbSet<Material> Materials => Set<Material>();
 

@@ -87,5 +87,5 @@ in stock until finished bags are counted (6.6), so the workshop needs a way to s
 
 ## Not decided here
 
-- The order, the shipping's amounts in the total, and the login: 12.1 and 12.2.
+- The order and the shipping's amounts in the total: 12.2. The login: done in 12.1 (ADR 0099).
 - A reminder of a cart left: nobody asked for it, and it needs the visitor's number.

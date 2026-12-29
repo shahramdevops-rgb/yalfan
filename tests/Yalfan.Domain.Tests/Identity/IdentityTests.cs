@@ -287,6 +287,17 @@ public class OtpCodeTests
     }
 
     [Fact]
+    public void The_stores_code_is_nobodys_and_hashes_differently_from_a_users()
+    {
+        // The store sends to a number before anyone is known by it (ADR 0099).
+        var store = OtpCode.IssueAtStore(Mobile, "123456", Now);
+
+        Assert.Null(store.UserId);
+        Assert.NotEqual(OtpCode.Issue(UserId, Mobile, "123456", Now).CodeHash, store.CodeHash);
+        Assert.True(store.Verify("123456", Now).IsSuccess);
+    }
+
+    [Fact]
     public void A_code_is_dead_at_the_end_of_its_lifetime()
     {
         var otp = OtpCode.Issue(UserId, Mobile, "123456", Now);

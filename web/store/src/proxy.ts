@@ -4,6 +4,7 @@ import { directionOf, firstLocale, isLocale } from './i18n/locales';
 import { messagesFor } from './i18n/messages';
 import { createLimit } from './security/limit';
 import { contentSecurityPolicy, newNonce } from './security/policy';
+import { visitorOf } from './security/visitor';
 
 /**
  * A bag's photo, as the API serves it (ADR 0067 point 18): its id, a width, AVIF or JPEG. Nothing else
@@ -17,22 +18,10 @@ const photoPath = /^\/photos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0
  * not the photos, the built files and the store's icons, which are files as they are, nor Next.js's prefetch of a
  * link, a dozen to a page and each a small part of one.
  */
-const wait = createLimit({ now: () => Date.now(), atOnce: 240, perSecond: 4, most: 10_000 });
+const { wait } = createLimit({ now: () => Date.now(), atOnce: 240, perSecond: 4, most: 10_000 });
 
 /** The store's icons (src/app), which a browser asks for by itself beside its first page. */
 const icons = new Set(['/icon.png', '/apple-icon.png']);
-
-/** From this machine itself: with nothing in front of the store, in development and in the tests, everyone is. */
-const itself = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
-
-/**
- * The visitor's own address, as the proxy in front says it: Caddy replaces whatever a visitor wrote there himself, and
- * nothing else on the server reaches the store (deploy/compose.yml). Next.js fills it in when nobody has.
- */
-function visitorOf(request: NextRequest): string | null {
-  const address = request.headers.get('x-forwarded-for');
-  return address === null || itself.has(address) ? null : address;
-}
 
 /** In place of the page, in its language: what happened and when to try again. */
 function busyAnswer(pathname: string, seconds: number): NextResponse {
@@ -67,7 +56,7 @@ export function proxy(request: NextRequest): NextResponse {
   if (photoPath.test(pathname)) {
     return NextResponse.rewrite(new URL(pathname, apiUrl()));
   }
-  const visitor = visitorOf(request);
+  const visitor = visitorOf(request.headers);
   const seconds = visitor === null || icons.has(pathname) ? 0 : wait(visitor);
   if (seconds > 0) {
     return busyAnswer(pathname, seconds);

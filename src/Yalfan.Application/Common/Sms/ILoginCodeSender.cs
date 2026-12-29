@@ -9,8 +9,8 @@ namespace Yalfan.Application.Common.Sms;
 /// </summary>
 public interface ILoginCodeSender
 {
-    /// <summary>Sends this login code soon, for this user, and records the send.</summary>
-    void Send(SmsMessage loginCode, Guid userId);
+    /// <summary>Sends this login code soon, for this user, or for nobody known yet at the store (ADR 0099), and records the send.</summary>
+    void Send(SmsMessage loginCode, Guid? userId);
 
     /// <summary>
     /// Completes when every code handed over so far has been sent and recorded: the Development
@@ -19,5 +19,5 @@ public interface ILoginCodeSender
     Task WhenIdleAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>A login code waiting in memory: the message, the user it is for and when it was asked for.</summary>
-public sealed record LoginCodeToSend(SmsMessage Message, Guid UserId, DateTimeOffset AskedAt);
+/// <summary>A login code waiting in memory: the message, the user it is for, if one, and when it was asked for.</summary>
+public sealed record LoginCodeToSend(SmsMessage Message, Guid? UserId, DateTimeOffset AskedAt);

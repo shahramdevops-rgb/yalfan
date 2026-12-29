@@ -33,7 +33,7 @@ internal sealed partial class RefreshSessionHandler(
             return IdentityErrors.RefreshInvalid;
         }
 
-        var hash = SessionIssuer.HashRefreshToken(command.RefreshToken);
+        var hash = SecretToken.Hash(command.RefreshToken);
         var token = await db.RefreshTokens.SingleOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
         if (token is null)
         {

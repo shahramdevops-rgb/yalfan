@@ -527,6 +527,49 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Identity.CustomerSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customer_sessions");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_customer_sessions_customer_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customer_sessions_token_hash");
+
+                    b.ToTable("customer_sessions", (string)null);
+
+                    b.HasAnnotation("Yalfan:Audit:Excluded", true);
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Identity.OtpCode", b =>
                 {
                     b.Property<Guid>("Id")
@@ -561,7 +604,7 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(11)")
                         .HasColumnName("mobile_number");
 
-                    b.Property<Guid>("UserId")
+                    b.Property<Guid?>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
@@ -573,6 +616,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_otp_codes");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_otp_codes_created_at")
+                        .HasFilter("user_id IS NULL");
 
                     b.HasIndex("UserId", "MobileNumber", "CreatedAt")
                         .HasDatabaseName("ix_otp_codes_user_id_mobile_number_created_at");
@@ -1439,6 +1486,33 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.ToTable("contractors", (string)null);
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Parties.Customer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("MobileNumber")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("mobile_number")
+                        .HasAnnotation("Yalfan:Audit:Redacted", true);
+
+                    b.HasKey("Id")
+                        .HasName("pk_customers");
+
+                    b.HasIndex("MobileNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customers_mobile_number");
+
+                    b.ToTable("customers", (string)null);
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Parties.Worker", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2161,13 +2235,22 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_store_page_photos_categories_category_id");
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Identity.CustomerSession", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Parties.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_sessions_customers_customer_id");
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Identity.OtpCode", b =>
                 {
                     b.HasOne("Yalfan.Domain.Identity.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_otp_codes_users_user_id");
                 });
 

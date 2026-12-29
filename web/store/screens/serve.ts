@@ -2,7 +2,7 @@
 // `npm run build`, inside the Playwright image, by Node itself (its own types stripped):
 // - the store's own server, the one its image runs (.next/standalone, ADR 0062), twice from the one
 //   build: one reading the stand-in API, one reading an API that is down, for the error page;
-// - the stand-in API. The store reads the catalog from its own server, never from the browser, so
+// - the stand-in API. The store reads the catalog, and a customer's login (screens/customers.ts), from its own server, never from the browser, so
 //   the way the panel's and the app's screenshots answer the API, in the browser (page.route), cannot
 //   reach it; this answers the store's server as the real API's store door would (ADR 0060), and the
 //   bags' photos, which the store's server forwards to it (ADR 0068), as drawings;
@@ -10,6 +10,7 @@
 // The stand-in's door opens last, once both stores answer, and Playwright waits for it.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer, type Server } from 'node:http';
+import { customerAnswer } from './customers.ts';
 import { doorOf } from './door.ts';
 import { drawingOf } from './drawings.ts';
 import { ports } from './ports.ts';
@@ -25,6 +26,13 @@ const unanswered: string[] = [];
 
 const api = createServer((request, response) => {
   const path = new URL(request.url ?? '/', 'http://stand-in').pathname;
+  if (path.startsWith('/customer/')) {
+    void customerAnswer(request, path).then(({ status, body }) => {
+      response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      response.end(body && JSON.stringify(body));
+    });
+    return;
+  }
   const [, locale, number] = (request.method === 'GET' && (catalogPath.exec(path) ?? bagPath.exec(path))) || [];
   if (locale) {
     const language = locale as keyof typeof catalogs;

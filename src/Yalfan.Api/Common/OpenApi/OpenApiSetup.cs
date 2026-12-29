@@ -3,7 +3,7 @@ namespace Yalfan.Api.Common.OpenApi;
 /// <summary>
 /// One OpenAPI document per frontend (ADR 0014): the panel's holds only the <c>/panel</c> routes,
 /// the app's only the <c>/app</c> routes (ADR 0049), the store's only the <c>/store</c> routes
-/// (ADR 0060), so each frontend's generated types show only its own door. The documents are served in Development and Testing only: the live API has no
+/// (ADR 0060) and its customers', <c>/customer</c> (ADR 0099), so each frontend's generated types show only its own door. The documents are served in Development and Testing only: the live API has no
 /// reason to publish its own map.
 /// </summary>
 public static class OpenApiSetup
@@ -18,9 +18,9 @@ public static class OpenApiSetup
 
     public static IServiceCollection AddApiDocuments(this IServiceCollection services)
     {
-        AddDocument(services, PanelDocument, "panel/", "Yalfan panel API");
-        AddDocument(services, AppDocument, "app/", "Yalfan app API");
-        AddDocument(services, StoreDocument, "store/", "Yalfan store API");
+        AddDocument(services, PanelDocument, "Yalfan panel API", "panel/");
+        AddDocument(services, AppDocument, "Yalfan app API", "app/");
+        AddDocument(services, StoreDocument, "Yalfan store API", "store/", "customer/");
         return services;
     }
 
@@ -34,11 +34,11 @@ public static class OpenApiSetup
         return app;
     }
 
-    private static void AddDocument(IServiceCollection services, string name, string routePrefix, string title) =>
+    private static void AddDocument(IServiceCollection services, string name, string title, params string[] routePrefixes) =>
         services.AddOpenApi(name, options =>
         {
             options.ShouldInclude = description =>
-                description.RelativePath?.StartsWith(routePrefix, StringComparison.Ordinal) == true;
+                routePrefixes.Any(prefix => description.RelativePath?.StartsWith(prefix, StringComparison.Ordinal) == true);
 
             options.AddDocumentTransformer((document, _, _) =>
             {

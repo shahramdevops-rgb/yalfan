@@ -17,14 +17,8 @@ public sealed class LoginValidator : AbstractValidator<LoginCommand>
     public LoginValidator()
     {
         RuleFor(command => command.MobileNumber).MustBeMobileNumber();
-        RuleFor(command => command.Code)
-            .NotEmpty()
-            .Must(code => code is not null && Normalize(code) is { Length: 6 } digits && Digits.AreAllLatin(digits))
-            .WithErrorCode("validation.invalid_format");
+        RuleFor(command => command.Code).MustBeLoginCode();
     }
-
-    /// <summary>The code may be typed with Persian digits or pasted with spaces.</summary>
-    internal static string Normalize(string code) => Digits.ToLatin(code).Trim();
 }
 
 /// <summary>
@@ -62,30 +56,15 @@ internal sealed class LoginHandler(IAppDbContext db, SessionIssuer sessions, ICl
             return IdentityErrors.OtpExpired;
         }
 
-        var verified = otp.Verify(LoginValidator.Normalize(command.Code!), clock.UtcNow);
-        if (verified.IsFailure)
+        // Of two requests with the same right code one goes on; the other finds the code used.
+        var tried = await db.TryCodeAsync(otp, command.Code!, clock.UtcNow, cancellationToken);
+        if (tried.IsFailure)
         {
-            // Saves the wrong try, so the five-try limit holds across requests.
-            return await SaveOr(verified.Error, verified.Error, cancellationToken);
+            return tried.Error;
         }
 
         var session = sessions.Start(user, command.Door, mobile);
-
-        // Two requests with the same right code: the code's row version lets only one of them
-        // be saved; the other finds the code used.
-        return await SaveOr(session, IdentityErrors.OtpExpired, cancellationToken);
-    }
-
-    private async Task<Result<AuthSession>> SaveOr(Result<AuthSession> outcome, Error onConflict, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            return outcome;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return onConflict;
-        }
+        await db.SaveChangesAsync(cancellationToken);
+        return session;
     }
 }

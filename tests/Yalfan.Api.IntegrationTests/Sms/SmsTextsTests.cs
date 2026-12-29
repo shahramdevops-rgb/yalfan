@@ -14,15 +14,16 @@ public sealed class SmsTextsTests
 {
     /// <summary>
     /// The real hosts: the panel's is the longest a login code's last line will name; the app's is
-    /// a contractor's (ADR 0046).
+    /// a contractor's (ADR 0046), the store's a customer's (ADR 0099).
     /// </summary>
-    private static readonly SmsHosts Hosts = new("panel.yalfan.ir", "app.yalfan.ir");
+    private static readonly SmsHosts Hosts = new("panel.yalfan.ir", "app.yalfan.ir", "yalfan.ir");
 
     /// <summary>The largest values each kind can carry; a new kind without them fails the tests below.</summary>
     private static readonly Dictionary<string, Dictionary<string, string>> Largest = new()
     {
         [SmsKinds.LoginCode] = new() { ["code"] = "999999" },
         [SmsKinds.AppLoginCode] = new() { ["code"] = "999999" },
+        [SmsKinds.StoreLoginCode] = new() { ["code"] = "999999" },
         [SmsKinds.WorkOrderIssued] = new() { ["number"] = "999999", ["pieces"] = "99999", ["dueOn"] = "2027-05-14" },
         [SmsKinds.DeliveryChecked] = Check("999999", "9999", "9999", "9999", "99999999999"),
         [SmsKinds.CheckCorrected] = Check("999999", "9999", "9999", "9999", "99999999999"),
@@ -73,6 +74,14 @@ public sealed class SmsTextsTests
         var text = Text(SmsKinds.AppLoginCode, Largest[SmsKinds.AppLoginCode]);
 
         Assert.Equal("کد ورود یلفان\nاین کد را به کسی ندهید.\n@app.yalfan.ir #999999\nلغو11", text);
+    }
+
+    [Fact]
+    public void The_stores_login_code_names_the_stores_host()
+    {
+        var text = Text(SmsKinds.StoreLoginCode, Largest[SmsKinds.StoreLoginCode]);
+
+        Assert.Equal("کد ورود یلفان\nاین کد را به کسی ندهید.\n@yalfan.ir #999999\nلغو11", text);
     }
 
     /// <summary>The design page's examples, word for word, with «برگهٔ کار» and «کم‌پرداخت» (1405/09/20).</summary>
@@ -201,6 +210,7 @@ public sealed class SmsTextsTests
     [Theory]
     [InlineData(SmsKinds.LoginCode)]
     [InlineData(SmsKinds.AppLoginCode)]
+    [InlineData(SmsKinds.StoreLoginCode)]
     public void With_links_off_the_code_is_its_last_line_alone(string kind)
     {
         Assert.Equal("کد ورود یلفان\nاین کد را به کسی ندهید.\n999999\nلغو11", Text(kind, Largest[kind], hosts: null));

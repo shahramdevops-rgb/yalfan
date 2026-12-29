@@ -28,7 +28,13 @@ public sealed class SmsOptions
     public string? AppHost { get; set; }
 
     /// <summary>
-    /// Whether the words name the sites (<see cref="PanelHost"/>, <see cref="AppHost"/>): the
+    /// The store's host name (<c>yalfan.ir</c>), written on a customer's login code the same way (ADR 0099).
+    /// The log provider uses <c>localhost</c> when it is not set.
+    /// </summary>
+    public string? StoreHost { get; set; }
+
+    /// <summary>
+    /// Whether the words name the sites (<see cref="PanelHost"/>, <see cref="AppHost"/>, <see cref="StoreHost"/>): the
     /// login code's <c>@host #code</c> line and the site under three business messages. Off by
     /// default, because Kavenegar refuses a message with a link in it (status 420) until the
     /// account is allowed links; the developer asked for that on 1405/09/27 (task 3.0b, ADR 0044
@@ -71,7 +77,7 @@ public static class SmsProviders
 /// Stops the start when no provider is set or it is not known; when the log provider is chosen
 /// outside Development and Testing without an end date at most 30 days ahead, because a login code
 /// in a production log lets anyone who reads the log log in; and when Kavenegar lacks its key, the
-/// panel's host or the app's, because then no login code could be sent to that door and nobody
+/// panel's host, the app's or the store's, because then no login code could be sent to that door and nobody
 /// could log in there (ADR 0012, ADR 0044, ADR 0046). Kavenegar is allowed in Development too, for
 /// the real send from the developer's machine (task 3.0b).
 /// </summary>
@@ -127,6 +133,7 @@ internal sealed class SmsOptionsValidator(IHostEnvironment environment, IClock c
 
         CheckHost("Sms:PanelHost", "the panel's", "panel.yalfan.ir", options.PanelHost, failures);
         CheckHost("Sms:AppHost", "the app's", "app.yalfan.ir", options.AppHost, failures);
+        CheckHost("Sms:StoreHost", "the store's", "yalfan.ir", options.StoreHost, failures);
 
         var sender = options.Kavenegar.Sender;
         if (!string.IsNullOrEmpty(sender) && !sender.All(char.IsAsciiDigit))
@@ -153,5 +160,5 @@ internal sealed class SmsOptionsValidator(IHostEnvironment environment, IClock c
 
     private static int LoginCodeLength(string host) => SmsTexts.For(
         new SmsMessage(MobileNumber.Create("09120000000").Value, SmsKinds.LoginCode, new Dictionary<string, string> { ["code"] = "000000" }),
-        new SmsHosts(host, host)).Length;
+        new SmsHosts(host, host, host)).Length;
 }

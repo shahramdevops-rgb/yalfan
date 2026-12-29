@@ -155,8 +155,9 @@
 	}
 
 	# Compressed here, with zstd as well as gzip; the store's server compresses nothing (its
-	# next.config.ts). Its pages hold no token or other secret for a compressed length to give away,
-	# and the nonce, the one value a stranger cannot know, is new on every answer. Its built files are
+	# next.config.ts). Its pages hold no token or other secret for a compressed length to give away:
+	# the nonce is new on every answer, and a customer's own number, on the page he logs in on, stands
+	# beside nothing a stranger can put there, whose requests come without his cookie (ADR 0099). Its built files are
 	# cached for a year by its own Cache-Control, their names carrying their content's hash; its pages
 	# are never cached, since each one is drawn for its visit.
 	handle {

@@ -18,6 +18,7 @@ public sealed class SmsGroupsTests
         Assert.All(SmsGroups.All.SelectMany(group => group.Kinds), kind => Assert.Contains(kind, SmsKinds.All));
         Assert.Null(SmsGroups.Of(SmsKinds.LoginCode));
         Assert.Null(SmsGroups.Of(SmsKinds.AppLoginCode));
+        Assert.Null(SmsGroups.Of(SmsKinds.StoreLoginCode));
     }
 
     [Fact]

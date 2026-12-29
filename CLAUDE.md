@@ -243,7 +243,7 @@ Run from the repository root. Keep this section up to date when commands change.
 - Panel (from `web/panel`): `npm run dev` (`http://localhost:5173`, forwards `/panel/*` to the
   API on 5080; `YALFAN_API_URL` overrides). The contractors' app (from `web/contractor`; ADR 0049):
   `npm run dev` (`http://localhost:5174`, forwards `/app/*`); its Development login shows the
-  app's code, for a contractor's mobile. The store (from `web/store`; ADR 0061): `npm run dev`
+  app's code, for a contractor's mobile. The store's, `/fa/checkout` with a bag in the cart (ADR 0099), shows its own under the field, for any number. The store (from `web/store`; ADR 0061): `npm run dev`
   (`http://localhost:5175/fa`; Next.js, its server reads the API at `YALFAN_API_URL`, by default
   `http://localhost:5080`, and writes its addresses for search engines on `YALFAN_STORE_URL`, by
   default `https://yalfan.ir`); `npm run build` then `npm run start` for the built one, Next.js's standalone server, the
@@ -261,7 +261,7 @@ Run from the repository root. Keep this section up to date when commands change.
   image, its `.next` a volume of its own, with a stand-in API for its server in `screens/serve.ts`
   (a new API route the store reads needs its answer there; the bags' photos are drawings, `screens/drawings.ts`, ADR 0068) and a second store whose API is down,
   for the error page; each page in fa, ar and en, its menu, language switch, "not found" and error
-  page, and a bag's photos and the card's photo growing into them (`screens/gallery.spec.ts`, ADR 0072), and the cart and a bag sold out (`screens/cart.spec.ts`, ADR 0098), and the first page, filled from the bags or with the workshop's own photos (`screens/home.spec.ts`, ADR 0087), and what search engines and messengers read of a page (`screens/seo.spec.ts`, ADR 0088), and the terms and the privacy page, that what they say is so, and the limit on one address's pages (`screens/terms.spec.ts`, ADR 0097), and, after all of them, what the first page, a list and a bag's page weigh and how soon their photo shows on a slow line, each under a limit written there (`screens/speed.spec.ts`, ADR 0089; its log prints the numbers). All three run `web/scripts/screens.mjs`, where the image's digest is written once. When a page changes on
+  page, and a bag's photos and the card's photo growing into them (`screens/gallery.spec.ts`, ADR 0072), and the cart and a bag sold out (`screens/cart.spec.ts`, ADR 0098), and a customer's login (`screens/checkout.spec.ts`, its API's answers in `screens/customers.ts`, ADR 0099), and the first page, filled from the bags or with the workshop's own photos (`screens/home.spec.ts`, ADR 0087), and what search engines and messengers read of a page (`screens/seo.spec.ts`, ADR 0088), and the terms and the privacy page, that what they say is so, and the limit on one address's pages (`screens/terms.spec.ts`, ADR 0097), and, after all of them, what the first page, a list and a bag's page weigh and how soon their photo shows on a slow line, each under a limit written there (`screens/speed.spec.ts`, ADR 0089; its log prints the numbers). All three run `web/scripts/screens.mjs`, where the image's digest is written once. When a page changes on
   purpose, `npm run screens:update`, look at the new pictures and commit them with the change.
   A page that calls a new API route needs its answer in `screens/api.ts`. The same run holds the
   panel's behaviour tests (focus, keyboard, overlays, the data table; `screens/overlays.spec.ts`,

@@ -13,6 +13,12 @@ public static class IdentityErrors
     /// </summary>
     public static readonly Error OtpExpired = Error.Unauthenticated("identity.otp_expired");
 
+    /// <summary>
+    /// No more codes to this number for now, or from the store at all (ADR 0099). Said only at the store: there every
+    /// number gets a code, so it tells nothing of who has an account, and a buyer must not wait for an SMS that is not sent.
+    /// </summary>
+    public static readonly Error CodesExhausted = Error.Rule("identity.codes_exhausted");
+
     /// <summary>The session cannot be renewed; the user must log in again.</summary>
     public static readonly Error RefreshInvalid = Error.Unauthenticated("identity.refresh_invalid");
 
@@ -67,4 +73,7 @@ public static class IdentityErrors
     /// refuse, and shows the login.
     /// </summary>
     public static readonly Error ContractorInactive = Error.Unauthenticated("identity.contractor_inactive");
+
+    /// <summary>A customer's login at the store that is over, was ended, or never was (ADR 0099).</summary>
+    public static readonly Error CustomerSessionOver = Error.Unauthenticated("identity.customer_session_over");
 }

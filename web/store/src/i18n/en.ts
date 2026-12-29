@@ -179,7 +179,10 @@ export const en: Messages = {
     lead: 'You need no account to look at the bags, and we ask you for nothing.',
     visit: 'When you visit',
     visitText:
-      'This site sets one cookie, and only when a bag is put in the cart on its Persian pages: which bag and how many, kept in your own browser. It is deleted thirty days after the last change, or when the cart is emptied. The site carries no other company’s statistics or advertising. Your internet address (IP) is used to send you the page and to stop misuse, and is not recorded, unless the site has an error; it then stays in the server’s technical log until newer entries replace it.',
+      'This site sets no cookie until a bag is put in the cart on its Persian pages. The cart is one cookie: which bag and how many, kept in your own browser. It is deleted thirty days after the last change, or when the cart is emptied. The other cookie is for logging in, described below. The site carries no other company’s statistics or advertising. Your internet address (IP) is used to send you the page and to stop misuse, and is not recorded, unless the site has an error; it then stays in the server’s technical log until newer entries replace it.',
+    logIn: 'When you log in to buy',
+    logInText:
+      'Before you buy on the Persian pages, we ask for your mobile number and send a code to it. The workshop records the number, the time of the message and when you log in and out, and gives the number to the SMS company that delivers the code. A cookie in your browser keeps you logged in; it is deleted after thirty days, or when you log out.',
     order: 'When you order',
     orderText:
       'Your name, number and address are kept to prepare your order, deliver it and account for it. The carrier is given only what it needs to deliver the parcel, and nobody else is given any of it.',

@@ -26,7 +26,7 @@ public sealed partial class SendLoginCode(
         var receipt = await sms.SendAsync(message, CancellationToken.None);
         if (!receipt.IsAccepted)
         {
-            LogNotSent(logger, code.UserId, receipt.Provider, receipt.Failure);
+            LogNotSent(logger, message.Kind, code.UserId, receipt.Provider, receipt.Failure);
         }
 
         var now = clock.UtcNow;
@@ -36,6 +36,6 @@ public sealed partial class SendLoginCode(
         await db.SaveChangesAsync(CancellationToken.None);
     }
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Login code for user {UserId} not sent: {Provider} answered {Failure}")]
-    private static partial void LogNotSent(ILogger logger, Guid userId, string provider, string? failure);
+    [LoggerMessage(Level = LogLevel.Error, Message = "The {Kind} SMS for user {UserId} was not sent: {Provider} answered {Failure}")]
+    private static partial void LogNotSent(ILogger logger, string kind, Guid? userId, string provider, string? failure);
 }

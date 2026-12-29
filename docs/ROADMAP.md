@@ -238,6 +238,8 @@ and **done the same day: the store is on the server at `yalfan.ir`** (release `6
 **The order from here, the developer's, 1405/10/08:** the store up, eNamad, the payment gateway, and the panel's own use last, at the time he
 names («فقط الان میخوایم این نماد بگیریم، درب پرداخت بگیریم، سایت فروشگاه رو بالا بیاریم و در آخر بریم سراغ پنل مدیریت»). So 12.1 and 12.2 come
 next, beside the workshop filling the store from its 183 photos, sorted by model that day.
+**12.1 done the same day**: a customer logs in on «تکمیل خرید» with his mobile and an SMS code (ADR 0099); nothing leads there until the payment is
+there. **12.2, the order, is next.**
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1879,9 +1881,8 @@ gateway provider also offers payouts (15.0), because one provider for both is on
    guides say eNamad wants a thing that can be ordered online, so 12.2's plan asks whether the button changes with the order or only with the payment.
 Left out of the account he showed as an example (roboeq.ir): a wallet, points, a password, a picture, which a workshop's store has no use for.
 
-- **12.1 A customer's login.** A mobile and a code in the store, on the page «تکمیل خرید» will open; no page asks for it before. A number of the
-  staff's or a contractor's is a customer's too, each door its own (ADR 0046). The privacy page says what the browser then keeps. *Done
-  when:* a code sent to a phone opens the next step, and a session of the store reaches nothing of the panel's or the app's.
+- **12.1 done 1405/10/08**: a customer's login, at `/fa/checkout` (ADR 0099). Open: a real SMS from the store and its code offered by a phone, seen
+  after the next release.
 - **12.2 The order.** Where it goes, for whom, a gift, the shipping, then the order: each price and the shipping copied onto it, a number, and
   in the panel «سفارش‌های فروشگاه», apart from production's orders, with «تازه», «قطعی», «فرستاده شد» and «لغو شد». The first small form of the one
   `SalesOrder` (docs/ARCHITECTURE.md 7.4), which 8.2 grows. Shipping as decided 1405/10/08 (ADR 0095): the post 2,000,000 Rial, paid with

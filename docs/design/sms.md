@@ -218,6 +218,7 @@ off; under each group's name a quiet line says which messages it holds, so nothi
 | «پول پیمانکار» | a payment, an advance, a deduction, a credit, an entry taken back | the contractor |
 | «دیرکرد» | a late work order; the day's summary | the contractor; the owner's number for now (10.5b) |
 
+- **The store's login code** (12.1, ADR 0099) has the same words, its last line naming the store's host, `@yalfan.ir`.
 - **The login code is in no group and never off**: without it nobody logs in (ADR 0044).
 - **A new message joins a group**; a new group is added only for a new kind of reader. The
   in-house workers (10.6: attendance, payslips) and the store's customers (Phases 12 and 13) each

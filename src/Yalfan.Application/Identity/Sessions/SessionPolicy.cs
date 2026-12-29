@@ -28,6 +28,12 @@ public static class SessionPolicy
     /// <summary>Codes per number per hour; stops a script from sending SMS at the workshop's cost.</summary>
     public const int MaxCodesPerHour = 5;
 
+    /// <summary>
+    /// Codes the store sends to one number in a day (ADR 0099). Anyone can type anyone's number there, so without it a
+    /// stranger could have a hundred and twenty sent to one person's phone in a day in the workshop's name.
+    /// </summary>
+    public const int MaxStoreCodesPerDay = 10;
+
     /// <summary>How long a session of this door lasts after its last renewal.</summary>
     public static TimeSpan RefreshLifetime(LoginDoor door) => door switch
     {

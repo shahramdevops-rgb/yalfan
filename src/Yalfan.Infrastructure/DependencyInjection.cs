@@ -10,6 +10,7 @@ using Yalfan.Application.Catalog;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Security;
 using Yalfan.Application.Common.Sms;
+using Yalfan.Application.Identity.Sessions;
 using Yalfan.Application.Ledger;
 using Yalfan.Application.Notifications;
 using Yalfan.Application.Production;
@@ -156,6 +157,18 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+
+        services.AddOptions<StoreLoginOptions>()
+            .Bind(configuration.GetSection(StoreLoginOptions.SectionName))
+            .Validate(
+                store => store.CodesPerHour > 0 && store.CodesPerDay > 0,
+                "StoreLogin: both limits must be greater than zero, or no customer could log in.")
+            .ValidateOnStart();
+        services.AddSingleton(provider =>
+        {
+            var store = provider.GetRequiredService<IOptions<StoreLoginOptions>>().Value;
+            return new StoreCodeLimits(store.CodesPerHour, store.CodesPerDay);
+        });
     }
 
     private static void AddSms(this IServiceCollection services, IConfiguration configuration)

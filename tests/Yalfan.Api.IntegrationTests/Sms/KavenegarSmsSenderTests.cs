@@ -101,6 +101,7 @@ public sealed class KavenegarSmsSenderTests
     [Theory]
     [InlineData(SmsKinds.LoginCode, "panel.yalfan.ir")]
     [InlineData(SmsKinds.AppLoginCode, "app.yalfan.ir")]
+    [InlineData(SmsKinds.StoreLoginCode, "yalfan.ir")]
     public async Task With_links_on_each_doors_code_names_its_own_host(string kind, string host)
     {
         // The phone offers the code only on the site the message names (ADR 0044, ADR 0046), once
@@ -321,6 +322,7 @@ public sealed class KavenegarSmsSenderTests
             ["Sms:Provider"] = SmsProviders.Kavenegar,
             ["Sms:PanelHost"] = "panel.yalfan.ir",
             ["Sms:AppHost"] = "app.yalfan.ir",
+            ["Sms:StoreHost"] = "yalfan.ir",
             ["Sms:Kavenegar:ApiKey"] = ApiKey,
             ["Sms:Kavenegar:Sender"] = "2000660110",
         };

@@ -81,6 +81,10 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
   thing read before buying. On a bag's page the box of «به زودی» is where it is put in the cart; it stays at the foot of the screen, on a
   phone with the price in it. The header ends in a tote with how many bags it holds. A bag sold out is a faint square with a line
   through it, and its card says «تمام شد» where its price was, in the quiet of a caption: it is no alarm.
+- **12.1 (1405/10/08, ADR 0099):** «تکمیل خرید», in the cart's own layout, so the buyer sees he is still in the same purchase: one step at a time on the
+  wide side, under a hairline, and the sewn label on the other with the total, the bags' photos, four at most, and the way back. The first field to
+  be filled in the store: a pill as the search is and the main button under it, one size, its text 18 px so a phone does not zoom; what it is
+  for under it, and what is wrong with it over that, in the ink's own weight and not in red, which the store has not.
 
 - **11.5 (1405/10/03, ADR 0079):** the price, on Persian pages alone. On a card the Rial figure in semibold
   olive at one end of a line, the circles at the other; on a phone above them. On a bag's page under the name,

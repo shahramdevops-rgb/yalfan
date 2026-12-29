@@ -13,7 +13,8 @@ namespace Yalfan.Api.IntegrationTests.Auth;
 /// would open to him, and an app route without the contractor policy to staff. So each route is
 /// checked here, the login routes alone open to anyone, and a route outside both doors must be one
 /// of the few known ones. The store's door (ADR 0060) is the one open by design: every route in it
-/// lets anyone in, so every one must only read, and name no policy of either door.
+/// lets anyone in, so every one must only read, and name no policy of either door. The customer's door (ADR 0099) needs his
+/// own policy, which reads no token of the others.
 /// </summary>
 public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -21,11 +22,14 @@ public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFact
 
     private static readonly HashSet<string> AppPolicies = [Policies.Contractor];
 
+    private static readonly HashSet<string> CustomerPolicies = [Policies.Customer];
+
     /// <summary>The routes that let anyone in: asking for a code, logging in, renewing and logging out.</summary>
     private static readonly HashSet<string> OpenRoutes =
     [
         "/panel/auth/otp", "/panel/auth/login", "/panel/auth/refresh", "/panel/auth/logout",
         "/app/auth/otp", "/app/auth/login", "/app/auth/refresh", "/app/auth/logout",
+        "/customer/auth/otp", "/customer/auth/login",
     ];
 
     /// <summary>
@@ -53,11 +57,12 @@ public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFact
 
             var problem = Door(pattern) switch
             {
-                "panel" => Check(open, pattern, policies, PanelPolicies, AppPolicies),
-                "app" => Check(open, pattern, policies, AppPolicies, PanelPolicies),
+                "panel" => Check(open, pattern, policies, PanelPolicies, [.. AppPolicies, .. CustomerPolicies]),
+                "app" => Check(open, pattern, policies, AppPolicies, [.. PanelPolicies, .. CustomerPolicies]),
+                "customer" => Check(open, pattern, policies, CustomerPolicies, [.. PanelPolicies, .. AppPolicies]),
                 "store" => CheckStore(open, method, policies),
                 _ when OutsideTheDoors.Contains(pattern) => null,
-                _ => "is outside the doors (/panel, /app, /store)",
+                _ => "is outside the doors (/panel, /app, /store, /customer)",
             };
 
             if (problem is not null)
@@ -71,21 +76,22 @@ public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFact
         // The check saw every door, so it is not passing on an empty list.
         Assert.Contains(routes, route => route.RoutePattern.RawText == "/app/auth/me");
         Assert.Contains(routes, route => route.RoutePattern.RawText == "/store/{locale}/catalog");
+        Assert.Contains(routes, route => route.RoutePattern.RawText == "/customer/me");
         Assert.True(routes.Count(route => Door(route.RoutePattern.RawText ?? string.Empty) == "panel") > 50);
     }
 
     [Fact]
-    public void No_app_route_takes_the_person_it_reads_from_the_request()
+    public void No_app_or_customer_route_takes_the_person_it_reads_from_the_request()
     {
-        // The app finds the contractor from the token's user (ADR 0047): a route that took a
-        // contractor, a worker or a user, in its path, its query string or its body, or that built
+        // The app finds the contractor from the token's user (ADR 0047), the store its customer from his
+        // session (ADR 0099): a route that took a contractor, a worker, a customer or a user, in its path, its query string or its body, or that built
         // a query or command naming one, would let one person point it at another's rows.
-        var appRoutes = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
-            .Where(route => Door(route.RoutePattern.RawText ?? string.Empty) == "app")
+        var routes = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(route => Door(route.RoutePattern.RawText ?? string.Empty) is "app" or "customer")
             .ToList();
         var naming = new List<string>();
 
-        foreach (var route in appRoutes)
+        foreach (var route in routes)
         {
             var pattern = route.RoutePattern.RawText;
             naming.AddRange(route.RoutePattern.Parameters.Where(p => NamesAPerson(p.Name)).Select(p => $"{pattern} {{{p.Name}}}"));
@@ -110,11 +116,13 @@ public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFact
         }
 
         Assert.Empty(naming);
-        Assert.Contains(appRoutes, route => route.RoutePattern.RawText == "/app/account");
+        Assert.Contains(routes, route => route.RoutePattern.RawText == "/app/account");
+        Assert.Contains(routes, route => route.RoutePattern.RawText == "/customer/me");
 
         static bool NamesAPerson(string name) =>
             name.Contains("contractor", StringComparison.OrdinalIgnoreCase)
             || name.Contains("worker", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("customer", StringComparison.OrdinalIgnoreCase)
             || name.Contains("user", StringComparison.OrdinalIgnoreCase);
 
         // The records a route binds from its body or query string, and the query or command it
@@ -137,6 +145,7 @@ public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFact
         pattern.StartsWith("/panel/", StringComparison.Ordinal) ? "panel"
         : pattern.StartsWith("/app/", StringComparison.Ordinal) ? "app"
         : pattern.StartsWith("/store/", StringComparison.Ordinal) ? "store"
+        : pattern.StartsWith("/customer/", StringComparison.Ordinal) ? "customer"
         : null;
 
     /// <summary>The store's door (ADR 0060): open to anyone, so read only, and with no staff or contractor policy.</summary>
@@ -167,6 +176,6 @@ public sealed class RouteAccessTests(ApiFactory factory) : IClassFixture<ApiFact
             return "names no policy of its door";
         }
 
-        return policies.Overlaps(other) ? "names a policy of the other door" : null;
+        return policies.Overlaps(other) ? "names a policy of another door" : null;
     }
 }

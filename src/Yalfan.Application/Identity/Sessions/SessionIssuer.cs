@@ -1,6 +1,3 @@
-using System.Buffers.Text;
-using System.Security.Cryptography;
-using System.Text;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Security;
 using Yalfan.Domain.Common;
@@ -20,8 +17,8 @@ internal sealed class SessionIssuer(IAppDbContext db, IAccessTokenIssuer accessT
         ArgumentNullException.ThrowIfNull(user);
 
         var now = clock.UtcNow;
-        var raw = NewRefreshToken();
-        var token = RefreshToken.StartFamily(user.Id, mobileNumber, HashRefreshToken(raw), now, SessionPolicy.RefreshLifetime(door));
+        var raw = SecretToken.New();
+        var token = RefreshToken.StartFamily(user.Id, mobileNumber, SecretToken.Hash(raw), now, SessionPolicy.RefreshLifetime(door));
         db.RefreshTokens.Add(token);
 
         return Build(user, raw, token, now);
@@ -32,21 +29,12 @@ internal sealed class SessionIssuer(IAppDbContext db, IAccessTokenIssuer accessT
         ArgumentNullException.ThrowIfNull(current);
 
         var now = clock.UtcNow;
-        var raw = NewRefreshToken();
-        var next = current.Rotate(HashRefreshToken(raw), now, SessionPolicy.RefreshLifetime(door));
+        var raw = SecretToken.New();
+        var next = current.Rotate(SecretToken.Hash(raw), now, SessionPolicy.RefreshLifetime(door));
         db.RefreshTokens.Add(next);
 
         return Build(user, raw, next, now);
     }
-
-    /// <summary>
-    /// SHA-256 without salt is enough here: the token is 256 random bits, so there is nothing to
-    /// guess, and the hash only keeps a stolen backup from holding working tokens.
-    /// </summary>
-    public static string HashRefreshToken(string raw) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
-
-    private static string NewRefreshToken() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
 
     private AuthSession Build(User user, string rawRefreshToken, RefreshToken refreshToken, DateTimeOffset now)
     {

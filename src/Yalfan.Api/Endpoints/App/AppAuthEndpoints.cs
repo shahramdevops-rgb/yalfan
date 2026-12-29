@@ -28,5 +28,5 @@ public sealed class AppAuthEndpoints : IEndpointModule
         "AppAuth");
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) =>
-        endpoints.MapSessionEndpoints(Door).MapDevelopmentLoginCode(Door.Door);
+        endpoints.MapSessionEndpoints(Door).MapDevelopmentLoginCode(Door.Door.LoginCodeKind());
 }

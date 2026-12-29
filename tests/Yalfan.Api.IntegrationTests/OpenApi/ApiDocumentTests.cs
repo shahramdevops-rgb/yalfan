@@ -62,8 +62,10 @@ public sealed class ApiDocumentTests(ApiFactory factory) : IClassFixture<ApiFact
 
         Assert.Contains(mustHold, paths);
         // The test host also maps /sample (ApiFactory); it must stay out of every document, and each
-        // door's routes out of the other's.
-        Assert.All(paths, path => Assert.StartsWith($"/{document}/", path, StringComparison.Ordinal));
+        // door's routes out of the other's. The store's holds its customers' door too (ADR 0099).
+        string[] doors = document == "store" ? ["/store/", "/customer/"] : [$"/{document}/"];
+        Assert.All(paths, path => Assert.Contains(doors, door => path.StartsWith(door, StringComparison.Ordinal)));
+        Assert.All(doors, door => Assert.Contains(paths, path => path.StartsWith(door, StringComparison.Ordinal)));
     }
 
     [Theory]

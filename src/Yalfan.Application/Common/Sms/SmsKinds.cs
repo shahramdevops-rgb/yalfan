@@ -18,6 +18,12 @@ public static class SmsKinds
     /// </summary>
     public const string AppLoginCode = "app_login_code";
 
+    /// <summary>
+    /// The store's login code, for a customer (ADR 0099). Value: <c>code</c>. The same words, naming the store's host. Always
+    /// sent, like the others, within the store's own limits.
+    /// </summary>
+    public const string StoreLoginCode = "store_login_code";
+
     /// <summary>A work order issued to him. Values: <c>number</c>, <c>pieces</c>, <c>dueOn</c>.</summary>
     public const string WorkOrderIssued = "work_order_issued";
 
@@ -63,7 +69,7 @@ public static class SmsKinds
     /// <summary>Every kind, so a test can check that each is worded, fits its length and ends as the rules require.</summary>
     public static readonly IReadOnlyList<string> All =
     [
-        LoginCode, AppLoginCode,
+        LoginCode, AppLoginCode, StoreLoginCode,
         WorkOrderIssued, DeliveryChecked, CheckCorrected, WorkOrderCancelled,
         Payment, Advance, Deduction, Credit, EntryReversed,
         WorkOrderLate, LateSummary,
@@ -73,5 +79,5 @@ public static class SmsKinds
     /// A login code is never stored and never queued with the business messages: its code would
     /// be in the row (ADR 0044, ADR 0054).
     /// </summary>
-    public static bool IsLoginCode(string kind) => kind is LoginCode or AppLoginCode;
+    public static bool IsLoginCode(string kind) => kind is LoginCode or AppLoginCode or StoreLoginCode;
 }
