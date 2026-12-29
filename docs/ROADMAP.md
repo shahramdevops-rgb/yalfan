@@ -1836,6 +1836,39 @@ is applied for with (O.13), which is slow. Decided with it:
   best planned together.
   *Done when:* with photos on their way, any page of the panel shows that they are, and then that they are in or which was
   refused; coming back shows them in their places; and closing the tab from any page asks first.
+- **11.7f The store, a part of the panel by itself, with every bag in it.** Asked by the developer, 1405/10/08 («فروشگاه رو کلاً جدا بکنی
+  توی قسمت پنل و داخل فروشگاه همه کیفا رو بیاری. وقتی که میزنی روی اون کیف بری داخلش و تمام عکساشو ببینی»); **only noted, at his word**.
+  Today a bag's photos are in the last card of its model's page (ADR 0067 point 6), so a bag is reached only through its model, and
+  the page «فروشگاه» holds the first page's photos alone. Wanted: «فروشگاه» lists every bag of the store by its photo; pressing one opens
+  it, with all its photos and what is set for it.
+  *To settle in its plan:* where the price, the measures, the Arabic and English texts and the store's switch go, since they are the
+  model's and shared by all its bags; what stays on the model's page (a link to its bags, proposed); how a bag is found among many (its
+  telephone code, its model, its group, «تمام شد»); and where the first page's photos and the care, delivery and returns texts sit
+  beside the list. It changes ADR 0067 point 6, and the how-to's pieces on the photos with it (ADR 0091).
+  *Done when:* from «فروشگاه» any bag is found and opened, and its photos seen, added, ordered and taken off there, without its model's page.
+- **11.7g The day's 2 GB, watched.** Asked by the developer, 1405/10/08 («یه کاری بکن که بیشتر از اون نشه»); **only noted, at his word**.
+  What is capped is what is sent **to** the server, 2 GB a day; what buyers download from it is not counted (ParsPack's support by word,
+  1405/09/18; docs/server.md, part 3). Nothing counts it today: only a deploy and a restore are kept small by their own scripts, and the
+  photos sent in the panel are not in any sum.
+  *First, the developer's:* ask ParsPack what happens past 2 GB (cut off, slowed or charged), and when its day begins.
+  *A way, to be settled in its plan:* the day's incoming bytes read on the server itself, shown by the server check and warned of
+  from 1.5 GB; the panel takes no more photos that day past a limit, and says so in plain words; a deploy or a restore that would
+  pass it stops and says so. It cannot be a full guarantee: what strangers send reaches the server before anything on it can refuse it.
+  *Done when:* the day's figure is seen in the server check, and neither the panel's photos nor our scripts can take it past the limit.
+- **11.7h The room the photos take.** Asked by the developer, 1405/10/08, because the models are many and change often («نمیخوایم عکس زیادی
+  روی سرور نگه داریم»); **only noted, at his word**. The photos are not in the database: they are files beside it (ADR 0067 point 11), so
+  what grows is the disk. Not urgent: the disk has room for about three thousand photos at a camera's size, or twenty thousand sent
+  through a messenger, each counted twice for its backup (ADR 0074 point 11). A photo taken off in the panel already leaves the disk, and its backup some nights later.
+  *Ways, to be weighed in its plan, on the workshop's own photos:*
+  1. *Fewer JPEG copies of every photo.* Each size is kept as AVIF and as JPEG, and JPEG is only for browsers without AVIF and for
+     messengers. In the development folder (14 small photos, 1405/10/08) the JPEGs are 58% of the room, the AVIFs 25%, the originals 16%.
+     Nobody has anything to do for it.
+  2. *A bag that is over keeps its original and one small copy*, for its old orders to show; the other sizes are made again if it comes back.
+  3. *A bag that is over leaves the server whole*, its photos kept in the developer's own copies (`backup-pull.ps1`) and given back by
+     `restore.ps1 -Photos`. The most room, and the most work to bring one back; the backup today lets go of a photo taken off, so it needs a mark of its own.
+  *To ask the owner first:* when a bag is over for good, and how often one comes back. «تمام شد» (11.7b) does not say it: such a bag
+  stays in the store.
+  *Done when:* a bag that is over takes a fraction of its room, is brought back from the panel or by one command, and its old orders still show its photo.
 - **11.7c Showcase release.** The catalog goes live on `yalfan.ir` without online payment, once the store is on the server (11.2d) and
   filled by the workshop. **From 11.2d** (ADR 0062 points 8 and 20): the proxy's `noindex` taken out with its check, and whether a CDN
   stands in front, by the speed measured from abroad. **From 11.6** (1405/10/04), since both need the public site: Google Search
