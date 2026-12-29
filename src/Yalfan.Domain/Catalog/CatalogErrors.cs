@@ -117,6 +117,11 @@ public static class CatalogErrors
     /// </summary>
     public static readonly Error PagePhotoPutMeanwhile = Error.Conflict("catalog.page_photo_put_meanwhile");
 
+    /// <summary>
+    /// Another wrote or took off this text of the bags' pages in the same moment (task 11.5e). This one was not kept.
+    /// </summary>
+    public static readonly Error StoreNoteChanged = Error.Conflict("catalog.store_note_changed");
+
     /// <summary>The bag already has <see cref="ProductPhoto.MaxPerPattern"/> photos.</summary>
     public static readonly Error TooManyPhotos = Error.Rule("catalog.too_many_photos");
 

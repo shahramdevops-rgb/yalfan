@@ -38,6 +38,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
 
     public DbSet<StorePagePhoto> StorePagePhotos => Set<StorePagePhoto>();
 
+    public DbSet<StoreNote> StoreNotes => Set<StoreNote>();
+
     public DbSet<Stage> Stages => Set<Stage>();
 
     public DbSet<PieceRate> PieceRates => Set<PieceRate>();

@@ -9,6 +9,9 @@ const paths = {
   zoomOut: 'M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0M20 20l-4.2-4.2M8.5 11h5',
   next: 'M9.5 5.5L16 12l-6.5 6.5',
   previous: 'M14.5 5.5L8 12l6.5 6.5',
+  // One of the texts folded under a bag (task 11.5e), as drawn: closed, and open.
+  plus: 'M12 5.5v13M5.5 12h13',
+  minus: 'M5.5 12h13',
 };
 
 /** Signs that point along the line, drawn for left to right: turned over in Persian and Arabic. */

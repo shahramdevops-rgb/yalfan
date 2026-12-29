@@ -114,6 +114,8 @@ export interface Messages {
    * the unit once after them all. A no-break space before the unit.
    */
   measures: { heading: string; width: string; height: string; depth: string; strap: string; unit: string };
+  /** Over each of the workshop's texts folded under a bag; the texts themselves are written in the panel (ADR 0095). */
+  notes: { care: string; delivery: string; returns: string };
   /**
    * The thirteen colours a bag is found by (ADR 0069), as the filter, a page's title and a photo's words
    * say them; never under a circle, which shows the colour itself. In the case they take inside a sentence.

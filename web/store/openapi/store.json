@@ -251,6 +251,7 @@
       "StoreCatalog": {
         "required": [
           "page",
+          "notes",
           "groups",
           "fabrics",
           "prints",
@@ -261,6 +262,9 @@
         "properties": {
           "page": {
             "$ref": "#/components/schemas/StorePage"
+          },
+          "notes": {
+            "$ref": "#/components/schemas/StoreNotes"
           },
           "groups": {
             "type": "array",
@@ -323,6 +327,46 @@
               },
               {
                 "$ref": "#/components/schemas/StorePhoto"
+              }
+            ]
+          }
+        }
+      },
+      "StoreNotes": {
+        "required": [
+          "care",
+          "delivery",
+          "returns"
+        ],
+        "type": "object",
+        "properties": {
+          "care": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StoreText"
+              }
+            ]
+          },
+          "delivery": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StoreText"
+              }
+            ]
+          },
+          "returns": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StoreText"
               }
             ]
           }

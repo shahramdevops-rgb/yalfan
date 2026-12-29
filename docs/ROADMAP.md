@@ -217,7 +217,8 @@ whether the money is read from the bank or typed**: typed, and he finds that of 
 assistant to come before 7.2; of his three answers one came the same day (a person's account), and the bank and its Excel are to be asked
 of the owner. **7.1e done meanwhile, the same day**, since it waits for nobody: with the line down no figure of an earlier visit is shown as
 today's (ADR 0094).
-After the release, 11.7 (the store public) at his word; 11.5e waits for the workshop's words.
+**11.5e done 1405/10/08** in a worktree beside 7.1e: care, delivery and returns, folded under every bag and written in the panel (ADR 0095).
+After the release, 11.7 (the store public) at his word, and it comes before eNamad: «برای گرفتن اینماد سایت باید بره بالا» (the developer, 1405/10/08).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -288,7 +289,7 @@ its holder is changed where it was bought.
 | O.11 | An SMS provider account and a **service line** (خط خدماتی), in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store. **1405/09/17:** a service line that sends the application's own text, with no provider template (pattern). The provider is Kavenegar or another, not final yet; Kavenegar is the likely one, because the developer used it on another project and knows its API and the service line's process. There the service line took about two weeks to be activated; this one takes about 20 days, so it is started now. **Answered 1405/09/17:** any text can be sent, within the provider's content rules, which the developer brings before 3.0; once the line is a service line it reaches every number, the blacklist included. **1405/09/17:** every message ends with «لغو11», which the rules require; the adapter is built (3.0, ADR 0044) and the real send waits for the line and its API key (3.0b). **1405/09/23: Kavenegar it is;** the developer has sent it the documents on paper, and expects the line active this week (by about 1405/09/28), its API key with it; 3.0b starts then. The server's login codes go to its log until 2027-01-07 (1405/10/17, `SMS_LOG_UNTIL`), so the line arrives before that stopgap ends. **Done 1405/09/27:** the service line 9982000226 is active and its key sends (3.0b); links in a message wait for Kavenegar's answer to the developer's ticket (ADR 0044 point 17) | Phase 3 (task 3.0b) |
 | O.12 | Photograph the products properly. **Sent at the camera's full size, as a file** (found in 11.0b, 1405/09/24): the photos sent so far are at most 1280 px, the size a messenger cuts them to, so a bag's zoom gets only about 1.5 to 1.8 times their own size and cannot show the stitching | Phase 11 |
 | O.12b | Brand identity for the store: logo, colours and typeface by a graphic designer, not by the developer (added 1405/09/04). Why: the store is the brand's face, and code cannot make up for a weak visual identity. Start well before Phase 11, alongside the photography. **Received 1405/09/06:** the logo, the business card and the hang tag (olive green, cream, a thin gold line, a serif Latin wordmark); the panel took the olive and the cream (1.7b, ADR 0029). **Received 1405/09/19:** a clean picture of the logo (PNG, 772 × 701, on its paper), now both apps' icons and the browser's (10.4d, ADR 0052; `web/shared/brand/logo.png`). Still needed: the logo's own files (SVG, or PNG with a transparent background) for the store and, if wanted, the panel's mark beside its name, since that picture is a render whose handle touches its top edge. The hang tag reads «یافان» for «یلفان» twice, told to the developer | Phase 11 |
-| O.13 | Apply for eNamad and a payment gateway in the owner's name (slow; start early in Phase 11). First: both domains moved to the owner's name (O.1), because the application is in his name | Phase 12 |
+| O.13 | Apply for eNamad and a payment gateway in the owner's name (slow; start early in Phase 11). First: both domains moved to the owner's name (O.1), because the application is in his name; and the store public (11.7), because the site itself is looked at (the developer, 1405/10/08) | Phase 12 |
 | O.14 | Choose shipping: post or courier for retail, freight for wholesale, and who pays | Phase 12 |
 | O.15 | Give the developer the SIM of his owner account, and keep the owner's own two numbers on two separate phones (ADR 0026). The numbers go only into the server's `.env`, never into the repository | Phase 3 |
 
@@ -1743,12 +1744,12 @@ is applied for with (O.13), which is slow. Decided with it:
   in the model's history; in the store the row «طرح پارچه» of the list's filters and a word of the search in the
   three languages, written on no card and no bag's page; never asked by production. Whole entry and report in
   docs/roadmap-done.md.
-- **11.5e Care and delivery, and the workshop's own pages.** Split from 11.5d in its plan (1405/10/03), since it
-  waits for words and not for code: the store's care and delivery texts, written once for every bag and shown on
-  each bag's page (ADR 0066), and the story's and contact page's words (ADR 0077 point 1), if the workshop is to
-  change them itself. The words are the workshop's, never made up: asked of them before its plan. *Done when:* the
-  care and delivery texts the workshop wrote stand on a bag's page in fa, ar and en, and it can change them without
-  the developer.
+- **11.5e Care, delivery and returns.** Done 1405/10/08 (ADR 0095): the workshop's three texts, written once in the panel
+  on «فروشگاه», in fa, ar and en, and folded under every bag. Open, the developer's: five days for a return or the law's
+  seven working days; whether the post takes «پس‌کرایه»; whether every bag goes in the washing machine; best answered
+  before the next release, since visitors see the texts from then on. **Later, at his word
+  («یادت باشه»)**: the shipping methods, each with its cost and days, in the delivery text or in 12's checkout. The story's and contact
+  page's words stay in the store's files until the workshop asks to change them. Whole entry and report in docs/roadmap-done.md.
 - **11.6 SEO foundation (asked by the developer 1405/08/24).** Done 1405/10/04 (ADR 0088): a priced model told to
   search engines as a product, each page the way to it, one print's or one colour's list a page of its own from four
   bags on, a link opening in a messenger with its bag's photo and name, `robots.txt`, one sitemap. Split in its plan
@@ -1783,7 +1784,10 @@ is applied for with (O.13), which is slow. Decided with it:
   (docs/design/store-brief.md). To ask as well: whether an English page whose names are still in Persian is kept from
   search engines until it has them (ADR 0088, "Not decided here"). Before it: an English name for each group and print
   in «فهرست‌ها», since without one its address is a number alone, `?group=3` (ADR 0090).
-  This is also what eNamad is applied for with (O.13). *Done when:* the site is public and indexed.
+  **From 11.5e** (1405/10/08): the return period and the washing words settled first (ADR 0095, "Not decided here"), and the pages eNamad is
+  said to refuse a site without, the terms of purchase and the privacy page (read on payment services' blogs, not in eNamad's own list: to be
+  checked there), whose words are the developer's to approve.
+  This is also what eNamad is applied for with (O.13), so it comes first. *Done when:* the site is public and indexed.
 - **11.8 The store's assistant.** The developer, 1405/10/03: «توی این پروژه میخام دستیار هوش مصنوعی بذارم که جواب های
   مردم رو بده»; agreed 1405/10/04 as the panel's assistant (3.11) moved to the store. After 3.11 and 11.7, and after
   11.5e, whose care and delivery words it answers from. Last of the three, because anyone can write to it: it needs a
@@ -1805,7 +1809,7 @@ is applied for with (O.13), which is slow. Decided with it:
 
 Goal: a retail buyer in Iran orders and pays online.
 
-Open questions: O.13, O.14; return policy text; guest checkout or account only; whether the
+Open questions: O.13, O.14; the return period (five days or the law's seven working days, ADR 0095) and the shipping methods with their costs; guest checkout or account only; whether the
 gateway provider also offers payouts (15.0), because one provider for both is one contract.
 
 - **12.1 Customer accounts.** Phone + code login, addresses, order history. *Done when:* a customer

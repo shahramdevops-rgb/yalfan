@@ -75,6 +75,7 @@ export const en: Messages = {
     strap: 'strap {n}',
     unit: '{measures}\u00A0cm',
   },
+  notes: { care: 'Care and washing', delivery: 'Delivery', returns: 'Returns' },
   colours: {
     black: 'black',
     white: 'white',

@@ -146,7 +146,7 @@ behind its sign. Since 11.5d it looks by print too, and its hint offers one (ADR
 until its data comes: the photo's frame carries the sewn label, with no small photos and no zoom, and
 the patterns are chips with their names, not circles of their prints (11.4c); no price, no
 measurements (since 11.5b, ADR 0081) and no body's colour (dropped there: each bag has its own, in its photo); none of the four folding details, whose texts were made up
-(care and delivery when the workshop writes them; the measurements since 11.5b). Different for good: the patterns
+(care, delivery and returns since 11.5e, in the workshop's own words and closed at first, ADR 0095; the measurements since 11.5b, in the open). Different for good: the patterns
 and sizes are links, not radio buttons, as the list's filters are; the bag's code stands in the
 «به زودی» block, for the telephone (the developer, 1405/09/29).
 **To be drawn again (11.0c):** on seeing the built page the developer called it good for a start but

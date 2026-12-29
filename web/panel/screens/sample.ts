@@ -144,6 +144,20 @@ export const storePage: Schemas['StorePageDetails'] = {
   cutting: newPhoto(93),
   sewing: null,
   checking: null,
+  // The workshop's texts on every bag's page (ADR 0095): whole, without its English, and not written.
+  notes: {
+    care: {
+      fa: 'کیف را می‌توانید در ماشین لباسشویی بشویید.\nدر سایه و هوای آزاد خشک کنید، نه در خشک‌کن.',
+      ar: 'يمكن غسل الحقيبة في الغسالة.\nجفّفها في الظل والهواء الطلق، لا في المجفّف.',
+      en: 'The bag can go in the washing machine.\nDry it in the shade and open air, not in a tumble dryer.',
+    },
+    delivery: {
+      fa: 'کیف تا سه روز کاری پس از خرید بسته‌بندی و به پست، تیپاکس یا باربری وطن سپرده می‌شود.\nهزینهٔ ارسال در هر سه روش پس‌کرایه است: هنگام تحویل گرفتن می‌پردازید.',
+      ar: 'تُغلَّف الحقيبة وتُسلَّم إلى البريد الإيراني أو تيباكس أو شركة وطن للشحن خلال ثلاثة أيام عمل من الشراء.\nتدفع أجرة الشحن عند الاستلام في الطرق الثلاث.',
+      en: null,
+    },
+    returns: { fa: null, ar: null, en: null },
+  },
 };
 
 /** A fabric as the API adds one to the list, from the store's card of a model. */

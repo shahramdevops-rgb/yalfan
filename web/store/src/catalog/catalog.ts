@@ -19,6 +19,8 @@ export type StoreTag = components['schemas']['StoreTag'];
 export type StoreGroup = components['schemas']['StoreGroup'];
 /** The workshop's own photos on the first page, each null while the page shows the bags' in its place. */
 export type StorePage = components['schemas']['StorePage'];
+/** The workshop's texts on every bag's page (ADR 0095), each null while it has written none. */
+export type StoreNotes = components['schemas']['StoreNotes'];
 /** One of a model's sizes, with how large a bag of it is. */
 export type StoreSize = components['schemas']['StoreSize'];
 /** How large a bag is, in centimetres, each null when the workshop has not typed it (ADR 0081). */

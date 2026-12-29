@@ -5495,6 +5495,35 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     from the page. A tap is now put on what the save before it left; the colours of 11.4j had the same gap and are
     saved the same way. A test for each holds the answers back, red on the code as it was.
   - The checks: .NET 1,383 passed and 1 skipped (the Linux test), web 518, screens 259, 51 and 150, the stack 102.
+- **11.5e Care and delivery, and the workshop's own pages.** Split from 11.5d in its plan (1405/10/03), since it
+  waits for words and not for code: the store's care and delivery texts, written once for every bag and shown on
+  each bag's page (ADR 0066), and the story's and contact page's words (ADR 0077 point 1), if the workshop is to
+  change them itself. The words are the workshop's, never made up: asked of them before its plan. *Done when:* the
+  care and delivery texts the workshop wrote stand on a bag's page in fa, ar and en, and it can change them without
+  the developer.
+  **Done 1405/10/08** (ADR 0095), in the worktree `D:\Yalfan-wt\11.5e` beside 7.1e. The words are the developer's of that day; returns, which
+  the entry had not named, came with them.
+  - The API: `StoreNote`, one row per text and language (migration `StoreNotes`, one new table with the first nine rows, nothing
+    changed in the others); `PUT /panel/store-page/notes/{care|delivery|returns}`, a language not sent left as it is; the
+    three in the panel's `store-page` and in the store's catalog, the asked language or the Persian; each change in the audit.
+  - The panel: the card «نوشته‌های صفحهٔ کیف‌ها» on «فروشگاه», the three texts as they read, a tap opening one in three boxes, a line
+    under it naming the languages it lacks. The how-to's piece `store-notes`.
+  - The store: three folded lines under the way to order, the browser's own `<details>`, closed at first.
+  - Found on the way: the first design sent all three languages on each save, so a page left open would have put a colleague's new
+    words back to the old ones: only what was changed is sent now, with a test.
+  - The `web-design-guidelines` audit of the store's changed files: no finding but the open line not kept in the address, on purpose (ADR 0095 point 6).
+  - Walked in Chrome on a throwaway database with the workshop's own photos: the three texts in fa, ar and en, a line added in the
+    panel and seen in the store 20 seconds later, then taken off again.
+  - Looked at by the developer on a local copy before the commit: «بکن».
+  - Reviewed by `reviewer` on sonnet (no money, access or login): no blocker, two findings, both taken. Two saves of one text in
+    the same instant answered 500: refused now as `catalog.store_note_changed`, with a test for each of the three ways, red on the code as it was,
+    and the panel says so and reads the page again. And the docs said the texts wait for 11.7, while the next release puts the store on `yalfan.ir` for anyone:
+    put right in ADR 0095.
+  - Seen while testing it, and left: after a refusal of a whole form the keyboard's focus is on nothing, since the save button that had it was
+    off while it saved, so Escape does not close the form until something in it is pressed. Every form of the panel is so (ADR 0031 point 2).
+  - The checks, on top of 7.1e: .NET 1,668 passed and 1 skipped (the Linux test), web 635, screens 391, 54 and 173, the stack 115. The
+    stack's first run failed for want of the port 8480, held by an outgoing connection of the developer's VPN: this Windows gives
+    outgoing connections any port from 1024 up, not from 49152. It passed on `-HttpPort 18480`.
 - **11.4h The first page in the second look.** Split from 11.4d (1405/10/01), **built last**: the developer
   may change its drawing (1405/09/30), so it is asked about again in its plan, with the photo for each group
   and for the top of the page, chosen in the panel. As drawn today: a headline with two links beside one tall

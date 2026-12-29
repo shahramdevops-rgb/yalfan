@@ -59,6 +59,7 @@ const catalogs = locales.map((locale): StoreCatalog => {
     Object.values(list).map((names, index) => ({ number: index + 1, word: null, name: text(names) }));
   return {
     page: { top: null, cutting: null, sewing: null, checking: null },
+    notes: { care: null, delivery: null, returns: null },
     groups: tags(groups).map((group) => ({ ...group, photo: null })),
     fabrics: options(fabrics),
     prints: tags(prints),

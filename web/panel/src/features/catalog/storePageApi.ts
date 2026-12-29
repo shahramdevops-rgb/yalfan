@@ -5,13 +5,18 @@ import { asFile } from './patternsApi';
 
 export type StorePageDetails = components['schemas']['StorePageDetails'];
 export type StorePageGroup = components['schemas']['StorePageGroup'];
+export type StoreNotesDetails = components['schemas']['StoreNotesDetails'];
+/** One of the workshop's texts on every bag's page, by the API's name for it. */
+export type StoreNoteKind = keyof StoreNotesDetails;
+/** What is typed over one: each language's text, '' to take it off, or null to leave it as it is. */
+export type TypedNote = components['schemas']['WriteStoreNoteRequest'];
 
 /** A place of the store's first page that takes a photo: one of its own, or a group's by its id. */
 export type StorePlace = { place: 'top' | 'cutting' | 'sewing' | 'checking' } | { place: 'group'; categoryId: string };
 
 /**
- * The workshop's own photos on the store's first page (task 11.4h, ADR 0087), one to a place. Every change
- * answers all the places, so the page shows exactly what was saved.
+ * The workshop's own photos on the store's first page (task 11.4h, ADR 0087), one to a place, and its texts on every
+ * bag's page. Every change answers all the places and the texts, so the page shows exactly what was saved.
  */
 export const storePageApi = {
   read: () => unwrap(api.GET('/panel/store-page')),
@@ -28,6 +33,9 @@ export const storePageApi = {
     ),
   remove: (photoId: string) =>
     unwrap(api.DELETE('/panel/store-page/photos/{photoId}', { params: { path: { photoId } } })),
+  /** A text of every bag's page (task 11.5e, ADR 0095); a language sent as null keeps what it has. */
+  write: (note: StoreNoteKind, body: TypedNote) =>
+    unwrap(api.PUT('/panel/store-page/notes/{note}', { params: { path: { note } }, body })),
 };
 
 export const storePageKey = ['catalog', 'store-page'] as const;

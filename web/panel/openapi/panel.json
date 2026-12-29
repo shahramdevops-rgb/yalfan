@@ -4997,6 +4997,46 @@
         }
       }
     },
+    "/panel/store-page/notes/{note}": {
+      "put": {
+        "tags": [
+          "StorePage"
+        ],
+        "parameters": [
+          {
+            "name": "note",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^(care|delivery|returns)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteStoreNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorePageDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/users": {
       "get": {
         "tags": [
@@ -9414,13 +9454,61 @@
           "count"
         ]
       },
+      "StoreNoteDetails": {
+        "required": [
+          "fa",
+          "ar",
+          "en"
+        ],
+        "type": "object",
+        "properties": {
+          "fa": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ar": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "en": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "StoreNotesDetails": {
+        "required": [
+          "care",
+          "delivery",
+          "returns"
+        ],
+        "type": "object",
+        "properties": {
+          "care": {
+            "$ref": "#/components/schemas/StoreNoteDetails"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/StoreNoteDetails"
+          },
+          "returns": {
+            "$ref": "#/components/schemas/StoreNoteDetails"
+          }
+        }
+      },
       "StorePageDetails": {
         "required": [
           "top",
           "groups",
           "cutting",
           "sewing",
-          "checking"
+          "checking",
+          "notes"
         ],
         "type": "object",
         "properties": {
@@ -9469,6 +9557,9 @@
                 "$ref": "#/components/schemas/PhotoDetails"
               }
             ]
+          },
+          "notes": {
+            "$ref": "#/components/schemas/StoreNotesDetails"
           }
         }
       },
@@ -10367,6 +10458,34 @@
           "number": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "WriteStoreNoteRequest": {
+        "required": [
+          "fa",
+          "ar",
+          "en"
+        ],
+        "type": "object",
+        "properties": {
+          "fa": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ar": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "en": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       }

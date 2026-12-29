@@ -66,6 +66,7 @@ const bag = (
 
 const catalog: StoreCatalog = {
   page: { top: null, cutting: null, sewing: null, checking: null },
+  notes: { care: null, delivery: null, returns: null },
   groups: [hand, backpack],
   fabrics: [suede, linen],
   prints: [],

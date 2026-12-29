@@ -291,6 +291,27 @@ const own = {
   ]),
 };
 
+/**
+ * The workshop's texts on every bag's page (ADR 0095), as it may leave them: all in Persian and Arabic, and on the
+ * English pages the last still in Persian, as the API then answers it.
+ */
+const notes: Record<'care' | 'delivery' | 'returns', { fa: string; ar: string; en?: string }> = {
+  care: {
+    fa: 'کیف را می‌توانید در ماشین لباسشویی بشویید.\nدر سایه و هوای آزاد خشک کنید، نه در خشک‌کن.',
+    ar: 'يمكن غسل الحقيبة في الغسالة.\nجفّفها في الظل والهواء الطلق، لا في المجفّف.',
+    en: 'The bag can go in the washing machine.\nDry it in the shade and open air, not in a tumble dryer.',
+  },
+  delivery: {
+    fa: 'کیف تا سه روز کاری پس از خرید بسته‌بندی و به پست، تیپاکس یا باربری وطن سپرده می‌شود.\nهزینهٔ ارسال در هر سه روش پس‌کرایه است: هنگام تحویل گرفتن می‌پردازید.',
+    ar: 'تُغلَّف الحقيبة وتُسلَّم إلى البريد الإيراني أو تيباكس أو شركة وطن للشحن خلال ثلاثة أيام عمل من الشراء.\nتدفع أجرة الشحن عند الاستلام في الطرق الثلاث.',
+    en: 'Your bag is packed and handed to Iran Post, Tipax or Vatan freight within three working days of buying it.\nWith all three, you pay for shipping when the bag reaches you.',
+  },
+  returns: {
+    fa: 'اگر از کیفیت کیف راضی نبودید، پسش می‌گیریم.',
+    ar: 'إذا لم ترضك جودة الحقيبة، نستردّها منك.',
+  },
+};
+
 /** A model's price as the API sends it: on Persian pages alone (ADR 0060 point 15). */
 const priceIn = (locale: Locale, model: Model) => (locale === 'fa' ? (model.price ?? null) : null);
 
@@ -301,6 +322,11 @@ function catalogIn(locale: Locale): StoreCatalog {
     Object.values(list).map(([number, word, names]) => ({ number, word, name: text(locale, names) }));
   return {
     page: locale === 'en' ? own.page : { top: null, cutting: null, sewing: null, checking: null },
+    notes: {
+      care: text(locale, notes.care),
+      delivery: text(locale, notes.delivery),
+      returns: text(locale, notes.returns),
+    },
     groups: tags(groups).map((group) => ({
       ...group,
       photo: locale === 'en' && group.number === groups.shoulder[0] ? own.shoulder : null,

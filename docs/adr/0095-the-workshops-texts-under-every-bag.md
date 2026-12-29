@@ -1,0 +1,59 @@
+# ADR 0095 — The workshop's texts under every bag: care, delivery and returns, written once in the panel, folded on each bag's page
+
+- Status: accepted
+- Date: 2026-12-29 (1405/10/08)
+- Written in: roadmap task 11.5e
+- Builds on: ADR 0060 (a text missing in a language is shown in Persian), ADR 0066 (a bag's page), ADR 0084 (Arabic and
+  English typed in the panel), ADR 0087 (the panel's page «فروشگاه»), ADR 0091 (the how-to)
+
+## Context
+
+11.0b drew four folding lines under a bag, with texts made up for the drawing. None was built (ADR 0066), since what the
+shop promises a buyer is the workshop's to say. The developer gave the three texts on 1405/10/08: washed easily in a
+washing machine, with more added «اگه نیازه»; handed over within three working days, to the post, Tipax or the freight company
+Vatan, all three «پس‌کرایه» for now; taken back within five days if the buyer is not satisfied with the quality.
+
+## Decision
+
+1. **Three texts, one each for the whole store, not per bag.** Why: what he said is true of every bag, and a text per bag would be
+   typed some hundred times and grow apart. A bag that is an exception says so in its own «توضیح».
+2. **Their names are fixed** (care, delivery, returns), and only the words under them are typed. Why: the headings are the
+   store's words in three languages, and a free list would be a small website builder for three lines.
+3. **Written in the panel, on «فروشگاه»**, under the first page's photos, by every staff role as the photos are. The page's name in
+   the panel is now «فروشگاه» alone, since it is no longer the first page only.
+4. **Each in Persian, Arabic and English, each optional.** A language left empty shows the Persian, marked as Persian for the browser;
+   a text with neither is not on the page, and with none of the three there is no part at all. The checks are the
+   translations' own: no Persian letters in the English, the Arabic's letters made Arabic; at most 1,000 characters.
+5. **The panel sends only the languages changed; one not sent is left as it is, and an empty one is taken off.** Why: a page left open since
+   the morning would otherwise put back the old words over what a colleague wrote at noon. The same language written by two in turn is the
+   later one's, the earlier kept in the audit; in the same instant the second is refused as `catalog.store_note_changed` (found by the
+   review; a test lets another's save in before each command of the save).
+6. **Folded, closed at first, by the browser's own `<details>`.** Why: few buyers read them, and open they would push the other bags a
+   screen further down on a phone. It needs no script, opens by the keyboard, and stays open when another bag of the model is chosen.
+   The address does not keep which is open: nobody sends a link to it.
+7. **The first words are put in by the migration**, in the three languages, so the pages are not bare until someone types
+   them. They are the developer's; the assistant added to the washing (emptied, zips closed, cold water, a gentle cycle, no
+   bleach, apart from light clothes the first time, dried in the shade and not in a dryer), that the days on the road
+   depend on the carrier and the city, and, in Arabic and English, that shipping abroad is asked of the workshop. They were shown to him on
+   a local copy before the commit (1405/10/08). **Visitors see them from the next release on**, not from 11.7: that release
+   puts the store on `yalfan.ir` (11.2d) with no password, only kept from search engines (ADR 0062 point 20).
+8. **Each change is in the audit log**, one entry per language, as every change by staff is; the migration's first words have none.
+
+## Not decided here
+
+- **Five days, or the law's seven working days.** Article 37 of the Electronic Commerce Act gives the buyer of a distance
+  sale at least seven working days to withdraw, without a penalty or a reason, paying only for sending the bag back (its text read
+  on a law site, edalatsara.com, not in the official gazette). A lawyer quoted by Zoomit counts them from the day the goods arrive and
+  says that a term which shortens them has no effect (articles 38 and 46, read in that lawyer's words alone). The text says what the
+  developer said, five days and for the quality, until he decides, best before the next release (point 7).
+- **Whether the post takes a parcel «پس‌کرایه»**: found for Tipax, not confirmed for Iran Post. He asks at the counter.
+- **Whether every bag goes in the washing machine**, those with a leather-like body or a leather label too.
+- **The shipping methods**, each with its cost and days: later, in the delivery text or in Phase 12's checkout (his reminder of 1405/10/08).
+- **The story's and the contact page's words** stay in the store's files (ADR 0077 point 1): nobody has asked to change them.
+
+## Consequences
+
+- One migration, `StoreNotes`: one new table, nothing changed in the others.
+- A change shows in the store within about a minute, ten on a quiet store (ADR 0066 point 10).
+- The store's assistant (11.8) reads the same three texts.
+- Prices, days and names of carriers in a text are plain words: when shipping changes, the text is changed by hand.

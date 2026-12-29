@@ -135,6 +135,7 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       cutting: change(storePage.cutting, 'cutting'),
       sewing: change(storePage.sewing, 'sewing'),
       checking: change(storePage.checking, 'checking'),
+      notes: storePage.notes,
     }),
   });
 
@@ -368,6 +369,20 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         return changeStorePage((photo, place, categoryId) =>
           place === asked && (categoryId ?? null) === query.get('categoryId') ? made : photo,
         );
+      },
+    ],
+    // A text of every bag's page (ADR 0095): a language not sent keeps what it has, an empty one is taken off.
+    [
+      'PUT',
+      /^\/panel\/store-page\/notes\/(care|delivery|returns)$/,
+      ([, asked], _, body) => {
+        const kind = asked as keyof Schemas['StoreNotesDetails'];
+        const typed = body as Schemas['WriteStoreNoteRequest'];
+        const there = storePage.notes[kind];
+        const kept = (language: 'fa' | 'ar' | 'en') =>
+          typed[language] === null ? there[language] : typed[language].trim() || null;
+        const note = { fa: kept('fa'), ar: kept('ar'), en: kept('en') };
+        return { body: (storePage = { ...storePage, notes: { ...storePage.notes, [kind]: note } }) };
       },
     ],
     [

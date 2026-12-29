@@ -446,6 +446,30 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Catalog.StoreNote", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Locale")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("locale");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Kind", "Locale")
+                        .HasName("pk_store_notes");
+
+                    b.ToTable("store_notes", (string)null);
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Catalog.StorePagePhoto", b =>
                 {
                     b.Property<Guid>("Id")

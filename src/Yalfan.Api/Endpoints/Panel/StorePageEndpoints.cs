@@ -6,6 +6,7 @@ using Yalfan.Application.Catalog;
 using Yalfan.Application.Catalog.GetStorePage;
 using Yalfan.Application.Catalog.PutStorePagePhoto;
 using Yalfan.Application.Catalog.RemoveStorePagePhoto;
+using Yalfan.Application.Catalog.WriteStoreNote;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Common;
@@ -14,8 +15,9 @@ namespace Yalfan.Api.Endpoints.Panel;
 
 /// <summary>
 /// The workshop's own photos on the store's first page (task 11.4h, ADR 0087): the top, each group, and the
-/// workshop's three steps. Every staff role may, as for the bags' photos. Every change answers all the places,
-/// so the panel shows exactly what was saved; the files themselves are PhotoEndpoints'.
+/// workshop's three steps; and its texts on every bag's page (task 11.5e, ADR 0095). Every staff role may, as for the
+/// bags' photos. Every change answers all the places and the texts, so the panel shows exactly what was saved; the
+/// files themselves are PhotoEndpoints'.
 /// </summary>
 public sealed class StorePageEndpoints : IEndpointModule
 {
@@ -24,6 +26,9 @@ public sealed class StorePageEndpoints : IEndpointModule
     /// reads an enum there by its C# name alone, «Top», where every answer and the contract say «top».
     /// </summary>
     private const string Places = "^(top|group|cutting|sewing|checking)$";
+
+    /// <summary>The texts, the same way.</summary>
+    private const string Notes = "^(care|delivery|returns)$";
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
@@ -61,5 +66,19 @@ public sealed class StorePageEndpoints : IEndpointModule
                 ICommandHandler<RemoveStorePagePhotoCommand, StorePageDetails> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new RemoveStorePagePhotoCommand(photoId), cancellationToken)).ToOk());
+
+        // The languages typed together: one left out keeps what it has, an empty one is taken off.
+        page.MapPut($"/notes/{{note:regex({Notes})}}", async Task<Results<Ok<StorePageDetails>, ProblemHttpResult>> (
+                string note,
+                WriteStoreNoteRequest request,
+                ICommandHandler<WriteStoreNoteCommand, StorePageDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(
+                    new WriteStoreNoteCommand(
+                        Enum.Parse<StoreNoteKind>(note, ignoreCase: true), request.Fa, request.Ar, request.En),
+                    cancellationToken)).ToOk());
     }
 }
+
+/// <summary>The body of writing one of the store's texts: each language's, empty to take it off, or null to leave it as it is.</summary>
+public sealed record WriteStoreNoteRequest(string? Fa, string? Ar, string? En);

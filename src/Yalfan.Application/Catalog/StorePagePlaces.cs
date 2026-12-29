@@ -7,14 +7,22 @@ namespace Yalfan.Application.Catalog;
 
 /// <summary>
 /// The places of the store's first page that take a photo of the workshop's own, as the panel shows them
-/// (task 11.4h, ADR 0087), each with its photo or null: the top; each group; and the workshop's three steps.
+/// (task 11.4h, ADR 0087), each with its photo or null: the top; each group; and the workshop's three steps. And the
+/// workshop's texts on every bag's page, which the panel writes on the same page (task 11.5e, ADR 0095).
 /// </summary>
 public sealed record StorePageDetails(
     PhotoDetails? Top,
     IReadOnlyList<StorePageGroup> Groups,
     PhotoDetails? Cutting,
     PhotoDetails? Sewing,
-    PhotoDetails? Checking);
+    PhotoDetails? Checking,
+    StoreNotesDetails Notes);
+
+/// <summary>The three texts of every bag's page, each in its languages (ADR 0095).</summary>
+public sealed record StoreNotesDetails(StoreNoteDetails Care, StoreNoteDetails Delivery, StoreNoteDetails Returns);
+
+/// <summary>One of them as it was written, null in a language nobody has written it in.</summary>
+public sealed record StoreNoteDetails(string? Fa, string? Ar, string? En);
 
 /// <summary>
 /// A group's place: the group by its Persian name, whether it is switched on, and whether the store shows it now,
@@ -42,6 +50,7 @@ internal static class StorePagePlaces
 
         var shelf = await StoreShelf.LoadAsync(db, number: null, cancellationToken);
         var shown = shelf.Models.Select(model => model.Group?.Id).OfType<Guid>().ToHashSet();
+        var notes = await db.StoreNotes.AsNoTracking().ToListAsync(cancellationToken);
 
         return new StorePageDetails(
             At(StorePagePlace.Top),
@@ -55,7 +64,12 @@ internal static class StorePagePlaces
                 .ToList(),
             At(StorePagePlace.Cutting),
             At(StorePagePlace.Sewing),
-            At(StorePagePlace.Checking));
+            At(StorePagePlace.Checking),
+            new StoreNotesDetails(Note(StoreNoteKind.Care), Note(StoreNoteKind.Delivery), Note(StoreNoteKind.Returns)));
+
+        StoreNoteDetails Note(StoreNoteKind kind) => new(Text(kind, Locale.Fa), Text(kind, Locale.Ar), Text(kind, Locale.En));
+
+        string? Text(StoreNoteKind kind, Locale locale) => notes.SingleOrDefault(note => note.Kind == kind && note.Locale == locale)?.Text;
 
         PhotoDetails? At(StorePagePlace place) => photos.SingleOrDefault(photo => photo.Place == place) is { } photo ? Details(photo) : null;
     }

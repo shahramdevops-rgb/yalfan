@@ -80,6 +80,9 @@ describe('a question', () => {
     ['انبار رو چجوری بشمارم', 'count-material'],
     ['خرید پارچه رو اشتباه زدم', 'correct-stock'],
     ['شمارش انبار غلط شد', 'correct-stock'],
+    ['متن ارسال فروشگاه رو عوض کنم', 'store-notes'],
+    ['شستشوی کیف رو کجا بنویسم', 'store-notes'],
+    ['مرجوعی کالا', 'store-notes'],
   ];
 
   it.each(asked)('«%s» finds its piece first', (question, slug) => {

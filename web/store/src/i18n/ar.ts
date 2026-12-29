@@ -75,6 +75,7 @@ export const ar: Messages = {
     strap: 'الحزام {n}',
     unit: '{measures}\u00A0سم',
   },
+  notes: { care: 'العناية والغسل', delivery: 'الشحن', returns: 'إرجاع الحقيبة' },
   colours: {
     black: 'أسود',
     white: 'أبيض',

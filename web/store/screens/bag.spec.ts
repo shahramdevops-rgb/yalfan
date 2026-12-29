@@ -113,6 +113,33 @@ test('a bag says how large it is, each size its own, and nothing when nobody has
   await expect(main(page).getByRole('heading', { name: fa.measures.heading })).toHaveCount(0);
 });
 
+test('washing, delivery and returns are folded, and one opened stays open when another bag is chosen', async ({
+  page,
+}) => {
+  phoneOnly();
+  const folded = (name: string) => main(page).getByRole('group').filter({ hasText: name });
+  const sent = (text: string | RegExp) => main(page).getByText(text);
+  await onPage(page, links.bag('fa', 109, 2), { status: 200, heading: 'الوند کتان کرم' }, async () => {
+    await expect(sent(/سه روز کاری/)).toBeHidden();
+    // By the keyboard, as by a tap.
+    await main(page).locator('summary', { hasText: fa.notes.delivery }).focus();
+    await page.keyboard.press('Enter');
+    await expect(sent(/سه روز کاری/)).toBeVisible();
+    await expect(sent(/ماشین لباسشویی/)).toBeHidden();
+    await choice(page, fa.bag.pattern, 'کتان سرمه‌ای').click();
+    await expect(page).toHaveURL(links.bag('fa', 109, 4));
+    await expect(sent(/سه روز کاری/)).toBeVisible();
+    await expect(folded(fa.notes.delivery)).toHaveScreenshot('notes-open-fa.png');
+  });
+  // One not in English yet is in Persian, and says so to the browser; one that is stands in the page's own.
+  await page.goto(links.bag('en', 109, 2));
+  await main(page).locator('summary', { hasText: en.notes.returns }).click();
+  await expect(sent('اگر از کیفیت کیف راضی نبودید، پسش می‌گیریم.')).toBeVisible();
+  await expect(sent('اگر از کیفیت کیف راضی نبودید، پسش می‌گیریم.')).toHaveAttribute('dir', 'rtl');
+  await main(page).locator('summary', { hasText: en.notes.care }).click();
+  await expect(sent(/washing machine/)).toHaveAttribute('dir', 'ltr');
+});
+
 test('the code reads as on the label in every language', async ({ page }) => {
   phoneOnly();
   const codes = { fa: '۱۰۹-۲', ar: '١٠٩-٢', en: '109-2' };

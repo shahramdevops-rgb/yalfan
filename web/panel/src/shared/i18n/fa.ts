@@ -64,6 +64,7 @@ const messages = {
   'help.group.work': 'کار کنتراتی‌ها',
   'help.group.money': 'حساب و پول',
   'help.group.stock': 'انبار',
+  'help.group.store': 'فروشگاه',
   'help.back': 'بازگشت به راهنما',
   'help.open': 'رفتن به «{page}»',
   'help.managersOnly': 'این کار را فقط مالک یا مدیر کارگاه می‌کند. اگر اپراتور هستید، از آن‌ها بخواهید.',
@@ -938,6 +939,7 @@ const messages = {
   'measures.form.whole': 'بی‌اعشار بنویسید، مثلاً ۳۲.',
   'measures.form.save': 'ثبت ابعاد',
   'measures.form.cancel': 'انصراف',
+  'language.fa': 'فارسی',
   'language.ar': 'عربی',
   'language.en': 'انگلیسی',
   'translations.label': 'زبان‌های دیگر',
@@ -1001,9 +1003,9 @@ const messages = {
   'photos.removeBody': 'این عکسِ {pattern} از پنل و فروشگاه پاک می‌شود و برنمی‌گردد.',
   'photos.removeLastBody':
     'این آخرین عکسِ {pattern} است: با آن، خود کیف هم از پنل و فروشگاه برداشته می‌شود و برنمی‌گردد.',
-  'storePage.title': 'صفحهٔ اول فروشگاه',
+  'storePage.title': 'فروشگاه',
   'storePage.hint':
-    'عکس‌هایی که خود کارگاه برای صفحهٔ اول می‌گذارد. هر جا را خالی بگذارید، فروشگاه خودش پُرش می‌کند. هر تغییر تا یک دقیقه بعد در فروشگاه دیده می‌شود.',
+    'عکس‌های خود کارگاه در صفحهٔ اول، و نوشته‌هایی که در صفحهٔ همهٔ کیف‌ها می‌آید. جای عکسی را خالی بگذارید، فروشگاه خودش پُرش می‌کند. هر تغییر تا یک دقیقه بعد در فروشگاه دیده می‌شود.',
   'storePage.top': 'عکس بالای صفحه',
   'storePage.topPlace': 'بالای صفحه',
   'storePage.topHint': 'اولین چیزی که خریدار می‌بیند. عکس ایستاده بهتر جا می‌شود.',
@@ -1032,6 +1034,18 @@ const messages = {
   'storePage.replaceBody': '«{file}» جای این عکس می‌آید. عکس قبلی پاک می‌شود و برنمی‌گردد.',
   'storePage.removeTitle': 'این عکس برداشته شود؟',
   'storePage.removeBody': 'این عکس از صفحهٔ اول فروشگاه پاک می‌شود و برنمی‌گردد.',
+  'storeNotes.title': 'نوشته‌های صفحهٔ کیف‌ها',
+  'storeNotes.hint': 'یک بار بنویسید؛ در صفحهٔ همهٔ کیف‌ها دیده می‌شود. روی هر کدام بزنید تا عوضش کنید.',
+  'storeNotes.care': 'نگهداری و شست‌وشو',
+  'storeNotes.delivery': 'ارسال',
+  'storeNotes.returns': 'برگرداندن کیف',
+  'storeNotes.none': 'نوشته نشده؛ در فروشگاه دیده نمی‌شود. برای نوشتن بزنید.',
+  'storeNotes.noPersian': 'فارسی ندارد؛ فقط در صفحهٔ {languages} دیده می‌شود.',
+  'storeNotes.missing': '{languages} ندارد؛ در آن زبان همین فارسی دیده می‌شود.',
+  'storeNotes.and': ' و ',
+  'storeNotes.change': 'نوشتن متن «{note}»',
+  'storeNotes.formHint':
+    'هر جمله را در یک خط بنویسید. عربی یا انگلیسی خالی بماند، همان فارسی دیده می‌شود. برای برداشتن متن از فروشگاه، هر سه را خالی کنید.',
 
   'parts.title': 'قسمت‌ها',
   'parts.hint':
@@ -1351,6 +1365,8 @@ const errorMessages: Record<string, string> = {
   'catalog.photo_not_found': 'این عکس از قبل حذف شده بود.',
   'catalog.page_photo_put_meanwhile':
     'در این فاصله عکس دیگری این‌جا گذاشته شده است. اگر باز هم عکس خودتان را می‌خواهید، دوباره بگذارید.',
+  'catalog.store_note_changed':
+    'کس دیگری همین متن را در همین لحظه عوض کرد. برای دیدن نوشتهٔ او انصراف بزنید، یا دوباره ثبت کنید تا نوشتهٔ شما بماند.',
   'catalog.photo_unreadable': 'این فایل عکس سالمی نیست. عکس باید JPG، PNG یا WebP باشد.',
   'catalog.photo_too_large': 'این عکس بیش از اندازه بزرگ است. عکس تا ۲۵ مگابایت پذیرفته می‌شود.',
   'catalog.too_many_photos': 'هر کیف بیش از دوازده عکس نمی‌گیرد.',

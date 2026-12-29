@@ -5,7 +5,7 @@
 import { t, type MessageKey } from './fa';
 
 /** The parts of the how-to, in the order of the day's work. */
-export const helpGroups = ['orders', 'work', 'money', 'stock'] as const;
+export const helpGroups = ['orders', 'work', 'money', 'stock', 'store'] as const;
 export type HelpGroup = (typeof helpGroups)[number];
 
 export type HelpSlug =
@@ -30,7 +30,8 @@ export type HelpSlug =
   | 'correct-money'
   | 'buy-material'
   | 'count-material'
-  | 'correct-stock';
+  | 'correct-stock'
+  | 'store-notes';
 
 export interface HelpTopic {
   /** Its address, `/help/give-work`: never changed, since a piece may be linked to. */
@@ -532,6 +533,28 @@ export const helpTopics: readonly HelpTopic[] = [
     see: ['buy-material', 'count-material'],
     opens: { to: '/materials', page: 'nav.materials' },
     asked: 'غلط پاک حذف لغو برگشت خرید شمارش انبار موجودی صفر زیادی متر واحد جنس پارچه زیپ یراق آستر نخ',
+  },
+  {
+    slug: 'store-notes',
+    group: 'store',
+    title: 'متن شست‌وشو، ارسال یا برگرداندن کیف را چطور در فروشگاه عوض کنم؟',
+    intro: 'این سه نوشته را یک بار می‌نویسید و در صفحهٔ همهٔ کیف‌ها دیده می‌شود.',
+    steps: [
+      `در منو ${word('nav.store')} را بزنید و پایین صفحه به ${word('storeNotes.title')} بروید.`,
+      `روی ${word('storeNotes.care')}، ${word('storeNotes.delivery')} یا ${word('storeNotes.returns')} بزنید.`,
+      'متن فارسی را عوض کنید. اگر عربی یا انگلیسی‌اش هم باید عوض شود، زیر همان بنویسید.',
+      `${word('translations.form.save')} را بزنید. تا یک دقیقه بعد در فروشگاه دیده می‌شود.`,
+    ],
+    mistake: 'دوباره روی همان نوشته بزنید و درستش را بنویسید. متن قبلی در این صفحه نمی‌ماند.',
+    notes: [
+      'فارسی را که عوض می‌کنید، عربی و انگلیسی خودشان عوض نمی‌شوند.',
+      'عربی یا انگلیسی که خالی بماند، در صفحهٔ همان زبان متن فارسی دیده می‌شود.',
+      'هر سه زبان را که خالی کنید، آن نوشته از فروشگاه برداشته می‌شود.',
+      'هر چه این‌جا بنویسید قولی است که به خریدار می‌دهید؛ وقتی هزینه یا روش ارسال عوض شد، همان روز درستش کنید.',
+    ],
+    opens: { to: '/store', page: 'nav.store' },
+    asked:
+      'سایت نوشته بنویسم متن شستن شستشو شستشوی لباسشویی نگهداری پست تیپاکس باربری پس‌کرایه هزینه ارسال فرستادن مرجوع مرجوعی پس دادن بازگشت برگشت کالا مشتری خریدار شرایط',
   },
 ];
 

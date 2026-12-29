@@ -75,6 +75,7 @@ export const fa: Messages = {
     strap: 'بند {n}',
     unit: '{measures}\u00A0سانتی‌متر',
   },
+  notes: { care: 'نگهداری و شست‌وشو', delivery: 'ارسال', returns: 'برگرداندن کیف' },
   colours: {
     black: 'مشکی',
     white: 'سفید',

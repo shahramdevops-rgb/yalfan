@@ -5,6 +5,7 @@ import { cardsBeside, chosenBag } from '../../../../catalog/bag';
 import { BagCards } from '../../../../catalog/BagCards';
 import { BagChoice } from '../../../../catalog/BagChoice';
 import { BagMeasures } from '../../../../catalog/BagMeasures';
+import { BagNotes } from '../../../../catalog/BagNotes';
 import { cardsOf, patternText } from '../../../../catalog/cards';
 import { bagIn, catalogIn, type StoreBag } from '../../../../catalog/catalog';
 import { Gallery } from '../../../../catalog/Gallery';
@@ -73,8 +74,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 /**
  * A bag's page (11.3b, ADR 0066), in the second look (task 11.4f): the chosen bag's photos beside a column
  * that stays in view, with its name, its price (task 11.5), the workshop's words about it, the model's bags
- * as squares and its sizes, how large it is (task 11.5b), and how to order it until it can be bought here;
- * four other bags under them. Its large photo opens the zoom (11.4c).
+ * as squares and its sizes, how large it is (task 11.5b), how to order it until it can be bought here, and the
+ * workshop's texts on washing, delivery and returns, folded (task 11.5e); four other bags under them. Its large photo opens the zoom (11.4c).
  */
 export default async function BagPage(props: Props) {
   const { locale, words, catalog, bag, chosen } = await bagAt(props);
@@ -165,6 +166,7 @@ export default async function BagPage(props: Props) {
             code={`${bag.number}-${pattern.key}`}
             size={chosen.size?.option.name ?? null}
           />
+          <BagNotes notes={catalog.notes} words={words.notes} />
         </div>
       </div>
       {beside.length > 0 && (

@@ -17,10 +17,12 @@ public sealed record GetStoreCatalogQuery(string? Locale);
 /// The shown bags, newest first, and the groups, fabrics, prints and colours they use, for the filters: the
 /// groups, fabrics and prints in the order they were added (by their numbers, the fabrics by their time-ordered ids),
 /// the store sorting them in its own language; the colours by their code (ADR 0069), in the fixed order of the thirteen, each
-/// frontend having its own words for them. <paramref name="Page"/> is the first page's photos of the workshop's own.
+/// frontend having its own words for them. <paramref name="Page"/> is the first page's photos of the workshop's own, and
+/// <paramref name="Notes"/> its texts on every bag's page, here and not on each bag since they are the same for all.
 /// </summary>
 public sealed record StoreCatalog(
     StorePage Page,
+    StoreNotes Notes,
     IReadOnlyList<StoreGroup> Groups,
     IReadOnlyList<StoreOption> Fabrics,
     IReadOnlyList<StoreTag> Prints,
@@ -32,6 +34,13 @@ public sealed record StoreCatalog(
 /// one, and one of each of its three steps, which the story's page shows too. Null where it has put none.
 /// </summary>
 public sealed record StorePage(StorePhoto? Top, StorePhoto? Cutting, StorePhoto? Sewing, StorePhoto? Checking);
+
+/// <summary>
+/// The workshop's texts on every bag's page (task 11.5e, ADR 0095): how it is washed, how it is sent, and until when it
+/// can be given back. Each in the asked language, or in Persian while it is not written in it; null where there is
+/// neither, and the page then says nothing of it.
+/// </summary>
+public sealed record StoreNotes(StoreText? Care, StoreText? Delivery, StoreText? Returns);
 
 /// <summary>
 /// A model as a list shows it: one card per pattern (11.0b). <paramref name="GroupNumber"/> and each
@@ -85,6 +94,9 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
             PagePhoto(StorePagePlace.Sewing),
             PagePhoto(StorePagePlace.Checking));
 
+        var written = await db.StoreNotes.AsNoTracking().ToListAsync(cancellationToken);
+        var notes = new StoreNotes(Note(StoreNoteKind.Care), Note(StoreNoteKind.Delivery), Note(StoreNoteKind.Returns));
+
         var groups = models
             .Where(m => m.Group is not null)
             .Select(m => m.Group!)
@@ -132,11 +144,18 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
                     .ToList()))
             .ToList();
 
-        return new StoreCatalog(page, groups, fabrics, prints, colours, bags);
+        return new StoreCatalog(page, notes, groups, fabrics, prints, colours, bags);
 
         StorePhoto? PagePhoto(StorePagePlace place, Guid? categoryId = null) =>
             pagePhotos.SingleOrDefault(photo => photo.Place == place && photo.CategoryId == categoryId) is { } photo
                 ? StoreShelf.Photo(photo)
                 : null;
+
+        StoreText? Note(StoreNoteKind kind)
+        {
+            var row = written.SingleOrDefault(note => note.Kind == kind && note.Locale == locale.Value)
+                ?? written.SingleOrDefault(note => note.Kind == kind && note.Locale == Locale.Fa);
+            return row is null ? null : new StoreText(row.Text, row.Locale);
+        }
     }
 }
