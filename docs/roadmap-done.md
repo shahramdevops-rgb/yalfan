@@ -5801,6 +5801,12 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   that go, one drops the colours' tables, so the release running now comes back only with a restore. 5. `STORE_HOST=yalfan.ir`
   into `.env` (docs/server.md, "Change a setting"). 6. `deploy.ps1`. 7. A backup by hand again, the first with the photos (11.4e).
   8. The check: every line, the memory, and how long a photo put in the panel takes. 9. He looks at `yalfan.ir` on his phone.
+  **Released 1405/10/08**, `6d7bddfcf275` (from `51bf67484e27`, so 11.4e to 11.7b with it), after a backup by hand and a green CI, and
+  a second backup by hand after it, both copied here and checked. All five services came up well. The server check: 106 of 107. The one that
+  failed, a name no site has over plain HTTP, is this network's: asked from the server itself, that name is led to its own HTTPS address and refused
+  there, as the check wants. The memory: 2,663 of 3,910 MiB still available with the store running (72 MB of its 512) beside the personal site; the
+  disk 17% used. The pages answered this machine in about 0.1 s, in all three languages, with `noindex`. There was no photo in the
+  database, so the backup's first with photos, and how long one takes to make on the server, wait for the workshop's first bag.
 - **11.7 The store ready for eNamad.** Was the showcase release whole: the catalog live on `yalfan.ir` without online payment, with what
   11.2d, 11.6 and 11.5e had left to it (the `noindex`, `www`, a limit on requests, a CDN, Search Console, the count of visits, the terms and
   the privacy page). Taken 1405/10/08 at the developer's word («کار فروشگاه رو انجام بده»).

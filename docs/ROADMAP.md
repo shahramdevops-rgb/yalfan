@@ -233,7 +233,11 @@ application: a bag that can be ordered (11.7b, 12.1 and 12.2), the release that 
 (public), which comes before eNamad: «برای گرفتن اینماد سایت باید بره بالا» (the developer, 1405/10/08); and the domain in the owner's name (O.1).
 **How a bag is bought, settled the same day in 11.7b's plan** (under Phase 12): the cart first and open to anyone, then a mobile and a code, then
 where it goes, then the payment. **11.7b, the cart, is done** (ADR 0098), and the rest is Phase 12's 12.1 and 12.2, brought forward. **The release of 11.2d taken up
-again the same day**, at his word, so that he can work on eNamad beside the code («سایت رو ببریم روی سرور که بتونم من روی این نمادش کار کنم»).
+again the same day**, at his word, so that he can work on eNamad beside the code («سایت رو ببریم روی سرور که بتونم من روی این نمادش کار کنم»),
+and **done the same day: the store is on the server at `yalfan.ir`** (release `6d7bddfcf275`), hidden from search engines until 11.7c.
+**The order from here, the developer's, 1405/10/08:** the store up, eNamad, the payment gateway, and the panel's own use last, at the time he
+names («فقط الان میخوایم این نماد بگیریم، درب پرداخت بگیریم، سایت فروشگاه رو بالا بیاریم و در آخر بریم سراغ پنل مدیریت»). So 12.1 and 12.2 come
+next, beside the workshop filling the store from its 183 photos, sorted by model that day.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1792,12 +1796,10 @@ is applied for with (O.13), which is slow. Decided with it:
   holding the scripts back gains nothing and the styles inside the page make it later. The check's own slow line, an
   imitation inside Chrome, says worse than a visitor sees; its limits stay. Left for 11.7: a real phone's time, with the
   workshop's own photos. Whole entry and report in docs/roadmap-done.md.
-- **11.2d The store on the server.** Built 1405/10/04 (ADR 0062 points 17 to 23), **finished by the next release**: the
-  store always on at `STORE_HOST`, its image shipped with the other three, kept from search engines by the proxy until
-  11.7 with no password, 512 MB of memory at most; a deploy reads what a release runs from its own compose, so a rollback
-  past the store asks for none; the server check covers the store, and the memory left. Tried whole on a throwaway server,
-  the rollback included. **The release, step by step, is under it in docs/roadmap-done.md.** *Done when:*
-  `stack-check.ps1 -Server yalfan` passes with the store's site at `yalfan.ir` and its Let's Encrypt certificate.
+- **11.2d The store on the server.** Built 1405/10/04 (ADR 0062 points 17 to 23), **released 1405/10/08**: `yalfan.ir` and
+  `www.yalfan.ir` answer from the server with their certificates, kept from search engines until 11.7c. What is entered there
+  is kept from now on: never wipe it. Still open: the server's reboot after its security updates (the developer's, a quiet
+  hour), and how long a photo takes to make there, with the first ones put in. Whole entry and report in docs/roadmap-done.md.
 - **11.7 The store ready for eNamad.** Done 1405/10/08 (ADR 0097): the terms of purchase and the privacy page in fa, ar and en, on
   every footer with the workshop's address, postal code and both numbers; a limit on the pages one address opens;
   `www.yalfan.ir` led to `yalfan.ir`; a bag, a group or a print named in Persian alone kept from search engines in Arabic and
