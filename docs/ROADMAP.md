@@ -1874,8 +1874,8 @@ is applied for with (O.13), which is slow. Decided with it:
   *There already:* the groups are made in «فهرست‌ها», «دسته‌بندی‌ها», and one is chosen on each model's page; in the store each has a
   photo on the first page once two of them have bags (ADR 0087), and pressing it opens its list, a card for each bag with its first
   photo, forty a page. So a first few groups need no code, only the workshop's names, with an English one for each (11.7c).
-  *Not ready for twenty* (read in the code, not tried): the look was drawn for three. The computer's header writes every group in its one
-  row (`Header.tsx`), and so do the phone's menu and the footer, one under another; the first page would show twenty wide photos, seven
+  *Not ready for twenty* (read in the code, not tried): the look was drawn for three. The computer's header writes every group, so twenty wrap
+  into lines of a header that stays on the screen (`Header.tsx`); the phone's menu and the footer write all too; the first page would show twenty wide photos, seven
   rows on a computer and ten on a phone, above the newest bags. Their order is the one they were added in, and nothing in the panel changes it.
   *To ask him first:* what the twenty are: kinds of bag (a group), models, or what is drawn on the cloth (a print, «طرح», which has its
   own list, filter and squares on the first page, ADR 0085); and whether «all its photos» is a card for each bag, as now, or every
