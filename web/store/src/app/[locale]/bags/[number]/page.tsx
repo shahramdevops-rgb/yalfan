@@ -15,7 +15,7 @@ import { measuresOf } from '../../../../catalog/measures';
 import { PatternName } from '../../../../catalog/PatternName';
 import { Price } from '../../../../catalog/Price';
 import { photoName } from '../../../../catalog/transitions';
-import { alternatesFor } from '../../../../i18n/alternates';
+import { offeredAs } from '../../../../i18n/alternates';
 import { currentLocale } from '../../../../i18n/current';
 import { directionOf, type Locale } from '../../../../i18n/locales';
 import { messagesFor, type Messages } from '../../../../i18n/messages';
@@ -66,7 +66,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
         ? fill(words.bag.title, { name })
         : `${name} ${patternText(chosen.pattern, locale, words)}`.trim(),
     description: describe(bag, locale, words),
-    alternates: alternatesFor(locale, bagPath(bag.number)),
+    ...offeredAs(locale, bagPath(bag.number), [bag.name]),
     openGraph: sharedAs(locale, words, chosen.pattern.photos[0]),
   };
 }

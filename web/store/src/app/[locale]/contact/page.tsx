@@ -3,11 +3,25 @@ import type { ReactNode } from 'react';
 import { alternatesFor } from '../../../i18n/alternates';
 import { currentLocale } from '../../../i18n/current';
 import { messagesFor } from '../../../i18n/messages';
-import { instagram, instagramHref, offersTelegram, phoneHref, phoneIn, telegramHref } from '../../../shell/contact';
+import { codeIn, fill } from '../../../i18n/numbers';
+import {
+  email,
+  emailHref,
+  instagram,
+  instagramHref,
+  landlineHref,
+  landlineIn,
+  offersTelegram,
+  phoneHref,
+  phoneIn,
+  postalCode,
+  telegramHref,
+} from '../../../shell/contact';
 import { StructuredData } from '../../../seo/StructuredData';
 import { workshopOf } from '../../../seo/structured';
 import { contactPath } from '../../../shell/links';
 import { textLink } from '../../../shell/linkStyles';
+import { Telephone } from '../../../shell/Telephone';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await currentLocale();
@@ -22,8 +36,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * The contact page (task 11.3c, ADR 0077), where a bag's page sends a buyer to order: its heading and how
  * to order beside the workshop's ways to be reached. The number stands in large type, a tap dialling it,
- * since the workshop sells on the telephone; Telegram for the visitors from abroad, Instagram and the
- * address as rows under it, and the wholesale buyers' line in a box of its own. No map, which would load another company's script into
+ * since the workshop sells on the telephone; the landline, Telegram for the visitors from abroad, the email,
+ * Instagram and the address as rows under it, and the wholesale buyers' line in a box of its own. No map, which would load another company's script into
  * the store, and no form, which needs someone to answer it (docs/design/store.md, 11.0b).
  */
 export default async function ContactPage() {
@@ -48,18 +62,16 @@ export default async function ContactPage() {
       <div className="grid gap-8">
         <dl className="grid">
           <Row term={words.phone}>
-            <a
+            <Telephone
               href={phoneHref}
-              className="inline-block py-1 display text-[clamp(1.75rem,1rem+2.4vw,2.75rem)] leading-[1.3] font-semibold whitespace-nowrap lining-nums tabular-nums transition-colors duration-300 ease-store hover:text-olive"
-            >
-              {/* Left to right whatever the page, as it is dialled: Arabic digits are read as right to left
-                  text, and `dir` alone would put the groups in the opposite order. */}
-              <bdo dir="ltr" translate="no">
-                {phoneIn(locale)}
-              </bdo>
-            </a>
+              number={phoneIn(locale)}
+              className="inline-block py-1 display text-[clamp(1.75rem,1rem+2.4vw,2.75rem)] leading-[1.3] font-semibold transition-colors duration-300 ease-store hover:text-olive"
+            />
             <p className="text-sm text-pretty text-ink-soft">{words.messengers}</p>
             <p className="text-sm text-muted">{words.hours}</p>
+          </Row>
+          <Row term={words.landline}>
+            <Telephone href={landlineHref} number={landlineIn(locale)} className={textLink} />
           </Row>
           {offersTelegram(locale) && (
             <Row term={words.telegram}>
@@ -68,6 +80,11 @@ export default async function ContactPage() {
               </a>
             </Row>
           )}
+          <Row term={words.email}>
+            <a href={emailHref} dir="ltr" translate="no" className={`${textLink} wrap-anywhere`}>
+              {email}
+            </a>
+          </Row>
           <Row term={shell.instagram}>
             <a href={instagramHref} dir="ltr" translate="no" className={textLink}>
               @{instagram}
@@ -75,6 +92,7 @@ export default async function ContactPage() {
           </Row>
           <Row term={words.address}>
             <p className="max-w-[30rem] text-pretty">{words.addressText}</p>
+            <p className="text-sm text-muted">{fill(words.postalCode, { code: codeIn(locale, postalCode) })}</p>
           </Row>
         </dl>
         <div className="grid gap-1 rounded-card border border-hair-strong px-5 py-[1.1rem]">

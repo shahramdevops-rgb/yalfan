@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alternatesFor } from './alternates';
+import { alternatesFor, offeredAs } from './alternates';
 import { directionOf, isLocale, pathIn } from './locales';
 import { ar } from './ar';
 import { en } from './en';
@@ -48,7 +48,7 @@ describe('a page’s addresses for search engines', () => {
   });
 
   it('lists each page once per language in the sitemap, every address absolute', () => {
-    const entries = sitemapEntries(['']);
+    const entries = sitemapEntries([{ path: '' }]);
 
     expect(entries.map((entry) => entry.url)).toEqual([
       'https://yalfan.ir/fa',
@@ -61,6 +61,26 @@ describe('a page’s addresses for search engines', () => {
       en: 'https://yalfan.ir/en',
       'x-default': 'https://yalfan.ir/fa',
     });
+  });
+
+  it('names only the languages a page is offered in', () => {
+    const entries = sitemapEntries([{ path: '/bags/107', written: ['fa', 'ar'] }]);
+
+    expect(entries.map((entry) => entry.url)).toEqual([
+      'https://yalfan.ir/fa/bags/107',
+      'https://yalfan.ir/ar/bags/107',
+    ]);
+    expect(Object.keys(entries[0]!.alternates.languages)).toEqual(['fa', 'ar', 'x-default']);
+  });
+
+  it('keeps a page from search engines while its name is not in its language', () => {
+    const [persian, english] = [
+      { text: 'الوند', lang: 'fa' },
+      { text: 'Alvand', lang: 'en' },
+    ] as const;
+    expect(offeredAs('en', '/bags/109', [english]).alternates?.canonical).toBe('/en/bags/109');
+    expect(offeredAs('en', '/bags', []).alternates?.canonical).toBe('/en/bags');
+    expect(offeredAs('en', '/bags/109', [english, persian])).toEqual({ robots: { index: false } });
   });
 });
 

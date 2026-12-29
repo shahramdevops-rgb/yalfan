@@ -798,7 +798,7 @@ them is open because:
 - **Where the store is served from (decided 1405/09/25, ADR 0062):** the same Iranian server, at
   `yalfan.ir`, because the buyers who pay are in Iran and an Iranian server stays open to them
   during a cut of the international internet; a server abroad would be a second one to pay for,
-  reading the catalog across the border. Foreign visitors' speed is measured in 11.7, and a CDN goes
+  reading the catalog across the border. Foreign visitors' speed is measured in 11.7c, and a CDN goes
   in front of the store alone if it is poor. `yalfan.com` still only holds the brand.
 - Domains: `yalfan.ir` and `yalfan.com`, bought 1405/09/16 (O.1). **The panel and the API
   live only under `yalfan.ir`; `yalfan.com` only holds the brand for now** (decided 1405/09/16).
@@ -837,7 +837,8 @@ them is open because:
   one with Caddy and one with the API, so it has no way out of the stack and no reach to the
   database. **Shipped with the others since 11.2d** (ADR 0062 points 17 to 23): always on, `STORE_HOST=yalfan.ir`
   in the server's `.env`, 512 MB of memory at most, and kept from search engines by the proxy until it goes
-  public (11.7). What a release runs is read from its own compose, so a rollback past the store needs none.
+  public (11.7c). Since 11.7 (ADR 0097) one visitor's address opens so many pages and then waits, counted by the store's own
+  server, and `www.yalfan.ir` leads to `yalfan.ir`. What a release runs is read from its own compose, so a rollback past the store needs none.
 - **The developer's personal site beside it (task 3.10, ADR 0078):** another project on the same server, its own
   stack in `/opt/personalsite`; Caddy's fourth site, `PERSONAL_HOSTS`, hands its names to that project's one
   gateway on an internal, isolated network, `personal-front`, and adds nothing of Yalfan's. Of Yalfan's services
@@ -903,7 +904,7 @@ dumps and the previous image tags for rollback take most of the space.
 **Foreign store visitors:** nothing is bought for them now. In Phase 11 (ADR 0008) compare a CDN
 for the store's pages and images (usually simpler and cheaper) with a small second server abroad
 (only if a CDN is not enough). Whatever sits in front must pass WebSockets for SignalR.
-*(ADR 0062: the store is on this server; its speed abroad is measured in 11.7, and a CDN in front of
+*(ADR 0062: the store is on this server; its speed abroad is measured in 11.7c, and a CDN in front of
 the store alone comes then if needed. A CDN can keep its built files, not its pages, which carry a
 nonce each.)*
 
@@ -997,7 +998,7 @@ server in the developer's (both domains are in the developer's name until they a
 | 0059 | npm packages with a known flaw: the smallest move to the fix (the lock alone, then the package above, then an override), the two-week wait kept with no exception; an ESLint upgrade checked by its printed config and the build output; `npm audit` a `WARN` step in `check.ps1`, an unreadable answer included, not in CI | 3.8b (written) |
 | 0060 | The store's API: `/store/{locale}/…` with no login, read only, its own document; a switch per model, off for a new one; only bags still made, a hidden model answered as a missing one; patterns keyed by their lowest bag number; each text in the asked language or in Persian with its language; no price in Arabic and English for now; kept a minute, no cache inside the API | 11.1 (written) |
 | 0061 | The store's shell: Next.js in the workspace, each page drawn for each visit; the language in the address, `/` always Persian; the drawing's theme by role under the colour test; faces served by the store; the catalog kept a minute per language by the store's server, the last copy kept; no request to another domain | 11.2 (written) |
-| 0062 | The store in the stack: on the Iranian server at `yalfan.ir`; its own image, Next.js's standalone server; Caddy's third site, none of it to the API, whose `/store` door only the store's server reads; the panel's policy with a nonce per page; two internal networks of its own; shipped since 11.2d, always on, 512 MB at most, kept from search engines by the proxy until 11.7; a deploy reads the images a release runs from its own compose | 11.2b, 11.2d (written) |
+| 0062 | The store in the stack: on the Iranian server at `yalfan.ir`; its own image, Next.js's standalone server; Caddy's third site, none of it to the API, whose `/store` door only the store's server reads; the panel's policy with a nonce per page; two internal networks of its own; shipped since 11.2d, always on, 512 MB at most, kept from search engines by the proxy until 11.7c; a deploy reads the images a release runs from its own compose | 11.2b, 11.2d (written) |
 | 0063 | The store's screenshots: built and served by its standalone server inside the pinned Playwright image, its `.next` a volume of its own; a stand-in API on its server's side, and a second store reading an API that is down; 21 pictures in three languages; on every page no error, nothing refused by its policy, no request elsewhere; "not found" and the error page left drawn by their scripts | 11.2c (written) |
 | 0064 | The store's first page and lists: the choice of group and colours in the address alone, its filters links the server draws whole; no choice offered is empty; a card per pattern, forty a page, twenty on the first page with every model before any model's second pattern; a group's list a page for search engines, a choice of colours not; the photo's frame kept with the bag's own label until 11.4; a print is a word for finding, never part of a bag | 11.3 (written) |
 | 0065 | The store's search: in the address beside the filters, run on Enter; every word in the model, group, fabric, colour or number, in the three languages at once, however it is spelled, from the start of a word; a new search among every bag, then the filters narrow it; run by the store's server over its own copies; kept by no search engine | 11.3d (written) |
@@ -1032,3 +1033,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0094 | A figure of an earlier visit is never shown as today's when it could not be read again: a read with the line down fails and says so in both apps, even when the browser knows it is offline, and is made again when the line is back; what a page read itself stays | 7.1e (written) |
 | 0095 | The workshop's texts under every bag: care, delivery and returns, one each for the whole store in three languages, written on the panel's page «فروشگاه» and folded on each bag's page; a language not sent is left as it is; the first words put in by the migration | 11.5e (written) |
 | 0096 | What the workshop's money goes on: money that went out names one category of a list the workshop keeps, picked with one press, words only for «متفرقه»; the account's row is the expense, written nowhere else; a category's kind never changes, and what the owner took is no expense; each month's cost is those rows and the contractors' payments added up, by the day the money went; what comes every month has a day from which the panel reminds of it, and never records it | 7.3 (written), 7.3b, 7.3c |
+| 0097 | The store ready for eNamad: the terms of purchase, with the workshop's own texts on delivery and returns, and the privacy page, on every footer with the address and the numbers; 240 pages at once and 4 a second for each visitor's address, counted by the store's server; `www` led to the store; a page named in Persian alone kept from search engines in Arabic and English | 11.7 (written) |

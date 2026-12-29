@@ -81,7 +81,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
           {children}
         </main>
-        <Footer locale={locale} words={words.shell} brand={words.meta.brand} groups={groups} />
+        <Footer locale={locale} words={words.shell} contact={words.contact} brand={words.meta.brand} groups={groups} />
       </body>
     </html>
   );

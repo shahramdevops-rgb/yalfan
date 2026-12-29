@@ -1,7 +1,7 @@
 'use client';
 
+import { errorWords } from '../i18n/errors';
 import { languageNames, locales, directionOf } from '../i18n/locales';
-import { messagesFor } from '../i18n/messages';
 import { faces } from './fonts';
 import './globals.css';
 
@@ -15,10 +15,10 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
   return (
     <html lang="fa" dir="rtl" className={faces}>
       <body className="grid min-h-dvh content-center">
-        <title>{messagesFor('fa').error.title}</title>
+        <title>{errorWords.fa.title}</title>
         <main className="wrap grid gap-10 py-16">
           {locales.map((locale) => {
-            const words = messagesFor(locale).error;
+            const words = errorWords[locale];
             return (
               <section key={locale} lang={locale} dir={directionOf(locale)} className="grid justify-items-start gap-2">
                 <h1 className="text-2xl leading-[1.3] font-light text-balance">{words.title}</h1>

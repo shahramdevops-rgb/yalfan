@@ -152,7 +152,7 @@ Run from the repository root. Keep this section up to date when commands change.
   `deploy/compose.yml` with `deploy/.env.example`. `./scripts/stack-check.ps1` runs it from the
   images on `https://panel.localhost:8443`, `https://app.localhost:8443` and `https://store.localhost:8443`
   and checks the three sites (Chrome's install verdict on each app included, ADR 0052; the store's
-  policy with its nonce, and that search engines are told not to keep it until 11.7, ADR 0062) (check.ps1 and CI run it); `-Keep`
+  policy with its nonce, and that search engines are told not to keep it until 11.7c, ADR 0062) (check.ps1 and CI run it); `-Keep`
   leaves it running, stopped with `docker compose --project-name yalfan-check down --volumes`
 - The server (ADR 0008 points 24 to 39; docs/server.md): `./scripts/deploy.ps1` ships the commit's
   images and starts them (`-Tag <previous>` rolls back), sending only the layers the server lacks
@@ -257,7 +257,7 @@ Run from the repository root. Keep this section up to date when commands change.
   image, its `.next` a volume of its own, with a stand-in API for its server in `screens/serve.ts`
   (a new API route the store reads needs its answer there; the bags' photos are drawings, `screens/drawings.ts`, ADR 0068) and a second store whose API is down,
   for the error page; each page in fa, ar and en, its menu, language switch, "not found" and error
-  page, and a bag's photos and the card's photo growing into them (`screens/gallery.spec.ts`, ADR 0072), and the first page, filled from the bags or with the workshop's own photos (`screens/home.spec.ts`, ADR 0087), and what search engines and messengers read of a page (`screens/seo.spec.ts`, ADR 0088), and, after all of them, what the first page, a list and a bag's page weigh and how soon their photo shows on a slow line, each under a limit written there (`screens/speed.spec.ts`, ADR 0089; its log prints the numbers). All three run `web/scripts/screens.mjs`, where the image's digest is written once. When a page changes on
+  page, and a bag's photos and the card's photo growing into them (`screens/gallery.spec.ts`, ADR 0072), and the first page, filled from the bags or with the workshop's own photos (`screens/home.spec.ts`, ADR 0087), and what search engines and messengers read of a page (`screens/seo.spec.ts`, ADR 0088), and the terms and the privacy page, that what they say is so, and the limit on one address's pages (`screens/terms.spec.ts`, ADR 0097), and, after all of them, what the first page, a list and a bag's page weigh and how soon their photo shows on a slow line, each under a limit written there (`screens/speed.spec.ts`, ADR 0089; its log prints the numbers). All three run `web/scripts/screens.mjs`, where the image's digest is written once. When a page changes on
   purpose, `npm run screens:update`, look at the new pictures and commit them with the change.
   A page that calls a new API route needs its answer in `screens/api.ts`. The same run holds the
   panel's behaviour tests (focus, keyboard, overlays, the data table; `screens/overlays.spec.ts`,

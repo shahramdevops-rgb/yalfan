@@ -6,7 +6,7 @@
 #   APP_HOST    the workers' and contractors' app,  app.yalfan.ir on the server
 #               /app/* to the API
 #   STORE_HOST  the store, all of it to the store's server but the bags' photos, /photos/* to the
-#               API                             yalfan.ir on the server
+#               API                             yalfan.ir on the server; www. before it leads there
 #   PERSONAL_HOSTS  every host name of the personal site, all of it to that site's own gateway;
 #               personal.localhost where .env names none
 # On the server each site has a Let's Encrypt certificate; in the local and CI checks they are
@@ -46,7 +46,7 @@
 	import policy ""
 }
 
-# The store's alone, until it goes public (11.7), which takes this snippet and its two imports out: it
+# The store's alone, until it goes public (11.7c), which takes this snippet and its two imports out: it
 # is on the internet for the workshop to look at and fill, and half made it must not be found under
 # the workshop's name. On every answer, a photo's and an error's too, since a search engine keeps a
 # picture on its own. Not in robots.txt, which would hide this very line: a search engine that may not
@@ -160,6 +160,15 @@
 		encode zstd gzip
 		reverse_proxy yalfan-store:3000
 	}
+}
+
+# The store's name with www. before it, as some people type it (ADR 0097): led to the store's one address,
+# path and query kept, for good, so a search engine keeps one of the two. It needs a DNS record and gets a
+# certificate of its own; while there is no record, no visitor comes and Caddy tries for it now and then.
+www.{$STORE_HOST} {
+	import security_headers
+	import hidden_from_search
+	redir https://{$STORE_HOST}{uri} permanent
 }
 
 # The developer's personal site, another project on the same server (ADR 0078): this Caddy holds 80

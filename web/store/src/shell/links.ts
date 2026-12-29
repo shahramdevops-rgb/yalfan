@@ -1,7 +1,7 @@
 import type { Locale } from '../i18n/locales';
 
 // The store's addresses, in one place, so every part of it leads to the same pages. The store is not
-// public before 11.7.
+// public before 11.7c.
 
 /**
  * What the address of the list of bags holds: a search, the choice of a group, prints and colours, its order, the page.
@@ -90,6 +90,9 @@ export function bagPath(number: number, key?: number, size = 1): string {
 /** The story's and the contact page's addresses after the language (task 11.3c). */
 export const storyPath = '/story';
 export const contactPath = '/contact';
+/** The terms of purchase and the privacy page (task 11.7), on the footer of every page. */
+export const termsPath = '/terms';
+export const privacyPath = '/privacy';
 
 export const links = {
   home: (locale: Locale) => `/${locale}`,
@@ -98,6 +101,8 @@ export const links = {
   bag: (locale: Locale, number: number, key: number, size?: number) => `/${locale}${bagPath(number, key, size)}`,
   story: (locale: Locale) => `/${locale}${storyPath}`,
   contact: (locale: Locale) => `/${locale}${contactPath}`,
+  terms: (locale: Locale) => `/${locale}${termsPath}`,
+  privacy: (locale: Locale) => `/${locale}${privacyPath}`,
 };
 
 /**

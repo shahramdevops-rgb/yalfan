@@ -234,14 +234,15 @@ keeps DNS records; the domain's page has only the name servers. Part 3 (DNS) say
    `ns4.parspack.co` know nothing of it).
 2. Records, every one with the CDN switch **off** («فقط DNS»), TTL 5 minutes while the server is
    new: `panel` A to the server's IPv4, `app` A to the same address (the contractors' app, ADR
-   0052; added 1405/09/19, task 10.4f), and `@` A to the same address (the store, ADR 0062). No AAAA, no `www`, no
-   wildcard.
+   0052; added 1405/09/19, task 10.4f), `@` A to the same address (the store, ADR 0062), and `www` A to the same address (it leads to the store,
+   ADR 0097; before the release that brings 11.7, or its certificate waits for it). No AAAA, no wildcard.
 3. On the domain's page (it forwards to IRNIC), set the domain's name servers to that pair.
 
 **Check:** here, through Cloudflare over HTTPS (plain DNS from the developer's home is
 intercepted):
 `curl -s -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=panel.yalfan.ir&type=A'`
-answers with the server's address, and so does the same with `name=app.yalfan.ir` and `name=yalfan.ir`. Its `Comment`
+answers with the server's address, and so does the same with `name=app.yalfan.ir`, `name=yalfan.ir` and
+`name=www.yalfan.ir`. Its `Comment`
 field names a failing name server when there is one. It took about 15 minutes the first time; a
 record added to the working zone (`app`) answered within minutes.
 
@@ -718,7 +719,7 @@ and installing the backup's units.
 - The personal site's domains (ADR 0078) are zones of their own, their records pointing to the same address by
   the same rules: no AAAA, the CDN switch off.
 - `@` is the store's (ADR 0062), since 11.2d; before that it stood empty, there only because ParsPack
-  refuses a zone without one. Caddy answers only for `@`, `panel`, `app` and the personal site's names; any other
+  refuses a zone without one. Caddy answers only for `@`, `www`, `panel`, `app` and the personal site's names; any other
   name led here gets no certificate and no page (checked by `stack-check.ps1`, with a made-up one).
 - `app` is a name of its own rather than a path under `panel`, because the contractors' app is a
   second site with its own door to the API, cookies and manifest (ADR 0046, ADR 0052); it is a
@@ -726,8 +727,9 @@ and installing the backup's units.
 - No AAAA: the server has no public IPv6 address (1405/09/18). If it gets one, the AAAA waits
   until the API is proven to log IPv6 visitors' own addresses (ADR 0008 points 23 and 29); Let's
   Encrypt prefers IPv6 when an AAAA exists, so an unproven path would also stop the certificate.
-  No `www`, no wildcard: nothing lives there, and a forgotten wildcard sends every made-up name to
-  the server.
+  No wildcard: a forgotten one sends every made-up name to the server.
+- `www` leads to `@` (ADR 0097), since some people type it: a browser that found nothing there would say the store
+  does not exist.
 - **The CDN switch stays off on every record.** Behind the CDN, ParsPack would end TLS and see
   the login codes and tokens in clear, and every visitor would reach the API with the CDN's
   address, so one stranger's ten wrong tries would lock the whole office out of login. The panel

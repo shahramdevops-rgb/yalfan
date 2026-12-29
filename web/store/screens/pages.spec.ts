@@ -61,9 +61,13 @@ const screens: Screen[] = locales.flatMap((locale) => {
     { name: `bag-one-${locale}`, path: links.bag(locale, 109, 1), status: 200, heading: oneHeadings[locale] },
     // The story (task 11.3c): its words beside the newest bag's first photo, then the workshop's steps.
     { name: `story-${locale}`, path: links.story(locale), status: 200, heading: words.story.title },
-    // The contact page: the number in large type, its messengers and hours, Telegram (Arabic and English),
-    // Instagram, the address, the wholesale buyers' box.
+    // The contact page: the number in large type, its messengers and hours, the landline, Telegram (Arabic and English),
+    // the email, Instagram, the address, the wholesale buyers' box.
     { name: `contact-${locale}`, path: links.contact(locale), status: 200, heading: words.contact.title },
+    // The terms of purchase (task 11.7), the workshop's own texts on delivery and returns among them, and the
+    // privacy page.
+    { name: `terms-${locale}`, path: links.terms(locale), status: 200, heading: words.terms.title },
+    { name: `privacy-${locale}`, path: links.privacy(locale), status: 200, heading: words.privacy.title },
     // An address no page answers, inside the store's frame.
     { name: `not-found-${locale}`, path: `/${locale}/xyz`, status: 404, heading: words.notFound.title },
     // The catalog cannot be read: the frame without its groups, and the error page in it.

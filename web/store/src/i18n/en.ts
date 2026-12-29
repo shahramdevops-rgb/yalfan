@@ -1,3 +1,4 @@
+import { errorWords } from './errors';
 import type { Messages } from './messages';
 
 export const en: Messages = {
@@ -25,6 +26,8 @@ export const en: Messages = {
     shop: 'Shop',
     brandLine: 'Fabric bags with Persian patterns, from the Yalfan workshop in Hamedan.',
     copyright: '© Yalfan, Hamedan',
+    terms: 'Terms of purchase',
+    privacy: 'Privacy',
   },
   home: {
     headline: 'Bags shaped by cloth and\u00a0quiet\u00a0craft',
@@ -136,14 +139,52 @@ export const en: Messages = {
     lead: 'To order, call or message us and give us the bag’s code. Each bag’s code is on its page.',
     phone: 'Phone',
     messengers: 'Call or send a message to this number.',
+    landline: 'Landline',
+    email: 'Email',
     telegram: 'Telegram',
     telegramLink: 'Message us on Telegram',
     hours: 'Working days, 8 am to 8 pm, Iran time',
     address: 'Address',
     addressText:
-      'No. 34, first floor, Sadat Alley (Shahid Valiollah Soltani Zaker), Setareh Street, Manouchehri, Hamedan, Iran',
+      'No. 42, first floor, Sadat Alley (Shahid Valiollah Satvati Zaker), Setareh Street, Manouchehri, Hamedan, Iran',
+    postalCode: 'Postal code {code}',
     wholesale: 'Wholesale',
     wholesaleText: 'Shops and wholesale buyers call the same number.',
+  },
+  terms: {
+    title: 'Terms of purchase',
+    description: 'How Yalfan’s bags are ordered, priced, sent and returned.',
+    lead: 'These terms are for every bag you buy from Yalfan.',
+    seller: 'The seller',
+    sellerText:
+      'The Yalfan bag workshop in Hamedan, Iran, owned by Mahmoud Azghandi. Its address, phone numbers and email are on the contact page.',
+    order: 'Ordering',
+    orderText:
+      'Until online ordering opens, you order by phone or message: give the bag’s code, and the workshop tells you whether it is ready, its price and when it can be sent. An order is final once the workshop confirms it.',
+    price: 'Price and payment',
+    priceText:
+      'Ask the workshop for a bag’s price. The price of your order is the one you are told when it is confirmed, and it does not change after that. The workshop tells you how to pay at the same time; this site never asks for a card number or a password.',
+    photos: 'Photos and colours',
+    photosText:
+      'The photos are of the workshop’s own bags. A fabric’s colour may look slightly different from one screen to another.',
+    problem: 'If something is wrong',
+    problemText: 'Call the workshop or write to its email, and give the bag’s code.',
+  },
+  privacy: {
+    title: 'Privacy',
+    description: 'What the Yalfan store knows about you, what it keeps and what it does not.',
+    lead: 'You need no account to look at the bags, and we ask you for nothing.',
+    visit: 'When you visit',
+    visitText:
+      'This site sets no cookies and carries no other company’s statistics or advertising. Your internet address (IP) is used to send you the page and to stop misuse, and is not recorded, unless the site has an error; it then stays in the server’s technical log until newer entries replace it.',
+    order: 'When you order',
+    orderText:
+      'Your name, number and address are kept to prepare your order, deliver it and account for it. The carrier is given only what it needs to deliver the parcel, and nobody else is given any of it.',
+    elsewhere: 'Links to other places',
+    elsewhereText: 'Instagram and Telegram are separate from Yalfan and have their own rules.',
+    yours: 'What you can ask',
+    yoursText:
+      'By phone or email, you can ask what the workshop holds about you, and have it corrected or deleted. What the sales accounts need is kept.',
   },
   search: {
     everyBag: 'bag، bags، fabric، colour، color، model، code، print، prints، Yalfan، a، the، in، of، with، and',
@@ -160,9 +201,9 @@ export const en: Messages = {
     text: 'The address may be mistyped, or the page is gone. Every bag is on the first page.',
     back: 'Go to the first page',
   },
-  error: {
-    title: 'This page did not open',
-    text: 'The store could not read its list of bags. Try again in a moment.',
-    retry: 'Try again',
+  error: errorWords.en,
+  busy: {
+    title: 'One moment',
+    text: 'Too many pages were opened from this connection in a short time. Try again in a minute.',
   },
 };

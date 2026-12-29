@@ -98,4 +98,5 @@ it.
 ## Not decided here
 
 - An English page whose names are still in Persian (ADR 0060 point 13) is offered to search engines as any other. Whether
-  the store should hold it back is asked before 11.7, when it is known which models have their names.
+  the store should hold it back is asked before 11.7, when it is known which models have their names. *(Held back since 11.7, ADR
+  0097 point 14.)*

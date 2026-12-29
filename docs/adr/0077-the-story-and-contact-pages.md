@@ -64,3 +64,5 @@ workshop's details and three choices; he gave the details and kept the three pro
 - The store's screens hold both pages in three languages at both widths, and the story with the catalog
   unreadable; the menu's test opens the story itself, no longer "not found".
 - The Arabic words, like the rest of the store's, are read by a native reader before 11.7.
+- *Since 11.7 (ADR 0097):* the landline, the email and the postal code on the contact page, and on every footer with the address,
+  as eNamad is said to ask.

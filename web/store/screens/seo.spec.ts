@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { messagesFor } from '../src/i18n/messages';
+import { email, postalCode } from '../src/shell/contact';
 import { links } from '../src/shell/links';
 import { phoneOnly } from './open';
 import { storeApiDown } from './ports';
@@ -80,12 +81,31 @@ test('a list says the way to it, and a search nothing', async ({ page }) => {
   expect(await told(page)).toEqual({});
 });
 
+test('a page named in Persian alone is kept from search engines in English, and offered in Persian', async ({
+  page,
+}) => {
+  const kept = page.locator('meta[name=robots]');
+  const own = page.locator('link[rel=canonical]');
+  const [backpacks, paisley] = [{ group: named.group('backpack') }, { prints: [named.print('paisley')] }];
+  for (const path of ['/en/bags/107', links.bags('en', backpacks), links.bags('en', paisley)]) {
+    await page.goto(path);
+    await expect(kept, path).toHaveAttribute('content', 'noindex');
+    await expect(own, path).toHaveCount(0);
+  }
+  for (const path of ['/fa/bags/107', '/en/bags/109', links.bags('fa', backpacks), '/en/bags']) {
+    await page.goto(path);
+    await expect(kept, path).toHaveCount(0);
+    await expect(own, path).toHaveAttribute('href', `https://yalfan.ir${path}`);
+  }
+});
+
 test('the contact page says how the workshop is reached', async ({ page }) => {
   await page.goto(links.contact('fa'));
   expect((await told(page)).Organization).toMatchObject({
     name: 'یلفان',
     telephone: '+989124250954',
-    address: { streetAddress: messagesFor('fa').contact.addressText },
+    email,
+    address: { streetAddress: messagesFor('fa').contact.addressText, postalCode },
   });
 });
 

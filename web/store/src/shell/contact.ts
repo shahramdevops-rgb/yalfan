@@ -5,17 +5,32 @@ import { codeIn } from '../i18n/numbers';
 // kept here once and not in each language's words. A number shown here is never one the panel logs in
 // with (ADR 0026, ADR 0077): a login number in public invites a call asking for the code it was sent.
 
-/** The workshop's number, as a telephone dials it from anywhere. */
-const phone = { country: '98', national: '9124250954' };
+/** A line in Iran, in the groups its number is read in, without the 0 it is dialled with there. */
+type Line = readonly [string, string, string];
+
+const country = '98';
+/** The workshop's number, a mobile one, which its messengers are on as well. */
+const mobile: Line = ['912', '425', '0954'];
+/** Its landline in Hamedan (task 11.7), which eNamad asks a shop for beside the mobile (ADR 0097). */
+const landline: Line = ['81', '3442', '2401'];
 
 /** The workshop's page on Instagram (the developer, 1405/10/03: «فعلا»). */
 export const instagram = 'yalfan_bag';
 
-/** The number as it is dialled from anywhere, with no spaces, for a search engine. */
-export const phoneNumber = `+${phone.country}${phone.national}`;
+/** Where the workshop is written to, and what its parcels and eNamad know its address by (task 11.7). */
+export const email = 'shazghandir@gmail.com';
+export const emailHref = `mailto:${email}`;
+export const postalCode = '6518854859';
 
-/** The number for a `tel:` link, which a phone dials as it is. */
+/** A line as it is dialled from anywhere, with no spaces. */
+const dialled = (line: Line) => `+${country}${line.join('')}`;
+
+/** The number as it is dialled from anywhere, for a search engine. */
+export const phoneNumber = dialled(mobile);
+
+/** Each number for a `tel:` link, which a phone dials as it is. */
 export const phoneHref = `tel:${phoneNumber}`;
+export const landlineHref = `tel:${dialled(landline)}`;
 
 /**
  * A chat with the same number on Telegram, Telegram's own form of a link to a number. It opens only while
@@ -32,13 +47,15 @@ export function offersTelegram(locale: Locale): boolean {
 }
 
 /**
- * The number as each language's visitor reads it, in its own digits: at home in Iran «۰۹۱۲ ۴۲۵ ۰۹۵۴», the
+ * A line as each language's visitor reads it, in its own digits: at home in Iran «۰۹۱۲ ۴۲۵ ۰۹۵۴», the
  * way it is dialled there; from abroad, in Arabic and English, with the country's code.
  */
-export function phoneIn(locale: Locale): string {
-  const [operator, rest] = [phone.national.slice(0, 3), phone.national.slice(3)];
-  const grouped = `${operator} ${rest.slice(0, 3)} ${rest.slice(3)}`;
-  return codeIn(locale, locale === 'fa' ? `0${grouped}` : `+${phone.country} ${grouped}`);
+function lineIn(locale: Locale, line: Line): string {
+  const grouped = line.join(' ');
+  return codeIn(locale, locale === 'fa' ? `0${grouped}` : `+${country} ${grouped}`);
 }
+
+export const phoneIn = (locale: Locale) => lineIn(locale, mobile);
+export const landlineIn = (locale: Locale) => lineIn(locale, landline);
 
 export const instagramHref = `https://www.instagram.com/${instagram}/`;

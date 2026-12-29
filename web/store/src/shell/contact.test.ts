@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { instagramHref, offersTelegram, phoneHref, phoneIn, phoneNumber, telegramHref } from './contact';
+import {
+  instagramHref,
+  landlineHref,
+  landlineIn,
+  offersTelegram,
+  phoneHref,
+  phoneIn,
+  phoneNumber,
+  telegramHref,
+} from './contact';
 
 describe('the workshop’s number', () => {
   it('is dialled whole, with the country’s code, wherever the phone is', () => {
@@ -14,6 +23,15 @@ describe('the workshop’s number', () => {
   it('is read from abroad with the country’s code, in each language’s digits', () => {
     expect(phoneIn('ar')).toBe('+٩٨ ٩١٢ ٤٢٥ ٠٩٥٤');
     expect(phoneIn('en')).toBe('+98 912 425 0954');
+  });
+});
+
+describe('the workshop’s landline', () => {
+  it('is dialled whole, and read in the groups of a city’s number', () => {
+    expect(landlineHref).toBe('tel:+988134422401');
+    expect(landlineIn('fa')).toBe('۰۸۱ ۳۴۴۲ ۲۴۰۱');
+    expect(landlineIn('ar')).toBe('+٩٨ ٨١ ٣٤٤٢ ٢٤٠١');
+    expect(landlineIn('en')).toBe('+98 81 3442 2401');
   });
 });
 

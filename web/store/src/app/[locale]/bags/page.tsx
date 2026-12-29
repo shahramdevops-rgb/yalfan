@@ -19,7 +19,7 @@ import { listDescription, listTitle } from '../../../catalog/titles';
 import { ListTitle } from '../../../catalog/ListTitle';
 import { Pager } from '../../../catalog/Pager';
 import { cardsFound, searchWords } from '../../../catalog/search';
-import { alternatesFor } from '../../../i18n/alternates';
+import { offeredAs } from '../../../i18n/alternates';
 import { currentLocale } from '../../../i18n/current';
 import { locales } from '../../../i18n/locales';
 import { messagesFor } from '../../../i18n/messages';
@@ -72,7 +72,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title: numbered(listTitle(choice, words)),
     description: listDescription(choice, words),
-    alternates: alternatesFor(locale, bagsPath(canonicalQuery(choice, page, count))),
+    ...offeredAs(
+      locale,
+      bagsPath(canonicalQuery(choice, page, count)),
+      [...(choice.group ? [choice.group] : []), ...choice.prints].map(({ name }) => name),
+    ),
     // A choice that leaves no bag is shared as a page with none of its own, the layout's way.
     ...(photo && { openGraph: sharedAs(locale, words, photo) }),
   };

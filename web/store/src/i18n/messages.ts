@@ -1,5 +1,6 @@
 import { ar } from './ar';
 import { en } from './en';
+import type { ErrorWords } from './errors';
 import { fa } from './fa';
 import type { ColourCode } from '../catalog/catalog';
 import type { Locale } from './locales';
@@ -9,7 +10,7 @@ import type { CountForms } from './numbers';
  * Every word the store's pages show, one file per language (CLAUDE.md: no text in a component). The
  * words are the drawing's (docs/design/store.md), placeholders until the workshop writes its own
  * (1405/09/24: «همه رو خودمون مینوسیم»); the Arabic was written without a native reader and is
- * read by one before the store goes public (11.7). Each file must fill every field, so a word
+ * read by one before the store goes public (11.7c). Each file must fill every field, so a word
  * missing in one language fails the build instead of showing a hole.
  */
 export interface Messages {
@@ -41,6 +42,9 @@ export interface Messages {
     shop: string;
     brandLine: string;
     copyright: string;
+    /** The terms and the privacy page, beside the copyright on every page's footer (task 11.7). */
+    terms: string;
+    privacy: string;
   };
   home: {
     /** Its words that belong together are joined by `\u00a0`, so a line never ends between them. */
@@ -188,14 +192,55 @@ export interface Messages {
     lead: string;
     phone: string;
     messengers: string;
+    landline: string;
+    email: string;
     /** Telegram's name and its link's words, on the pages that offer it (src/shell/contact.ts). */
     telegram: string;
     telegramLink: string;
     hours: string;
     address: string;
     addressText: string;
+    /** `{code}` is the postal code, filled in in the page's digits. */
+    postalCode: string;
     wholesale: string;
     wholesaleText: string;
+  };
+  /**
+   * The terms of purchase (task 11.7, ADR 0097): each part's name and what it says. Between `photosText` and
+   * `problem` stand the workshop's own texts on delivery and returns, from the panel (`notes`), so the two never
+   * say different things.
+   */
+  terms: {
+    title: string;
+    description: string;
+    lead: string;
+    seller: string;
+    sellerText: string;
+    order: string;
+    orderText: string;
+    price: string;
+    priceText: string;
+    photos: string;
+    photosText: string;
+    problem: string;
+    problemText: string;
+  };
+  /**
+   * The privacy page (task 11.7, ADR 0097). Every sentence is what the store and the workshop really do: a change that
+   * asks a visitor for something, counts visits or loads another company's script changes this page with it.
+   */
+  privacy: {
+    title: string;
+    description: string;
+    lead: string;
+    visit: string;
+    visitText: string;
+    order: string;
+    orderText: string;
+    elsewhere: string;
+    elsewhereText: string;
+    yours: string;
+    yoursText: string;
   };
   /**
    * Never shown: words a visitor may type that are true of every bag, which a search therefore never
@@ -210,7 +255,10 @@ export interface Messages {
   alsoColours: Partial<Record<ColourCode, string>>;
   counts: { bags: CountForms };
   notFound: { title: string; text: string; back: string };
-  error: { title: string; text: string; retry: string };
+  /** Written in errors.ts, which the browser gets with every page. */
+  error: ErrorWords;
+  /** In place of a page, to an address that asked for too many at once (src/proxy.ts, ADR 0097). */
+  busy: { title: string; text: string };
 }
 
 const messages: Record<Locale, Messages> = { fa, ar, en };

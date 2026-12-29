@@ -114,6 +114,13 @@ styles and 6 of its icon. 70 of the faces' 116 were Latin letters, on pages with
     (`--ignore-certificate-errors-spki-list`), since a certificate refused and then accepted connects twice and adds
     about 0.35 s. The first visit in a new container is slower, with no script too, so the middle one is read.
 
+### The words (task 11.7, 1405/10/08)
+
+21. **The two error pages' words are in a file of their own**, `src/i18n/errors.ts`. Those pages run in the browser, and took their
+    three words from the messages, so every message in three languages was sent with every page of the store; the terms and
+    the privacy page would have added to it. Without them the three pages of the check send 230 to 234 KB, from 242 to 244.
+    A component that runs in the browser is handed its words by the page, or takes them from there.
+
 ## Consequences
 
 - Measured, before and after, on the slow 4G:

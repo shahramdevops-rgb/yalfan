@@ -1,8 +1,8 @@
 'use client';
 
 import { useParams } from 'next/navigation';
+import { errorWords } from '../../i18n/errors';
 import { firstLocale, isLocale } from '../../i18n/locales';
-import { messagesFor } from '../../i18n/messages';
 import { textLink } from '../../shell/linkStyles';
 import { Notice } from '../../shell/Notice';
 
@@ -14,7 +14,7 @@ import { Notice } from '../../shell/Notice';
  */
 export default function PageError({ retry }: { error: unknown; retry: () => void }) {
   const { locale } = useParams<{ locale: string }>();
-  const words = messagesFor(isLocale(locale) ? locale : firstLocale).error;
+  const words = errorWords[isLocale(locale) ? locale : firstLocale];
   return (
     <Notice
       title={words.title}

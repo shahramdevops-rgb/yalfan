@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { longestSearch } from '../src/catalog/search';
-import { locales } from '../src/i18n/locales';
+import { locales, type Locale } from '../src/i18n/locales';
 import { messagesFor } from '../src/i18n/messages';
 import { fill } from '../src/i18n/numbers';
 import { addressOf, links } from '../src/shell/links';
@@ -407,8 +407,20 @@ test('the sitemap lists every page, one print’s and one colour’s list with b
     ...catalogs.fa.bags.map((bag) => `/bags/${bag.number}`),
     '/story',
     '/contact',
+    '/terms',
+    '/privacy',
   ];
-  expect(listed).toEqual(paths.flatMap((path) => locales.map((locale) => `https://yalfan.ir/${locale}${path}`)));
+  // Not in a language what has no name in it yet (ADR 0097).
+  const unnamed: Record<Locale, string[]> = {
+    fa: [],
+    ar: ['/bags/107'],
+    en: [`/bags?group=${named.group('backpack')}`, '/bags/107'],
+  };
+  expect(listed).toEqual(
+    paths.flatMap((path) =>
+      locales.filter((locale) => !unnamed[locale].includes(path)).map((locale) => `https://yalfan.ir/${locale}${path}`),
+    ),
+  );
   // Not a shorter one when the catalog cannot be read: a search engine asks again later.
   expect((await request.get(`${storeApiDown}/sitemap.xml`)).status()).toBe(500);
 });
@@ -440,6 +452,8 @@ for (const locale of locales) {
       { path: `/${locale}/bags/107`, heading: catalogs[locale].bags[2]!.name.text },
       { path: `/${locale}/story`, heading: words.story.title },
       { path: `/${locale}/contact`, heading: words.contact.title },
+      { path: `/${locale}/terms`, heading: words.terms.title },
+      { path: `/${locale}/privacy`, heading: words.privacy.title },
     ];
     for (const { path, heading } of pages) {
       await onPage(page, path, { status: 200, heading }, async () => {

@@ -3,7 +3,7 @@ import { absoluteUrl } from '../i18n/alternates';
 import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
 import { fill } from '../i18n/numbers';
-import { instagramHref, phoneNumber } from '../shell/contact';
+import { email, instagramHref, phoneNumber, postalCode } from '../shell/contact';
 import { addressOf, bagPath, bagsPath, links } from '../shell/links';
 import { pictureOf } from './share';
 
@@ -80,7 +80,8 @@ export function workshopOf(locale: Locale, words: Messages) {
     url: absoluteUrl(links.home(locale)),
     logo: absoluteUrl('/apple-icon.png'),
     telephone: phoneNumber,
-    address: { '@type': 'PostalAddress', streetAddress: words.contact.addressText, addressCountry: 'IR' },
+    email,
+    address: { '@type': 'PostalAddress', streetAddress: words.contact.addressText, postalCode, addressCountry: 'IR' },
     sameAs: [instagramHref],
   };
 }

@@ -227,7 +227,10 @@ come again (7.3c) were split from it.
 month itself (ADR 0096 points 21 to 29). **Phase 7 then has nothing free to start**: 7.1d waits for the owner's bank, 7.2 for the customers
 and the suppliers, and 7.4 and 7.5 for the cheques. **The how-to is nearly full**: 21,838 letters of the 22,000 that go to the assistant with
 each question, so the next task with a piece of its own opens ADR 0092's point on it first.
-After the release, 11.7 (the store public) at his word, and it comes before eNamad: «برای گرفتن اینماد سایت باید بره بالا» (the developer, 1405/10/08).
+**11.7 taken at the developer's word the same day** («کار رو انجام بده فقط تا بتونیم درخاست رو بذاریم») in a worktree beside 7.3b, split in
+its plan and **done the same day**: what the store needs for eNamad that waits for neither the server nor content (ADR 0097). Then, for the
+application: 11.7b (an order without payment), the release that finishes 11.2d, the store filled by the workshop, and 11.7c (public), which
+comes before eNamad: «برای گرفتن اینماد سایت باید بره بالا» (the developer, 1405/10/08); and the domain in the owner's name (O.1).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -298,7 +301,7 @@ its holder is changed where it was bought.
 | O.11 | An SMS provider account and a **service line** (خط خدماتی), in the owner's name. Moved earlier on 1405/08/27: staff log in with SMS codes (ADR 0012), so the panel cannot go live without it. The developer gets the service line early instead of waiting for the store. **1405/09/17:** a service line that sends the application's own text, with no provider template (pattern). The provider is Kavenegar or another, not final yet; Kavenegar is the likely one, because the developer used it on another project and knows its API and the service line's process. There the service line took about two weeks to be activated; this one takes about 20 days, so it is started now. **Answered 1405/09/17:** any text can be sent, within the provider's content rules, which the developer brings before 3.0; once the line is a service line it reaches every number, the blacklist included. **1405/09/17:** every message ends with «لغو11», which the rules require; the adapter is built (3.0, ADR 0044) and the real send waits for the line and its API key (3.0b). **1405/09/23: Kavenegar it is;** the developer has sent it the documents on paper, and expects the line active this week (by about 1405/09/28), its API key with it; 3.0b starts then. The server's login codes go to its log until 2027-01-07 (1405/10/17, `SMS_LOG_UNTIL`), so the line arrives before that stopgap ends. **Done 1405/09/27:** the service line 9982000226 is active and its key sends (3.0b); links in a message wait for Kavenegar's answer to the developer's ticket (ADR 0044 point 17) | Phase 3 (task 3.0b) |
 | O.12 | Photograph the products properly. **Sent at the camera's full size, as a file** (found in 11.0b, 1405/09/24): the photos sent so far are at most 1280 px, the size a messenger cuts them to, so a bag's zoom gets only about 1.5 to 1.8 times their own size and cannot show the stitching | Phase 11 |
 | O.12b | Brand identity for the store: logo, colours and typeface by a graphic designer, not by the developer (added 1405/09/04). Why: the store is the brand's face, and code cannot make up for a weak visual identity. Start well before Phase 11, alongside the photography. **Received 1405/09/06:** the logo, the business card and the hang tag (olive green, cream, a thin gold line, a serif Latin wordmark); the panel took the olive and the cream (1.7b, ADR 0029). **Received 1405/09/19:** a clean picture of the logo (PNG, 772 × 701, on its paper), now both apps' icons and the browser's (10.4d, ADR 0052; `web/shared/brand/logo.png`). Still needed: the logo's own files (SVG, or PNG with a transparent background) for the store and, if wanted, the panel's mark beside its name, since that picture is a render whose handle touches its top edge. The hang tag reads «یافان» for «یلفان» twice, told to the developer | Phase 11 |
-| O.13 | Apply for eNamad and a payment gateway in the owner's name (slow; start early in Phase 11). First: both domains moved to the owner's name (O.1), because the application is in his name; and the store public (11.7), because the site itself is looked at (the developer, 1405/10/08) | Phase 12 |
+| O.13 | Apply for eNamad and a payment gateway in the owner's name (slow; start early in Phase 11). First: both domains moved to the owner's name (O.1), because the application is in his name; and the store public (11.7c), because the site itself is looked at (the developer, 1405/10/08) | Phase 12 |
 | O.14 | Choose shipping: post or courier for retail, freight for wholesale, and who pays | Phase 12 |
 | O.15 | Give the developer the SIM of his owner account, and keep the owner's own two numbers on two separate phones (ADR 0026). The numbers go only into the server's `.env`, never into the repository | Phase 3 |
 
@@ -1588,7 +1591,7 @@ before.
 **Order changed 1405/09/24: Phase 11 comes next, before Phases 4 to 9** (the developer: «میتونی
 ظاهر سایت یا فروشگاه رو درست کنی؟ … خودت این فاز رو تقسیم کن»). Why: Phases 4 and 5 wait for the
 attendance device and Phase 6 for the owner's answers, all set aside by him the same day; the
-store's look matters most to him («طراحی خیلی برام مهمه»); and the showcase (11.7) is what eNamad
+store's look matters most to him («طراحی خیلی برام مهمه»); and the showcase (11.7c) is what eNamad
 is applied for with (O.13), which is slow. Decided with it:
 - **The look first, drawn before it is built** (11.0, 11.0b), as for the daily flows (2.0), because
   changing a drawing takes minutes and a built page hours; the brief is the developer's,
@@ -1792,20 +1795,28 @@ is applied for with (O.13), which is slow. Decided with it:
   past the store asks for none; the server check covers the store, and the memory left. Tried whole on a throwaway server,
   the rollback included. **The release, step by step, is under it in docs/roadmap-done.md.** *Done when:*
   `stack-check.ps1 -Server yalfan` passes with the store's site at `yalfan.ir` and its Let's Encrypt certificate.
-- **11.7 Showcase release.** The catalog goes live on `yalfan.ir` without online payment
-  («به زودی» where it will be). **From 11.2d** (ADR 0062 points 8 and 20): the proxy's `noindex` taken out with its check,
-  `www`, a limit on requests, and whether a CDN stands in front. **From 11.6** (1405/10/04), since both need the public site: Google Search Console, with
-  the sitemap given to it and a bag's page passed through Google's rich-results test, and the count of visits, with a
+- **11.7 The store ready for eNamad.** Done 1405/10/08 (ADR 0097): the terms of purchase and the privacy page in fa, ar and en, on
+  every footer with the workshop's address, postal code and both numbers; a limit on the pages one address opens;
+  `www.yalfan.ir` led to `yalfan.ir`; a bag, a group or a print named in Persian alone kept from search engines in Arabic and
+  English. Split in its plan into 11.7, 11.7b and 11.7c. **Before the next release: the DNS record `www`** (docs/server.md, step
+  12). Whole entry and report in docs/roadmap-done.md.
+- **11.7b An order without payment.** Split from 11.7 in its plan (1405/10/08), because Zarinpal's and Zoomit's guides say eNamad
+  wants at least one thing that can be ordered online, and the store says «به زودی»: on a bag's page the buyer leaves a name and a
+  number, the order comes to the panel, and the workshop calls. To settle in its plan: what is asked of the buyer; where it lands in
+  the panel (the orders of 2.12, or a list of requests); an SMS to the workshop; what keeps false ones away (the limit of
+  ADR 0097, a code by SMS); in Arabic and English as well, or 12.5's proforma. The terms' part «سفارش» and the privacy page change with
+  it. 12.2's cart is built on it. *Done when:* an order left in the store on a phone is seen in the panel.
+- **11.7c Showcase release.** The catalog goes live on `yalfan.ir` without online payment, once the store is on the server (11.2d) and
+  filled by the workshop. **From 11.2d** (ADR 0062 points 8 and 20): the proxy's `noindex` taken out with its check, and whether a CDN
+  stands in front, by the speed measured from abroad. **From 11.6** (1405/10/04), since both need the public site: Google Search
+  Console, with the sitemap given to it and a bag's page passed through Google's rich-results test, and the count of visits, with a
   question for the developer first: what is counted and by what, since the store asks no other domain for anything
-  (docs/design/store-brief.md). To ask as well: whether an English page whose names are still in Persian is kept from
-  search engines until it has them (ADR 0088, "Not decided here"). Before it: an English name for each group and print
-  in «فهرست‌ها», since without one its address is a number alone, `?group=3` (ADR 0090).
-  **From 11.5e** (1405/10/08): the pages eNamad is
-  said to refuse a site without, the terms of purchase and the privacy page (read on payment services' blogs, not in eNamad's own list: to be
-  checked there), whose words are the developer's to approve.
+  (docs/design/store-brief.md) and its privacy page says no other company's tool is in it (ADR 0097 point 4). Before it: an English
+  name for each group and print in «فهرست‌ها», since without one its address is a number alone, `?group=3` (ADR 0090), and its page is
+  kept from search engines in English (ADR 0097); the Arabic words read by a native reader.
   This is also what eNamad is applied for with (O.13), so it comes first. *Done when:* the site is public and indexed.
 - **11.8 The store's assistant.** The developer, 1405/10/03: «توی این پروژه میخام دستیار هوش مصنوعی بذارم که جواب های
-  مردم رو بده»; agreed 1405/10/04 as the panel's assistant (3.11) moved to the store. After 3.11 and 11.7, and after
+  مردم رو بده»; agreed 1405/10/04 as the panel's assistant (3.11) moved to the store. After 3.11 and 11.7c, and after
   11.5e, whose care and delivery words it answers from. Last of the three, because anyone can write to it: it needs a
   limit per visitor, a ceiling on the cost and a guard against misuse, where 3.11 has the panel's login in front of it. It
   finds bags through the store's own search and filters (tool calling), because a price must be the catalog's; it

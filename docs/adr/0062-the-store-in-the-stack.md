@@ -106,6 +106,7 @@ plan's recommendation (point 1) was approved with the plan («حالا شروع 
    once the name is public with its certificate (asked by its review): accepted until 11.7, because the memory it can take is
    bounded (point 21) and the worst left is a slow panel while the workshop has not started its work there. If the
    server check or the panel shows it before then, the limit does not wait for 11.7.
+   *Built in 11.7 (ADR 0097 points 8 to 12):* in the store's own code, for each visitor's address; the CDN is left for 11.7c.
    *Changed by ADR 0078 (3.10):* Caddy calls the store's server `yalfan-store` and the API `yalfan-api`, names no
    other project on the server has.
 9. **Compressed by Caddy** (`encode zstd gzip`), the store's server compressing nothing
@@ -266,7 +267,8 @@ points:
 
 - *Since 11.2d:* a browser that has opened `yalfan.ir` keeps HTTPS for a year for every name under it (HSTS,
   `includeSubDomains`), so a new name there needs its certificate from the first day. **Left for 11.7:** the three lines
-  of point 20 taken out, `www`, the request limit and the CDN (point 8).
+  of point 20 taken out, `www`, the request limit and the CDN (point 8). *(`www` and the limit done in 11.7, ADR 0097; the
+  lines of point 20 and the CDN are 11.7c's.)*
 - **11.2d, the store on the server** *(done, points 17 to 23)*, before 11.7, at the developer's word: `STORE_HOST=yalfan.ir`
   and `COMPOSE_PROFILES=store` in the server's `.env` (or the profile and the fallback removed from
   compose, the store then always on); the store's image shipped and `deploy.ps1`'s lists (its

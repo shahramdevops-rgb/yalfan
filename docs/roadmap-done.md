@@ -5801,3 +5801,33 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   that go, one drops the colours' tables, so the release running now comes back only with a restore. 5. `STORE_HOST=yalfan.ir`
   into `.env` (docs/server.md, "Change a setting"). 6. `deploy.ps1`. 7. A backup by hand again, the first with the photos (11.4e).
   8. The check: every line, the memory, and how long a photo put in the panel takes. 9. He looks at `yalfan.ir` on his phone.
+- **11.7 The store ready for eNamad.** Was the showcase release whole: the catalog live on `yalfan.ir` without online payment, with what
+  11.2d, 11.6 and 11.5e had left to it (the `noindex`, `www`, a limit on requests, a CDN, Search Console, the count of visits, the terms and
+  the privacy page). Taken 1405/10/08 at the developer's word («کار فروشگاه رو انجام بده»).
+  **Its plan** split it into 11.7 (what needs neither the server nor content), 11.7b (an order without payment) and 11.7c (public); he took
+  it: «همه رو میدونم با این قضیه اشنا هستم کار رو انجام بده فقط تا بتونیم درخاست رو بذاریم». Of what it asked, he gave the landline, the
+  postal code, the email and the owner's name; how an order is paid stays unsaid on the page (ADR 0097 point 3).
+  **Done 1405/10/08** (ADR 0097), in a worktree beside 7.3b. No change in the API, the panel or the database.
+  - The store: `/terms` and `/privacy` in fa, ar and en, one shape for both (`TextPage`); the delivery and returns in the terms are the
+    panel's own texts; the footer and the contact page with the address, the postal code and both numbers, the contact page the email.
+  - The limit: 240 pages at once and 4 a second for each address, answered 429 in the page's language. Measured first: a page costs 3
+    to 11 ms of one core here, Next.js's prefetch of a link 1 ms, a dozen of them to a page, so they are not counted.
+  - Found on the way: a request with one of the prefetch's two headers was drawn as a whole page without its nonce, and would have
+    passed the limit; both are asked for now.
+  - Caddy: `www.` before the store's name leads to it. The stack's check holds that and the limit, and that an `X-Forwarded-For` of the
+    visitor's own is replaced.
+  - Search engines: `noindex`, and no place in the sitemap, for a page whose bag, group or print has no name in its language.
+  - Kept, on purpose: the proxy's `noindex` over the whole store, until 11.7c, since the next release puts it on the server empty.
+  - Caught by the check of 11.6b: with the email on the footer and the new texts, the first page, the list and a bag's sent 283 to 286 KB
+    besides their photos, past the limit of 260. The email went to the contact page (34 KB of Latin letters), and the error pages' words to
+    a file of their own, since they had brought every message in three languages to the browser: 230 to 234 KB now, less than before the task (242 to 244).
+  - Reviewed by `reviewer` on sonnet (no money, access or login in it): no blocker, four to fix and a question, all taken. The one that
+    mattered: the limit was passed, and the page came without its nonce, by writing `0` in both of the prefetch's headers, since only their
+    being there was asked; seen here before it was fixed, and refused after it, through Caddy too. The stack's try of a forged
+    address could not fail, since the address had a page back by the time it was asked; it asks in the same moment now, and was seen red
+    with the header let through. The store's icons are no longer counted. The rest: a wrong share of a core in the ADR, and "11.7" where
+    11.7c is meant. The question, who said what the two pages promise: nobody did, they were written here; they are named in ADR 0097 point 5.
+  - The checks, on the tree joined with 7.3b: .NET 1,688 passed and 1 skipped (the Linux test), web 662, screens 407, 54 and 193, the stack 118
+    (115 before: `www` twice and the limit). Every page's picture is new, since the footer is; compared by a script with the ones before,
+    nothing above the footer changed but on the contact page (and the see-through header's shade by 2 of 255, which differs from run to run).
+  - Not checked: on the real server; `www` with a real certificate; eNamad's own list, whose pages came empty; the Arabic, by a native reader.

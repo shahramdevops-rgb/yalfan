@@ -16,7 +16,7 @@
         contractors' app's (task 10.4d, ADR 0052), each forwarding only its own door to the API,
         each with its manifest and icons, each in Chrome under the policy and installable; the
         store's site (task 11.2b, ADR 0062), its pages each with a policy and a nonce of their own,
-        kept from search engines until 11.7, in Chrome at a phone's width, and its server, which
+        kept from search engines until 11.7c, in Chrome at a phone's width, and its server, which
         reaches the API and nothing else and holds only so much memory; a name no site has, which
         gets no page; the
         developer's personal site's names (task 3.10, ADR 0078), with nothing behind them and then a
@@ -181,6 +181,8 @@ $sites = @(
 $storeHost = if ($remote) { $StoreHost } else { 'store.localhost' }
 $storeSite = [pscustomobject]@{ Name = 'store'; Host = $storeHost; Folder = 'store'; Door = ''; OtherDoor = ''; Route = '/fa' }
 $storeRuns = $true
+# The same name with www. before it, which leads to the store's (ADR 0097).
+$wwwHost = "www.$storeHost"
 # A name under the store's that no site has and no DNS record gives, so it is led to the proxy by hand.
 $strangerHost = "no-such-site.$storeHost"
 # The names of the developer's personal site (deploy/proxy/Caddyfile, ADR 0078), another project
@@ -284,7 +286,7 @@ function Invoke-Http {
         }
     }
     else {
-        foreach ($name in @(@($sites) + $storeSite | ForEach-Object { $_.Host }) + $personalHosts + $strangerHost) {
+        foreach ($name in @(@($sites) + $storeSite | ForEach-Object { $_.Host }) + $wwwHost + $personalHosts + $strangerHost) {
             $arguments += @('--resolve', "${name}:${HttpsPort}:127.0.0.1", '--resolve', "${name}:${HttpPort}:127.0.0.1")
         }
         $arguments += @('--cacert', $rootCertificate)
@@ -476,7 +478,7 @@ function Invoke-StoreChecks {
         $photo.Headers['cache-control'] -eq 'no-store' -and $type -notmatch '^text/html') (
         "$($photo.Status) '$type' '$([string]$photo.Headers['cache-control'])'")
 
-    # Kept from search engines until the store goes public (11.7; ADR 0062 point 20), which takes this
+    # Kept from search engines until the store goes public (11.7c; ADR 0062 point 20), which takes this
     # check out with the proxy's line: every kind of answer says so, a page, a built file, a photo, a page
     # that does not exist; and robots.txt lets a search engine in to read it, since one kept out would
     # list the address all the same.
@@ -497,6 +499,53 @@ function Invoke-StoreChecks {
     $location = [string]$plain.Headers['location']
     Add-Result "${storeHost}: plain HTTP redirects to HTTPS" (
         @(301, 308) -contains $plain.Status -and $location -eq "https://$storeHost/fa?page=2") "$($plain.Status) '$location' $($plain.Error)"
+
+    # The name with www. before it leads to the store's one address, path and query kept (ADR 0097), with a
+    # certificate of its own: on the server, a DNS record of its own too (docs/server.md, step 12).
+    $www = Test-SecurityHeaders ([pscustomobject]@{ Host = $wwwHost; Door = '' }) '/fa?page=2' 301
+    $location = [string]$www.Headers['location']
+    Add-Result "${wwwHost}: leads to the store's one address" ($location -eq "https://$storeHost/fa?page=2") "$($www.Status) '$location' $($www.Error)"
+
+    # One visitor who opens page after page is told to wait, and no other is (ADR 0097). Asked from inside, as
+    # the proxy would hand them on, so this machine's own visits below are not the ones refused. And while that
+    # address is kept waiting, a visitor who writes it on his own request through the proxy is not, since Caddy
+    # puts his own in its place: in the same moment, from the store's container, because the address gets four
+    # pages a second back and one asked a moment later passes either way (found by the review). Here only: on the
+    # server it would draw some hundred pages for nothing.
+    if (-not $remote) {
+        $asked = Invoke-Compose @('exec', '-T', 'store', 'node', '-e', @'
+const https = require('node:https');
+const forged = () => new Promise((ok) => https.get({
+  host: 'proxy', port: 443, servername: process.argv[1], rejectUnauthorized: false, path: '/fa/contact',
+  headers: { host: process.argv[1], 'x-forwarded-for': '198.51.100.7' },
+}, (answer) => answer.resume().on('end', () => ok(answer.statusCode))).on('error', (error) => ok(error.message)));
+const page = (address) => fetch('http://127.0.0.1:3000/fa/contact', { headers: { 'x-forwarded-for': address } });
+(async () => {
+  const seen = {};
+  let wait = '';
+  for (let tried = 0; tried < 400 && !wait; tried += 20) {
+    for (const answer of await Promise.all(Array.from({ length: 20 }, () => page('198.51.100.7')))) {
+      seen[answer.status] = (seen[answer.status] ?? 0) + 1;
+      if (answer.status === 429) wait = answer.headers.get('retry-after');
+      await answer.arrayBuffer();
+    }
+  }
+  const others = new Set();
+  let kept = 0;
+  for (let round = 0; round < 5; round++) {
+    const own = Array.from({ length: 40 }, () => page('198.51.100.7'));
+    others.add(await forged());
+    for (const answer of await Promise.all(own)) {
+      if (answer.status === 429) kept++;
+      await answer.arrayBuffer();
+    }
+  }
+  console.log([seen[200] >= 240, Number(wait) >= 1, (await page('198.51.100.8')).status, kept > 100, 'forged', ...others].join(' '));
+})();
+'@, $storeHost)
+        Add-Result "${storeHost}: a visitor who opens too many pages waits, no other does, and none can pass for another" (
+            $asked.Output.Trim() -eq 'true true 200 true forged 200') $asked.Output
+    }
 
     # From inside: the store's server reads the API's door by the API's name on their own network,
     # which the API answers (AllowedHosts), and reaches nothing else: no route out of the stack, and

@@ -352,7 +352,7 @@ services:
       # Each one a site of its own, with its certificate (deploy/proxy/Caddyfile).
       PANEL_HOST: ${PANEL_HOST}
       APP_HOST: ${APP_HOST}
-      # The store's (ADR 0062), kept from search engines until it goes public (11.7).
+      # The store's (ADR 0062), kept from search engines until it goes public (11.7c).
       STORE_HOST: ${STORE_HOST}
       # The developer's personal site's names, separated by commas (ADR 0078): another project on the
       # same server, reached through personal-front below. With none, a name no visitor's DNS gives.

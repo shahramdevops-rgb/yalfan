@@ -73,6 +73,10 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
   the rest rows on hairlines (Telegram among them in Arabic and English) and the wholesale buyers' box; the story's words beside the newest bag's first photo,
   then the workshop's band. The real number, Instagram and address now replace 11.0b's placeholders.
 
+- **11.7 (1405/10/08, ADR 0097):** the terms of purchase and the privacy page, laid out as the contact page: the title and one line at
+  the side, then each part on a hairline, its name beside what it says. The footer has the workshop's address and numbers
+  under its line, and the two pages beside the copyright; the contact page a row for the landline and one for the email.
+
 - **11.5 (1405/10/03, ADR 0079):** the price, on Persian pages alone. On a card the Rial figure in semibold
   olive at one end of a line, the circles at the other; on a phone above them. On a bag's page under the name,
   larger. A third row in the filters' box, «ترتیب»: «تازه‌ترین», «ارزان‌ترین», «گران‌ترین». Two differences from the
