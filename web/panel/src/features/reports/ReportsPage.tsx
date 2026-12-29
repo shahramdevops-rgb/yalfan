@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ComponentType } from 'react';
 import { Navigate, useParams } from 'react-router';
-import { isReading } from '../../shared/api/reading';
+import { isReading, useOnlyKept } from '../../shared/api/reading';
 import { t } from '../../shared/i18n/fa';
 import { Card } from '@yalfan/shared/ui/Card';
 import { PageHeader } from '../../shared/ui/PageHeader';
@@ -54,12 +54,13 @@ export function ReportsPage() {
  */
 function WorkOutReport() {
   const report = useQuery({ queryKey: reportKey.workOut, queryFn: reportsApi.workOut });
+  const onlyKept = useOnlyKept(report);
 
   return (
     <Card gap={4}>
       {isReading(report) ? (
         <ListSkeleton />
-      ) : report.data ? (
+      ) : report.data && !onlyKept ? (
         <>
           {report.data.length > 0 && <p className="text-body">{workOutSummary(report.data)}</p>}
           <WorkOutTable rows={report.data} label={t('reports.tab.work-out')} emptyText={t('reports.workOut.empty')} />

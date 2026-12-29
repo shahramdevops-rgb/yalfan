@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { toProblem } from '@yalfan/shared/api/problem';
-import { isReading } from '../../shared/api/reading';
+import { isReading, useOnlyKept } from '../../shared/api/reading';
 import { refusalMessage } from '../../shared/api/refusal';
 import { dayInTehran, formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
@@ -178,7 +178,8 @@ function MoveFields({
     queryFn: () => workOrdersApi.issuing(productionOrder.id, part.id, chosen?.id ?? ''),
     enabled: chosen !== null,
   });
-  const rates = chosen && !isReading(issuing) ? issuing.data : undefined;
+  const onlyKept = useOnlyKept(issuing, chosen?.id);
+  const rates = chosen && !isReading(issuing) && !onlyKept ? issuing.data : undefined;
   const modelRate = rates?.modelRate?.amount ?? null;
 
   // Once the rates of the person picked are drawn, the focus goes on to the question, so the next

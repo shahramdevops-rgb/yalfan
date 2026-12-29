@@ -203,7 +203,7 @@ in the page:
   stays as it is, its button busy, until the next page comes (a new model) needs none.
 - **A page whose numbers are acted on** (what he brought, a correction) waits for its read
   (`isReading`) and draws nothing from an earlier page's copy, nor once that read has failed
-  (`useOnlyKept`, since 7.1b: the workshop's own accounts have it, the older pages not yet); when its record changes under it, it
+  (`useOnlyKept`, with the record's id where one page goes straight to another record; ADR 0094); when its record changes under it, it
   says so (`useOthersChanges`) and never that nothing was saved, since the change may be its own,
   with the answer lost on the line (ADR 0035 point 19).
 - **A page with several forms opens one at a time** (`useOneForm`; a work order's move, cancellation,
@@ -280,6 +280,7 @@ rules are added for it, because its people are not the office's:
   order's page, ADR 0035; `screens/store-page.spec.ts`, the photos of the store's first page, ADR 0087;
   `screens/materials.spec.ts`, a new material and its own page, and `screens/stock.spec.ts`, what was bought and counted of it, ADR 0004;
   `screens/money.spec.ts`, the workshop's own bank accounts and cash, ADR 0093;
+  `screens/line.spec.ts`, a lost line, where a new page whose numbers are acted on adds its address, ADR 0094;
   `screens/work-order.spec.ts`, moving, cancelling and credits on it, ADR 0036
   and ADR 0041; `screens/slip.spec.ts`, the printed slip, ADR 0003; `screens/account.spec.ts`, a
   contractor's account, ADR 0039; `screens/statement.spec.ts`, the printed statement and receipt, ADR

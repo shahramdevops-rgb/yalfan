@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { isReading } from '../../shared/api/reading';
+import { isReading, useOnlyKept } from '../../shared/api/reading';
 import { t } from '../../shared/i18n/fa';
 import { Card } from '@yalfan/shared/ui/Card';
 import { DataTable, type Column } from '../../shared/ui/DataTable';
@@ -58,13 +58,14 @@ function columnsOf(report: ContractorBalances): Column<ContractorBalance>[] {
  */
 export function BalancesReport() {
   const report = useQuery({ queryKey: reportKey.balances, queryFn: reportsApi.balances });
+  const onlyKept = useOnlyKept(report);
 
   return (
     <Card gap={5}>
       <p className="text-sm text-muted">{t('reports.balances.hint')}</p>
       {isReading(report) ? (
         <ListSkeleton />
-      ) : report.data ? (
+      ) : report.data && !onlyKept ? (
         <>
           <dl className="grid gap-3 sm:grid-cols-2">
             <Figure label={t('reports.balances.owedByWorkshop')}>

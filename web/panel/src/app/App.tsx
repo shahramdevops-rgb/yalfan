@@ -111,8 +111,11 @@ const router = createBrowserRouter([
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    // An office PC on a slow line: one retry, and no refetch on every window switch.
-    queries: { retry: 1, refetchOnWindowFocus: false },
+    // An office PC on a slow line: one retry, and no refetch on every window switch. A read with the line down fails and
+    // says so: by default the browser's word that it is offline puts it off without one, and what was kept from an
+    // earlier visit passes for today's (ADR 0094). That mode turns the reading again off when the line is back, so it
+    // is asked for.
+    queries: { retry: 1, refetchOnWindowFocus: false, networkMode: 'always', refetchOnReconnect: true },
   },
 });
 

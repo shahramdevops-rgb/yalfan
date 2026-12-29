@@ -125,6 +125,8 @@ export function IssuePage({ way }: { way: Way }) {
     queryFn: () => ordersApi.get(order ?? ''),
     enabled: way === 'order',
   });
+  // A lost line loses all that the step reads: one press asks for it all again.
+  const readAgain = () => [jobs, open, issuing].filter((read) => read.isError).forEach((read) => void read.refetch());
 
   const job = jobs.data?.jobs.find((each) => each.order.id === order && each.part.id === part) ?? null;
   const left = issuing.data?.piecesLeft ?? 0;
@@ -257,14 +259,14 @@ export function IssuePage({ way }: { way: Way }) {
         toProblem(jobs.error).code === 'production.contractor_not_found' ? (
           <p className="text-body">{t('issue.missing')}</p>
         ) : (
-          <LoadError error={jobs.error} onRetry={() => void jobs.refetch()} />
+          <LoadError error={jobs.error} onRetry={readAgain} />
         )
       ) : open.isError ? (
-        <LoadError error={open.error} onRetry={() => void open.refetch()} />
+        <LoadError error={open.error} onRetry={readAgain} />
       ) : step === 'job' ? (
         <JobStep jobs={jobs.data} open={open.data.workOrders} refusal={said('job')} />
       ) : issuing.isError ? (
-        <LoadError error={issuing.error} onRetry={() => void issuing.refetch()} />
+        <LoadError error={issuing.error} onRetry={readAgain} />
       ) : gone || !issuing.data ? (
         <div className="flex flex-col items-start gap-2">
           <Notice tone="warning">{t('issue.jobGone')}</Notice>
@@ -444,12 +446,13 @@ function IssuedPage({ id, contractor, way }: { id: string; contractor: string; w
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title={t('issue.title')} />
-      {workOrder.isPending ? (
-        <ListSkeleton rows={3} />
-      ) : workOrder.isError ? (
-        <LoadError error={workOrder.error} onRetry={() => void workOrder.refetch()} />
-      ) : (
+      {/* What was issued stays when it cannot be read again, or it would be taken for not issued (ADR 0094). */}
+      {workOrder.data ? (
         <IssuedCard workOrder={workOrder.data} contractor={contractor} way={way} actions={actions} />
+      ) : workOrder.isPending ? (
+        <ListSkeleton rows={3} />
+      ) : (
+        <LoadError error={workOrder.error} onRetry={() => void workOrder.refetch()} />
       )}
     </div>
   );

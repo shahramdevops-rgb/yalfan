@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
-import { isReading } from '../../shared/api/reading';
+import { isReading, useOnlyKept } from '../../shared/api/reading';
 import { t } from '../../shared/i18n/fa';
 import { DataTable } from '../../shared/ui/DataTable';
 import { TextLink } from '../../shared/ui/Links';
@@ -16,6 +16,7 @@ import { stockColumns } from '../inventory/stockColumns';
 export function LowMaterialsCard() {
   const titleId = useId();
   const low = useQuery({ queryKey: lowKey, queryFn: stockApi.low });
+  const onlyKept = useOnlyKept(low);
 
   return (
     <Card labelledBy={titleId} gap={4}>
@@ -25,7 +26,7 @@ export function LowMaterialsCard() {
       </div>
       {isReading(low) ? (
         <ListSkeleton rows={2} />
-      ) : low.data ? (
+      ) : low.data && !onlyKept ? (
         <DataTable
           rows={low.data}
           columns={stockColumns}

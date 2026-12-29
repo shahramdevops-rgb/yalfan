@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useOnlyKept } from '../../shared/api/reading';
 import { rateCardKey, rateHistoryKey, ratesApi, type RateEntry } from './ratesApi';
 
 /** The part whose form is open, and the start date it opens with when it corrects an entry. */
@@ -32,6 +33,8 @@ export interface Rates {
 export function useRates(productId: string) {
   const card = useQuery({ queryKey: rateCardKey(productId), queryFn: () => ratesApi.card(productId) });
   const history = useQuery({ queryKey: rateHistoryKey(productId), queryFn: () => ratesApi.history(productId) });
+  const cardOnlyKept = useOnlyKept(card, productId);
+  const historyOnlyKept = useOnlyKept(history, productId);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [lastStartsOn, setLastStartsOn] = useState<string>();
   const [openHistories, setOpenHistories] = useState<ReadonlySet<string>>(new Set());
@@ -49,7 +52,7 @@ export function useRates(productId: string) {
     });
 
   const rates: Rates | undefined =
-    card.data && history.data
+    card.data && history.data && !cardOnlyKept && !historyOnlyKept
       ? {
           on: card.data.on,
           current: new Map(

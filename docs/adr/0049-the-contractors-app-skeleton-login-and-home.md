@@ -88,7 +88,7 @@ of its return day, the soonest first (point 11). Either is changed by a word fro
     both are small (ADR 0047 point 5). ADR 0047 point 4 left this to the home's screen.
 13. **What he reads is read again when the app comes back to the front** (`refetchOnWindowFocus`),
     unlike the panel. Why: a phone app is resumed far more often than reloaded, and an old balance
-    would mislead him.
+    would mislead him. With no line it says so in the old balance's place (ADR 0094).
 14. **One narrow column, the phone's, also on a wider screen, and no menu**: the home is the app.
     Rules of their own in docs/design/UI.md («The contractors' app»).
 

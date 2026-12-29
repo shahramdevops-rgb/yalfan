@@ -3,7 +3,7 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObjec
 import { flushSync } from 'react-dom';
 import { useParams } from 'react-router';
 import { toProblem } from '@yalfan/shared/api/problem';
-import { isReading } from '../../shared/api/reading';
+import { isReading, useOnlyKept } from '../../shared/api/reading';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Button } from '@yalfan/shared/ui/Button';
@@ -42,13 +42,14 @@ type AccountForm = 'pay' | `takeBack:${string}` | 'settle';
 export function AccountPage() {
   const { id = '' } = useParams();
   const account = useQuery({ queryKey: accountKey(id), queryFn: () => accountApi.get(id) });
+  const onlyKept = useOnlyKept(account, id);
 
   // Read afresh when the page opens: money is recorded from what it shows.
   if (isReading(account)) {
     return <ListSkeleton rows={6} />;
   }
 
-  if (!account.data) {
+  if (!account.data || onlyKept) {
     return (
       <div className="flex max-w-3xl flex-col gap-4">
         <PageHeader back={{ to: '/contractors', label: t('parties.contractors.back') }} />

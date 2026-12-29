@@ -43,8 +43,9 @@ const queryClient = new QueryClient({
   defaultOptions: {
     // A phone on mobile data: one retry. Unlike the panel, what he reads is read again when the
     // app comes back to the front: a phone app is resumed far more often than reloaded, and an old
-    // balance would mislead him (ADR 0049).
-    queries: { retry: 1, refetchOnWindowFocus: true },
+    // balance would mislead him (ADR 0049). For the same reason a read with the line down fails and says so, where by
+    // default it would wait without a word behind the old one, and is made again when the line is back (ADR 0094).
+    queries: { retry: 1, refetchOnWindowFocus: true, networkMode: 'always', refetchOnReconnect: true },
   },
 });
 

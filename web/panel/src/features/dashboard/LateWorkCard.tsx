@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
-import { isReading } from '../../shared/api/reading';
+import { isReading, useOnlyKept } from '../../shared/api/reading';
 import { t } from '../../shared/i18n/fa';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
 import { TextLink } from '../../shared/ui/Links';
@@ -18,6 +18,7 @@ import { WorkOutTable } from '../reports/WorkOutTable';
 export function LateWorkCard() {
   const titleId = useId();
   const workOut = useQuery({ queryKey: reportKey.workOut, queryFn: reportsApi.workOut });
+  const onlyKept = useOnlyKept(workOut);
 
   return (
     <Card labelledBy={titleId} gap={4}>
@@ -27,7 +28,7 @@ export function LateWorkCard() {
       </div>
       {isReading(workOut) ? (
         <ListSkeleton rows={2} />
-      ) : workOut.data ? (
+      ) : workOut.data && !onlyKept ? (
         <WorkOutTable rows={lateOnly(workOut.data)} label={t('dashboard.late')} emptyText={t('dashboard.noneLate')} />
       ) : (
         <LoadError error={workOut.error} onRetry={() => void workOut.refetch()} />

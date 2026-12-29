@@ -3636,6 +3636,32 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     taken again; the contractors' app 51, the store 172; the stack 115.
   - Not checked: the workshop's real accounts, and what an operator makes of the question without help.
 
+- **7.1e Old figures never shown as today's.** From 7.1b's review: with the line down, a contractor's account, a work order, receiving and
+  the reports showed the figures of their last visit as today's (nothing wrong was saved, since the API refuses a stale revision). *Done
+  when:* with the line down either way, no page whose numbers are acted on shows a figure of an earlier visit, and it reads by itself when
+  the line is back.
+  **Its plan** (1405/10/07), taken while 7.1d waits for the owner's bank («شروع کن»): found in it, by trying TanStack Query itself, that a
+  browser which knows it is offline pauses a read and fails nothing, so the pages 7.1b had put right and the contractors' app had the
+  same flaw.
+  **Done 1405/10/07** (ADR 0094).
+  - One setting in each app makes a read with the line down fail and say so, and reads again when the line is back; `useOnlyKept` on the
+    thirteen older places. No route, no table, no picture changed.
+  - Found while building: `useOnlyKept` judged a second record by the first when one page goes straight to another (a work order to the one
+    its pieces moved to), so it is told the record's id; and in issuing work and a material's page «دوباره امتحان کنید» had to be pressed
+    once for each thing the page reads, now once for all.
+  - Tests: `screens/line.spec.ts` in both apps, the line lost both ways on each page. With the old code 23 of the panel's then 26 and two of
+    the app's three go red, and each part of the fix undone alone in a copy turns its own red. Run many times over, which found one red now
+    and then, the test's own fault: it went back before the page had been left.
+  - Left as it is (ADR 0094): a searched list keeps its last rows under the error.
+  - Reviewed by `reviewer` on sonnet (screens alone): no blocker, no should-fix, four small, all taken. The one that mattered: the page that
+    says a work order was issued turned into the error when the line dropped right after, so it could have been issued twice; it stays
+    now, with a test. The others: a model's rates of an earlier visit stood under the error; a test that could pass without proving its
+    point now goes the harder way; and ADR 0094 said of every page what holds for some.
+  - Walked in Chrome against the real API with a database of its own, the browser set offline: five of the panel's pages and two of the
+    app's said so with no old figure on them, and the page open when the line was back read by itself.
+  - `check.ps1`: .NET 1,653 passed, 1 skipped (it runs on Linux only); the frontends' 632; the panel's browser run 386, no picture changed;
+    the contractors' app 54, the store 172; the stack 115.
+
 ## Phase 10 — Worker and contractor app, and SMS
 
 - **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*

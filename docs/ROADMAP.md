@@ -214,7 +214,9 @@ cash, the API alone (ADR 0093); 7.1b, their screens and the contractors' payment
 and after the release that brings it **no payment is recorded until the workshop's bank account is added**. The same day, the
 developer's rule for the how-to: never behind the program, so each new screen brings its piece (docs/design/UI.md). **Then his question,
 whether the money is read from the bank or typed**: typed, and he finds that of little use. 7.1d added for it, proposed by the
-assistant to come before 7.2 and waiting for his three answers (under it).
+assistant to come before 7.2; of his three answers one came the same day (a person's account), and the bank and its Excel are to be asked
+of the owner. **7.1e done meanwhile, the same day**, since it waits for nobody: with the line down no figure of an earlier visit is shown as
+today's (ADR 0094).
 After the release, 11.7 (the store public) at his word; 11.5e waits for the workshop's words.
 Read `docs/ARCHITECTURE.md` first.
 
@@ -1303,9 +1305,7 @@ first day is written once, as it is added (ADR 0093).
   between them, a mistake taken back. Its screens are 7.1b, the contractors' payments 7.1c. On the server with the next release. Whole
   entry and report in docs/roadmap-done.md.
 - **7.1b The accounts' screens.** Done 1405/10/06 (ADR 0093 points 16 to 24): «بانک و صندوق» for the owner and the manager. On the
-  server with the next release. Whole entry and report in docs/roadmap-done.md. **Open**, found in its review and older than it: with the line
-  down, a contractor's account, a work order, receiving and the reports show the figures of their last visit as today's (nothing wrong
-  is saved, since the API refuses a stale revision); `useOnlyKept` in `shared/api/reading.ts` is the small fix, a task of its own.
+  server with the next release. Whole entry and report in docs/roadmap-done.md. What its review found and left open is 7.1e.
 - **7.1c Every payment names its account.** Done 1405/10/07 (ADR 0093 points 25 to 31): an advance or a payment names the bank account it
   left and is a row of it, taken back with it. On the server with the next release, **after which the first thing the owner or the
   manager does is add the workshop's bank account**, or no payment can be recorded. Whole entry and report in docs/roadmap-done.md.
@@ -1318,7 +1318,13 @@ first day is written once, as it is added (ADR 0093).
   offered as one and a person says yes. Reading alone, no money moved, so none of Phase 15's risks; it takes the statement's half of 15.7.
   **Proposed before 7.2**, because every screen built on typing meanwhile would change with it. **Asked of him 1405/10/07**: which bank
   the contractors are paid from (Q.11), whether that account is a person's or a registered company's, and whether its site gives the
-  statement as Excel. *Done when:* settled in its plan.
+  statement as Excel. **Answered the same day:** a person's account, no registered company; the bank and the Excel he does not know,
+  so both are to be asked of the owner, and it waits for them. What the first answer leaves: the intermediary's API is less likely, since
+  Finnotech's page offers it to businesses only (whether a person with a trade licence counts as one is not known), so the statement's
+  file is the likelier way. *Done when:* settled in its plan.
+- **7.1e Old figures never shown as today's.** Done 1405/10/07 (ADR 0094): with the line down, the panel and the contractors' app say so in
+  the place of the numbers of an earlier visit, also when the browser itself knows it is offline, and read again when the line is back. On
+  the server with the next release. Whole entry and report in docs/roadmap-done.md.
 - **7.2 Cheques.** Received and issued, due date, status changes, bounced cheque reopens the debt.
   *Done when:* every status change posts the right ledger entries, proven by tests.
 - **7.3 Expenses.** Categories, recurring expenses (rent, power). *Done when:* monthly expense
@@ -1951,7 +1957,7 @@ are paid today and how (cash, card transfer); who besides the owner may approve.
 | Q.8 | Third language is English (assumed) | Phase 11 |
 | Q.9 | Where the store is served from for foreign visitors | Phase 11 |
 | Q.10 | Number of models and colours today. **Answered 1405/09/01: many** (no exact count); models have no codes today; a bag is model + fabric + colour + optional size (see Phase 1) | Phase 1 |
-| Q.11 | Registered company or individual; which bank | 7.1d / 12.3 / 15.0 |
+| Q.11 | Registered company or individual; which bank. **Partly answered 1405/10/07:** no registered company, the account is a person's; which bank the developer does not know, to be asked of the owner | 7.1d / 12.3 / 15.0 |
 | Q.12 | How often and how contractors are paid today. **Answered 1405/09/06:** advances at the owner's discretion; the settlement after the work is checked; never cash, always to the contractor's IBAN | Phase 2 |
 | Q.13 | Two users saving the same record from two open pages: is "the last save wins" accepted (three office users, every change audited), or does each edit carry the row's version so a save from a stale page is refused? Found by the review of 1.6.4 (ADR 0025). **Answered 1405/09/06:** a record holding counts or money refuses a save from a stale page; the Phase 1 lists keep "the last save wins" | Before Phase 2 |
 | Q.14 | A worker's purchases from the workshop charged to his account (said 1405/09/09, again 1405/09/16): who buys (in-house workers, contractors or both), at which price (retail, wholesale, cost), whether it is a sales order whose customer is the worker, and whether in-house workers have an account by then (Phase 5) | Phase 8 |

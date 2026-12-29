@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { toProblem } from '@yalfan/shared/api/problem';
-import { isReading } from '../../shared/api/reading';
+import { isReading, useOnlyKept } from '../../shared/api/reading';
 import { refusalMessage } from '../../shared/api/refusal';
 import { formatDate, formatTime, formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
@@ -221,6 +221,7 @@ function WhichStep({ contractor }: { contractor: string }) {
  */
 function CountStep({ id }: { id: string }) {
   const workOrder = useQuery({ queryKey: workOrderKey(id), queryFn: () => workOrdersApi.get(id) });
+  const onlyKept = useOnlyKept(workOrder, id);
 
   if (workOrder.isPending || isReading(workOrder)) {
     return (
@@ -230,7 +231,7 @@ function CountStep({ id }: { id: string }) {
     );
   }
 
-  if (!workOrder.data) {
+  if (!workOrder.data || onlyKept) {
     return (
       <StepFrame step="count" back={{ to: receiveAddress.who, label: t('issue.back') }}>
         {toProblem(workOrder.error).code === 'production.work_order_not_found' ? (

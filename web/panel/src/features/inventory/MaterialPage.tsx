@@ -5,7 +5,7 @@ import { fieldCode, toProblem } from '@yalfan/shared/api/problem';
 import { Card, CardHeader } from '@yalfan/shared/ui/Card';
 import { FieldError } from '@yalfan/shared/ui/FieldError';
 import { Notice } from '@yalfan/shared/ui/Notice';
-import { isReading } from '../../shared/api/reading';
+import { isReading, useOnlyKept } from '../../shared/api/reading';
 import { attempt, refusalMessage } from '../../shared/api/refusal';
 import { useSerialWrites, type Write } from '../../shared/api/serialWrites';
 import { t } from '../../shared/i18n/fa';
@@ -36,6 +36,7 @@ export function MaterialPage() {
   const material = useQuery({ queryKey: key, queryFn: () => materialsApi.get(id) });
   // Read afresh when the page opens: rows are typed from what it shows.
   const stock = useQuery({ queryKey: stockKey(id), queryFn: () => stockApi.get(id) });
+  const onlyKept = useOnlyKept(stock, id);
   const listsChanged = () => {
     void queryClient.invalidateQueries({ queryKey: materialSearchesKey });
     void queryClient.invalidateQueries({ queryKey: lowKey });
@@ -55,14 +56,21 @@ export function MaterialPage() {
         {toProblem(material.error).code === 'inventory.material_not_found' ? (
           <p className="text-body">{t('materials.missing')}</p>
         ) : (
-          <LoadError error={material.error} onRetry={() => void material.refetch()} />
+          <LoadError
+            error={material.error}
+            // Its stock too, which the same line lost, or it would have to be asked for once more.
+            onRetry={() => {
+              void material.refetch();
+              void stock.refetch();
+            }}
+          />
         )}
       </div>
     );
   }
 
   const head = <MaterialHead material={material.data} write={write} />;
-  const known = isReading(stock) ? undefined : stock.data;
+  const known = isReading(stock) || onlyKept ? undefined : stock.data;
 
   return (
     <div key={material.data.id} className="flex max-w-3xl flex-col gap-6">

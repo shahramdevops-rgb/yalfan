@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { isReading } from '../../shared/api/reading';
+import { isReading, useOnlyKept } from '../../shared/api/reading';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { t } from '../../shared/i18n/fa';
 import { Card } from '@yalfan/shared/ui/Card';
@@ -61,13 +61,14 @@ const columns: Column<ContractorQuality>[] = [
  */
 export function QualityReport() {
   const report = useQuery({ queryKey: reportKey.quality, queryFn: reportsApi.quality });
+  const onlyKept = useOnlyKept(report);
 
   return (
     <Card gap={5}>
       <p className="text-sm text-muted">{t('reports.quality.hint')}</p>
       {isReading(report) ? (
         <ListSkeleton />
-      ) : report.data ? (
+      ) : report.data && !onlyKept ? (
         <DataTable
           rows={report.data}
           columns={columns}

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { fieldCode, toProblem } from '@yalfan/shared/api/problem';
-import { isReading } from '../../shared/api/reading';
+import { isReading, useOnlyKept } from '../../shared/api/reading';
 import { refusalMessage } from '../../shared/api/refusal';
 import { formatDate } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
@@ -40,6 +40,7 @@ interface CreditsProps {
 export function WorkOrderCredits({ workOrder, form, canCredit }: CreditsProps) {
   const contractorId = workOrder.contractor.id;
   const account = useQuery({ queryKey: accountKey(contractorId), queryFn: () => accountApi.get(contractorId) });
+  const onlyKept = useOnlyKept(account, contractorId);
   // The revision of the account the form was opened on.
   const [openedOn, setOpenedOn] = useState<number | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -53,7 +54,7 @@ export function WorkOrderCredits({ workOrder, form, canCredit }: CreditsProps) {
     return <ListSkeleton rows={1} />;
   }
 
-  if (!account.data) {
+  if (!account.data || onlyKept) {
     return <LoadError error={account.error} onRetry={() => void account.refetch()} />;
   }
 

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useParams } from 'react-router';
 import { toProblem } from '@yalfan/shared/api/problem';
-import { isReading } from '../../shared/api/reading';
+import { isReading, useOnlyKept } from '../../shared/api/reading';
 import { formatDate, formatWeekdayDay } from '@yalfan/shared/format/dates';
 import { toPersianDigits } from '@yalfan/shared/format/digits';
 import { payOf } from '@yalfan/shared/format/money';
@@ -43,13 +43,14 @@ const digits = (value: number) => toPersianDigits(String(value));
 export function WorkOrderPage() {
   const { id = '' } = useParams();
   const workOrder = useQuery({ queryKey: workOrderKey(id), queryFn: () => workOrdersApi.get(id) });
+  const onlyKept = useOnlyKept(workOrder, id);
 
   // Read afresh when the page opens: what is with him is money, and a correction is made from it.
   if (workOrder.isPending || isReading(workOrder)) {
     return <ListSkeleton rows={6} />;
   }
 
-  if (!workOrder.data) {
+  if (!workOrder.data || onlyKept) {
     return (
       <div className="flex max-w-3xl flex-col gap-4">
         <PageHeader back={{ to: receiveAddress.who, label: t('receive.toAll') }} />

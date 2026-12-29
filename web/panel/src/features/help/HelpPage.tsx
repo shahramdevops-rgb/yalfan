@@ -34,8 +34,6 @@ export function HelpPage() {
     queryFn: () => assistantApi.ask(question),
     enabled: false,
     retry: false,
-    // With the line down it fails and says so; by default it would wait, silent, and go out when the line is back.
-    networkMode: 'always',
     staleTime: Infinity,
     gcTime: Infinity,
   });
