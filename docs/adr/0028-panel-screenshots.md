@@ -61,7 +61,11 @@ Three things stand in the way of a picture that is the same on every run:
    animations stopped and the caret hidden. Why: Playwright's default `threshold` of 0.2 passed a
    text turned from `stone-500` to `stone-600` when it was tried while building, the very change
    the move onto tokens can make by mistake; inside one pinned image the same page gives the same
-   pixels, and repeated runs found no difference.
+   pixels, and repeated runs found no difference. **Since 1405/10/08 the panel's browser draws each tile whole**
+   (`--disable-partial-raster`, task 7.3): by default Chromium draws again only the part that changed, and a rounded corner that
+   part cuts through came out a shade or two apart by when it happened, so the two take-back dialogs failed now and then on
+   unchanged code, 3 to 10 pixels, and mostly when repeated side by side; with it eight runs of eight are one picture. Three pictures were
+   taken again for it. The contractors' app and the store have not shown it.
 5. **It runs on every run of `scripts/check.ps1`** (step `panel screens`, about fifteen seconds
    once the image is pulled) **and in CI**, as the developer chose, because he runs the check
    before each commit. A failure prints each page and width with its reason («578 pixels are

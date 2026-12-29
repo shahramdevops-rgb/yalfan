@@ -38,6 +38,9 @@ export default defineConfig({
     timezoneId: 'Asia/Tehran',
     colorScheme: 'light',
     serviceWorkers: 'block',
+    // Chromium draws again only the part of a tile that changed, and the rounded corners it cuts through come out a shade
+    // apart by when that happened (the take-back dialogs, 3 to 10 pixels from run to run; ADR 0028). Each tile is drawn whole.
+    launchOptions: { args: ['--disable-partial-raster'] },
   },
   projects: [
     { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1280, height: 800 } } },
