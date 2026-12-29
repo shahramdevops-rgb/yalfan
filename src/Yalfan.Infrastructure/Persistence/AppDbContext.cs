@@ -68,6 +68,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
 
     public DbSet<MoneyMovement> MoneyMovements => Set<MoneyMovement>();
 
+    public DbSet<ExpenseCategory> ExpenseCategories => Set<ExpenseCategory>();
+
     public DbSet<SentSms> SentSms => Set<SentSms>();
 
     public DbSet<SmsSwitch> SmsSwitches => Set<SmsSwitch>();

@@ -90,7 +90,14 @@ public sealed class MoneyAccountEndpoints : IEndpointModule
                 ICommandHandler<RecordMoneyMovementCommand, MoneyAccountDetails> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(
-                    new RecordMoneyMovementCommand(id, request.Revision, request.Kind, request.Amount, request.OccurredOn, request.Reason),
+                    new RecordMoneyMovementCommand(
+                        id,
+                        request.Revision,
+                        request.Kind,
+                        request.Amount,
+                        request.OccurredOn,
+                        request.Reason,
+                        request.ExpenseCategoryId),
                     cancellationToken)).ToOk());
 
         account.MapPost("/opening", async Task<Results<Ok<MoneyAccountDetails>, ProblemHttpResult>> (
@@ -124,10 +131,11 @@ public sealed class MoneyAccountEndpoints : IEndpointModule
 public sealed record UpdateMoneyAccountRequest(string? Name, MoneyAccountKind? Kind);
 
 /// <summary>
-/// Money that came in or went out, in Rial, on the day it moved, and what it was, with the account's revision the page was
-/// showing.
+/// Money that came in, with what it was, or went out, with the expense category it was for and more in words if there is
+/// more to say; in Rial, on the day it moved, with the account's revision the page was showing.
 /// </summary>
-public sealed record MoneyMovementRequest(int? Revision, MoneyMovementKind? Kind, long? Amount, DateOnly? OccurredOn, string? Reason);
+public sealed record MoneyMovementRequest(
+    int? Revision, MoneyMovementKind? Kind, long? Amount, DateOnly? OccurredOn, string? Reason, Guid? ExpenseCategoryId);
 
 /// <summary>What was in the account on the day it was added, in Rial, with the account's revision.</summary>
 public sealed record OpeningBalanceRequest(int? Revision, long? Amount);

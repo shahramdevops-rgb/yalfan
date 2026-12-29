@@ -12,6 +12,8 @@ export function TabLinks({ tabs, label }: { tabs: readonly { to: string; label: 
         <NavLink
           key={tab.to}
           to={tab.to}
+          // Its own address alone: one tab's may begin with another's (`/money`, `/money/categories`).
+          end
           className={({ isActive }) =>
             `-mb-px border-b-2 px-4 py-2.5 text-base transition-colors ${
               isActive ? 'border-brand font-medium text-brand-strong' : 'border-transparent text-body hover:text-ink'

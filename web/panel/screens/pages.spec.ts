@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { helpAddress, topicAddress } from '../src/features/help/help';
 import { accountAddress } from '../src/features/ledger/account';
+import { expenseCategoriesAddress } from '../src/features/money/categories';
 import { moneyAccountAddress, moneyAddress } from '../src/features/money/money';
 import { addressOf, jobTitle } from '../src/features/production/issueSteps';
 import { modelTitle } from '../src/features/production/orderForm';
@@ -85,6 +86,8 @@ const screens: Screen[] = [
     path: moneyAccountAddress(sample.moneyAccounts[2]!.id),
     shows: t('moneyAccount.openingWrite'),
   },
+  // What its money goes on (7.3): one switched off, and the two that are no ordinary expense last.
+  { name: 'money-categories', path: expenseCategoriesAddress, shows: sample.expenseCategories[8]!.name },
   { name: 'money-account-new', path: `${moneyAddress}/new`, shows: null },
   { name: 'models', path: '/models', shows: sample.modelList[2]!.name },
   { name: 'model', path: `/models/${sample.model.id}`, shows: sample.model.name },

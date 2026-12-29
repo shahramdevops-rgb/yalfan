@@ -58,6 +58,12 @@ internal sealed class ListMoneyMovementsHandler(IAppDbContext db) : IQueryHandle
             .Select(account => new OtherMoneyAccount(account.Id, account.Name))
             .ToDictionaryAsync(account => account.Id, cancellationToken);
 
+        var categoryIds = rows.Where(row => row.ExpenseCategoryId is not null).Select(row => row.ExpenseCategoryId!.Value).Distinct().ToList();
+        var categories = await db.ExpenseCategories.AsNoTracking()
+            .Where(category => categoryIds.Contains(category.Id))
+            .Select(category => new MovementCategory(category.Id, category.Name))
+            .ToDictionaryAsync(category => category.Id, cancellationToken);
+
         var payments = await PaymentsAsync(rows, cancellationToken);
 
         var items = rows
@@ -71,6 +77,7 @@ internal sealed class ListMoneyMovementsHandler(IAppDbContext db) : IQueryHandle
                 row.Reason,
                 row.OtherAccountId is { } other ? others[other] : null,
                 payments.GetValueOrDefault(row.Id),
+                row.ExpenseCategoryId is { } category ? categories[category] : null,
                 row.ReversesId,
                 reversedBy.TryGetValue(row.Id, out var by) ? by : null))
             .ToList();

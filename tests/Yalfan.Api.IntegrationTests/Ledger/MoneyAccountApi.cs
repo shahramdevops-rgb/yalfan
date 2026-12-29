@@ -31,9 +31,22 @@ internal static class MoneyAccountApi
     public static async Task<Guid> LastRowAsync(this HttpClient client, Guid account) =>
         (await client.GetRowsAsync(account))[0].GetProperty("id").GetGuid();
 
+    /// <summary>Money that came in, or that went out for the rent.</summary>
     public static Task<HttpResponseMessage> PostMoneyAsync(
         this HttpClient client, Guid account, int? revision, string? kind, long? amount, DateOnly? occurredOn, string? reason = "خرید نخ") =>
-        client.PostAsJsonAsync($"{MoneyAccounts}/{account}/movements", new { revision, kind, amount, occurredOn, reason }, Cancel);
+        client.PostMoneyAsync(account, revision, kind, amount, occurredOn, reason, kind == "out" ? ExpenseCategoryApi.Rent : null);
+
+    public static Task<HttpResponseMessage> PostMoneyAsync(
+        this HttpClient client,
+        Guid account,
+        int? revision,
+        string? kind,
+        long? amount,
+        DateOnly? occurredOn,
+        string? reason,
+        Guid? expenseCategoryId) =>
+        client.PostAsJsonAsync(
+            $"{MoneyAccounts}/{account}/movements", new { revision, kind, amount, occurredOn, reason, expenseCategoryId }, Cancel);
 
     public static Task<HttpResponseMessage> PostOpeningAsync(this HttpClient client, Guid account, int? revision, long? amount) =>
         client.PostAsJsonAsync($"{MoneyAccounts}/{account}/opening", new { revision, amount }, Cancel);

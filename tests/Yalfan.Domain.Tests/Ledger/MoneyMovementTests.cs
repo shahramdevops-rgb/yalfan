@@ -16,6 +16,8 @@ public class MoneyMovementTests
 
     private static readonly MoneyAccount Till = Account("صندوق", MoneyAccountKind.Cash);
 
+    private static readonly ExpenseCategory Rent = ExpenseCategory.Create("اجاره").Value;
+
     [Fact]
     public void An_accounts_name_is_tidied_and_its_digits_are_persian()
     {
@@ -100,6 +102,33 @@ public class MoneyMovementTests
         Assert.Equal(
             MoneyAccountErrors.OccurredOnTooOld,
             Typed(MoneyMovementKind.In, 5, Today.AddDays(-MoneyMovement.OccurredMaxDaysBack - 1), account: old).Error);
+    }
+
+    [Fact]
+    public void Money_that_went_out_names_what_it_was_for_and_says_more_only_when_there_is_more()
+    {
+        var rent = Spent(Rent, "  ").Value;
+
+        Assert.Equal((MoneyMovementKind.Out, Rent.Id, null), (rent.Kind, rent.ExpenseCategoryId, rent.Reason));
+        Assert.Equal("اجارهٔ دی", Spent(Rent, " اجارهٔ دی ").Value.Reason);
+        Assert.Equal(LedgerErrors.ReasonTooLong, Spent(Rent, new string('ا', MoneyMovement.ReasonMaxLength + 1)).Error);
+
+        // The row that takes it back is of the same category, so the two leave nothing spent on it.
+        var back = rent.TakeBack("دو بار نوشتم", 2, Now.AddHours(1)).Value;
+        Assert.Equal((Rent.Id, "دو بار نوشتم"), (back.ExpenseCategoryId, back.Reason));
+
+        // Money that came in is no expense, and always says what it was.
+        Assert.Null(Typed(MoneyMovementKind.In, 5).Value.ExpenseCategoryId);
+        Assert.Equal(LedgerErrors.ReasonRequired, Typed(MoneyMovementKind.In, 5, reason: " ").Error);
+    }
+
+    [Fact]
+    public void A_category_that_is_switched_off_still_takes_the_money_that_went_for_it()
+    {
+        var category = ExpenseCategory.Create("تعمیر چرخ").Value;
+        category.Deactivate();
+
+        Assert.Equal(category.Id, Spent(category).Value.ExpenseCategoryId);
     }
 
     [Fact]
@@ -189,7 +218,6 @@ public class MoneyMovementTests
     {
         Assert.Throws<ArgumentException>(() => MoneyMovement.ForPayment(Account("تجارت"), Sent(Bank, Today), Money.Rial(5), 1, Now));
         Assert.Throws<ArgumentOutOfRangeException>(() => MoneyMovement.ForPayment(Bank, Sent(Bank, Today), Money.Rial(0), 1, Now));
-        Assert.Throws<ArgumentException>(() => Typed(MoneyMovementKind.Opening, 5));
         Assert.Throws<ArgumentException>(() => MoneyMovement.ForOpening(Bank, new Money(5, Currency.Usd), 1, Now));
         Assert.Throws<ArgumentOutOfRangeException>(() => MoneyMovement.ForOpening(Bank, Money.Rial(5), 0, Now));
 
@@ -206,7 +234,13 @@ public class MoneyMovementTests
 
     private static Result<MoneyMovement> Typed(
         MoneyMovementKind kind, long amount, DateOnly? day = null, string? reason = "خرید نخ", MoneyAccount? account = null) =>
-        MoneyMovement.ForTyped(account ?? Bank, kind, Money.Rial(amount), day ?? Today, reason, 1, Today, Now);
+        kind == MoneyMovementKind.In
+            ? MoneyMovement.ForIn(account ?? Bank, Money.Rial(amount), day ?? Today, reason, 1, Today, Now)
+            : Spent(Rent, reason, amount, day, account);
+
+    private static Result<MoneyMovement> Spent(
+        ExpenseCategory category, string? reason = null, long amount = 5, DateOnly? day = null, MoneyAccount? account = null) =>
+        MoneyMovement.ForOut(account ?? Bank, category, Money.Rial(amount), day ?? Today, reason, 1, Today, Now);
 
     private static Result<MoneyTransfer> Moved(
         MoneyAccount? from = null, MoneyAccount? to = null, long amount = 1_000_000, DateOnly? day = null) =>

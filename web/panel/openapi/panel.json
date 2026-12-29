@@ -1732,6 +1732,155 @@
         }
       }
     },
+    "/panel/expense-categories": {
+      "get": {
+        "tags": [
+          "ExpenseCategories"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExpenseCategoryDetails"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ExpenseCategories"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExpenseCategoryCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseCategoryDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/expense-categories/{id}": {
+      "put": {
+        "tags": [
+          "ExpenseCategories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseCategoryDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/expense-categories/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "ExpenseCategories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseCategoryDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/expense-categories/{id}/activate": {
+      "post": {
+        "tags": [
+          "ExpenseCategories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseCategoryDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/history/models/{id}": {
       "get": {
         "tags": [
@@ -6063,6 +6212,20 @@
           }
         }
       },
+      "CreateExpenseCategoryCommand": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CreateFabricCommand": {
         "required": [
           "name"
@@ -6440,6 +6603,37 @@
             "format": "int32"
           }
         }
+      },
+      "ExpenseCategoryDetails": {
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ExpenseCategoryKind"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ExpenseCategoryKind": {
+        "enum": [
+          "expense",
+          "other",
+          "personal"
+        ]
       },
       "HistoryAction": {
         "enum": [
@@ -7132,6 +7326,7 @@
           "reason",
           "otherAccount",
           "payment",
+          "expenseCategory",
           "reverses",
           "reversedBy"
         ],
@@ -7186,6 +7381,16 @@
               }
             ]
           },
+          "expenseCategory": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MovementCategory"
+              }
+            ]
+          },
           "reverses": {
             "type": [
               "null",
@@ -7217,7 +7422,8 @@
           "kind",
           "amount",
           "occurredOn",
-          "reason"
+          "reason",
+          "expenseCategoryId"
         ],
         "type": "object",
         "properties": {
@@ -7257,6 +7463,13 @@
               "null",
               "string"
             ]
+          },
+          "expenseCategoryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -7318,6 +7531,22 @@
               "string"
             ],
             "format": "date"
+          }
+        }
+      },
+      "MovementCategory": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -10500,6 +10729,9 @@
     },
     {
       "name": "Catalog"
+    },
+    {
+      "name": "ExpenseCategories"
     },
     {
       "name": "History"

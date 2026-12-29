@@ -588,9 +588,10 @@ public sealed class MoneyAccountTests(ApiFactory factory) : IClassFixture<ApiFac
             (In() with { Amount = 0 }, "ck_money_movements_amount"),
             (In() with { Amount = MoneyMovement.MaxAmount + 1 }, "ck_money_movements_amount"),
             (In() with { Amount = -5 }, "ck_money_movements_sign"),
-            (In() with { Kind = "Out" }, "ck_money_movements_sign"),
+            (In() with { Kind = "Out", Category = ExpenseCategoryApi.Rent }, "ck_money_movements_sign"),
             (In() with { Currency = "USD" }, "ck_money_movements_currency"),
             (In() with { Reason = null }, "ck_money_movements_reason"),
+            (In() with { Category = ExpenseCategoryApi.Rent }, "ck_money_movements_expense_category"),
             (Back() with { Reason = null }, "ck_money_movements_reason"),
             (Side() with { Reason = "دلیل" }, "ck_money_movements_reason"),
             (In() with { Reason = " \t " }, "ck_money_movements_reason_not_blank"),
@@ -601,6 +602,26 @@ public sealed class MoneyAccountTests(ApiFactory factory) : IClassFixture<ApiFac
         {
             var exception = await Assert.ThrowsAsync<PostgresException>(() => InsertAsync(row));
             Assert.Equal((PostgresErrorCodes.CheckViolation, constraint), (exception.SqlState, exception.ConstraintName));
+        }
+
+        // Money that went out names its category, in words too when that says nothing, and is taken back in the same one.
+        Row Out() => new(bank, "Out", -5, 2, Today, Category: ExpenseCategoryApi.Rent);
+        foreach (var (row, message) in new[]
+        {
+            (Out() with { Category = null, Reason = "دلیل" }, "money_movements: money that went out names its expense category"),
+            (Out() with { Category = ExpenseCategoryApi.Other }, "money_movements: money of the category that says nothing"),
+        })
+        {
+            var exception = await Assert.ThrowsAsync<PostgresException>(() => InsertAsync(row));
+            Assert.StartsWith(message, exception.MessageText, StringComparison.Ordinal);
+        }
+
+        foreach (var category in new Guid?[] { null, ExpenseCategoryApi.Personal })
+        {
+            var id = Guid.CreateVersion7();
+            var exception = await Assert.ThrowsAsync<PostgresException>(() => InsertAsync(
+                Out() with { Id = id }, new Row(bank, "Out", 5, 3, Today, Reverses: id, Reason: "دلیل", Category: category)));
+            Assert.StartsWith("money_movements: a row that takes another back is of the same expense category", exception.MessageText, StringComparison.Ordinal);
         }
 
         // Two sides that do not agree, in the amount or in the day, are refused as one alone is.
@@ -695,7 +716,9 @@ public sealed class MoneyAccountTests(ApiFactory factory) : IClassFixture<ApiFac
         Guid? Transfer = null,
         Guid? Other = null,
         string Currency = "IRR",
-        int Minutes = 0);
+        int Minutes = 0,
+        Guid? Category = null,
+        Guid? Id = null);
 
     /// <summary>Writes the rows in one save.</summary>
     private async Task InsertAsync(params Row[] rows)
@@ -706,10 +729,11 @@ public sealed class MoneyAccountTests(ApiFactory factory) : IClassFixture<ApiFac
         foreach (var row in rows)
         {
             await using var command = new NpgsqlCommand(
-                "insert into money_movements (id, account_id, kind, amount, currency, occurred_on, number, recorded_at, reverses_id, reason, transfer_id, other_account_id) "
-                + "values (gen_random_uuid(), @account, @kind, @amount, @currency, @day, @number, @recorded, @reverses, @reason, @transfer, @other)",
+                "insert into money_movements (id, account_id, kind, amount, currency, occurred_on, number, recorded_at, reverses_id, reason, transfer_id, other_account_id, expense_category_id) "
+                + "values (@id, @account, @kind, @amount, @currency, @day, @number, @recorded, @reverses, @reason, @transfer, @other, @category)",
                 connection,
                 transaction);
+            command.Parameters.AddWithValue("id", row.Id ?? Guid.CreateVersion7());
             command.Parameters.AddWithValue("account", row.Account);
             command.Parameters.AddWithValue("kind", row.Kind);
             command.Parameters.AddWithValue("amount", row.Amount);
@@ -721,6 +745,7 @@ public sealed class MoneyAccountTests(ApiFactory factory) : IClassFixture<ApiFac
             command.Parameters.AddWithValue("reason", (object?)row.Reason ?? DBNull.Value);
             command.Parameters.AddWithValue("transfer", (object?)row.Transfer ?? DBNull.Value);
             command.Parameters.AddWithValue("other", (object?)row.Other ?? DBNull.Value);
+            command.Parameters.AddWithValue("category", (object?)row.Category ?? DBNull.Value);
             await command.ExecuteNonQueryAsync(Cancel);
         }
 

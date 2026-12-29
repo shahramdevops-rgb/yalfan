@@ -161,6 +161,20 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         : { status: 409, body: { code: 'money_account.changed' } },
     );
 
+  // What its money goes on (7.3, ADR 0096), as this page's own additions and changes left them.
+  let expenseCategories = sample.expenseCategories;
+  const isNameTaken = (name: string, id?: string) =>
+    expenseCategories.some((each) => each.name === name && each.id !== id);
+  const nameTaken: Answer = { status: 409, body: { code: 'expense_category.name_taken' } };
+  const changeExpenseCategory = (
+    id: string | undefined,
+    change: Partial<Schemas['ExpenseCategoryDetails']>,
+  ): Answer => {
+    expenseCategories = expenseCategories.map((each) => (each.id === id ? { ...each, ...change } : each));
+    const found = expenseCategories.find((each) => each.id === id);
+    return found ? { body: found } : notFound('expense_category.not_found');
+  };
+
   return [
     [
       'POST',
@@ -508,6 +522,7 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       new RegExp(`^/panel/money-accounts/${uuid}/movements$`),
       ([, id], query) => ofMoney(id, (account) => ({ body: paged(account.rows.toReversed(), query) })),
     ],
+    ['GET', /^\/panel\/expense-categories$/, () => ({ body: expenseCategories })],
     ['GET', /^\/panel\/users$/, () => ({ body: sample.users })],
     // The owner's SMS page (10.1d, ADR 0055).
     ['GET', /^\/panel\/sms\/groups$/, () => ({ body: smsGroups })],
@@ -620,13 +635,19 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       'POST',
       new RegExp(`^/panel/money-accounts/${uuid}/movements$`),
       ([, id], __, body) => {
-        const { kind, amount, occurredOn, reason } = body as Schemas['MoneyMovementRequest'];
+        const { kind, amount, occurredOn, reason, expenseCategoryId } = body as Schemas['MoneyMovementRequest'];
+        const category = expenseCategories.find((each) => each.id === expenseCategoryId);
+        if (kind === 'out' && !category) {
+          return notFound('expense_category.not_found');
+        }
+
         return writeMoney(id, body, () =>
           sample.withMoneyRow(money, id!, {
             kind: kind!,
             amount: kind === 'in' ? amount! : -amount!,
             occurredOn: occurredOn!,
-            reason: reason!,
+            reason,
+            expenseCategory: category ? { id: category.id, name: category.name } : null,
           }),
         );
       },
@@ -665,6 +686,34 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         writeMoney(id, body, () =>
           sample.withMoneyTakenBack(money, id!, movementId!, (body as Schemas['MoneyMovementReversalRequest']).reason!),
         ),
+    ],
+    // What its money goes on: one added, renamed, switched on or off (7.3, ADR 0096).
+    [
+      'POST',
+      /^\/panel\/expense-categories$/,
+      (_, __, body) => {
+        const name = (body as Schemas['CreateExpenseCategoryCommand']).name!;
+        if (isNameTaken(name)) {
+          return nameTaken;
+        }
+
+        const added = sample.newExpenseCategory(name);
+        expenseCategories = [...expenseCategories, added];
+        return { body: added };
+      },
+    ],
+    [
+      'PUT',
+      new RegExp(`^/panel/expense-categories/${uuid}$`),
+      ([, id], __, body) => {
+        const { name } = body as { name: string };
+        return isNameTaken(name, id) ? nameTaken : changeExpenseCategory(id, { name });
+      },
+    ],
+    [
+      'POST',
+      new RegExp(`^/panel/expense-categories/${uuid}/(deactivate|activate)$`),
+      ([, id, turn]) => changeExpenseCategory(id, { isActive: turn === 'activate' }),
     ],
     ['POST', /^\/panel\/production\/rates$/, () => ({ body: sample.rateHistory[0] })],
     // A new order is not started: no work order is issued from it yet.

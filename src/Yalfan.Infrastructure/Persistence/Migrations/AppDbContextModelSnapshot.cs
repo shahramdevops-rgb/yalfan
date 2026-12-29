@@ -849,6 +849,46 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Ledger.ExpenseCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_expense_categories");
+
+                    b.HasIndex("Kind")
+                        .IsUnique()
+                        .HasDatabaseName("ix_expense_categories_kind")
+                        .HasFilter("kind <> 'Expense'");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_expense_categories_name");
+
+                    b.ToTable("expense_categories", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_expense_categories_kind", "kind IN ('Expense', 'Other', 'Personal')");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Ledger.LedgerEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1019,6 +1059,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("bank_transfer_id");
 
+                    b.Property<Guid?>("ExpenseCategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("expense_category_id");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -1077,6 +1121,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_money_movements_bank_transfer_id")
                         .HasFilter("bank_transfer_id IS NOT NULL");
 
+                    b.HasIndex("ExpenseCategoryId")
+                        .HasDatabaseName("ix_money_movements_expense_category_id")
+                        .HasFilter("expense_category_id IS NOT NULL");
+
                     b.HasIndex("OtherAccountId")
                         .HasDatabaseName("ix_money_movements_other_account_id")
                         .HasFilter("other_account_id IS NOT NULL");
@@ -1101,6 +1149,8 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_money_movements_currency", "currency = 'IRR'");
 
+                            t.HasCheckConstraint("ck_money_movements_expense_category", "kind = 'Out' OR expense_category_id IS NULL");
+
                             t.HasCheckConstraint("ck_money_movements_kind", "kind IN ('Opening', 'In', 'Out', 'Transfer', 'Payment')");
 
                             t.HasCheckConstraint("ck_money_movements_not_self", "reverses_id IS NULL OR reverses_id <> id");
@@ -1109,7 +1159,7 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_money_movements_payment", "(kind = 'Payment' AND reverses_id IS NULL) = (bank_transfer_id IS NOT NULL)");
 
-                            t.HasCheckConstraint("ck_money_movements_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL OR kind IN ('In', 'Out'))");
+                            t.HasCheckConstraint("ck_money_movements_reason", "CASE WHEN reverses_id IS NOT NULL OR kind = 'In' THEN reason IS NOT NULL WHEN kind = 'Out' THEN reason IS NOT NULL OR expense_category_id IS NOT NULL ELSE reason IS NULL END");
 
                             t.HasCheckConstraint("ck_money_movements_reason_not_blank", "reason ~ '[^[:space:]]'");
 
@@ -2238,6 +2288,12 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BankTransferId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_money_movements_bank_transfers_bank_transfer_id");
+
+                    b.HasOne("Yalfan.Domain.Ledger.ExpenseCategory", null)
+                        .WithMany()
+                        .HasForeignKey("ExpenseCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_money_movements_expense_categories_expense_category_id");
 
                     b.HasOne("Yalfan.Domain.Ledger.MoneyAccount", null)
                         .WithMany()

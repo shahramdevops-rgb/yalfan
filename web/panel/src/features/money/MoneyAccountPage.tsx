@@ -93,7 +93,7 @@ interface AccountViewProps {
 }
 
 function AccountView({ data, reload }: AccountViewProps) {
-  const { latest, others } = data;
+  const { latest, others, categories } = data;
   const queryClient = useQueryClient();
   const key = moneyAccountKey(data.account.id);
   // What a row is typed from is the last row the page shows, never the number of an account read apart from its rows
@@ -211,7 +211,7 @@ function AccountView({ data, reload }: AccountViewProps) {
           </div>
         )}
         {form.open === 'record' ? (
-          <RecordForm {...shared} others={others} line={recordButton} />
+          <RecordForm {...shared} others={others} categories={categories} line={recordButton} />
         ) : (
           <div className="flex">
             <Button

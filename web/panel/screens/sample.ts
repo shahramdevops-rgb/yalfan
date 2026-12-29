@@ -1677,6 +1677,36 @@ export const asked = {
 type MoneyRow = Schemas['MoneyMovementDetails'];
 type MoneyKind = MoneyRow['kind'];
 
+export type ExpenseKind = Schemas['ExpenseCategoryKind'];
+
+const expenseCategory = (
+  n: number,
+  name: string,
+  more: Partial<Schemas['ExpenseCategoryDetails']> = {},
+): Schemas['ExpenseCategoryDetails'] => ({ id: id(7300 + n), name, kind: 'expense', isActive: true, ...more });
+
+/** What the workshop's money goes on (7.3, ADR 0096), in the order they were made: the ones it starts with, one off. */
+export const expenseCategories = [
+  expenseCategory(1, 'اجاره'),
+  expenseCategory(2, 'قبض‌ها'),
+  expenseCategory(3, 'خرید پارچه و وسایل'),
+  expenseCategory(4, 'دستمزد کارگران'),
+  expenseCategory(5, 'تعمیر چرخ'),
+  expenseCategory(6, 'کرایه و حمل'),
+  expenseCategory(7, 'کارمزد بانک', { isActive: false }),
+  expenseCategory(8, 'متفرقه', { kind: 'other' }),
+  expenseCategory(9, 'برداشت شخصی', { kind: 'personal' }),
+];
+
+/** A category just added. */
+export const newExpenseCategory = (name: string) => expenseCategory(10, name);
+
+/** What a row says of its category. */
+const goesOn = (name: string) => {
+  const found = expenseCategories.find((each) => each.name === name)!;
+  return { expenseCategory: { id: found.id, name } };
+};
+
 /** One of the workshop's own accounts as the sample API keeps it: what is in it is its rows added up (ADR 0093). */
 export interface SampleMoneyAccount {
   id: string;
@@ -1708,6 +1738,7 @@ const moneyRow = (
   reason: null,
   otherAccount: null,
   payment: null,
+  expenseCategory: null,
   reverses: null,
   reversedBy: null,
   ...more,
@@ -1728,17 +1759,26 @@ export const moneyAccounts: SampleMoneyAccount[] = [
       moneyRow(1, 1, 'opening', 850_000_000, '2026-11-14'),
       moneyRow(2, 2, 'in', 240_000_000, '2026-11-16', { reason: 'فروش ۴۰ کوله' }),
       moneyRow(3, 3, 'transfer', -50_000_000, '2026-11-17', { otherAccount: till }),
-      moneyRow(4, 4, 'out', -180_000_000, '2026-11-18', { reason: 'اجارهٔ آبان', reversedBy: id(7105) }),
+      moneyRow(4, 4, 'out', -180_000_000, '2026-11-18', {
+        ...goesOn('اجاره'),
+        reason: 'آبان',
+        reversedBy: id(7105),
+      }),
       moneyRow(5, 5, 'out', 180_000_000, '2026-11-18', {
+        ...goesOn('اجاره'),
         recordedAt: '2026-11-19T08:00:00Z',
         reason: 'یک صفر زیادی زدم',
         reverses: id(7104),
       }),
       moneyRow(6, 6, 'out', -18_000_000, '2026-11-18', {
+        ...goesOn('اجاره'),
         recordedAt: '2026-11-19T08:05:00Z',
-        reason: 'اجارهٔ آبان',
+        reason: 'آبان',
       }),
-      moneyRow(7, 7, 'out', -126_500_000, '2026-11-22', { reason: 'خرید پارچهٔ برزنت' }),
+      moneyRow(7, 7, 'out', -126_500_000, '2026-11-22', {
+        ...goesOn('خرید پارچه و وسایل'),
+        reason: 'برزنت',
+      }),
       moneyRow(8, 8, 'transfer', 20_000_000, '2026-11-24', { otherAccount: till }),
       moneyRow(9, 9, 'payment', -12_000_000, '2026-11-24', {
         recordedAt: '2026-11-25T06:10:00Z',
@@ -1759,7 +1799,7 @@ export const moneyAccounts: SampleMoneyAccount[] = [
     rows: [
       moneyRow(11, 1, 'opening', 12_000_000, '2026-11-14'),
       moneyRow(12, 2, 'transfer', 50_000_000, '2026-11-17', { otherAccount: melat }),
-      moneyRow(13, 3, 'out', -4_350_000, '2026-11-23', { reason: 'ناهار کارگاه' }),
+      moneyRow(13, 3, 'out', -4_350_000, '2026-11-23', { ...goesOn('متفرقه'), reason: 'ناهار کارگاه' }),
       moneyRow(14, 4, 'transfer', -20_000_000, '2026-11-24', { otherAccount: melat }),
     ],
   },
@@ -1768,7 +1808,7 @@ export const moneyAccounts: SampleMoneyAccount[] = [
     kind: 'bank',
     isActive: true,
     openedOn: '2026-11-21',
-    rows: [moneyRow(21, 1, 'out', -2_000_000, '2026-11-23', { reason: 'قبض برق' })],
+    rows: [moneyRow(21, 1, 'out', -2_000_000, '2026-11-23', { ...goesOn('قبض‌ها') })],
   },
   { id: id(7004), name: 'صادرات قدیم', kind: 'bank', isActive: false, openedOn: '2026-11-14', rows: [] },
 ];
@@ -1805,7 +1845,14 @@ export const paymentAccounts = (accounts: readonly SampleMoneyAccount[]): Schema
 export function withMoneyRow(
   accounts: SampleMoneyAccount[],
   accountId: string,
-  row: { kind: MoneyKind; amount: number; occurredOn: string; reason?: string; toAccountId?: string },
+  row: {
+    kind: MoneyKind;
+    amount: number;
+    occurredOn: string;
+    reason?: string | null;
+    toAccountId?: string;
+    expenseCategory?: MoneyRow['expenseCategory'];
+  },
 ): SampleMoneyAccount[] {
   const from = accounts.find((each) => each.id === accountId)!;
   const to = accounts.find((each) => each.id === row.toAccountId);
@@ -1817,6 +1864,7 @@ export function withMoneyRow(
       moneyRow(n, moneyDetails(account).revision + 1, row.kind, amount, row.occurredOn, {
         recordedAt: now.toISOString(),
         reason: row.reason ?? null,
+        expenseCategory: row.expenseCategory ?? null,
         otherAccount: other ? { id: other.id, name: other.name } : null,
       }),
     ],
@@ -1863,7 +1911,10 @@ export function withMoneyTakenBack(
   });
 }
 
-/** An account with more rows than a page holds: a payment of 1,000,000 Rial a row, after the opening balance. */
+/**
+ * An account with more rows than a page holds: a payment of 1,000,000 Rial a row, after the opening balance. Written
+ * before there were categories, so each says only that money went out, and what for in words (ADR 0096 point 7).
+ */
 export const longMoneyAccount: SampleMoneyAccount = {
   ...moneyAccounts[0]!,
   rows: [

@@ -3662,6 +3662,36 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - `check.ps1`: .NET 1,653 passed, 1 skipped (it runs on Linux only); the frontends' 632; the panel's browser run 386, no picture changed;
     the contractors' app 54, the store 172; the stack 115.
 
+- **7.3 Expenses.** Categories, recurring expenses (rent, power). *Done when:* monthly expense
+  totals per category are correct.
+  **Its plan** (1405/10/08), accepted as it was («اره همه چی درسته»): taken before the cheques (7.2), which need customers and suppliers, and
+  while 7.1d waits for the owner's bank, since a row read from the bank will need the same category. Split in three: this one, the category
+  of each expense; 7.3b, what each month cost; 7.3c, the expenses that come again. So "Done when" above is 7.3b's, and this one's is: *money
+  that goes out names one category of a list the workshop keeps itself, and nothing is typed twice.*
+  **Done 1405/10/08** (ADR 0096).
+  - The API: `ExpenseCategory` with a kind that never changes, `/panel/expense-categories` for the owner and the manager, and
+    `expenseCategoryId` on money that goes out. The migration `ExpenseCategories` makes the list of nine to begin with; what was typed before
+    it keeps its words. The database refuses new money out with no category.
+  - The panel: «برای چه رفت؟» as buttons in «ثبت پول», asked before the amount; each row named by its category; «دسته‌های خرج», a tab of
+    «بانک و صندوق», where one is added, renamed and switched off.
+  - The how-to: recording money changed, a new piece for the categories, a line in taking a row back and in buying a material.
+  - Tests: 17 more on the server's side; in the browser `money-category`, `money-words`, `money-category-gone` and `money-categories`, and the
+    money pages' pictures taken again. The how-to's search still finds «پول فروش اومد کجا بنویسم» in its own piece: a first wording of the material's piece
+    took it, and its test said so.
+  - Walked in Chrome against the real API with a database of its own: the operator has no such page; a category added, a second of one name
+    refused, an expense recorded with it from the cash and taken back, the balance back where it was. The developer looked at a local copy
+    of his own and took it as it was («خوبه»).
+  - Reviewed by `reviewer` on opus (money and access): no blocker, no should-fix, seven small, all taken. The one that mattered: «فروش ده کیف»
+    typed under «پول آمد» stayed in the rent's optional box once «پول رفت» was pressed, and would have been saved with it; each question now
+    keeps its own words. The others: the way to the list hides once anything is typed; a rename's audit and a second of one name in the
+    database had no test; and three sentences of the ADRs.
+  - Found while checking: the picture of the take-back dialog was red now and then, which since 3.11 had been put down to the machine's load.
+    It was Chromium's own saving, drawing again only a part of a tile; switched off in the panel's browser tests (ADR 0028 point 4), eight
+    runs of eight are one picture.
+  - `check.ps1`, on top of 11.5e: .NET 1,685 passed, 1 skipped (it runs on Linux only); the frontends' 641; the panel's browser run 398; the
+    contractors' app 54, the store 173; the stack 115. And on that stack, as the API's own role of the database: money that went out
+    recorded with a category, and refused without one.
+
 ## Phase 10 — Worker and contractor app, and SMS
 
 - **10.2 OTP login.** Phone + code for contractors, rate limits, lock on abuse. *Done when:*

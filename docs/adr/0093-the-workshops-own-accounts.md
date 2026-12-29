@@ -42,7 +42,8 @@ paid in cash is the workshop's own word, of 1405/09/06 (ADR 0039).
 3. **Four kinds of row** (and a fifth, a contractor's payment, in point 26): the opening balance, money that came in, money that went out,
    and one side of a transfer. The kind gives the sign,
    and the amount is typed positive (ADR 0037). Money that came in or went out says what it was, because until sales (Phase 8) and
-   expenses (7.3) are built, that sentence is all there is to tell it by.
+   expenses (7.3) are built, that sentence is all there is to tell it by. Since 7.3 money that went out names a category, and says more
+   only when there is more (ADR 0096).
 4. **A row is never changed or deleted.** A mistake is taken back by a row of the same account, kind and day with the amount
    negated, and with why. It keeps the day so that what was in the account on any day comes out right.
 5. **An account below zero is told and not refused.** It says that something was not written, and refusing the row would leave out
@@ -152,6 +153,7 @@ other, written or taken back; `guard_money_account_first_day` keeps the day an a
 Since 7.1c three more, asked as the save ends because the rows of the two accounts are written one after the other: a transfer names
 its account and is a row of it, unless sent before that account was added; such a row is a contractor's entry of the same amount and
 day; and taken back in one account, it is taken back in the other. Rolling that migration back refuses while a transfer names an account.
+Since 7.3 one more, of money that went out: its category (ADR 0096, with what it adds to the routes and the tables below).
 
 ```
 GET  /panel/money-accounts                                     every account with what is in it
@@ -183,8 +185,8 @@ contractor's account.
 
 ## Not decided here
 
-- **The bank's fee of a payment**, a row «پول رفت» until the expenses (7.3) give it a category.
-- **What the money was for, as a list to pick from**: the expenses' categories (7.3).
+- **The bank's fee of a payment**, a row «پول رفت» until the expenses (7.3) give it a category. Given on 1405/10/08 (ADR 0096).
+- **What the money was for, as a list to pick from**: the expenses' categories (7.3). Decided on 1405/10/08 (ADR 0096).
 - **The day's count of the cash.**
 - **The rows read from the bank itself.** The developer asked for it on 1405/10/07, on seeing 7.1c: typed by hand, the accounts are
   «خیلی فایده نداره». What is written here is what such a list would be matched to (docs/ROADMAP.md, 7.1d).

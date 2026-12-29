@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using Yalfan.Application.Common;
 using Yalfan.Application.Common.Handlers;
 using Yalfan.Domain.Common;
@@ -7,12 +8,19 @@ using Yalfan.Domain.Ledger;
 namespace Yalfan.Application.Ledger.RecordMoneyMovement;
 
 /// <summary>
-/// Money that came into an account or went out of it, typed by hand with what it was (task 7.1, ADR 0093): the day it
-/// moved, and the account's revision the page was showing. Until sales and expenses are in the system this is how they
-/// reach the account.
+/// Money that came into an account or went out of it, typed by hand (task 7.1, ADR 0093): the day it moved, and the
+/// account's revision the page was showing. Money that came in says what it was in <paramref name="Reason"/>, until sales
+/// are in the system. Money that went out names its <paramref name="ExpenseCategoryId"/> (task 7.3, ADR 0096), and may say
+/// more.
 /// </summary>
 public sealed record RecordMoneyMovementCommand(
-    Guid AccountId, int? Revision, MoneyMovementKind? Kind, long? Amount, DateOnly? OccurredOn, string? Reason);
+    Guid AccountId,
+    int? Revision,
+    MoneyMovementKind? Kind,
+    long? Amount,
+    DateOnly? OccurredOn,
+    string? Reason,
+    Guid? ExpenseCategoryId);
 
 public sealed class RecordMoneyMovementValidator : AbstractValidator<RecordMoneyMovementCommand>
 {
@@ -22,7 +30,17 @@ public sealed class RecordMoneyMovementValidator : AbstractValidator<RecordMoney
         RuleFor(command => command.Kind).NotNull().Must(kind => kind is MoneyMovementKind.In or MoneyMovementKind.Out);
         RuleFor(command => command.Amount).Amount();
         RuleFor(command => command.OccurredOn).NotNull();
-        RuleFor(command => command.Reason).Reason();
+
+        When(command => command.Kind == MoneyMovementKind.Out, () =>
+        {
+            RuleFor(command => command.ExpenseCategoryId).NotNull();
+            RuleFor(command => command.Reason).MaximumLength(MoneyMovement.ReasonMaxLength);
+        }).Otherwise(() =>
+        {
+            // A category of money that came in is a mistake of the caller's: told, and not left out in silence.
+            RuleFor(command => command.ExpenseCategoryId).Null();
+            RuleFor(command => command.Reason).Reason();
+        });
     }
 }
 
@@ -38,15 +56,24 @@ internal sealed class RecordMoneyMovementHandler(IAppDbContext db, IClock clock)
             return account.Error;
         }
 
-        var movement = MoneyMovement.ForTyped(
-            account.Value,
-            command.Kind!.Value,
-            Money.Rial(command.Amount!.Value),
-            command.OccurredOn!.Value,
-            command.Reason,
-            revision + 1,
-            clock.Today,
-            clock.UtcNow);
+        var (amount, day) = (Money.Rial(command.Amount!.Value), command.OccurredOn!.Value);
+        Result<MoneyMovement> movement;
+        if (command.Kind == MoneyMovementKind.In)
+        {
+            movement = MoneyMovement.ForIn(account.Value, amount, day, command.Reason, revision + 1, clock.Today, clock.UtcNow);
+        }
+        else
+        {
+            var category = await db.ExpenseCategories.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.Id == command.ExpenseCategoryId, cancellationToken);
+            if (category is null)
+            {
+                return ExpenseCategoryErrors.NotFound;
+            }
+
+            movement = MoneyMovement.ForOut(
+                account.Value, category, amount, day, command.Reason, revision + 1, clock.Today, clock.UtcNow);
+        }
 
         return movement.IsFailure
             ? movement.Error

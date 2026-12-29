@@ -7,8 +7,9 @@ namespace Yalfan.Infrastructure.Persistence.Configurations;
 /// <summary>
 /// What came into each of the workshop's own accounts and went out of it (task 7.1, ADR 0093). The table's trigger refuses
 /// an UPDATE, a DELETE and a TRUNCATE, a row out of turn or of a day before its account was added, a second opening balance
-/// while one stands, and one that takes back a row it does not undo; others, asked as the save ends, refuse one side of a
-/// transfer without the other, and a contractor's payment here without its entry in the contractor's account.
+/// while one stands, and one that takes back a row it does not undo; another refuses money that went out without its expense
+/// category; others, asked as the save ends, refuse one side of a transfer without the other, and a contractor's payment here
+/// without its entry in the contractor's account.
 /// </summary>
 internal sealed class MoneyMovementConfiguration : IEntityTypeConfiguration<MoneyMovement>
 {
@@ -27,8 +28,13 @@ internal sealed class MoneyMovementConfiguration : IEntityTypeConfiguration<Mone
             table.HasCheckConstraint("ck_money_movements_currency", "currency = 'IRR'");
             table.HasCheckConstraint("ck_money_movements_number", "number > 0");
 
-            // Exactly on money typed by hand (what for) and on a row that takes another back (why), and never blank.
-            table.HasCheckConstraint("ck_money_movements_reason", "(reason IS NOT NULL) = (reverses_id IS NOT NULL OR kind IN ('In', 'Out'))");
+            // Always on money that came in (what it was) and on a row that takes another back (why). Money that went out says
+            // it by its category, and may say more; what was typed before the categories has the words alone (the trigger
+            // refuses that from now on). Nothing else has one, and it is never blank.
+            table.HasCheckConstraint(
+                "ck_money_movements_reason",
+                "CASE WHEN reverses_id IS NOT NULL OR kind = 'In' THEN reason IS NOT NULL "
+                + "WHEN kind = 'Out' THEN reason IS NOT NULL OR expense_category_id IS NOT NULL ELSE reason IS NULL END");
             table.HasCheckConstraint("ck_money_movements_reason_not_blank", "reason ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_money_movements_not_self", "reverses_id IS NULL OR reverses_id <> id");
 
@@ -41,6 +47,7 @@ internal sealed class MoneyMovementConfiguration : IEntityTypeConfiguration<Mone
             // A payment names the money sent to the contractor's IBAN; the row that takes it back sends none (ADR 0039).
             table.HasCheckConstraint(
                 "ck_money_movements_payment", "(kind = 'Payment' AND reverses_id IS NULL) = (bank_transfer_id IS NOT NULL)");
+            table.HasCheckConstraint("ck_money_movements_expense_category", "kind = 'Out' OR expense_category_id IS NULL");
         });
         builder.HasKey(movement => movement.Id);
         builder.Property(movement => movement.Id).ValueGeneratedNever();
@@ -67,6 +74,10 @@ internal sealed class MoneyMovementConfiguration : IEntityTypeConfiguration<Mone
         // Restrict, and unique: a transfer leaves one account, once.
         builder.HasOne<BankTransfer>().WithMany().HasForeignKey(movement => movement.BankTransferId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(movement => movement.BankTransferId).IsUnique().HasFilter("bank_transfer_id IS NOT NULL");
+
+        // Restrict: a category is only switched off (ADR 0022), never deleted from under its rows.
+        builder.HasOne<ExpenseCategory>().WithMany().HasForeignKey(movement => movement.ExpenseCategoryId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(movement => movement.ExpenseCategoryId).HasFilter("expense_category_id IS NOT NULL");
 
         // Restrict, and unique: a row is taken back once, even by two saves at the same moment.
         builder.HasOne<MoneyMovement>().WithMany().HasForeignKey(movement => movement.ReversesId).OnDelete(DeleteBehavior.Restrict);

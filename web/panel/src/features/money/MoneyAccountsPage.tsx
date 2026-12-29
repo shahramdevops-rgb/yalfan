@@ -6,12 +6,12 @@ import { t } from '../../shared/i18n/fa';
 import { DataTable, type Column } from '../../shared/ui/DataTable';
 import { PlusIcon } from '../../shared/ui/icons';
 import { ButtonLink } from '../../shared/ui/Links';
-import { PageHeader } from '../../shared/ui/PageHeader';
 import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { useSession } from '../auth/useSession';
 import { AccountBalance } from './AccountBalance';
 import { inAll, maySeeMoney, moneyAccountAddress, moneyAddress } from './money';
 import { moneyApi, moneyListKey, type MoneyAccount } from './moneyApi';
+import { MoneyHeader } from './MoneyHeader';
 
 const columns: Column<MoneyAccount>[] = [
   { header: t('moneyAccounts.columnName'), place: 'title', cell: ({ name }) => name },
@@ -42,9 +42,7 @@ function Accounts() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <PageHeader
-        title={t('moneyAccounts.title')}
-        hint={t('moneyAccounts.hint')}
+      <MoneyHeader
         actions={
           <ButtonLink to={`${moneyAddress}/new`}>
             <PlusIcon />

@@ -1,6 +1,7 @@
 import { api } from '../../shared/api/client';
 import { unwrap } from '@yalfan/shared/api/request';
 import type { components } from '../../shared/api/schema';
+import { expenseCategoriesApi } from './categoriesApi';
 
 type Schemas = components['schemas'];
 
@@ -11,12 +12,16 @@ export type MoneyAccountKind = Schemas['MoneyAccountKind'];
 /** What an account's page saves together: it changes one and sends the other as it is. */
 export type MoneyAccountFields = Pick<MoneyAccount, 'name' | 'kind'>;
 
-/** Money that came in or went out, in Rial, on the day it moved, and what it was. */
+/**
+ * Money that came in or went out, in Rial, on the day it moved, and what it was: in words when it came in, by its
+ * category when it went out, with words only where they are needed (ADR 0096).
+ */
 export interface NewMovement {
   kind: 'in' | 'out';
   amount: number;
   occurredOn: string;
-  reason: string;
+  reason: string | null;
+  expenseCategoryId: string | null;
 }
 
 /** Money moved to another of the workshop's own accounts. */
@@ -38,16 +43,18 @@ const movements = (id: string, page: number) =>
 export const moneyApi = {
   list: () => unwrap(api.GET('/panel/money-accounts')),
   /**
-   * What an account's page shows: the account, its last rows, and the other accounts, which money can go to. The rows
-   * are read first, so a row landing meanwhile is in the balance and not among them, never the other way round.
+   * What an account's page shows: the account, its last rows, the other accounts, which money can go to, and what it can
+   * go on. The rows are read first, so a row landing meanwhile is in the balance and not among them, never the other way
+   * round.
    */
   read: async (id: string) => {
     const latest = await movements(id, 1);
-    const [account, all] = await Promise.all([
+    const [account, all, categories] = await Promise.all([
       unwrap(api.GET('/panel/money-accounts/{id}', at(id))),
       unwrap(api.GET('/panel/money-accounts')),
+      expenseCategoriesApi.list(),
     ]);
-    return { account, latest, others: all.filter((each) => each.id !== id) };
+    return { account, latest, others: all.filter((each) => each.id !== id), categories };
   },
   movements,
   create: (fields: MoneyAccountFields & { openingBalance: number }) =>

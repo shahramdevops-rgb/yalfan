@@ -276,7 +276,7 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/translations.spec.ts`, its texts in Arabic and English and a fabric's, ADR 0084;
   `screens/help.spec.ts`, the how-to, ADR 0091, and asking its assistant, ADR 0092;
   `screens/materials.spec.ts`, a new material and its own page, and `screens/stock.spec.ts`, what was bought and counted of it, ADR 0004;
-  `screens/money.spec.ts`, the workshop's own bank accounts and cash, ADR 0093 (which of them a payment left is in `account.spec.ts`);
+  `screens/money.spec.ts`, the workshop's own bank accounts and cash, ADR 0093, and what its money goes on, ADR 0096 (which of them a payment left is in `account.spec.ts`);
   `screens/line.spec.ts`, a lost line, no figure of an earlier visit shown as today's, ADR 0094, in the contractors' app as well;
   `screens/store-notes.spec.ts`, the care, delivery and returns texts under every bag, ADR 0095;
   `screens/store-page.spec.ts`, the workshop's own photos on the store's first page, ADR 0087; the sample's photos are

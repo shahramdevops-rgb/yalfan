@@ -15,7 +15,14 @@ import {
   refusedAt,
 } from './money';
 
-const row = { kind: 'in', amount: 500, reverses: null, otherAccount: null, payment: null } as const;
+const row = {
+  kind: 'in',
+  amount: 500,
+  reverses: null,
+  otherAccount: null,
+  payment: null,
+  expenseCategory: null,
+} as const;
 const cash = { id: 'cash', name: 'صندوق' };
 
 describe('the accounts', () => {
@@ -52,7 +59,10 @@ describe('a row', () => {
 
   it('is named by what it is, a transfer by the other account and its direction', () => {
     expect(movementTitle(row)).toBe('ورود پول');
-    expect(movementTitle({ ...row, kind: 'out', amount: -500 })).toBe('خروج پول');
+    // Money that went out by what it went on, and by no more than that when nothing was said of it.
+    const out = { ...row, kind: 'out', amount: -500 } as const;
+    expect(movementTitle({ ...out, expenseCategory: { name: 'اجاره' } })).toBe('اجاره');
+    expect(movementTitle(out)).toBe('خروج پول');
     expect(movementTitle({ ...row, kind: 'opening' })).toBe('موجودی روز اول');
     expect(movementTitle({ ...row, kind: 'transfer', amount: -500, otherAccount: cash })).toBe('انتقال به صندوق');
     expect(movementTitle({ ...row, kind: 'transfer', otherAccount: cash })).toBe('انتقال از صندوق');
@@ -138,6 +148,16 @@ describe('a refusal', () => {
     expect(
       refusedAt({ code: 'validation.failed', errors: [{ field: 'amount', code: 'ledger.amount_too_large' }] }),
     ).toEqual({ field: 'amount', code: 'ledger.amount_too_large' });
+  });
+
+  it('of a category is said beside the categories', () => {
+    expect(refusedAt({ code: 'expense_category.not_found' })).toEqual({
+      field: 'expenseCategoryId',
+      code: 'expense_category.not_found',
+    });
+    expect(
+      refusedAt({ code: 'validation.failed', errors: [{ field: 'expenseCategoryId', code: 'validation.required' }] }),
+    ).toEqual({ field: 'expenseCategoryId', code: 'validation.required' });
   });
 
   it('is said of the whole form when it is of no field', () => {

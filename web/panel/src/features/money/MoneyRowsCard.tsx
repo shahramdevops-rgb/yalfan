@@ -98,7 +98,7 @@ interface EntryProps {
  * account, where it was recorded and where it is taken back.
  */
 function Entry({ movement, disabled, onTakeBack }: EntryProps) {
-  const { reverses, reversedBy, reason, otherAccount, payment } = movement;
+  const { reverses, reversedBy, reason, otherAccount, payment, expenseCategory } = movement;
   const title = movementTitle(movement);
   const date = formatDay(movement.occurredOn);
 
@@ -120,7 +120,10 @@ function Entry({ movement, disabled, onTakeBack }: EntryProps) {
       </span>
       {reason !== null && (
         <span className="text-sm text-muted">
-          {t(reverses === null ? 'account.for' : 'workOrder.reason', { reason })}
+          {/* Under a category's name the words are more about it («اجاره»، «آذر»), not what the money was for. */}
+          {reverses === null && expenseCategory
+            ? reason
+            : t(reverses === null ? 'account.for' : 'workOrder.reason', { reason })}
         </span>
       )}
       {reverses === null && payment?.bankReference && (

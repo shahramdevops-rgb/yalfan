@@ -87,6 +87,9 @@ public interface IAppDbContext
     /// <summary>What came into each and went out of it: append-only rows, a mistake taken back by a row of its own (ADR 0093).</summary>
     DbSet<MoneyMovement> MoneyMovements { get; }
 
+    /// <summary>What money that went out was for: the rent, the bills, cloth (ADR 0096).</summary>
+    DbSet<ExpenseCategory> ExpenseCategories { get; }
+
     /// <summary>Every SMS handed to the provider and what it said, never the text (ADR 0044).</summary>
     DbSet<SentSms> SentSms { get; }
 

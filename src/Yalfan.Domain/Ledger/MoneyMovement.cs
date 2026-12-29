@@ -22,6 +22,10 @@ namespace Yalfan.Domain.Ledger;
 /// A contractor's advance or payment is a row too (task 7.1c), saved with its entry in the contractor's account and taken
 /// back with it, never here alone.
 /// </para>
+/// <para>
+/// Money that went out names what it was for, one of the workshop's expense categories (task 7.3, ADR 0096), and so does
+/// the row that takes it back, so the rows of a category add up to what was spent on it.
+/// </para>
 /// </summary>
 public sealed class MoneyMovement : Entity
 {
@@ -49,7 +53,8 @@ public sealed class MoneyMovement : Entity
         Guid? transferId = null,
         Guid? otherAccountId = null,
         Guid? reversesId = null,
-        Guid? bankTransferId = null)
+        Guid? bankTransferId = null,
+        Guid? expenseCategoryId = null)
     {
         if (number < 1)
         {
@@ -67,6 +72,7 @@ public sealed class MoneyMovement : Entity
         OtherAccountId = otherAccountId;
         ReversesId = reversesId;
         BankTransferId = bankTransferId;
+        ExpenseCategoryId = expenseCategoryId;
     }
 
     public Guid AccountId { get; private init; }
@@ -88,8 +94,8 @@ public sealed class MoneyMovement : Entity
     public DateTimeOffset RecordedAt { get; private init; }
 
     /// <summary>
-    /// What money typed by hand was for, or why a row was taken back; set exactly on those. An opening balance, a transfer
-    /// and a payment say it themselves.
+    /// What money that came in was, or why a row was taken back; always set on those. Of money that went out it is what the
+    /// category's name leaves unsaid, and may be null. An opening balance, a transfer and a payment say it themselves.
     /// </summary>
     public string? Reason { get; private init; }
 
@@ -107,6 +113,12 @@ public sealed class MoneyMovement : Entity
     /// back, which sends no money (ADR 0039 point 5).
     /// </summary>
     public Guid? BankTransferId { get; private init; }
+
+    /// <summary>
+    /// What money that went out was for, on the row that takes it back too; null on every other kind, and on what was typed
+    /// before the categories were there.
+    /// </summary>
+    public Guid? ExpenseCategoryId { get; private init; }
 
     public bool IsReversal => ReversesId is not null;
 
@@ -128,13 +140,11 @@ public sealed class MoneyMovement : Entity
     }
 
     /// <summary>
-    /// <paramref name="amount"/>, more than zero, came into <paramref name="account"/> or went out of it on
-    /// <paramref name="occurredOn"/>, for <paramref name="reason"/>. Nothing is measured against what is in the account:
-    /// a row that takes it below zero says that another one was not written, and refused, it would be left out too.
+    /// <paramref name="amount"/>, more than zero, came into <paramref name="account"/> on <paramref name="occurredOn"/>, and
+    /// <paramref name="reason"/> says what it was.
     /// </summary>
-    public static Result<MoneyMovement> ForTyped(
+    public static Result<MoneyMovement> ForIn(
         MoneyAccount account,
-        MoneyMovementKind kind,
         Money amount,
         DateOnly occurredOn,
         string? reason,
@@ -142,33 +152,60 @@ public sealed class MoneyMovement : Entity
         DateOnly today,
         DateTimeOffset recordedAt)
     {
-        ArgumentNullException.ThrowIfNull(account);
-
-        if (kind is not (MoneyMovementKind.In or MoneyMovementKind.Out))
+        var typed = CheckTyped(account, amount, occurredOn, today);
+        if (typed.IsFailure)
         {
-            throw new ArgumentException("Only money that came in or went out is typed by hand.", nameof(kind));
+            return typed.Error;
         }
 
-        var checkedAmount = CheckAmount(amount);
-        if (checkedAmount.IsFailure)
+        var what = CheckReason(reason);
+        if (what.IsFailure)
         {
-            return checkedAmount.Error;
+            return what.Error;
         }
 
-        var day = CheckDay(occurredOn, today, account);
-        if (day.IsFailure)
+        return new MoneyMovement(account.Id, MoneyMovementKind.In, amount, occurredOn, number, recordedAt, what.Value);
+    }
+
+    /// <summary>
+    /// <paramref name="amount"/>, more than zero, went out of <paramref name="account"/> on <paramref name="occurredOn"/> for
+    /// <paramref name="category"/>, and <paramref name="reason"/> may say more; it must when the category's name says nothing.
+    /// Nothing is measured against what is in the account: a row that takes it below zero says that another one was not
+    /// written, and refused, it would be left out too. Nor is a category refused that was switched off since the page was
+    /// opened: the money went for it all the same.
+    /// </summary>
+    public static Result<MoneyMovement> ForOut(
+        MoneyAccount account,
+        ExpenseCategory category,
+        Money amount,
+        DateOnly occurredOn,
+        string? reason,
+        int number,
+        DateOnly today,
+        DateTimeOffset recordedAt)
+    {
+        ArgumentNullException.ThrowIfNull(category);
+
+        var typed = CheckTyped(account, amount, occurredOn, today);
+        if (typed.IsFailure)
         {
-            return day.Error;
+            return typed.Error;
         }
 
-        var why = CheckReason(reason);
-        if (why.IsFailure)
+        string? more = null;
+        if (category.NeedsReason || !string.IsNullOrWhiteSpace(reason))
         {
-            return why.Error;
+            var why = CheckReason(reason);
+            if (why.IsFailure)
+            {
+                return why.Error;
+            }
+
+            more = why.Value;
         }
 
-        var signed = kind == MoneyMovementKind.In ? amount : amount.Negate();
-        return new MoneyMovement(account.Id, kind, signed, occurredOn, number, recordedAt, why.Value);
+        return new MoneyMovement(
+            account.Id, MoneyMovementKind.Out, amount.Negate(), occurredOn, number, recordedAt, more, expenseCategoryId: category.Id);
     }
 
     /// <summary>
@@ -275,7 +312,17 @@ public sealed class MoneyMovement : Entity
         }
 
         return new MoneyMovement(
-            AccountId, Kind, Amount.Negate(), OccurredOn, number, recordedAt, why.Value, transferId, OtherAccountId, Id);
+            AccountId,
+            Kind,
+            Amount.Negate(),
+            OccurredOn,
+            number,
+            recordedAt,
+            why.Value,
+            transferId,
+            OtherAccountId,
+            Id,
+            expenseCategoryId: ExpenseCategoryId);
     }
 
     /// <summary>More than zero, since the row gives its direction, and at most 15 digits. Another currency is a bug (ADR 0002).</summary>
@@ -294,6 +341,15 @@ public sealed class MoneyMovement : Entity
         }
 
         return amount.Amount > MaxAmount ? LedgerErrors.AmountTooLarge : Result.Success();
+    }
+
+    /// <summary>The amount and the day of money typed by hand.</summary>
+    private static Result CheckTyped(MoneyAccount account, Money amount, DateOnly occurredOn, DateOnly today)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        var checkedAmount = CheckAmount(amount);
+        return checkedAmount.IsFailure ? checkedAmount : CheckDay(occurredOn, today, account);
     }
 
     private static Result CheckDay(DateOnly occurredOn, DateOnly today, params ReadOnlySpan<MoneyAccount> accounts)

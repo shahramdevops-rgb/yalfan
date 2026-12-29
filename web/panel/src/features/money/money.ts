@@ -33,10 +33,15 @@ type Direction = Pick<MoneyMovement, 'amount' | 'reverses'>;
  */
 export const cameIn = ({ amount, reverses }: Direction) => amount > 0 === (reverses === null);
 
-/** What a row is: «ورود پول», «انتقال به صندوق», «پرداخت به …»; one that takes another back is named by the other. */
+/**
+ * What a row is: «ورود پول», «اجاره», «انتقال به صندوق», «پرداخت به …»; one that takes another back is named by the
+ * other. Money that went out is named by its category (ADR 0096), and by no more than that when it was written before
+ * there were any.
+ */
 export function movementTitle(
   movement: Direction &
     Pick<MoneyMovement, 'kind' | 'otherAccount'> & {
+      expenseCategory: Pick<NonNullable<MoneyMovement['expenseCategory']>, 'name'> | null;
       payment: Pick<NonNullable<MoneyMovement['payment']>, 'kind' | 'fullName'> | null;
     },
 ): string {
@@ -46,7 +51,7 @@ export function movementTitle(
     case 'in':
       return t('moneyRows.in');
     case 'out':
-      return t('moneyRows.out');
+      return movement.expenseCategory?.name ?? t('moneyRows.out');
     case 'transfer':
       return t(cameIn(movement) ? 'moneyRows.transferFrom' : 'moneyRows.transferTo', {
         name: movement.otherAccount?.name ?? '',
@@ -127,7 +132,15 @@ export const reasonMaxLength = 200;
 
 /** The field of a form a refusal belongs to, said beside it; `form` is the whole of it. */
 export type MoneyField =
-  'name' | 'kind' | 'openingBalance' | 'amount' | 'occurredOn' | 'toAccountId' | 'reason' | 'form';
+  | 'name'
+  | 'kind'
+  | 'openingBalance'
+  | 'amount'
+  | 'occurredOn'
+  | 'toAccountId'
+  | 'expenseCategoryId'
+  | 'reason'
+  | 'form';
 
 const refusedField: Readonly<Record<string, MoneyField>> = {
   'money_account.name_required': 'name',
@@ -138,6 +151,7 @@ const refusedField: Readonly<Record<string, MoneyField>> = {
   'money_account.occurred_before_opening': 'occurredOn',
   'money_account.other_account_not_found': 'toAccountId',
   'money_account.same_account': 'toAccountId',
+  'expense_category.not_found': 'expenseCategoryId',
   'ledger.amount_not_positive': 'amount',
   'ledger.amount_too_large': 'amount',
   'ledger.reason_required': 'reason',
@@ -151,6 +165,7 @@ const apiFields: readonly string[] = [
   'amount',
   'occurredOn',
   'toAccountId',
+  'expenseCategoryId',
   'reason',
 ] satisfies MoneyField[];
 

@@ -3,14 +3,15 @@ import { magnitude } from '@yalfan/shared/format/balance';
 import { formatDay } from '@yalfan/shared/format/dates';
 import { formatRial } from '@yalfan/shared/format/money';
 import { accountAddress } from '../src/features/ledger/account';
+import { expenseCategoriesAddress, inOrder } from '../src/features/money/categories';
 import { moneyAccountAddress, moneyAddress, movementTitle } from '../src/features/money/money';
 import { errorMessage, t } from '../src/shared/i18n/fa';
 import { onPage, onWholePixel, recordRequests } from './open';
 import * as sample from './sample';
 
 // Behaviour tests of the workshop's own accounts (task 7.1b, ADR 0093): money that came in, went out or went to another
-// account, a row taken back, an opening balance written again, a page that has gone stale, and nobody but the owner and
-// the manager. The names are one word each, which is how scripts/check.ps1 names a failed one.
+// account, what it went on (task 7.3, ADR 0096), a row taken back, an opening balance written again, a page that has gone
+// stale, and nobody but the owner and the manager. The names are one word each, which is how scripts/check.ps1 names a failed one.
 
 const [bank, till, saman, old] = sample.moneyAccounts as [
   sample.SampleMoneyAccount,
@@ -18,6 +19,11 @@ const [bank, till, saman, old] = sample.moneyAccounts as [
   sample.SampleMoneyAccount,
   sample.SampleMoneyAccount,
 ];
+const categoryOf = (which: sample.ExpenseKind, at = 0) =>
+  inOrder(sample.expenseCategories).filter((each) => each.kind === which)[at]!;
+const rent = categoryOf('expense');
+const other = categoryOf('other');
+const personal = categoryOf('personal');
 const path = (account: sample.SampleMoneyAccount) => moneyAccountAddress(account.id);
 
 const recordButton = (page: Page) => page.getByRole('button', { name: t('moneyForm.open'), exact: true });
@@ -27,7 +33,9 @@ const kind = (page: Page, which: 'in' | 'out' | 'transfer') => chip(page, t(`mon
 const save = (page: Page, which: 'in' | 'out' | 'transfer') =>
   form(page).getByRole('button', { name: t(`moneyForm.save.${which}`) });
 const amount = (page: Page) => page.getByRole('textbox', { name: t('pay.amount') });
-const reason = (page: Page, which: 'in' | 'out') => page.getByLabel(t(`moneyForm.reason.${which}`));
+/** Why, in words: of money that came in, of «متفرقه», and of any other category, which says enough without them. */
+const reason = (page: Page, which: 'in' | 'other' | 'more') =>
+  page.getByRole('textbox', { name: t(`moneyForm.reason.${which}`), exact: true });
 /** What is in the account, at the top of its page. */
 const balance = (page: Page) => page.getByRole('definition').first();
 /** What will be in it, in the open form. */
@@ -47,12 +55,12 @@ const takeBackButton = (page: Page, row: sample.SampleMoneyAccount['rows'][numbe
     })
     .filter({ visible: true });
 
-/** What was sent to the accounts, in order: the path's last word and the body. */
-function recordWrites(page: Page): unknown[] {
+/** What was sent to the accounts, or to the address given, in order: the path's last word and the body. */
+function recordWrites(page: Page, to = '/panel/money-accounts'): unknown[] {
   const sent: unknown[] = [];
   page.on('request', (request) => {
     const address = new URL(request.url()).pathname;
-    if (request.method() !== 'GET' && address.startsWith('/panel/money-accounts')) {
+    if (request.method() !== 'GET' && address.startsWith(to)) {
       sent.push([address.split('/').at(-1), request.postDataJSON()]);
     }
   });
@@ -80,7 +88,8 @@ test('money-out', async ({ page, isMobile }) => {
   await onPage(page, path(bank), bank.name, async () => {
     await expect(balance(page)).toContainText(formatRial(903_500_000));
 
-    // From the keyboard alone: what happened, with nothing chosen, then the amount, the day as it stands, what for.
+    // From the keyboard alone: what happened, with nothing chosen, then what it went on, with nothing chosen either, the
+    // amount, the day as it stands, and a word about it for whoever wants one.
     await recordButton(page).focus();
     await page.keyboard.press('Enter');
     await expect(kind(page, 'in')).toBeFocused();
@@ -88,29 +97,232 @@ test('money-out', async ({ page, isMobile }) => {
     await expect(amount(page)).toHaveCount(0);
     await page.keyboard.press('Tab');
     await page.keyboard.press('Space');
-    await expect(amount(page)).toBeFocused();
+    await expect(chip(page, rent.name)).toBeFocused();
+    await expect(chip(page, rent.name)).toHaveAttribute('aria-pressed', 'false');
     await expect(form(page).getByText(t('moneyForm.notPayments'))).toBeVisible();
+    await expect(amount(page)).toHaveCount(0);
+    await expect(save(page, 'out')).toHaveCount(0);
+    await page.keyboard.press('Space');
+    await expect(amount(page)).toBeFocused();
     await page.keyboard.type('15500000');
     await expect(after(page)).toContainText(formatRial(888_000_000));
     for (let press = 0; press < 4; press++) {
       await page.keyboard.press('Enter');
     }
 
-    await expect(reason(page, 'out')).toBeFocused();
-    await page.keyboard.type('قبض گاز');
+    await expect(reason(page, 'more')).toBeFocused();
+    await page.keyboard.type('آذر');
     await page.keyboard.press('Enter');
     await expect(save(page, 'out')).toBeFocused();
     expect(sent).toEqual([]);
     await page.keyboard.press('Enter');
 
-    await expect(page.getByText(t('moneyForm.done', { title: t('moneyRows.out') }))).toBeVisible();
+    await expect(page.getByText(t('moneyForm.done', { title: rent.name }))).toBeVisible();
     await expect(balance(page)).toContainText(formatRial(888_000_000));
-    await expect(rows(page).nth(1)).toContainText(t('account.for', { reason: 'قبض گاز' }));
+    await expect(rows(page).nth(1)).toContainText(rent.name);
+    await expect(rows(page).nth(1)).toContainText('آذر');
     await expect(recordButton(page)).toBeFocused();
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(sent).toEqual([
-      ['movements', { revision: 9, kind: 'out', amount: 15_500_000, occurredOn: sample.today, reason: 'قبض گاز' }],
+      [
+        'movements',
+        {
+          revision: 9,
+          kind: 'out',
+          amount: 15_500_000,
+          occurredOn: sample.today,
+          reason: 'آذر',
+          expenseCategoryId: rent.id,
+        },
+      ],
     ]);
+  });
+});
+
+test('money-category', async ({ page }) => {
+  const sent = recordWrites(page);
+  // Written out, not worked out by the page's own code: the order of the alphabet, the two that are no ordinary expense last.
+  const offered = [
+    'اجاره',
+    'تعمیر چرخ',
+    'خرید پارچه و وسایل',
+    'دستمزد کارگران',
+    'قبض‌ها',
+    'کرایه و حمل',
+    'متفرقه',
+    'برداشت شخصی',
+  ];
+  const toList = page.getByRole('link', { name: t('moneyForm.categoryEdit') });
+
+  await onPage(page, path(bank), bank.name, async () => {
+    // What it went on is asked before the amount: those in use alone, «متفرقه» and what the owner took last, and the
+    // way to the list, which goes once one is pressed, or what is typed by then would be lost.
+    await recordButton(page).click();
+    await kind(page, 'out').click();
+    const asked = form(page).getByRole('group', { name: t('moneyForm.category') });
+    await expect(asked.getByRole('button')).toHaveText(offered);
+    await expect(toList).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(page).toHaveScreenshot('money-category.png', { fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+
+    // What the owner takes home is said to be no expense of the workshop's.
+    await chip(page, personal.name).click();
+    await expect(toList).toHaveCount(0);
+    await expect(form(page)).toContainText(t('moneyForm.personal'));
+    await amount(page).fill('3500000');
+    // Another one keeps the amount. «متفرقه» has to be said in words, and the others do not.
+    await chip(page, other.name).click();
+    await expect(form(page)).not.toContainText(t('moneyForm.personal'));
+    await expect(amount(page)).toHaveValue('۳٬۵۰۰٬۰۰۰');
+    await save(page, 'out').click();
+    await expect(form(page)).toContainText(t('moneyForm.reasonMissing'));
+    await expect(reason(page, 'other')).toBeFocused();
+    expect(sent).toEqual([]);
+    await chip(page, personal.name).click();
+    await expect(form(page)).not.toContainText(t('moneyForm.reasonMissing'));
+    await save(page, 'out').click();
+
+    await expect(page.getByText(t('moneyForm.done', { title: personal.name }))).toBeVisible();
+    await expect(balance(page)).toContainText(formatRial(900_000_000));
+    expect(sent).toEqual([
+      [
+        'movements',
+        {
+          revision: 9,
+          kind: 'out',
+          amount: 3_500_000,
+          occurredOn: sample.today,
+          reason: null,
+          expenseCategoryId: personal.id,
+        },
+      ],
+    ]);
+  });
+});
+
+test('money-words', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const sent = recordWrites(page);
+
+  await onPage(page, path(till), till.name, async () => {
+    // Typed as money that came in, and then seen to have gone out: the amount is the same, and what it was for is not,
+    // so it is neither left in the rent's optional box nor saved with it.
+    await recordButton(page).click();
+    await kind(page, 'in').click();
+    await amount(page).fill('2000000');
+    await reason(page, 'in').fill('فروش ده کیف');
+    await kind(page, 'out').click();
+    // The way to the list would lose what is typed, though none is pressed yet.
+    await expect(chip(page, rent.name)).toBeVisible();
+    await expect(page.getByRole('link', { name: t('moneyForm.categoryEdit') })).toHaveCount(0);
+    await chip(page, other.name).click();
+    await expect(reason(page, 'other')).toHaveValue('');
+    await reason(page, 'other').fill('ناهار کارگاه');
+    await chip(page, rent.name).click();
+    await expect(amount(page)).toHaveValue('۲٬۰۰۰٬۰۰۰');
+    await expect(reason(page, 'more')).toHaveValue('');
+    // Back to a question, back to its own words.
+    await kind(page, 'in').click();
+    await expect(reason(page, 'in')).toHaveValue('فروش ده کیف');
+    await kind(page, 'out').click();
+    await save(page, 'out').click();
+    await expect(page.getByText(t('moneyForm.done', { title: rent.name }))).toBeVisible();
+    expect(sent).toEqual([
+      [
+        'movements',
+        {
+          revision: 4,
+          kind: 'out',
+          amount: 2_000_000,
+          occurredOn: sample.today,
+          reason: null,
+          expenseCategoryId: rent.id,
+        },
+      ],
+    ]);
+  });
+});
+
+test('money-category-gone', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+
+  await onPage(page, path(till), till.name, async () => {
+    // One the API does not know, said beside them, with what was typed as it was.
+    await recordButton(page).click();
+    await kind(page, 'out').click();
+    await chip(page, rent.name).click();
+    await amount(page).fill('1000000');
+    await page.route('**/panel/money-accounts/*/movements', (route) =>
+      route.fulfill({ status: 404, json: { code: 'expense_category.not_found' } }),
+    );
+    await save(page, 'out').click();
+    await expect(form(page).getByRole('group', { name: t('moneyForm.category') })).toContainText(
+      errorMessage('expense_category.not_found'),
+    );
+    await expect(chip(page, rent.name)).toBeFocused();
+    await expect(amount(page)).toHaveValue('۱٬۰۰۰٬۰۰۰');
+
+    // None in use: nothing to press, and the way to the list, where one is switched on.
+    await page.unroute('**/panel/money-accounts/*/movements');
+    await page.route('**/panel/expense-categories', (route) =>
+      route.fulfill({ json: sample.expenseCategories.map((each) => ({ ...each, isActive: false })) }),
+    );
+    await page.reload();
+    await recordButton(page).click();
+    await kind(page, 'out').click();
+    await expect(form(page)).toContainText(t('moneyForm.categoryNone'));
+    await expect(save(page, 'out')).toHaveCount(0);
+    await page.unroute('**/panel/expense-categories');
+    await page.getByRole('link', { name: t('moneyForm.categoryEdit') }).click();
+    await expect(page).toHaveURL(new RegExp(`${expenseCategoriesAddress}$`));
+  });
+});
+
+test('money-categories', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const sent = recordWrites(page, '/panel/expense-categories');
+  const added = page.getByLabel(t('expenses.add'));
+  const tab = (name: string) => page.getByRole('navigation', { name: t('moneyAccounts.title') }).getByText(name);
+
+  await onPage(page, moneyAddress, bank.name, async () => {
+    // A tab of the same page, each marked at its own address alone.
+    await expect(tab(t('moneyAccounts.tab'))).toHaveAttribute('aria-current', 'page');
+    await tab(t('expenses.tab')).click();
+    await expect(tab(t('expenses.tab'))).toHaveAttribute('aria-current', 'page');
+    await expect(tab(t('moneyAccounts.tab'))).not.toHaveAttribute('aria-current');
+    await expect(page.getByRole('link', { name: t('moneyAccounts.new') })).toHaveCount(0);
+
+    // One already there, though switched off, is refused and stays typed; a new one is there at once.
+    await added.fill('کارمزد بانک');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(errorMessage('expense_category.name_taken'))).toBeVisible();
+    await expect(added).toHaveValue('کارمزد بانک');
+    await added.fill('بیمه');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('switch', { name: t('list.activeLabel', { name: 'بیمه' }) })).toBeChecked();
+
+    // Renamed where it stands, and one no longer used switched off, which is how it leaves the form.
+    await page.getByRole('button', { name: t('list.renameButton', { name: rent.name }) }).click();
+    await page.getByLabel(t('list.renameLabel', { name: rent.name })).fill('اجارهٔ کارگاه');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: t('list.renameButton', { name: 'اجارهٔ کارگاه' }) })).toBeVisible();
+    await page.getByRole('switch', { name: t('list.activeLabel', { name: 'تعمیر چرخ' }) }).click();
+    await expect(page.getByRole('switch', { name: t('list.activeLabel', { name: 'تعمیر چرخ' }) })).not.toBeChecked();
+    expect(sent).toEqual([
+      ['expense-categories', { name: 'کارمزد بانک' }],
+      ['expense-categories', { name: 'بیمه' }],
+      [rent.id, { name: 'اجارهٔ کارگاه' }],
+      ['deactivate', null],
+    ]);
+
+    await tab(t('moneyAccounts.tab')).click();
+    await page.getByRole('link', { name: bank.name }).filter({ visible: true }).first().click();
+    await recordButton(page).click();
+    await kind(page, 'out').click();
+    await expect(chip(page, 'بیمه')).toBeVisible();
+    await expect(chip(page, 'اجارهٔ کارگاه')).toBeVisible();
+    await expect(chip(page, 'تعمیر چرخ')).toHaveCount(0);
   });
 });
 
@@ -120,6 +332,7 @@ test('money-refused', async ({ page }) => {
   await onPage(page, path(till), till.name, async () => {
     await recordButton(page).click();
     await kind(page, 'out').click();
+    await chip(page, other.name).click();
     await save(page, 'out').click();
     await expect(form(page)).toContainText(t('pay.amountMissing'));
     await expect(form(page)).toContainText(t('moneyForm.reasonMissing'));
@@ -127,7 +340,7 @@ test('money-refused', async ({ page }) => {
 
     // More than there is: told, and not refused.
     await amount(page).fill('40000000');
-    await reason(page, 'out').fill('خرید زیپ');
+    await reason(page, 'other').fill('خرید پنکه');
     await expect(after(page)).toContainText(t('moneyAccounts.belowZero'));
     await expect(form(page)).toContainText(t('moneyForm.belowZero'));
 
@@ -647,12 +860,12 @@ test('money-roles', async ({ page, isMobile }) => {
       // Nothing of it for the operator: not in the menu, no page, and nothing asked of the API.
       await expect(page.getByRole('link', { name: t('nav.reports'), exact: true })).toBeVisible();
       await expect(inMenu).toHaveCount(0);
-      for (const address of [path(bank), `${moneyAddress}/new`]) {
+      for (const address of [path(bank), `${moneyAddress}/new`, expenseCategoriesAddress]) {
         await page.goto(address);
         await expect(page.getByText(t('notFound.title'))).toBeVisible();
       }
 
-      expect(sent.filter((each) => each.includes('money-accounts'))).toEqual([]);
+      expect(sent.filter((each) => /money-accounts|expense-categories/.test(each))).toEqual([]);
 
       await signedInAs('manager');
       await page.goto('/');

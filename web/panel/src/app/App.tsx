@@ -16,6 +16,7 @@ import { MaterialPage } from '../features/inventory/MaterialPage';
 import { MaterialsPage } from '../features/inventory/MaterialsPage';
 import { NewMaterialPage } from '../features/inventory/NewMaterialPage';
 import { AccountPage } from '../features/ledger/AccountPage';
+import { ExpenseCategoriesPage } from '../features/money/ExpenseCategoriesPage';
 import { MoneyAccountPage } from '../features/money/MoneyAccountPage';
 import { MoneyAccountsPage } from '../features/money/MoneyAccountsPage';
 import { NewMoneyAccountPage } from '../features/money/NewMoneyAccountPage';
@@ -68,6 +69,8 @@ const router = createBrowserRouter([
           // the manager, and the API refuses them.
           { path: 'money', element: <MoneyAccountsPage /> },
           { path: 'money/new', element: <NewMoneyAccountPage /> },
+          // What its money goes on (7.3, ADR 0096), a tab of the same page.
+          { path: 'money/categories', element: <ExpenseCategoriesPage /> },
           { path: 'money/:id', element: <MoneyAccountPage /> },
           { path: 'models', element: <ModelsPage /> },
           { path: 'models/new', element: <NewModelPage /> },

@@ -370,7 +370,7 @@ public sealed class PaymentAccountTests(ApiFactory factory) : IClassFixture<ApiF
         }
 
         // Only a payment names a transfer, and always.
-        foreach (var values in new[] { "@bank, 'Payment', -100, 'IRR', @today, 3, @now, null, null, null", "@bank, 'Out', -100, 'IRR', @today, 3, @now, @transfer, null, 'دلیل'" })
+        foreach (var values in new[] { "@bank, 'Payment', -100, 'IRR', @today, 3, @now, null, null, null", "@bank, 'In', 100, 'IRR', @today, 3, @now, @transfer, null, 'دلیل'" })
         {
             var refused = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(Transfer + Row(values)));
             Assert.Equal("ck_money_movements_payment", refused.ConstraintName);

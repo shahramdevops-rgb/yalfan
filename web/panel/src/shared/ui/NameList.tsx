@@ -24,6 +24,8 @@ interface NameListProps<T extends NamedItem> {
   onMove?: (from: number, to: number) => void;
   moving?: boolean;
   emptyText: string;
+  /** The longest name the API takes for this list. */
+  maxLength?: number;
   /** More about a row, on a line under its name: the kind of work of a model's outside part. */
   renderDetail?: (item: T) => ReactNode;
 }
@@ -40,6 +42,7 @@ export function NameList<T extends NamedItem>({
   onMove,
   moving = false,
   emptyText,
+  maxLength,
   renderDetail,
 }: NameListProps<T>) {
   if (items.length === 0) {
@@ -47,7 +50,13 @@ export function NameList<T extends NamedItem>({
   }
 
   const row = (item: T) => (
-    <Row item={item} onRename={onRename} onSetActive={onSetActive} detail={renderDetail?.(item)} />
+    <Row
+      item={item}
+      onRename={onRename}
+      onSetActive={onSetActive}
+      maxLength={maxLength}
+      detail={renderDetail?.(item)}
+    />
   );
 
   return (
@@ -82,11 +91,13 @@ function Row({
   item,
   onRename,
   onSetActive,
+  maxLength,
   detail,
 }: {
   item: NamedItem;
   onRename: NameListProps<NamedItem>['onRename'];
   onSetActive: NameListProps<NamedItem>['onSetActive'];
+  maxLength: number | undefined;
   detail?: ReactNode;
 }) {
   const [error, setError] = useState<string>();
@@ -106,7 +117,12 @@ function Row({
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <div className="flex min-h-10 items-center gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <InlineName value={item.name} onSave={(name) => onRename(item.id, name)} muted={!item.isActive} />
+          <InlineName
+            value={item.name}
+            onSave={(name) => onRename(item.id, name)}
+            maxLength={maxLength}
+            muted={!item.isActive}
+          />
           {!item.isActive && <StatusBadge>{t('list.inactive')}</StatusBadge>}
         </div>
         {onSetActive && (

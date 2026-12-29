@@ -131,7 +131,7 @@ this (only the colours are checked by a test); the review does.
 | `PagedTable` | A searched, paged list in a `DataTable`, with its loading, error and empty states and the `Pager` under it: the models, the contractors, the workers, the orders. `inactiveLabel` names an inactive row where «غیرفعال» is not the word (a closed order is «بسته») |
 | `SearchPicker` | One thing picked from many by typing a few letters: a model on a new order, a contractor given work (2.9), who brought work or the number of a work order (2.9b). Its list stands open under the box; the arrows move, Enter picks, Escape empties the box; once picked it shows in a box with «عوض کردن». The caller gives the items (searched on the server, or filtered in the page) and moves the focus on to its next field after a pick, never to «عوض کردن» (ADR 0034 point 17) |
 | `SearchField`, `Pager` | A long list's search box and its pages |
-| `TabLinks` | A page's tabs, each a link with its own address, so a reload, a bookmark and the back button open the same tab: the catalog's lists, the reports (ADR 0043 point 12). The page sends an unknown tab to its first one |
+| `TabLinks` | A page's tabs, each a link with its own address, so a reload, a bookmark and the back button open the same tab: the catalog's lists, the reports (ADR 0043 point 12), «بانک و صندوق» and what its money goes on (ADR 0096). Marked at its own address alone, not at one that begins with it. The page sends an unknown tab to its first one |
 | `ListSkeleton`, `LoadError` | A list still loading; a list that did not load, with «تلاش دوباره» |
 | `ConfirmDialog` | The question before a step its person cannot take back from the panel: removing an IBAN, switching off one's own login number. Says what happens and to which record; its button says what it does; «انصراف» has the focus (ADR 0030). `confirmVariant="primary"` when the step records something rather than takes it away: the summary before money is recorded (ADR 0039 point 27) |
 | `FormDialog` | A small form in a dialog, where an inset one cannot stand because the data table draws each row twice: taking an entry of an account back (ADR 0039 point 29). Stays open while it is saved, so its refusal is seen; `initialFocus` is its first field |
@@ -280,7 +280,7 @@ rules are added for it, because its people are not the office's:
   order's page, ADR 0035; `screens/store-page.spec.ts`, the photos of the store's first page, ADR 0087;
   `screens/store-notes.spec.ts`, the texts under every bag, ADR 0095;
   `screens/materials.spec.ts`, a new material and its own page, and `screens/stock.spec.ts`, what was bought and counted of it, ADR 0004;
-  `screens/money.spec.ts`, the workshop's own bank accounts and cash, ADR 0093;
+  `screens/money.spec.ts`, the workshop's own bank accounts and cash, ADR 0093, and what its money goes on, ADR 0096;
   `screens/line.spec.ts`, a lost line, where a new page whose numbers are acted on adds its address, ADR 0094;
   `screens/work-order.spec.ts`, moving, cancelling and credits on it, ADR 0036
   and ADR 0041; `screens/slip.spec.ts`, the printed slip, ADR 0003; `screens/account.spec.ts`, a
