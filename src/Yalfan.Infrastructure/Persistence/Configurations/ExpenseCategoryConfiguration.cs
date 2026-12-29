@@ -15,7 +15,16 @@ internal sealed class ExpenseCategoryConfiguration : IEntityTypeConfiguration<Ex
     {
         builder.ToTable(
             "expense_categories",
-            table => table.HasCheckConstraint("ck_expense_categories_kind", "kind IN ('Expense', 'Other', 'Personal')"));
+            table =>
+            {
+                table.HasCheckConstraint("ck_expense_categories_kind", "kind IN ('Expense', 'Other', 'Personal')");
+
+                // Reminded of from a day a month has, since a day that is known, and an expense alone (task 7.3c).
+                table.HasCheckConstraint(
+                    "ck_expense_categories_reminder",
+                    "CASE WHEN reminder_day IS NULL THEN reminded_since IS NULL "
+                    + "ELSE kind = 'Expense' AND reminder_day BETWEEN 1 AND 31 AND reminded_since IS NOT NULL END");
+            });
         builder.HasKey(category => category.Id);
         builder.Property(category => category.Id).ValueGeneratedNever();
         builder.Property(category => category.Name).HasMaxLength(ExpenseCategory.NameMaxLength).IsRequired();

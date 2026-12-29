@@ -222,7 +222,11 @@ today's (ADR 0094).
 out says what for with one press, from a list the workshop keeps (ADR 0096). In its plan each month's spending (7.3b) and the expenses that
 come again (7.3c) were split from it.
 **7.3b done the same day**: what each month cost and on what, beside the month before it, a tab of «بانک و صندوق» (ADR 0096 points 12 to
-20). **Next in Phase 7: 7.3c**, the expenses that come again, while 7.1d still waits for the owner's bank.
+20).
+**7.3c done the same day**: the rent and whatever else comes every month is reminded of from its own day on, on the dashboard and in the
+month itself (ADR 0096 points 21 to 29). **Phase 7 then has nothing free to start**: 7.1d waits for the owner's bank, 7.2 for the customers
+and the suppliers, and 7.4 and 7.5 for the cheques. **The how-to is nearly full**: 21,838 letters of the 22,000 that go to the assistant with
+each question, so the next task with a piece of its own opens ADR 0092's point on it first.
 After the release, 11.7 (the store public) at his word, and it comes before eNamad: «برای گرفتن اینماد سایت باید بره بالا» (the developer, 1405/10/08).
 Read `docs/ARCHITECTURE.md` first.
 
@@ -1339,9 +1343,10 @@ first day is written once, as it is added (ADR 0093).
 - **7.3b What each month cost.** Done 1405/10/08 (ADR 0096 points 12 to 20): «خرج هر ماه», a tab of «بانک و صندوق»: what a Jalali month's money
   went on, beside the month before it, the contractors' payments a line of their own, what the owner took apart from the sum. Read only, no
   migration. On the server with the next release. Whole entry and report in docs/roadmap-done.md.
-- **7.3c The expenses that come again.** Split from 7.3 in its plan (1405/10/08): the rent and the like, reminded of when a month's is not
-  recorded yet, and never recorded by the program itself, since the money may not have gone. Its reminder may be 7.4's. *Done when:* a month
-  whose rent is not recorded says so, and one whose rent is does not.
+- **7.3c The expenses that come again.** Done 1405/10/08 (ADR 0096 points 21 to 29): a category that comes every month has its day, typed under
+  its name in «دسته‌های خرج»; from that day on, until it is recorded, the dashboard says so to the owner and the manager, and so does the month
+  in «خرج هر ماه». Nothing is recorded by itself, and no SMS until 7.4. After the release the workshop writes its days itself: none is on
+  beforehand. On the server with the next release. Whole entry and report in docs/roadmap-done.md.
 - **7.4 Reminders.** Daily job: cheques due soon, debts overdue. *Done when:* the list for a
   given day is right.
 - **7.5 Panel screens.** The cheque book by due date; the accounts' screens came with 7.1b and the expenses' with 7.3. *Done when:* the

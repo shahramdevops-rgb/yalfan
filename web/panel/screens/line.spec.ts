@@ -94,6 +94,7 @@ const pages: Record<string, { path: string; shows: string }> = {
   quality: { path: '/reports/quality', shows: sample.quality[0]!.contractor.fullName },
   'late-card': { path: '/', shows: t('issue.workOrder', { number: '۲۸' }) },
   'low-card': { path: '/', shows: lining.name },
+  'unrecorded-card': { path: '/', shows: sample.expenseCategories[3]!.name },
   material: { path: `/materials/${lining.id}`, shows: onHand },
   money: { path: moneyAccountAddress(bank.id), shows: bank.name },
   spending: { path: spendingAddress, shows: sample.expenseCategories[2]!.name },
@@ -151,6 +152,37 @@ for (const [name, path, shows, read] of [
     });
   });
 }
+
+// The dashboard has no card of the expenses of every month while none has a day (ADR 0096). One may have been given a day
+// since, so a read that fails says so there too, and is not passed over for what was kept of the last visit.
+test('line-unrecorded-none', async ({ page }) => {
+  const none = (route: Route) =>
+    route.fulfill({
+      json: sample.expenseCategories.map((each) => ({ ...each, reminderDay: null, remindedSince: null })),
+    });
+  const categories = '**/panel/expense-categories';
+  const card = page.getByRole('region', { name: t('dashboard.unrecorded') });
+  await onPage(
+    page,
+    '/',
+    lining.name,
+    async () => {
+      await page.waitForLoadState('networkidle');
+      await expect(card).toHaveCount(0);
+      await leave(page);
+      await page.unroute(categories, none);
+      await page.route(categories, refuse);
+      await page.goBack();
+      await expect(unreachable(page)).toBeVisible({ timeout: 10_000 });
+      await expect(card).toContainText(errorMessage('network.unreachable'));
+
+      await page.unroute(categories, refuse);
+      await retry(page).click();
+      await expect(card).toContainText(sample.expenseCategories[0]!.name);
+    },
+    () => page.route(categories, none).then(() => undefined),
+  );
+});
 
 // A page that says what was just saved keeps saying it: taken away, the save would be thought lost and made again.
 for (const [name, path, shows, of] of [

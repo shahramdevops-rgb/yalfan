@@ -716,9 +716,27 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       },
     ],
     [
+      'PUT',
+      new RegExp(`^/panel/expense-categories/${uuid}/reminder$`),
+      ([, id], __, body) => {
+        const { day } = body as Schemas['ExpenseReminderRequest'];
+        // Another day does not begin the reminder again.
+        const since = expenseCategories.find((each) => each.id === id)?.remindedSince ?? sample.today;
+        return day !== null && (day < 1 || day > 31)
+          ? { status: 400, body: { code: 'expense_category.reminder_day_out_of_range' } }
+          : changeExpenseCategory(id, { reminderDay: day, remindedSince: day === null ? null : since });
+      },
+    ],
+    [
       'POST',
       new RegExp(`^/panel/expense-categories/${uuid}/(deactivate|activate)$`),
-      ([, id, turn]) => changeExpenseCategory(id, { isActive: turn === 'activate' }),
+      ([, id, turn]) => {
+        const found = expenseCategories.find((each) => each.id === id);
+        const isActive = turn === 'activate';
+        // Switched on again, its reminder begins again.
+        const begins = isActive && found?.isActive === false && found.reminderDay !== null;
+        return changeExpenseCategory(id, { isActive, ...(begins && { remindedSince: sample.today }) });
+      },
     ],
     ['POST', /^\/panel\/production\/rates$/, () => ({ body: sample.rateHistory[0] })],
     // A new order is not started: no work order is issued from it yet.

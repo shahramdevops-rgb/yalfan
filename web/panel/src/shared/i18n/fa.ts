@@ -46,6 +46,12 @@ const messages = {
   'dashboard.lowHint': 'کمتر از عددی که برای هشدارشان نوشته‌اید مانده است.',
   'dashboard.noneLow': 'از جنس‌هایی که شمرده‌اید و هشدار دارند، هیچ‌کدام رو به اتمام نیست.',
   'dashboard.allMaterials': 'همهٔ انبار',
+  'dashboard.unrecorded': 'خرج‌های ماهانهٔ ثبت‌نشده',
+  'dashboard.unrecordedHint': 'روزشان رسیده و در آن ماه ثبت نشده‌اند.',
+  'dashboard.unrecordedSince': 'از روز',
+  'dashboard.unrecordedFrom': 'از {date}',
+  'dashboard.noneUnrecorded': 'الان خرج ماهانه‌ای برای یادآوری نیست.',
+  'dashboard.noAccounts': 'هنوز حساب بانک یا صندوقی ثبت نشده که خرج در آن نوشته شود.',
 
   'help.title': 'راهنما',
   'help.hint': 'هر کار، گام به گام. روی سؤالتان بزنید.',
@@ -332,6 +338,12 @@ const messages = {
   'expenses.hint':
     'برای خرجی که در فهرست نیست، مثلاً «بیمه». نام دسته‌ای را که عوض کنید، در ردیف‌های قبلی هم عوض می‌شود.',
   'expenses.empty': 'هنوز دسته‌ای ثبت نشده است.',
+  'expenses.reminderAbout':
+    'زیر نام خرجی که هر ماه می‌آید، مثل اجاره، روزش را بنویسید. اگر آن روز رسید و ثبت نشده بود، در داشبورد گفته می‌شود.',
+  'expenses.reminder': 'یادآوری ماهانهٔ {name}',
+  'expenses.reminderFrom': 'هر ماه از روز {day}',
+  'expenses.reminderEmpty': 'یادآوری ماهانه ندارد',
+  'expenses.reminderHint': 'روز چندم ماه؟ عدد را پاک کنید تا دیگر یادآوری نشود.',
   'expenses.about.other': 'برای خرجی که دستهٔ خودش را ندارد؛ همیشه می‌پرسد بابت چه بود.',
   'expenses.about.personal': 'پولی که مالک برای خودش برمی‌دارد؛ خرج کارگاه حساب نمی‌شود.',
 
@@ -345,6 +357,7 @@ const messages = {
   'spending.total': 'خرج کارگاه در {month}',
   'spending.hint': 'هر خرج در ماهی حساب می‌شود که پولش رفت، نه ماهی که برایش بود.',
   'spending.since': 'حساب‌ها از {date} ثبت شده‌اند؛ از پیش از آن فقط پرداخت به کنتراتی‌ها آمده است.',
+  'spending.unrecorded': 'در این ماه ثبت نشده: {names}',
   'spending.columnFor': 'برای چه',
   'spending.contractors': 'پرداخت به کنتراتی‌ها',
   'spending.notInTotal': 'خرج کارگاه نیست و در جمع بالا نیامده است.',
@@ -1494,6 +1507,8 @@ const errorMessages: Record<string, string> = {
   'expense_category.name_required': 'نام دسته را بنویسید.',
   'expense_category.name_too_long': 'نام دسته بیش از ۴۰ حرف نمی‌شود.',
   'expense_category.name_taken': 'دسته‌ای با این نام هست، شاید یکی غیرفعال در همین فهرست.',
+  'expense_category.reminder_day_out_of_range': 'روز ماه را با عددی از ۱ تا ۳۱ بنویسید.',
+  'expense_category.not_reminded': 'این دسته خرج ماهانه نیست و یادآوری ندارد.',
   'expense_category.not_found': 'این دسته پیدا نشد. صفحه را دوباره باز کنید.',
   'money_account.name_required': 'نام حساب را بنویسید.',
   'money_account.name_too_long': 'نام حساب بیش از ۶۰ حرف نمی‌شود.',

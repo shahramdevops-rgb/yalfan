@@ -3716,6 +3716,35 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     money that went out (ADR 0093 point 21): written in ADR 0096 point 13, and the how-to says how not to meet it.
   - `check.ps1`: .NET 1,688 passed, 1 skipped (it runs on Linux only); the frontends' 654; the panel's browser run 407, the contractors' app
     54, the store 173; the stack 115, run before the review's changes, which were a comment, a test and the how-to's words.
+- **7.3c The expenses that come again.** Split from 7.3 in its plan (1405/10/08): the rent and the like, reminded of when a month's is not
+  recorded yet, and never recorded by the program itself, since the money may not have gone. Its reminder may be 7.4's. *Done when:* a month
+  whose rent is not recorded says so, and one whose rent is does not.
+  **Its plan** (1405/10/08), accepted with the proposal of each of its two questions («اره شروع کن با همین پیشنهاداتت»): each expense has a day of
+  its own, and one paid in the month after is that month's.
+  **Done 1405/10/08** (ADR 0096 points 21 to 29).
+  - The API: `PUT /panel/expense-categories/{id}/reminder` for the owner and the manager, and `reminderDay` and `remindedSince` on each category.
+    The migration `ExpenseReminders` adds the two columns, empty; the database refuses a day no month has and one of «متفرقه» or «برداشت شخصی».
+  - The panel: the day under each name in «دسته‌های خرج»; «خرج‌های ماهانهٔ ثبت‌نشده», the dashboard's last card, there once a day is written;
+    and a line under the sum of the month in «خرج هر ماه». The rule is `reminders.ts`, and both places read what 7.3b's page already read.
+  - Added while building, not in the plan: since when a category is reminded of, kept by the server. Without it a category made on the 2nd of
+    Dey would be missed in Azar at once.
+  - The how-to: a new piece, «چطور یادمان بماند که اجاره و خرج‌های هر ماه را ثبت کنیم؟», and a line in the month's. It is at 21,838 letters of
+    the 22,000 of ADR 0092.
+  - Tests: the rule day by day over the turn of a month and of a year; the refusals, the roles, the audit and the database's own; in the browser
+    `money-reminder`, `money-reminder-none`, the lost line on the card (`line-unrecorded-none` too), and that the operator is asked nothing
+    of it.
+  - Walked in Chrome against the real API with a database of its own, on 8 Dey: no card before a day was written; the rent of the 5th there
+    once it was, gone when recorded and back when that was taken back; the wages of 28 Azar still there; three months, each saying what
+    it lacks; no scrolling sideways on a phone.
+  - Reviewed by `reviewer` on opus (access, a report of money, the audit): no blocker, nothing wrong in access, audit, migration or the
+    rule. Fixed: the how-to said the month's sum was short where the rent may only have been paid in another month; the empty card said that
+    all was recorded where some was only not asked for; the card vanished without a word when its read failed and none had a day before;
+    the card's hint said «in no account» of a rent paid early, which invited a second row, and point 25 and the how-to now speak of
+    one paid early; the browser tests' stand-in API kept `remindedSince` otherwise than the server. Left as it is: a request without `day`
+    probably takes the reminder off, as `UpdateMaterialRequest.LowLevel` does; the panel always sends it, and the change is audited.
+  - Seen by the developer on a local copy before the commit: «فعلا خوبه، لازم باشه تغییرش میدیم».
+  - `check.ps1`: .NET 1,697 passed, 1 skipped (it runs on Linux only); the frontends' 668; the panel's browser run 412, the contractors' app
+    54, the store 173; the stack 115.
 
 ## Phase 10 — Worker and contractor app, and SMS
 

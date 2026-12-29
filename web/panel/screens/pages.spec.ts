@@ -27,8 +27,8 @@ interface Screen {
 // The main pages of the panel (ADR 0028). A page added to the panel is added here too.
 const screens: Screen[] = [
   { name: 'login', path: '/login', signedIn: false, shows: null },
-  // The late work orders' card and what is running out: their rows have loaded (2.11b, 6.2b).
-  { name: 'dashboard', path: '/', shows: t('issue.workOrder', { number: '۲۸' }) },
+  // The late work orders' card, what is running out and what was not recorded, the last to be drawn (2.11b, 6.2b, 7.3c).
+  { name: 'dashboard', path: '/', shows: sample.expenseCategories[3]!.name },
   { name: 'orders', path: '/orders', shows: modelTitle(sample.orderList[1]!.product) },
   // A model to pick: the picker's first search has answered.
   { name: 'order-new', path: '/orders/new', shows: modelTitle(sample.modelList[0]!) },
@@ -87,9 +87,11 @@ const screens: Screen[] = [
     path: moneyAccountAddress(sample.moneyAccounts[2]!.id),
     shows: t('moneyAccount.openingWrite'),
   },
-  // What each month cost (7.3b): this month so far, beside the one its accounts were added in the middle of.
+  // What each month cost (7.3b): this month so far, its rent not recorded (7.3c), beside the one its accounts were added in
+  // the middle of.
   { name: 'money-spending', path: spendingAddress, shows: sample.expenseCategories[2]!.name },
-  // What its money goes on (7.3): one switched off, and the two that are no ordinary expense last.
+  // What its money goes on (7.3): three of every month with their day (7.3c), one switched off, and the two that are no
+  // ordinary expense last.
   { name: 'money-categories', path: expenseCategoriesAddress, shows: sample.expenseCategories[8]!.name },
   { name: 'money-account-new', path: `${moneyAddress}/new`, shows: null },
   { name: 'models', path: '/models', shows: sample.modelList[2]!.name },

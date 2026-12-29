@@ -1858,6 +1858,46 @@
         }
       }
     },
+    "/panel/expense-categories/{id}/reminder": {
+      "put": {
+        "tags": [
+          "ExpenseCategories"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseReminderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseCategoryDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/expense-categories/{id}/deactivate": {
       "post": {
         "tags": [
@@ -6671,7 +6711,9 @@
           "id",
           "name",
           "kind",
-          "isActive"
+          "isActive",
+          "reminderDay",
+          "remindedSince"
         ],
         "type": "object",
         "properties": {
@@ -6687,6 +6729,20 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "reminderDay": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "remindedSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -6696,6 +6752,21 @@
           "other",
           "personal"
         ]
+      },
+      "ExpenseReminderRequest": {
+        "required": [
+          "day"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "HistoryAction": {
         "enum": [

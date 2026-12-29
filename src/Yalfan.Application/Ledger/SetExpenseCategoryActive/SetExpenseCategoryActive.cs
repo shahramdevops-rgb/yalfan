@@ -12,7 +12,7 @@ namespace Yalfan.Application.Ledger.SetExpenseCategoryActive;
 /// </summary>
 public sealed record SetExpenseCategoryActiveCommand(Guid Id, bool IsActive);
 
-internal sealed class SetExpenseCategoryActiveHandler(IAppDbContext db)
+internal sealed class SetExpenseCategoryActiveHandler(IAppDbContext db, IClock clock)
     : ICommandHandler<SetExpenseCategoryActiveCommand, ExpenseCategoryDetails>
 {
     public async Task<Result<ExpenseCategoryDetails>> Handle(SetExpenseCategoryActiveCommand command, CancellationToken cancellationToken)
@@ -25,7 +25,7 @@ internal sealed class SetExpenseCategoryActiveHandler(IAppDbContext db)
 
         if (command.IsActive)
         {
-            category.Activate();
+            category.Activate(clock.Today);
         }
         else
         {

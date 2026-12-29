@@ -8,6 +8,7 @@ using Yalfan.Application.Ledger.CreateExpenseCategory;
 using Yalfan.Application.Ledger.ListExpenseCategories;
 using Yalfan.Application.Ledger.RenameExpenseCategory;
 using Yalfan.Application.Ledger.SetExpenseCategoryActive;
+using Yalfan.Application.Ledger.SetExpenseReminder;
 
 namespace Yalfan.Api.Endpoints.Panel;
 
@@ -41,6 +42,14 @@ public sealed class ExpenseCategoryEndpoints : IEndpointModule
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new RenameExpenseCategoryCommand(id, request.Name), cancellationToken)).ToOk());
 
+        // Apart from the name, so a name put right on an old page does not take the reminder off.
+        categories.MapPut("/{id:guid}/reminder", async Task<Results<Ok<ExpenseCategoryDetails>, ProblemHttpResult>> (
+                Guid id,
+                ExpenseReminderRequest request,
+                ICommandHandler<SetExpenseReminderCommand, ExpenseCategoryDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetExpenseReminderCommand(id, request.Day), cancellationToken)).ToOk());
+
         // Not a delete: an inactive one is left out of the form, and the rows that name it keep it (ADR 0022).
         categories.MapPost("/{id:guid}/deactivate", async Task<Results<Ok<ExpenseCategoryDetails>, ProblemHttpResult>> (
                 Guid id,
@@ -55,3 +64,6 @@ public sealed class ExpenseCategoryEndpoints : IEndpointModule
                 (await handler.Handle(new SetExpenseCategoryActiveCommand(id, IsActive: true), cancellationToken)).ToOk());
     }
 }
+
+/// <summary>The day of each month from which an expense is reminded of; null takes the reminder off (task 7.3c).</summary>
+public sealed record ExpenseReminderRequest(int? Day);

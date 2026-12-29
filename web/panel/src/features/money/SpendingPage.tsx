@@ -5,6 +5,7 @@ import { dayInTehran, formatDay } from '@yalfan/shared/format/dates';
 import { Button } from '@yalfan/shared/ui/Button';
 import { Card } from '@yalfan/shared/ui/Card';
 import { Money } from '@yalfan/shared/ui/Money';
+import { Notice } from '@yalfan/shared/ui/Notice';
 import { NotFoundPage } from '../../app/NotFoundPage';
 import { isReading, useOnlyKept } from '../../shared/api/reading';
 import {
@@ -22,6 +23,7 @@ import { ListSkeleton, LoadError } from '../../shared/ui/QueryStates';
 import { useSession } from '../auth/useSession';
 import { maySeeMoney } from './money';
 import { MoneyHeader } from './MoneyHeader';
+import { unrecordedIn, type Unrecorded } from './reminders';
 import {
   beganIn,
   monthAsked,
@@ -109,6 +111,7 @@ function Months() {
           spending={query.data.spending}
           // A month nothing was written in would be read as one nothing was spent in.
           before={compareMonths(monthBefore(month), monthOf(since)) >= 0 ? query.data.before : null}
+          unrecorded={unrecordedIn(month, query.data.spending, query.data.categories, today)}
         />
       )}
     </Card>
@@ -121,9 +124,11 @@ interface MonthSpendingProps {
   since: string;
   spending: Spending;
   before: Spending | null;
+  /** What comes every month and is not in this one, or a sum without the rent would be read as a cheap month (7.3c). */
+  unrecorded: readonly Unrecorded[];
 }
 
-function MonthSpending({ month, today, since, spending, before }: MonthSpendingProps) {
+function MonthSpending({ month, today, since, spending, before, unrecorded }: MonthSpendingProps) {
   const previous = monthBefore(month);
   const caption = monthCaption(month, today, since);
   const captionBefore = monthCaption(previous, today, since);
@@ -162,6 +167,11 @@ function MonthSpending({ month, today, since, spending, before }: MonthSpendingP
         {t('spending.hint')}
         {began && ` ${t('spending.since', { date: formatDay(since) })}`}
       </p>
+      {unrecorded.length > 0 && (
+        <Notice tone="warning">
+          {t('spending.unrecorded', { names: unrecorded.map(({ name }) => name).join(t('list.separator')) })}
+        </Notice>
+      )}
       <DataTable
         rows={spendingRows(spending, before)}
         columns={columns}

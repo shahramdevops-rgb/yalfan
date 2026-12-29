@@ -1,9 +1,9 @@
-# ADR 0096 — What the workshop's money goes on: money that went out names one category of a list the workshop keeps, picked with one press; the row of the account is the expense, written nowhere else; what the owner took is kept apart; each month's cost is those rows added up, by the day the money went
+# ADR 0096 — What the workshop's money goes on: money that went out names one category of a list the workshop keeps, picked with one press; the row of the account is the expense, written nowhere else; what the owner took is kept apart; each month's cost is those rows added up, by the day the money went; what comes every month is reminded of, never recorded by itself
 
 - Status: accepted
 - Date: 2026-12-29 (1405/10/08)
-- Written in: roadmap task 7.3 (points 1 to 11); points 12 to 20 in 7.3b, the same day (each month's spending); 7.3c, the expenses that
-  come again, split from it
+- Written in: roadmap task 7.3 (points 1 to 11); points 12 to 20 in 7.3b, the same day (each month's spending); points 21 to 29 in
+  7.3c, the same day (the expenses that come again)
 - Builds on: ADR 0093 (the workshop's own accounts), ADR 0022 (switched off, never deleted), ADR 0016 (the panel sorts names in the
   Persian alphabet), ADR 0002 (money in Rial)
 
@@ -27,6 +27,9 @@ The rest below is the assistant's own, in the plan he accepted.
 
 **The plan of 7.3b** (the same day), its two questions asked with a proposal each and both taken as proposed («درسته انجام بده»): an expense
 is of the month its money went in (point 12), and money that came back from a purchase does not lower what its category cost (point 14).
+
+**The plan of 7.3c** (the same day), its two questions taken as proposed («اره شروع کن با همین پیشنهاداتت»): each expense has a day of its own
+(point 21), and one paid in the month after is that month's (point 25).
 
 ## Decision
 
@@ -90,26 +93,54 @@ is of the month its money went in (point 12), and money that came back from a pu
     (ADR 0043 point 7). The month is in the address, so the back button returns to the last one. The most spent stands first. What the last
     visit read is never shown as today's (ADR 0094), nor one month's figures under another's name while that one is read.
 
+### The expenses that come again (task 7.3c)
+
+21. **A category has a day of the month from which it is reminded of**, or none. One number is the whole of it: typed, it is a reminder, and
+    emptied, there is none, so there is no switch beside it. A day for each, and not the first of the month for all: wages paid at the end
+    of the month would stand in the list for all of it, and a list that is never empty is not read.
+22. **The program says so and records nothing**, since the money may not have gone.
+23. **None is on beforehand**: nobody but the workshop knows on which day its rent is paid. «متفرقه» and «برداشت شخصی» take no day: the first
+    is no one thing, and the second no expense.
+24. **It is said in two places.** On the dashboard, for the owner and the manager alone, as the last card: there once one category has a day,
+    and staying when all is recorded, as the other cards do (ADR 0043 point 8). And under the sum of the month in «خرج هر ماه», since a sum
+    without the rent is read as a cheap month. When the read fails the card says so, though none had a day when it was last read, since one
+    may have been given since (ADR 0094 point 3).
+25. **Recorded means that something of the category went out in that month** (point 12). So the rent of Azar paid in Dey is Dey's, and Dey's own
+    rent is then not reminded of; the how-to says so. To tell them apart, each expense would be asked which month it is for, for something
+    that seldom happens. The other way round, Dey's rent paid at the end of Azar is Azar's, and Dey's is reminded of all the same until its day
+    comes again. So neither the card nor the how-to says that it was not recorded at all, or that the sum is short: the card says «not in
+    that month», and the how-to that it is not to be written a second time. By the same rule one bill quiets the whole of «قبض‌ها»: who wants each apart makes a category for each. What comes
+    every two months has no reminder; it would be asked for in vain every other month.
+26. **The dashboard asks of each expense the last month whose day came.** One of the 28th is so still there after its month has ended, until
+    the 28th of the next, and is gone when recorded in between. A month that has no such day has its last one instead.
+27. **It begins with the month its day was written in** (`reminded_since`, kept by the server), and never before the first account. A category
+    made on the 2nd of Dey with the 10th for its day would otherwise be missed in Azar at once, when it was not there, with nothing to
+    press to be rid of it. Another day does not begin it again; switching the category off and on does. As some are so not asked for, the
+    empty card says there is nothing to remind of now, and not that all is recorded.
+28. **The page looks and the server only keeps the day**, since a month is a Jalali one and the calendar the panel's (point 17, ADR 0005): the
+    page has the two months' sums already. When 7.4's daily job is to send it by SMS, the server will need the same rule.
+29. **No SMS yet**: that is asked with 7.4, with the cheques'.
+
 ```
 GET  /panel/expense-categories                     every category, those switched off too: { id, name, kind: expense | other | personal, isActive }
 POST /panel/expense-categories                     { name }, always an expense
 PUT  /panel/expense-categories/{id}                { name }
+PUT  /panel/expense-categories/{id}/reminder       { day }: 1 to 31, or null for none; each answer has reminderDay and remindedSince (7.3c)
 POST /panel/expense-categories/{id}/deactivate | activate
 POST /panel/money-accounts/{id}/movements          ADR 0093's, with expenseCategoryId: required of money out, refused of money in
 GET  /panel/reports/spending?from=&to=             { recordedSince, contractors, categories: [{ id, name, kind, amount }], uncategorised, total }
 
-expense_categories   id, name (unique), kind (Expense | Other | Personal; one of each of the last two), is_active
+expense_categories   id, name (unique), kind (Expense | Other | Personal; one of each of the last two), is_active, reminder_day and
+                     reminded_since (both or neither, of an Expense alone)
 money_movements      ADR 0093's, with expense_category_id null (of an Out row alone; null only on what was typed before 7.3)
 ```
 
-Codes: `expense_category.name_required`, `expense_category.name_too_long`, `expense_category.name_taken`, `expense_category.not_found`. Two
-triggers: `guard_money_out` asks a new Out row its category, its words where they are needed and a reversal the category of its row;
+Codes: `expense_category.name_required`, `expense_category.name_too_long`, `expense_category.name_taken`, `expense_category.not_found`,
+`expense_category.reminder_day_out_of_range`, `expense_category.not_reminded`. Two triggers: `guard_money_out` asks a new Out row its category, its words where they are needed and a reversal the category of its row;
 `guard_expense_category_kind` keeps a kind.
 
 ## Not decided here
 
-- **The expenses that come again** (the rent): the program is to remind, and never to record one by itself, since the money may not have
-  gone yet: 7.3c.
 - **A wrong category found after 30 days** cannot be put right: the row can be taken back, but not written again on its own day (ADR 0093
   point 9), and on a later one it would be of another month. The how-to says to leave it, since the sum and the balance are right and only
   its line is not. Changing the category of a row that stands is to be asked when the workshop meets it.
@@ -131,3 +162,7 @@ triggers: `guard_money_out` asks a new Out row its category, its words where the
 - 7.3b: a workshop worked out by hand, over three stretches of days, whose sum is also what its two accounts say went out, with a third
   account added later; the roles and the days refused. In `money.spec.ts` two whole months with what the owner took, the month the accounts were added in, going back and forth from
   the keyboard and by the back button, a slow line, and no account yet; in `line.spec.ts` the lost line.
+- 7.3c: the rule by itself (`reminders.test.ts`), day by day over the turn of a month and of a year, a month too short, one recorded late, a
+  day written late and accounts added late; the API's refusals, roles and audit, and the database's own. In `money.spec.ts` a day written,
+  refused and taken off, the card before and after the rent is recorded, none to show, and nothing of it for the operator; in
+  `line.spec.ts` the lost line, with a day on the last visit and with none.

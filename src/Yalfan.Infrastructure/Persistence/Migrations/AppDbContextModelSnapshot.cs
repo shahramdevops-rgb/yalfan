@@ -871,6 +871,14 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("name");
 
+                    b.Property<DateOnly?>("RemindedSince")
+                        .HasColumnType("date")
+                        .HasColumnName("reminded_since");
+
+                    b.Property<int?>("ReminderDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("reminder_day");
+
                     b.HasKey("Id")
                         .HasName("pk_expense_categories");
 
@@ -886,6 +894,8 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     b.ToTable("expense_categories", null, t =>
                         {
                             t.HasCheckConstraint("ck_expense_categories_kind", "kind IN ('Expense', 'Other', 'Personal')");
+
+                            t.HasCheckConstraint("ck_expense_categories_reminder", "CASE WHEN reminder_day IS NULL THEN reminded_since IS NULL ELSE kind = 'Expense' AND reminder_day BETWEEN 1 AND 31 AND reminded_since IS NOT NULL END");
                         });
                 });
 

@@ -25,6 +25,9 @@ internal static class ExpenseCategoryApi
     public static Task<HttpResponseMessage> RenameExpenseCategoryAsync(this HttpClient client, Guid id, string? name) =>
         client.PutAsJsonAsync($"{ExpenseCategories}/{id}", new { name }, Cancel);
 
+    public static Task<HttpResponseMessage> RemindOfExpenseAsync(this HttpClient client, Guid id, int? day) =>
+        client.PutAsJsonAsync($"{ExpenseCategories}/{id}/reminder", new { day }, Cancel);
+
     public static Task<HttpResponseMessage> SwitchExpenseCategoryAsync(this HttpClient client, Guid id, bool on) =>
         client.PostAsync($"{ExpenseCategories}/{id}/{(on ? "activate" : "deactivate")}", null, Cancel);
 }

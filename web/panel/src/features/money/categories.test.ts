@@ -6,6 +6,8 @@ const category = (name: string, kind: ExpenseCategory['kind'] = 'expense'): Expe
   name,
   kind,
   isActive: true,
+  reminderDay: null,
+  remindedSince: null,
 });
 
 describe('the expense categories', () => {

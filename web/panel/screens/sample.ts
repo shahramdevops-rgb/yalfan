@@ -1683,14 +1683,28 @@ const expenseCategory = (
   n: number,
   name: string,
   more: Partial<Schemas['ExpenseCategoryDetails']> = {},
-): Schemas['ExpenseCategoryDetails'] => ({ id: id(7300 + n), name, kind: 'expense', isActive: true, ...more });
+): Schemas['ExpenseCategoryDetails'] => ({
+  id: id(7300 + n),
+  name,
+  kind: 'expense',
+  isActive: true,
+  reminderDay: null,
+  remindedSince: null,
+  ...more,
+});
 
-/** What the workshop's money goes on (7.3, ADR 0096), in the order they were made: the ones it starts with, one off. */
+/** Paid every month, from this day of it, as was said the day the accounts were added (7.3c). */
+const everyMonth = (reminderDay: number) => ({ reminderDay, remindedSince: '2026-11-14' });
+
+/**
+ * What the workshop's money goes on (7.3, ADR 0096), in the order they were made: the ones it starts with, one off. Three
+ * come every month: this month's bills are recorded, its rent is not, and neither are the wages of the month before.
+ */
 export const expenseCategories = [
-  expenseCategory(1, 'اجاره'),
-  expenseCategory(2, 'قبض‌ها'),
+  expenseCategory(1, 'اجاره', everyMonth(1)),
+  expenseCategory(2, 'قبض‌ها', everyMonth(3)),
   expenseCategory(3, 'خرید پارچه و وسایل'),
-  expenseCategory(4, 'دستمزد کارگران'),
+  expenseCategory(4, 'دستمزد کارگران', everyMonth(28)),
   expenseCategory(5, 'تعمیر چرخ'),
   expenseCategory(6, 'کرایه و حمل'),
   expenseCategory(7, 'کارمزد بانک', { isActive: false }),

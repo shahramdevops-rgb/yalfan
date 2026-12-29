@@ -75,6 +75,8 @@ describe('a question', () => {
     ['این ماه چقدر خرج کردیم', 'month-spending'],
     ['جمع هزینه های ماه قبل', 'month-spending'],
     ['خرج ماهانه کارگاه', 'month-spending'],
+    ['اجاره یادم نره', 'monthly-expenses'],
+    ['یادآوری قبض هر ماه', 'monthly-expenses'],
     ['دسته خرج جدید اضافه کنم', 'expense-categories'],
     ['نوع هزینه ها رو عوض کنم', 'expense-categories'],
     ['از بانک پول برداشتم گذاشتم صندوق', 'record-money'],

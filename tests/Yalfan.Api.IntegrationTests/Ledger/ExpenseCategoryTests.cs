@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +27,9 @@ namespace Yalfan.Api.IntegrationTests.Ledger;
 /// </summary>
 public sealed class ExpenseCategoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
+    private const string ReminderRefused =
+        "new row for relation \"expense_categories\" violates check constraint \"ck_expense_categories_reminder\"";
+
     private DateOnly Today => factory.Services.GetRequiredService<IClock>().Today;
 
     [Fact]
@@ -41,6 +45,8 @@ public sealed class ExpenseCategoryTests(ApiFactory factory) : IClassFixture<Api
         Assert.All(list[..7], category => Assert.Equal("expense", Kind(category)));
         Assert.Equal((Other, "other", Personal, "personal"), (list[7].Id(), Kind(list[7]), list[8].Id(), Kind(list[8])));
         Assert.All(list, category => Assert.True(category.GetProperty("isActive").GetBoolean()));
+        // Nobody but the workshop knows on which day its rent is paid.
+        Assert.All(list, category => Assert.Equal((null, null), Reminder(category)));
 
         // As the application would have written them: a name it would tidy could be added a second time.
         Assert.All(list, category => Assert.Equal(ExpenseCategory.NormalizeName(Name(category)), Name(category)));
@@ -138,6 +144,65 @@ public sealed class ExpenseCategoryTests(ApiFactory factory) : IClassFixture<Api
     }
 
     [Fact]
+    public async Task An_expense_of_every_month_says_from_which_day_and_since_when()
+    {
+        var written = Today;
+        Guid category;
+        using (var manager = await factory.CreateClientAsAsync(Role.Manager))
+        {
+            var added = await AddAsync(manager);
+            category = added.Id();
+            Assert.Equal((null, null), Reminder(added));
+
+            Assert.Equal((28, written), Reminder(await (await manager.RemindOfExpenseAsync(category, 28)).OkAsync()));
+
+            // A name put right leaves it.
+            var renamed = await manager.RenameExpenseCategoryAsync(category, CatalogApi.UniqueName("بیمه"));
+            Assert.Equal((28, written), Reminder(await renamed.OkAsync()));
+        }
+
+        // Later, since a login does not last that long, and by the owner.
+        factory.Time.Advance(TimeSpan.FromDays(40));
+        using var owner = await factory.CreateClientAsAsync(Role.Owner);
+        Assert.Equal((5, written), Reminder(await (await owner.RemindOfExpenseAsync(category, 5)).OkAsync()));
+
+        // Switched off and on again, it is asked from then on, and the day stays written.
+        await (await owner.SwitchExpenseCategoryAsync(category, on: false)).OkAsync();
+        Assert.Equal((5, Today), Reminder(await (await owner.SwitchExpenseCategoryAsync(category, on: true)).OkAsync()));
+        Assert.Equal((5, Today), Reminder((await owner.GetExpenseCategoriesAsync()).Single(each => each.Id() == category)));
+
+        Assert.Equal((null, null), Reminder(await (await owner.RemindOfExpenseAsync(category, null)).OkAsync()));
+        Assert.Equal((null, null), Reminder((await owner.GetExpenseCategoriesAsync()).Single(each => each.Id() == category)));
+    }
+
+    [Fact]
+    public async Task A_reminder_is_refused_a_day_no_month_has_and_a_category_that_is_no_monthly_expense()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Manager);
+        var category = (await AddAsync(client)).Id();
+        await (await client.RemindOfExpenseAsync(category, 5)).OkAsync();
+
+        foreach (var day in new[] { 0, 32 })
+        {
+            await RefusedAsync(
+                await client.RemindOfExpenseAsync(category, day), HttpStatusCode.BadRequest, "expense_category.reminder_day_out_of_range");
+        }
+
+        foreach (var kind in new[] { Other, Personal })
+        {
+            await RefusedAsync(
+                await client.RemindOfExpenseAsync(kind, 5), HttpStatusCode.UnprocessableEntity, "expense_category.not_reminded");
+        }
+
+        await RefusedAsync(
+            await client.RemindOfExpenseAsync(Guid.CreateVersion7(), 5), HttpStatusCode.NotFound, "expense_category.not_found");
+
+        var list = await client.GetExpenseCategoriesAsync();
+        Assert.Equal((5, Today), Reminder(list.Single(each => each.Id() == category)));
+        Assert.All(list.Where(each => Kind(each) != "expense"), each => Assert.Equal((null, null), Reminder(each)));
+    }
+
+    [Fact]
     public async Task Two_categories_do_not_have_one_name_however_it_is_typed()
     {
         using var client = await factory.CreateClientAsAsync(Role.Manager);
@@ -165,6 +230,7 @@ public sealed class ExpenseCategoryTests(ApiFactory factory) : IClassFixture<Api
                 await client.RenameExpenseCategoryAsync(Rent, "بیمه"),
                 await client.SwitchExpenseCategoryAsync(Rent, on: false),
                 await client.SwitchExpenseCategoryAsync(Rent, on: true),
+                await client.RemindOfExpenseAsync(Rent, 5),
             })
             {
                 Assert.Equal(status, response.StatusCode);
@@ -180,6 +246,7 @@ public sealed class ExpenseCategoryTests(ApiFactory factory) : IClassFixture<Api
         var added = await AddAsync(client);
         var category = added.Id();
         var name = Name(await (await client.RenameExpenseCategoryAsync(category, CatalogApi.UniqueName("نام تازه"))).OkAsync());
+        await (await client.RemindOfExpenseAsync(category, 5)).OkAsync();
         await (await client.SwitchExpenseCategoryAsync(category, on: false)).OkAsync();
 
         await using var scope = factory.Services.CreateAsyncScope();
@@ -187,10 +254,11 @@ public sealed class ExpenseCategoryTests(ApiFactory factory) : IClassFixture<Api
             .Where(entry => entry.EntityType == "expense_categories" && entry.EntityId == category.ToString())
             .OrderBy(entry => entry.Id)
             .ToListAsync(Cancel);
-        Assert.Equal([AuditAction.Created, AuditAction.Updated, AuditAction.Updated], entries.Select(entry => entry.Action));
+        Assert.Equal([AuditAction.Created, AuditAction.Updated, AuditAction.Updated, AuditAction.Updated], entries.Select(entry => entry.Action));
         // A new name changes how past rows read, so what it was before is kept with it.
         var renamed = JsonDocument.Parse(entries[1].Changes).RootElement.GetProperty("name");
         Assert.Equal((Name(added), name), (renamed.GetProperty("old").GetString(), renamed.GetProperty("new").GetString()));
+        Assert.Equal(5, JsonDocument.Parse(entries[2].Changes).RootElement.GetProperty("reminderDay").GetProperty("new").GetInt32());
         Assert.All(entries, entry => Assert.Equal(session.User.Id, entry.UserId));
     }
 
@@ -199,7 +267,12 @@ public sealed class ExpenseCategoryTests(ApiFactory factory) : IClassFixture<Api
     [InlineData("insert into expense_categories values (gen_random_uuid(), 'دیگر', 'Other', true)", "duplicate key")]
     [InlineData("insert into expense_categories values (gen_random_uuid(), 'متفرقه', 'Expense', true)", "duplicate key")]
     [InlineData("insert into expense_categories values (gen_random_uuid(), 'دیگر', 'Gift', true)", "new row for relation \"expense_categories\" violates")]
-    public async Task The_database_keeps_how_a_category_is_counted(string sql, string message)
+    [InlineData("update expense_categories set reminder_day = 32, reminded_since = '2026-12-29' where kind = 'Expense'", ReminderRefused)]
+    [InlineData("update expense_categories set reminder_day = 0, reminded_since = '2026-12-29' where kind = 'Expense'", ReminderRefused)]
+    [InlineData("update expense_categories set reminder_day = 5, reminded_since = '2026-12-29' where kind = 'Other'", ReminderRefused)]
+    [InlineData("update expense_categories set reminder_day = 5, reminded_since = null where kind = 'Expense'", ReminderRefused)]
+    [InlineData("update expense_categories set reminder_day = null, reminded_since = '2026-12-29' where kind = 'Expense'", ReminderRefused)]
+    public async Task The_database_keeps_how_a_category_is_counted_and_reminded_of(string sql, string message)
     {
         // The list is there once the factory's API has started.
         using var client = await factory.CreateClientAsAsync(Role.Owner);
@@ -260,6 +333,10 @@ public sealed class ExpenseCategoryTests(ApiFactory factory) : IClassFixture<Api
     private static string? Name(JsonElement category) => category.GetProperty("name").GetString();
 
     private static string? Kind(JsonElement category) => category.GetProperty("kind").GetString();
+
+    private static (int? Day, DateOnly? Since) Reminder(JsonElement category) => (
+        category.GetProperty("reminderDay") is { ValueKind: JsonValueKind.Number } day ? day.GetInt32() : null,
+        category.GetProperty("remindedSince") is { ValueKind: JsonValueKind.String } since ? DateOnly.Parse(since.GetString()!, CultureInfo.InvariantCulture) : null);
 
     private static string? CategoryName(JsonElement row) =>
         row.GetProperty("expenseCategory") is { ValueKind: not JsonValueKind.Null } category ? Name(category) : null;

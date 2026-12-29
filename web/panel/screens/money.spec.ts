@@ -11,7 +11,7 @@ import { onPage, onWholePixel, recordRequests } from './open';
 import * as sample from './sample';
 
 // Behaviour tests of the workshop's own accounts (task 7.1b, ADR 0093): money that came in, went out or went to another
-// account, what it went on (task 7.3, ADR 0096) and what each month cost (task 7.3b), a row taken back, an opening balance written again, a page that has gone
+// account, what it went on (task 7.3, ADR 0096), what each month cost (task 7.3b) and what of every month is not recorded (7.3c), a row taken back, an opening balance written again, a page that has gone
 // stale, and nobody but the owner and the manager. The names are one word each, which is how scripts/check.ps1 names a failed one.
 
 const [bank, till, saman, old] = sample.moneyAccounts as [
@@ -471,6 +471,121 @@ test('money-spending-none', async ({ page, isMobile }) => {
     await expect(monthBefore(page)).toBeDisabled();
     await expect(monthAfter(page)).toBeDisabled();
   });
+});
+
+/** The dashboard's card of what comes every month and is not recorded (7.3c), and a category's day under its name. */
+const unrecordedCard = (page: Page) => page.getByRole('region', { name: t('dashboard.unrecorded') });
+const unrecordedRows = (page: Page) => unrecordedCard(page).getByRole('row');
+const reminder = (page: Page, name: string) => page.getByRole('group', { name: t('expenses.reminder', { name }) });
+
+test('money-reminder', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const sent = recordWrites(page, '/panel/expense-categories');
+  const wages = sample.expenseCategories[3]!;
+  const repairs = sample.expenseCategories[4]!;
+  const dashboard = page.getByRole('link', { name: t('nav.dashboard'), exact: true });
+  const type = async (name: string, day: string) => {
+    await reminder(page, name).getByRole('button').click();
+    await reminder(page, name).getByRole('textbox').fill(day);
+    await page.keyboard.press('Enter');
+  };
+
+  await onPage(page, '/', wages.name, async () => {
+    // Of the month before, whose day has not come again, and of this one; the bills are recorded.
+    await expect(unrecordedRows(page)).toHaveText([
+      /./,
+      new RegExp(`${wages.name}.*${formatDay('2026-11-19')}`),
+      new RegExp(`${rent.name}.*${formatDay('2026-11-22')}`),
+    ]);
+
+    // A day typed under a name: what is no day is refused where it stands, and never read as an emptied box.
+    await unrecordedCard(page)
+      .getByRole('link', { name: t('nav.money') })
+      .click();
+    await page.getByRole('link', { name: t('expenses.tab'), exact: true }).click();
+    const outOfRange = reminder(page, repairs.name).getByText(
+      errorMessage('expense_category.reminder_day_out_of_range'),
+    );
+    await expect(reminder(page, repairs.name).getByRole('button')).toHaveText(t('expenses.reminderEmpty'));
+    await type(repairs.name, 'دو');
+    await expect(outOfRange).toBeVisible();
+    expect(sent).toEqual([]);
+    await reminder(page, repairs.name).getByRole('textbox').fill('32');
+    await page.keyboard.press('Enter');
+    await expect(outOfRange).toBeVisible();
+    await reminder(page, repairs.name).getByRole('textbox').fill('۲');
+    await page.keyboard.press('Enter');
+    await expect(reminder(page, repairs.name).getByRole('button')).toHaveText(t('expenses.reminderFrom', { day: '۲' }));
+
+    // Emptied, it is asked for no more; and neither is one switched off, nor one that is no expense.
+    await type(wages.name, '');
+    await expect(reminder(page, wages.name).getByRole('button')).toHaveText(t('expenses.reminderEmpty'));
+    for (const name of [sample.expenseCategories[6]!.name, other.name, personal.name]) {
+      await expect(reminder(page, name)).toHaveCount(0);
+    }
+    expect(sent).toEqual([
+      ['reminder', { day: 32 }],
+      ['reminder', { day: 2 }],
+      ['reminder', { day: null }],
+    ]);
+    await dashboard.click();
+    await expect(unrecordedRows(page)).toHaveText([/./, new RegExp(rent.name), new RegExp(repairs.name)]);
+
+    // The month says so too, until it is recorded; then neither does.
+    await page.goto(spendingAddress);
+    const notRecorded = (...names: string[]) =>
+      page.getByText(t('spending.unrecorded', { names: names.join(t('list.separator')) }), { exact: true });
+    await expect(notRecorded(rent.name, repairs.name)).toBeVisible();
+    await page.getByRole('link', { name: t('moneyAccounts.tab'), exact: true }).click();
+    await page.getByRole('link', { name: bank.name }).filter({ visible: true }).first().click();
+    await recordButton(page).click();
+    await kind(page, 'out').click();
+    await chip(page, rent.name).click();
+    await amount(page).fill('80000000');
+    await save(page, 'out').click();
+    await expect(page.getByText(t('moneyForm.done', { title: rent.name }))).toBeVisible();
+    await page.getByRole('link', { name: t('moneyAccounts.back') }).click();
+    await page.getByRole('link', { name: t('spending.tab'), exact: true }).click();
+    await expect(balance(page)).toContainText(formatRial(224_850_000));
+    await expect(notRecorded(repairs.name)).toBeVisible();
+    await dashboard.click();
+    await expect(unrecordedRows(page)).toHaveText([/./, new RegExp(repairs.name)]);
+  });
+});
+
+test('money-reminder-none', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const answer = async (categories: typeof sample.expenseCategories) => {
+    await page.route('**/panel/expense-categories', (route) => route.fulfill({ json: categories }));
+  };
+  const asked = recordRequests(page);
+
+  // All recorded: the card stays and says so.
+  await onPage(
+    page,
+    '/',
+    t('dashboard.noneUnrecorded'),
+    async () => {
+      await expect(unrecordedRows(page)).toHaveCount(0);
+
+      // With no account there was nowhere to record it.
+      await page.route('**/panel/reports/spending?*', (route) =>
+        route.fulfill({ json: sample.spending([], '2026-11-22', '2026-12-21') }),
+      );
+      await page.reload();
+      await expect(unrecordedCard(page)).toContainText(t('dashboard.noAccounts'));
+
+      // A workshop that has given nothing a day is shown no card.
+      await answer(sample.expenseCategories.map((each) => ({ ...each, reminderDay: null, remindedSince: null })));
+      asked.length = 0;
+      await page.reload();
+      await expect.poll(() => asked.filter((each) => each.includes('expense-categories'))).toHaveLength(1);
+      await page.waitForLoadState('networkidle');
+      await expect(page.getByRole('region', { name: t('dashboard.low') })).toBeVisible();
+      await expect(unrecordedCard(page)).toHaveCount(0);
+    },
+    () => answer([sample.expenseCategories[1]!]),
+  );
 });
 
 test('money-refused', async ({ page }) => {
@@ -1011,6 +1126,11 @@ test('money-roles', async ({ page, isMobile }) => {
         await page.goto(address);
         await expect(page.getByText(t('notFound.title'))).toBeVisible();
       }
+
+      // Nor what is not recorded, on the page the panel opens at.
+      await page.goto('/');
+      await expect(page.getByRole('region', { name: t('dashboard.low') })).toContainText(sample.lowMaterials[0]!.name);
+      await expect(unrecordedCard(page)).toHaveCount(0);
 
       expect(sent.filter((each) => /money-accounts|expense-categories|spending/.test(each))).toEqual([]);
 

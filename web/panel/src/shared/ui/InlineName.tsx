@@ -29,8 +29,11 @@ interface InlineNameProps {
   display?: string;
   /** A text that reads left to right, such as a phone number, with the phone's number keyboard. */
   numeric?: boolean;
-  /** The phone's keyboard for a text that is a number with a decimal, which `numeric`'s has no key for. */
-  inputMode?: 'decimal';
+  /**
+   * The phone's keyboard for a text that is a number: with a decimal, which `numeric`'s has no key for, or a whole one that
+   * still reads as Persian text (a day of the month).
+   */
+  inputMode?: 'decimal' | 'numeric';
   /** Shown under the field while it is edited, saying what saving will do (a user's new number). */
   hint?: string;
   /**
