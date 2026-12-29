@@ -3,6 +3,7 @@ import { formatRial } from '@yalfan/shared/format/money';
 import { amountText } from '../src/features/inventory/amounts';
 import { accountAddress } from '../src/features/ledger/account';
 import { moneyAccountAddress } from '../src/features/money/money';
+import { spendingAddress } from '../src/features/money/spending';
 import { addressOf, issuedAddress } from '../src/features/production/issueSteps';
 import { receiveAddress, workOrderAddress } from '../src/features/production/receiveSteps';
 import { errorMessage, t } from '../src/shared/i18n/fa';
@@ -95,6 +96,7 @@ const pages: Record<string, { path: string; shows: string }> = {
   'low-card': { path: '/', shows: lining.name },
   material: { path: `/materials/${lining.id}`, shows: onHand },
   money: { path: moneyAccountAddress(bank.id), shows: bank.name },
+  spending: { path: spendingAddress, shows: sample.expenseCategories[2]!.name },
 };
 
 for (const way of ['fails', 'offline'] as const) {

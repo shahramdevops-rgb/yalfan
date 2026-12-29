@@ -3,6 +3,7 @@ import { helpAddress, topicAddress } from '../src/features/help/help';
 import { accountAddress } from '../src/features/ledger/account';
 import { expenseCategoriesAddress } from '../src/features/money/categories';
 import { moneyAccountAddress, moneyAddress } from '../src/features/money/money';
+import { spendingAddress } from '../src/features/money/spending';
 import { addressOf, jobTitle } from '../src/features/production/issueSteps';
 import { modelTitle } from '../src/features/production/orderForm';
 import { receiveAddress, workOrderAddress } from '../src/features/production/receiveSteps';
@@ -86,6 +87,8 @@ const screens: Screen[] = [
     path: moneyAccountAddress(sample.moneyAccounts[2]!.id),
     shows: t('moneyAccount.openingWrite'),
   },
+  // What each month cost (7.3b): this month so far, beside the one its accounts were added in the middle of.
+  { name: 'money-spending', path: spendingAddress, shows: sample.expenseCategories[2]!.name },
   // What its money goes on (7.3): one switched off, and the two that are no ordinary expense last.
   { name: 'money-categories', path: expenseCategoriesAddress, shows: sample.expenseCategories[8]!.name },
   { name: 'money-account-new', path: `${moneyAddress}/new`, shows: null },

@@ -5,6 +5,43 @@
     "version": "v1"
   },
   "paths": {
+    "/panel/reports/spending": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Spending"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/assistant": {
       "get": {
         "tags": [
@@ -5682,6 +5719,31 @@
           }
         }
       },
+      "CategorySpending": {
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ExpenseCategoryKind"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "ChangeIbanRequest": {
         "required": [
           "iban"
@@ -9536,6 +9598,43 @@
           }
         }
       },
+      "Spending": {
+        "required": [
+          "recordedSince",
+          "contractors",
+          "categories",
+          "uncategorised",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "recordedSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "contractors": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategorySpending"
+            }
+          },
+          "uncategorised": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "StaffUserDetails": {
         "required": [
           "id",
@@ -10722,6 +10821,9 @@
   },
   "tags": [
     {
+      "name": "Reports"
+    },
+    {
       "name": "Assistant"
     },
     {
@@ -10750,9 +10852,6 @@
     },
     {
       "name": "Production"
-    },
-    {
-      "name": "Reports"
     },
     {
       "name": "Sms"

@@ -1833,6 +1833,65 @@ export const moneyDetails = ({ rows, ...account }: SampleMoneyAccount): Schemas[
   revision: rows.at(-1)?.number ?? 0,
 });
 
+/** What the money of the accounts went on between two days, both counted, added up as the API does (7.3b, ADR 0096). */
+export function spending(accounts: readonly SampleMoneyAccount[], from: string, to: string): Schemas['Spending'] {
+  const rows = accounts
+    .flatMap((account) => account.rows)
+    .filter((row) => row.occurredOn >= from && row.occurredOn <= to);
+  const spent = (which: (row: MoneyRow) => boolean) => -summed(rows.filter(which));
+  const categories = expenseCategories
+    .map(({ id, name, kind }) => ({ id, name, kind, amount: spent((row) => row.expenseCategory?.id === id) }))
+    .filter(({ amount }) => amount !== 0)
+    .sort((a, b) => b.amount - a.amount);
+  const contractors = spent((row) => row.kind === 'payment');
+  const uncategorised = spent((row) => row.kind === 'out' && row.expenseCategory === null);
+  return {
+    recordedSince: accounts.map(({ openedOn }) => openedOn).sort()[0] ?? null,
+    contractors,
+    categories,
+    uncategorised,
+    total: categories.reduce(
+      (sum, { kind, amount }) => sum + (kind === 'personal' ? 0 : amount),
+      contractors + uncategorised,
+    ),
+  };
+}
+
+/** Two whole months of a workshop at work, with what the owner took in each: the later one, and the one before it. */
+export const spendingMonths = (() => {
+  const month = (contractors: number, amounts: Record<string, number>): Schemas['Spending'] => {
+    const categories = expenseCategories.flatMap(({ id, name, kind }) =>
+      name in amounts ? [{ id, name, kind, amount: amounts[name]! }] : [],
+    );
+    return {
+      recordedSince: '2026-07-01',
+      contractors,
+      categories,
+      uncategorised: 0,
+      total: categories.reduce((sum, { kind, amount }) => sum + (kind === 'personal' ? 0 : amount), contractors),
+    };
+  };
+  return {
+    month: month(420_000_000, {
+      اجاره: 80_000_000,
+      قبض‌ها: 9_350_000,
+      'خرید پارچه و وسایل': 512_500_000,
+      'دستمزد کارگران': 250_000_000,
+      'کارمزد بانک': 185_000,
+      'برداشت شخصی': 100_000_000,
+    }),
+    before: month(385_000_000, {
+      اجاره: 80_000_000,
+      قبض‌ها: 12_200_000,
+      'خرید پارچه و وسایل': 150_000_000,
+      'دستمزد کارگران': 250_000_000,
+      'تعمیر چرخ': 14_000_000,
+      'کارمزد بانک': 210_000,
+      'برداشت شخصی': 50_000_000,
+    }),
+  };
+})();
+
 /** Those a contractor's payment can leave, as the API answers them: the banks in use, and the last payment's (7.1c). */
 export const paymentAccounts = (accounts: readonly SampleMoneyAccount[]): Schemas['PaymentAccounts'] => ({
   accounts: accounts

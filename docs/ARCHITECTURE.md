@@ -308,7 +308,8 @@ ProductionOrder (one model, its pieces per size, or one number without sizes; op
   other. The operator picks the account by its name and never sees what is in it.
 - **An expense is the account's own row** (ADR 0096, task 7.3): money that went out names an `ExpenseCategory`, one of a list the
   owner and the manager keep, and what was spent on one is its rows added up. A category's kind, which never changes, says whether
-  it needs words («متفرقه») and whether it is the workshop's expense at all («برداشت شخصی» is not).
+  it needs words («متفرقه») and whether it is the workshop's expense at all («برداشت شخصی» is not). **What a month cost** (7.3b) is
+  those rows and the contractors' payments added up by the day the money went; the API is asked by days, the Jalali month being the panel's.
 - **Cheques** are first-class: received or issued, due date, status (in hand, deposited, cleared,
   bounced, returned). Wholesale selling in Iran runs on them.
 - **No opening balances in a contractor's account** (decided 1405/09/19, roadmap 3.4, which was dropped): the system starts
@@ -1028,4 +1029,4 @@ server in the developer's (both domains are in the developer's name until they a
 | 0093 | The workshop's own accounts, its bank accounts and its cash: what is in one is its rows added up; a mistake taken back by a row; its first day's balance always asked, and no row of a day before; a transfer two rows, written and taken back together; the owner and the manager alone; their screens; a contractor's payment a row of the bank account it left | 7.1 (written), 7.1b, 7.1c |
 | 0094 | A figure of an earlier visit is never shown as today's when it could not be read again: a read with the line down fails and says so in both apps, even when the browser knows it is offline, and is made again when the line is back; what a page read itself stays | 7.1e (written) |
 | 0095 | The workshop's texts under every bag: care, delivery and returns, one each for the whole store in three languages, written on the panel's page «فروشگاه» and folded on each bag's page; a language not sent is left as it is; the first words put in by the migration | 11.5e (written) |
-| 0096 | What the workshop's money goes on: money that went out names one category of a list the workshop keeps, picked with one press, words only for «متفرقه»; the account's row is the expense, written nowhere else; a category's kind never changes, and what the owner took is no expense | 7.3 (written) |
+| 0096 | What the workshop's money goes on: money that went out names one category of a list the workshop keeps, picked with one press, words only for «متفرقه»; the account's row is the expense, written nowhere else; a category's kind never changes, and what the owner took is no expense; each month's cost is those rows and the contractors' payments added up, by the day the money went | 7.3 (written), 7.3b |

@@ -1,8 +1,9 @@
-# ADR 0096 — What the workshop's money goes on: money that went out names one category of a list the workshop keeps, picked with one press; the row of the account is the expense, written nowhere else; what the owner took is kept apart
+# ADR 0096 — What the workshop's money goes on: money that went out names one category of a list the workshop keeps, picked with one press; the row of the account is the expense, written nowhere else; what the owner took is kept apart; each month's cost is those rows added up, by the day the money went
 
 - Status: accepted
 - Date: 2026-12-29 (1405/10/08)
-- Written in: roadmap task 7.3 (7.3b, each month's spending, and 7.3c, the expenses that come again, split from it)
+- Written in: roadmap task 7.3 (points 1 to 11); points 12 to 20 in 7.3b, the same day (each month's spending); 7.3c, the expenses that
+  come again, split from it
 - Builds on: ADR 0093 (the workshop's own accounts), ADR 0022 (switched off, never deleted), ADR 0016 (the panel sorts names in the
   Persian alphabet), ADR 0002 (money in Rial)
 
@@ -23,6 +24,9 @@ The developer's answers, 1405/10/08, to the plan («اره همه چی درست�
   the one yes to everything, so this is **the assistant's reading of it**; never used, the category costs nothing and is switched off.
 
 The rest below is the assistant's own, in the plan he accepted.
+
+**The plan of 7.3b** (the same day), its two questions asked with a proposal each and both taken as proposed («درسته انجام بده»): an expense
+is of the month its money went in (point 12), and money that came back from a purchase does not lower what its category cost (point 14).
 
 ## Decision
 
@@ -60,12 +64,39 @@ The rest below is the assistant's own, in the plan he accepted.
 11. **«پرداخت به کنتراتی را اینجا ننویسید» stands before the categories of a bank account**: with «دستمزد کارگران» among them, that is where a
     contractor's payment would be typed a second time (ADR 0093 point 26). Of the cash it is not said, since no contractor is paid from it.
 
+### What each month cost (task 7.3b)
+
+12. **An expense is of the month its money went in**, not of the one it was for: the rent of Azar paid in Dey is Dey's. It is then the same
+    as the bank's own list, and nothing more is asked as money is recorded. The page says so, since the other reading is as natural.
+13. **It is the rows added up, stored nowhere** (point 1). A row that takes one back has its day (ADR 0093 point 4), so a mistake leaves
+    nothing in the month it was written for, whenever it is taken back. Money moved between two accounts is no spending. **One case is
+    counted all the same**: money moved to an account before that one was added is typed as money that went out (ADR 0093 point 21), with a
+    category, and no row tells it from an expense. It can happen only around the day an account is added, so the how-to says to add them all
+    on one day, and a new one before money is moved to it; no kind of its own was made for it.
+14. **Money that came back lowers nothing**: cloth returned and paid back is money that came in, in words. To lower it, all money that
+    comes in would be asked whether it is that, for something that seldom happens. A transfer the bank itself returned is taken back as
+    any mistake, and is then no spending.
+15. **The contractors' payments are a line of their own, read from their accounts** and not from the workshop's: one sent before its account
+    was added is there alone (ADR 0093 point 28), and it was paid all the same. The workshop's row of a payment is left out of the sum.
+16. **What the owner took stands under the table with why, and is in no sum** (point 4).
+17. **The API is asked by days** (`from` and `to`, both counted, a leap year at most) and the panel says which days a Jalali month has, since
+    the calendar is its choice (ADR 0005). It adds everything up, the sum too; the page only lays two months side by side.
+18. **A month beside the one before it, and neither a percent nor an arrow**: a month that goes on, beside a whole one, would always have
+    cost less. Its name says «تا امروز», and that of the month the accounts were added in says from which day.
+19. **No month before the first account is shown**, and the first has no column beside it: nothing was written then but the contractors'
+    payments, and 0 would be read as nothing spent. In the month it was added the page says what of it is not there. An account added later
+    than the first has what left it before unwritten too, and of that the page says nothing.
+20. **A tab of «بانک و صندوق», «خرج هر ماه»**, for the owner and the manager alone, and not one of «گزارش‌ها», which every staff role reads
+    (ADR 0043 point 7). The month is in the address, so the back button returns to the last one. The most spent stands first. What the last
+    visit read is never shown as today's (ADR 0094), nor one month's figures under another's name while that one is read.
+
 ```
 GET  /panel/expense-categories                     every category, those switched off too: { id, name, kind: expense | other | personal, isActive }
 POST /panel/expense-categories                     { name }, always an expense
 PUT  /panel/expense-categories/{id}                { name }
 POST /panel/expense-categories/{id}/deactivate | activate
 POST /panel/money-accounts/{id}/movements          ADR 0093's, with expenseCategoryId: required of money out, refused of money in
+GET  /panel/reports/spending?from=&to=             { recordedSince, contractors, categories: [{ id, name, kind, amount }], uncategorised, total }
 
 expense_categories   id, name (unique), kind (Expense | Other | Personal; one of each of the last two), is_active
 money_movements      ADR 0093's, with expense_category_id null (of an Out row alone; null only on what was typed before 7.3)
@@ -77,11 +108,12 @@ triggers: `guard_money_out` asks a new Out row its category, its words where the
 
 ## Not decided here
 
-- **Each month's spending** by category, beside the month before it, the contractors' payments a line of their own: 7.3b.
 - **The expenses that come again** (the rent): the program is to remind, and never to record one by itself, since the money may not have
   gone yet: 7.3c.
-- **Money of an expense that came back**, a purchase returned: money that came in, with its words. Whether it lowers what was spent on the
-  category is for 7.3b to ask.
+- **A wrong category found after 30 days** cannot be put right: the row can be taken back, but not written again on its own day (ADR 0093
+  point 9), and on a later one it would be of another month. The how-to says to leave it, since the sum and the balance are right and only
+  its line is not. Changing the category of a row that stands is to be asked when the workshop meets it.
+- **The rows behind one figure of a month**: they are in the accounts, each in its own. To be asked when someone looks for them.
 - **The purchase of the stock and its money are two things typed apart** (ADR 0004 asks no price), and nothing ties one to the other.
 
 ## Consequences
@@ -96,3 +128,6 @@ triggers: `guard_money_out` asks a new Out row its category, its words where the
   one by one; the migration over a row typed before it, and its refusal to be rolled back.
 - `screens/money.spec.ts`: from the keyboard alone, the order, the words asked of «متفرقه» alone, a category that is gone, none in use, the
   list's own page and what it changes in the form, and that the operator is asked nothing of it.
+- 7.3b: a workshop worked out by hand, over three stretches of days, whose sum is also what its two accounts say went out, with a third
+  account added later; the roles and the days refused. In `money.spec.ts` two whole months with what the owner took, the month the accounts were added in, going back and forth from
+  the keyboard and by the back button, a slow line, and no account yet; in `line.spec.ts` the lost line.

@@ -5,12 +5,13 @@ import { formatRial } from '@yalfan/shared/format/money';
 import { accountAddress } from '../src/features/ledger/account';
 import { expenseCategoriesAddress, inOrder } from '../src/features/money/categories';
 import { moneyAccountAddress, moneyAddress, movementTitle } from '../src/features/money/money';
+import { spendingAddress } from '../src/features/money/spending';
 import { errorMessage, t } from '../src/shared/i18n/fa';
 import { onPage, onWholePixel, recordRequests } from './open';
 import * as sample from './sample';
 
 // Behaviour tests of the workshop's own accounts (task 7.1b, ADR 0093): money that came in, went out or went to another
-// account, what it went on (task 7.3, ADR 0096), a row taken back, an opening balance written again, a page that has gone
+// account, what it went on (task 7.3, ADR 0096) and what each month cost (task 7.3b), a row taken back, an opening balance written again, a page that has gone
 // stale, and nobody but the owner and the manager. The names are one word each, which is how scripts/check.ps1 names a failed one.
 
 const [bank, till, saman, old] = sample.moneyAccounts as [
@@ -323,6 +324,152 @@ test('money-categories', async ({ page, isMobile }) => {
     await expect(chip(page, 'بیمه')).toBeVisible();
     await expect(chip(page, 'اجارهٔ کارگاه')).toBeVisible();
     await expect(chip(page, 'تعمیر چرخ')).toHaveCount(0);
+  });
+});
+
+/** The name over the month the page is on, its two ways out of it, and what the month cost in all. */
+const monthName = (page: Page) => page.getByRole('heading', { level: 2 });
+const monthBefore = (page: Page) => page.getByRole('button', { name: t('spending.previous') });
+const monthAfter = (page: Page) => page.getByRole('button', { name: t('spending.next') });
+const spendingRow = (page: Page, name: string) =>
+  page
+    .getByRole('table', { name: t('spending.tab') })
+    .getByRole('row')
+    .filter({ hasText: name });
+
+test('money-spending', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+
+  await onPage(page, moneyAddress, bank.name, async () => {
+    await page.getByRole('link', { name: t('spending.tab'), exact: true }).click();
+    // 126,500,000 of cloth, 12,000,000 to a contractor, 4,350,000 of «متفرقه» and 2,000,000 of bills; money moved between
+    // the accounts is none of it. The month before is the rent alone, the first of its two rows taken back.
+    await expect(monthName(page)).toHaveText('آذر ۱۴۰۵');
+    await expect(balance(page)).toContainText(formatRial(144_850_000));
+    await expect(page.getByText(t('spending.total', { month: 'آذر، تا امروز' }))).toBeVisible();
+    await expect(page.getByRole('columnheader')).toHaveText([
+      t('spending.columnFor'),
+      'آذر، تا امروز',
+      'آبان، از روز ۲۳',
+    ]);
+    await expect(page.getByText(t('spending.since', { date: formatDay('2026-11-14') }))).toBeVisible();
+    await expect(spendingRow(page, t('spending.contractors'))).toContainText(formatRial(12_000_000));
+    await expect(spendingRow(page, rent.name)).toContainText(formatRial(18_000_000));
+    await expect(spendingRow(page, t('account.sum'))).toContainText(formatRial(144_850_000));
+    await expect(monthAfter(page)).toBeDisabled();
+
+    // A month back from the keyboard, its own in the address; there is nothing before the accounts were added.
+    await monthBefore(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(balance(page)).toContainText(formatRial(18_000_000));
+    await expect(monthName(page)).toHaveText('آبان ۱۴۰۵');
+    expect(new URL(page.url()).search).toBe('?month=1405-08');
+    await expect(page.getByRole('columnheader')).toHaveText([t('spending.columnFor'), 'آبان، از روز ۲۳']);
+    await expect(monthBefore(page)).toBeDisabled();
+    await expect(page.getByRole('link', { name: t('spending.tab'), exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await monthAfter(page).click();
+    await expect(balance(page)).toContainText(formatRial(144_850_000));
+    expect(new URL(page.url()).search).toBe('');
+    await page.goBack();
+    await expect(monthName(page)).toHaveText('آبان ۱۴۰۵');
+    await page.goBack();
+    await expect(monthName(page)).toHaveText('آذر ۱۴۰۵');
+
+    // An expense recorded since the page was last open is in it.
+    await page.getByRole('link', { name: t('moneyAccounts.tab'), exact: true }).click();
+    await page.getByRole('link', { name: bank.name }).filter({ visible: true }).first().click();
+    await recordButton(page).click();
+    await kind(page, 'out').click();
+    await chip(page, rent.name).click();
+    await amount(page).fill('80000000');
+    await save(page, 'out').click();
+    await expect(page.getByText(t('moneyForm.done', { title: rent.name }))).toBeVisible();
+    await page.getByRole('link', { name: t('moneyAccounts.back') }).click();
+    await page.getByRole('link', { name: t('spending.tab'), exact: true }).click();
+    await expect(balance(page)).toContainText(formatRial(224_850_000));
+  });
+});
+
+test('money-spending-months', async ({ page }) => {
+  const { month, before } = sample.spendingMonths;
+  await onPage(
+    page,
+    `${spendingAddress}?month=1405-08`,
+    t('spending.contractors'),
+    async () => {
+      // Two whole months, and what the owner took apart from what either cost.
+      await expect(balance(page)).toContainText(formatRial(1_272_035_000));
+      await expect(page.getByRole('region', { name: personal.name })).toContainText(formatRial(100_000_000));
+      await expect(page.getByText(t('spending.hint'), { exact: true })).toBeVisible();
+      await expect(page).toHaveScreenshot('money-spending-months.png', { fullPage: true });
+    },
+    async () => {
+      await page.route('**/panel/reports/spending?*', (route) =>
+        route.fulfill({
+          json: new URL(route.request().url()).searchParams.get('from') === '2026-10-23' ? month : before,
+        }),
+      );
+    },
+  );
+});
+
+test('money-spending-slow', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  const { month, before } = sample.spendingMonths;
+  let held = Promise.resolve();
+  let answer = () => {};
+  await onPage(
+    page,
+    spendingAddress,
+    t('spending.contractors'),
+    async () => {
+      // While another month is read, the figures of the last one do not stand under its name, and the button that was
+      // pressed keeps the focus and still answers, for whoever goes back more than one.
+      held = new Promise<void>((resolve) => (answer = resolve));
+      await monthBefore(page).focus();
+      for (const name of ['آبان ۱۴۰۵', 'مهر ۱۴۰۵']) {
+        await page.keyboard.press('Enter');
+        await expect(monthName(page)).toHaveText(name);
+        await expect(balance(page)).toHaveCount(0);
+        await expect(page.getByRole('table')).toHaveCount(0);
+        await expect(monthBefore(page)).toBeFocused();
+        await expect(monthBefore(page)).toBeEnabled();
+      }
+      answer();
+      await expect(balance(page)).toContainText(formatRial(month.total));
+      await expect(monthBefore(page)).toBeFocused();
+    },
+    async () => {
+      await page.route('**/panel/reports/spending?*', async (route) => {
+        await held;
+        const from = new URL(route.request().url()).searchParams.get('from');
+        await route.fulfill({ json: from === '2026-09-23' ? month : before });
+      });
+    },
+  );
+});
+
+test('money-spending-none', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'behaviour without a picture: one width is enough');
+  // A month before the accounts were added says so, and not that nothing was spent.
+  await onPage(page, `${spendingAddress}?month=1405-03`, t('spending.beforeAccounts'), async () => {
+    await expect(monthName(page)).toHaveText('خرداد ۱۴۰۵');
+    await expect(monthBefore(page)).toBeDisabled();
+    await expect(balance(page)).toHaveCount(0);
+    await monthAfter(page).click();
+    await expect(monthName(page)).toHaveText('تیر ۱۴۰۵');
+
+    // With no account there is nothing yet, and nowhere to go back to.
+    await page.route('**/panel/reports/spending?*', (route) =>
+      route.fulfill({ json: sample.spending([], '2026-11-22', '2026-12-21') }),
+    );
+    await page.getByRole('link', { name: t('spending.tab'), exact: true }).click();
+    await expect(page.getByText(t('spending.noAccounts'))).toBeVisible();
+    await expect(monthBefore(page)).toBeDisabled();
+    await expect(monthAfter(page)).toBeDisabled();
   });
 });
 
@@ -860,12 +1007,12 @@ test('money-roles', async ({ page, isMobile }) => {
       // Nothing of it for the operator: not in the menu, no page, and nothing asked of the API.
       await expect(page.getByRole('link', { name: t('nav.reports'), exact: true })).toBeVisible();
       await expect(inMenu).toHaveCount(0);
-      for (const address of [path(bank), `${moneyAddress}/new`, expenseCategoriesAddress]) {
+      for (const address of [path(bank), `${moneyAddress}/new`, expenseCategoriesAddress, spendingAddress]) {
         await page.goto(address);
         await expect(page.getByText(t('notFound.title'))).toBeVisible();
       }
 
-      expect(sent.filter((each) => /money-accounts|expense-categories/.test(each))).toEqual([]);
+      expect(sent.filter((each) => /money-accounts|expense-categories|spending/.test(each))).toEqual([]);
 
       await signedInAs('manager');
       await page.goto('/');

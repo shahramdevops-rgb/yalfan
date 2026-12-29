@@ -3691,6 +3691,31 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - `check.ps1`, on top of 11.5e: .NET 1,685 passed, 1 skipped (it runs on Linux only); the frontends' 641; the panel's browser run 398; the
     contractors' app 54, the store 173; the stack 115. And on that stack, as the API's own role of the database: money that went out
     recorded with a category, and refused without one.
+- **7.3b What each month cost.** Split from 7.3 in its plan (1405/10/08): what was spent on each category in a Jalali month, beside the month
+  before it, the contractors' payments a line of their own by themselves, and what the owner took (if he does) apart from the sum. To be
+  asked in its plan: whether money that came back from a purchase lowers what its category cost (ADR 0096, "Not decided here"). *Done
+  when:* monthly expense totals per category are correct.
+  **Its plan** (1405/10/08), accepted as it was («درسته انجام بده»), with the proposal of each of its two questions: an expense is of the month
+  its money went in, and money that came back from a purchase lowers nothing.
+  **Done 1405/10/08** (ADR 0096 points 12 to 20).
+  - The API: `GET /panel/reports/spending?from=&to=` for the owner and the manager, read only and with no migration: each category's sum, the
+    contractors' payments from their own accounts, what names no category, the sum without what the owner took, and since when anything
+    was written.
+  - The panel: «خرج هر ماه», a tab of «بانک و صندوق»: one month at a time with its sum first, the most spent on top, the month before beside
+    it, what the owner took under the table; the month in the address. `jalaliMonth.ts` has a month's days, for whatever comes next by the month.
+  - The how-to: a new piece, «این ماه چقدر خرج شد و برای چه؟».
+  - Tests: a workshop worked out by hand over three stretches of days, its sum also held to what its two accounts say went out; in the browser
+    `money-spending`, `money-spending-months`, `money-spending-slow` and `money-spending-none`, and the lost line.
+  - Walked in Chrome against the real API with a database of its own, at desktop and phone width: three months whose sums are those worked out
+    by hand, back and forth, the back button, a mistyped month in the address, and no month before the first account. The developer was given a local copy
+    of his own, and had it committed («کامیت کن»).
+  - Reviewed by `reviewer` on opus (money and access): no blocker, two should-fix and one small, all taken. No test would have failed had
+    "since when" been the last account's day and not the first's: one more account, added later, now does, seen red with the code broken on
+    purpose. The how-to told of taking back and writing again an expense under a wrong category, which after 30 days moves it to another
+    month: it now says to leave that one. And money moved to an account before that one was added counts as spent, since it is typed as
+    money that went out (ADR 0093 point 21): written in ADR 0096 point 13, and the how-to says how not to meet it.
+  - `check.ps1`: .NET 1,688 passed, 1 skipped (it runs on Linux only); the frontends' 654; the panel's browser run 407, the contractors' app
+    54, the store 173; the stack 115, run before the review's changes, which were a comment, a test and the how-to's words.
 
 ## Phase 10 — Worker and contractor app, and SMS
 

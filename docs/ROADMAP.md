@@ -220,7 +220,9 @@ today's (ADR 0094).
 **11.5e done 1405/10/08** in a worktree beside 7.1e: care, delivery and returns, folded under every bag and written in the panel (ADR 0095).
 **7.3 done 1405/10/08**, taken before 7.2 because the cheques need the customers and the suppliers that later phases bring: money that goes
 out says what for with one press, from a list the workshop keeps (ADR 0096). In its plan each month's spending (7.3b) and the expenses that
-come again (7.3c) were split from it. **Next in Phase 7: 7.3b**, while 7.1d still waits for the owner's bank.
+come again (7.3c) were split from it.
+**7.3b done the same day**: what each month cost and on what, beside the month before it, a tab of «بانک و صندوق» (ADR 0096 points 12 to
+20). **Next in Phase 7: 7.3c**, the expenses that come again, while 7.1d still waits for the owner's bank.
 After the release, 11.7 (the store public) at his word, and it comes before eNamad: «برای گرفتن اینماد سایت باید بره بالا» (the developer, 1405/10/08).
 Read `docs/ARCHITECTURE.md` first.
 
@@ -1334,10 +1336,9 @@ first day is written once, as it is added (ADR 0093).
 - **7.3 What the money goes on.** Done 1405/10/08 (ADR 0096): money that goes out of an account names its category with one press, words only
   for «متفرقه»; the list is the owner's and the manager's to keep, a tab of «بانک و صندوق». The account's row is the expense, so nothing is
   typed twice. On the server with the next release. Whole entry and report in docs/roadmap-done.md.
-- **7.3b What each month cost.** Split from 7.3 in its plan (1405/10/08): what was spent on each category in a Jalali month, beside the month
-  before it, the contractors' payments a line of their own by themselves, and what the owner took (if he does) apart from the sum. To be
-  asked in its plan: whether money that came back from a purchase lowers what its category cost (ADR 0096, "Not decided here"). *Done
-  when:* monthly expense totals per category are correct.
+- **7.3b What each month cost.** Done 1405/10/08 (ADR 0096 points 12 to 20): «خرج هر ماه», a tab of «بانک و صندوق»: what a Jalali month's money
+  went on, beside the month before it, the contractors' payments a line of their own, what the owner took apart from the sum. Read only, no
+  migration. On the server with the next release. Whole entry and report in docs/roadmap-done.md.
 - **7.3c The expenses that come again.** Split from 7.3 in its plan (1405/10/08): the rent and the like, reminded of when a month's is not
   recorded yet, and never recorded by the program itself, since the money may not have gone. Its reminder may be 7.4's. *Done when:* a month
   whose rent is not recorded says so, and one whose rent is does not.

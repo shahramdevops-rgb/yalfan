@@ -20,6 +20,7 @@ import { ExpenseCategoriesPage } from '../features/money/ExpenseCategoriesPage';
 import { MoneyAccountPage } from '../features/money/MoneyAccountPage';
 import { MoneyAccountsPage } from '../features/money/MoneyAccountsPage';
 import { NewMoneyAccountPage } from '../features/money/NewMoneyAccountPage';
+import { SpendingPage } from '../features/money/SpendingPage';
 import { NewPartyPage } from '../features/parties/NewPartyPage';
 import { PartyListPage } from '../features/parties/PartyListPage';
 import { PartyPage } from '../features/parties/PartyPage';
@@ -71,6 +72,7 @@ const router = createBrowserRouter([
           { path: 'money/new', element: <NewMoneyAccountPage /> },
           // What its money goes on (7.3, ADR 0096), a tab of the same page.
           { path: 'money/categories', element: <ExpenseCategoriesPage /> },
+          { path: 'money/spending', element: <SpendingPage /> },
           { path: 'money/:id', element: <MoneyAccountPage /> },
           { path: 'models', element: <ModelsPage /> },
           { path: 'models/new', element: <NewModelPage /> },

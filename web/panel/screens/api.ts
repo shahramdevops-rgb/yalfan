@@ -523,6 +523,11 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       ([, id], query) => ofMoney(id, (account) => ({ body: paged(account.rows.toReversed(), query) })),
     ],
     ['GET', /^\/panel\/expense-categories$/, () => ({ body: expenseCategories })],
+    [
+      'GET',
+      /^\/panel\/reports\/spending$/,
+      (_, query) => ({ body: sample.spending(money, query.get('from')!, query.get('to')!) }),
+    ],
     ['GET', /^\/panel\/users$/, () => ({ body: sample.users })],
     // The owner's SMS page (10.1d, ADR 0055).
     ['GET', /^\/panel\/sms\/groups$/, () => ({ body: smsGroups })],
