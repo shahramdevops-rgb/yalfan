@@ -14,7 +14,8 @@ public sealed record PhotoDetails(Guid Id, int Width, int Height, IReadOnlyList<
 /// One of a model's bags in the store as the panel shows it (task 11.4i): its number, the second half of
 /// the code a buyer says on the telephone, what it is made of or nothing, the prints it is found by or none
 /// (11.5d), the colours the store shows it under and whether the operator chose them (11.4j; else they are its
-/// first photo's guess), and its photos in the operator's order, the first being the main one.
+/// first photo's guess), whether it is sold out (11.7b), and its photos in the operator's order, the first being
+/// the main one.
 /// </summary>
 public sealed record PatternDetails(
     Guid Id,
@@ -23,6 +24,7 @@ public sealed record PatternDetails(
     IReadOnlyList<Guid> PrintIds,
     IReadOnlyList<ColourFamily> Colours,
     bool ColoursChosen,
+    bool IsSoldOut,
     IReadOnlyList<PhotoDetails> Photos);
 
 /// <summary>
@@ -70,6 +72,7 @@ internal static class ModelPatterns
                     pattern.PrintIds,
                     pattern.ColoursShown(inOrder[0].Colours),
                     pattern.ChosenColours is not null,
+                    pattern.IsSoldOut,
                     inOrder
                         .Select(photo => new PhotoDetails(photo.Id, photo.Width, photo.Height, ProductPhoto.WidthsOf(photo.Width)))
                         .ToList());

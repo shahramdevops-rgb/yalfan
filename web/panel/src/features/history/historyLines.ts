@@ -52,6 +52,7 @@ const fieldLabels: Record<HistoryFieldName, MessageKey> = {
   englishName: 'history.field.englishName',
   englishDescription: 'history.field.englishDescription',
   print: 'patterns.prints',
+  soldOut: 'history.field.soldOut',
 };
 
 type RecordPart = 'model' | 'contractor' | 'worker';
@@ -167,7 +168,7 @@ function describeSize(change: HistoryChange): Drafted[] {
   });
 }
 
-/** A bag of the store (task 11.4i), named by its number in the model: made by its first photo, said to be of a fabric, or given a print. */
+/** A bag of the store (task 11.4i), named by its number in the model: made by its first photo, said to be of a fabric, given a print, or sold out. */
 function describePattern(change: HistoryChange): Drafted[] {
   const name = toPersianDigits(change.label ?? '');
 
@@ -175,17 +176,20 @@ function describePattern(change: HistoryChange): Drafted[] {
     return [{ text: t('history.patternAdded', { name }) }];
   }
 
-  return change.fields.map((field) =>
+  return change.fields.map((field) => {
     // A bag may have several prints (ADR 0085), so one is added or taken off, never changed into another.
-    field.name === 'print'
-      ? {
-          text: t(field.new === null ? 'history.printRemoved' : 'history.printAdded', {
-            print: field.new ?? field.old ?? '',
-            name,
-          }),
-        }
-      : { text: t('history.ofPattern', { name, change: changed(field) }) },
-  );
+    if (field.name === 'print') {
+      const print = field.new ?? field.old ?? '';
+      return { text: t(field.new === null ? 'history.printRemoved' : 'history.printAdded', { print, name }) };
+    }
+
+    // The bag's own switch (ADR 0098).
+    if (field.name === 'soldOut') {
+      return { text: t(field.new === 'true' ? 'history.soldOut' : 'history.soldAgain', { name }) };
+    }
+
+    return { text: t('history.ofPattern', { name, change: changed(field) }) };
+  });
 }
 
 /** A photo (ADR 0067), named by the number of its bag in the store: put in, taken off, or dragged with the others. */

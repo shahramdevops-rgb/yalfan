@@ -5831,3 +5831,30 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     (115 before: `www` twice and the limit). Every page's picture is new, since the footer is; compared by a script with the ones before,
     nothing above the footer changed but on the contact page (and the see-through header's shade by 2 of 255, which differs from run to run).
   - Not checked: on the real server; `www` with a real certificate; eNamad's own list, whose pages came empty; the Arabic, by a native reader.
+- **11.7b The cart, and a bag that is sold out.** Was «an order without payment», split from 11.7 because Zarinpal's and Zoomit's
+  guides say eNamad wants at least one thing that can be ordered online, and the store says «به زودی». Its plan (1405/10/08) turned it into
+  a whole way of buying (under Phase 12), of which this is the first part: bags put in a cart by anyone, with no number asked; and in the
+  panel a switch on each bag, «تمام شد», which leaves it in the store but out of the cart, since the store does not know what is in stock
+  until finished bags are counted (6.6). Persian pages alone. Until 12.2 the cart ends in «تماس با ما». *Done when:* two bags are put in the
+  cart on a phone, their total is right, and one switched «تمام شد» cannot be.
+  **Done 1405/10/08** (ADR 0098), in a worktree. One column in the database, `is_sold_out`; no table, no route of the store's to write.
+  - The store: `/cart` on the Persian pages, its sign last in the header, «افزودن به سبد» on a bag's page where «به زودی» was, staying at the
+    foot of the screen. Bags, counts and the total work with no script. Arabic and English keep the way to the workshop, now with its own words.
+  - The panel: «تمام شد» beside each bag's name on the model's page, in its history, with a piece of its own in «راهنما».
+  - The how-to had 162 letters left; its limit is 24,000 now, at 4,000 to 6,000 Toman more a month at most (ADR 0092 point 6).
+  - The privacy page says what the cart keeps, in fa, ar and en, and the terms that a cart is no order.
+  - Seen in the pictures and changed: on a phone the box lay over the price as the page opened, so the price is in it there; with the workshop's
+    real photos, a photo passing behind showed at its round corners, so it stands on the page's own ground.
+  - Tried on a running copy with the workshop's photos: two bags of 21,000,000 and 18,500,000 Rial came to 39,500,000; one switched «تمام شد» in the
+    panel left the total within the minute the store keeps its catalog, and its page had no button to add it.
+  - On seeing it the developer asked why the cart ends in «تماس با ما»; it stays until the gateway is there, then «تکمیل خرید» takes its place (ADR 0098 point 14).
+  - The stack's check takes a bag out of a cart in Chrome, through Caddy, since Next.js refuses a form whose address the proxy does not hand on. Its
+    first form failed one time in two on what an open menu reads ahead; in a tab of its own it passed twelve times of twelve.
+  - Reviewed by `reviewer` on sonnet (no ledger, access or login in it): one blocker and two to fix, all taken. **Behind Caddy the cart's forms failed
+    with no script**, since `Referrer-Policy: no-referrer` makes a browser send them with `Origin: null`: seen here, a 500, then fixed with `same-origin` at
+    the store's sites, and the stack's check does it with the scripts off as well. The bag's code was no longer read out when another bag or size was
+    chosen, since the box was made anew. A call made by hand that is no form ended in an error in the log.
+  - The checks: .NET 1,701 passed and 1 skipped (the Linux test), web 693, screens 413, 54 and 210, the stack 118.
+  - Found and left: the picture `list-print-fa` differed twice in some fifty takes by one pixel, one of 255 in one colour, inside a card's small circle of a
+    cloth; nothing of this task is near it. If CI goes red on it, ADR 0063 point 8 is where it belongs.
+  - Not checked: on the real server; a screen reader itself.

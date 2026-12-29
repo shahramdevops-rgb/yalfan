@@ -32,6 +32,7 @@ import { patternsApi, patternsKey, type Pattern, type Photo } from './patternsAp
 import { PrintChoice } from './PrintChoice';
 import { productsApi, type ProductDetails } from './productsApi';
 import { dropping, useDrop, useFilesKeptOff, useSending } from './sendPhotos';
+import { SoldOutSwitch } from './SoldOutSwitch';
 import { StoreMeasures } from './StoreMeasures';
 import { StorePrice } from './StorePrice';
 import { StoreTranslations } from './StoreTranslations';
@@ -47,7 +48,8 @@ const nameOf = (pattern: Pick<Pattern, 'number'>) => t('patterns.name', { number
  * What the store shows of a model, put in by the workshop itself (ADR 0067): the switch that puts it there
  * (ADR 0060), its price (ADR 0079), how large it is (ADR 0081), and its bags (task 11.4i), each made by its photos, chosen or dropped,
  * dragged into order, the first being the one on the bag's card, said to be of a fabric or of none, given the
- * prints a buyer finds it by (ADR 0085), and its colours put right where the guess of its first photo was wrong (11.4j).
+ * prints a buyer finds it by (ADR 0085), its colours put right where the guess of its first photo was wrong (11.4j),
+ * and said to be sold out (11.7b).
  */
 export function StoreSection({ product, write }: { product: ProductDetails; write: Write<ProductDetails> }) {
   const headingId = useId();
@@ -284,6 +286,7 @@ function PatternStrip({ product, pattern, fabrics, prints, write, afterLast }: P
               and the code read would not be the one the store shows. */}
           <bdo dir="ltr">{toPersianDigits(patternCode(product.number, pattern.number))}</bdo>
         </span>
+        <SoldOutSwitch productId={product.id} pattern={pattern} name={name} write={write} />
       </div>
 
       <FabricChoice productId={product.id} pattern={pattern} name={name} fabrics={fabrics} write={write} />

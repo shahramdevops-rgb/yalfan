@@ -23,8 +23,8 @@ const bag: StoreBag = {
   measures: null,
   sizes: [],
   patterns: [
-    { key: 1, fabric: null, colours: ['navy'], photos: [photo('a'), photo('b')] },
-    { key: 2, fabric: null, colours: [], photos: [photo('c')] },
+    { key: 1, fabric: null, colours: ['navy'], isSoldOut: false, photos: [photo('a'), photo('b')] },
+    { key: 2, fabric: null, colours: [], isSoldOut: true, photos: [photo('c')] },
   ],
 };
 const fa = messagesFor('fa');
@@ -52,6 +52,12 @@ describe('a model as a product, for a search engine', () => {
 
   it('is not one without a price, which a search engine would report as an error', () => {
     expect(productOf('fa', fa, { ...bag, price: null }, '')).toBeNull();
+  });
+
+  it('is sold out once every bag of it is, and not for one', () => {
+    const patterns = bag.patterns.map((pattern) => ({ ...pattern, isSoldOut: true }));
+    expect(productOf('fa', fa, { ...bag, patterns }, '')!.offers.availability).toBe('https://schema.org/OutOfStock');
+    expect(productOf('fa', fa, bag, '')!.offers.availability).toBeUndefined();
   });
 
   it('never says what the workshop has not: no stock, no rating, no delivery', () => {

@@ -24,6 +24,7 @@ using Yalfan.Application.Catalog.ReorderPhotos;
 using Yalfan.Application.Catalog.SetPatternColours;
 using Yalfan.Application.Catalog.SetPatternFabric;
 using Yalfan.Application.Catalog.SetPatternPrints;
+using Yalfan.Application.Catalog.SetPatternSoldOut;
 using Yalfan.Application.Catalog.ReorderSizes;
 using Yalfan.Application.Catalog.SearchProducts;
 using Yalfan.Application.Catalog.SetCategoryActive;
@@ -350,6 +351,21 @@ public sealed class CatalogEndpoints : IEndpointModule
                 ICommandHandler<SetPatternColoursCommand, IReadOnlyList<PatternDetails>> handler,
                 CancellationToken cancellationToken) =>
                 (await handler.Handle(new SetPatternColoursCommand(id, patternId, request.Colours), cancellationToken)).ToOk());
+
+        // Shown in the store, but in no cart (task 11.7b, ADR 0098), as a switch of its own, like the model's.
+        patterns.MapPost("/{patternId:guid}/mark-sold-out", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
+                Guid id,
+                Guid patternId,
+                ICommandHandler<SetPatternSoldOutCommand, IReadOnlyList<PatternDetails>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetPatternSoldOutCommand(id, patternId, IsSoldOut: true), cancellationToken)).ToOk());
+
+        patterns.MapPost("/{patternId:guid}/mark-available", async Task<Results<Ok<IReadOnlyList<PatternDetails>>, ProblemHttpResult>> (
+                Guid id,
+                Guid patternId,
+                ICommandHandler<SetPatternSoldOutCommand, IReadOnlyList<PatternDetails>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new SetPatternSoldOutCommand(id, patternId, IsSoldOut: false), cancellationToken)).ToOk());
     }
 
     /// <summary>A photo is taken off by its own id, whichever bag it is of; the last takes its bag with it.</summary>

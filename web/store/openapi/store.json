@@ -444,6 +444,7 @@
           "key",
           "fabric",
           "colours",
+          "isSoldOut",
           "photos"
         ],
         "type": "object",
@@ -468,6 +469,9 @@
               "$ref": "#/components/schemas/ColourFamily"
             }
           },
+          "isSoldOut": {
+            "type": "boolean"
+          },
           "photos": {
             "type": "array",
             "items": {
@@ -482,6 +486,7 @@
           "fabricId",
           "printNumbers",
           "colours",
+          "isSoldOut",
           "photos"
         ],
         "type": "object",
@@ -509,6 +514,9 @@
             "items": {
               "$ref": "#/components/schemas/ColourFamily"
             }
+          },
+          "isSoldOut": {
+            "type": "boolean"
           },
           "photos": {
             "type": "array",

@@ -107,8 +107,11 @@ export const en: Messages = {
     zoomOf: 'Zoom photo {n} of {count}',
     previous: 'Previous photo',
     next: 'Next photo',
-    soon: 'Online ordering, coming soon',
-    soonText: 'Until then, contact the workshop and give them this bag’s code.',
+    order: 'To order this bag',
+    orderText: 'Contact the workshop and give them its code.',
+    soldOut: 'This bag is sold out',
+    soldOutText: 'Ask the workshop whether it will be made again, and give them its code.',
+    soldOutShort: 'Sold out',
     code: 'Bag code',
     more: 'More bags',
     title: '{name}, fabric bag',
@@ -160,7 +163,7 @@ export const en: Messages = {
       'The Yalfan bag workshop in Hamedan, Iran, owned by Mahmoud Azghandi. Its address, phone numbers and email are on the contact page.',
     order: 'Ordering',
     orderText:
-      'Until online ordering opens, you order by phone or message: give the bag’s code, and the workshop tells you whether it is ready, its price and when it can be sent. An order is final once the workshop confirms it.',
+      'You order from these pages by phone or message: give the bag’s code, and the workshop tells you whether it is ready, its price and when it can be sent. An order is final once the workshop confirms it.',
     price: 'Price and payment',
     priceText:
       'Ask the workshop for a bag’s price. The price of your order is the one you are told when it is confirmed, and it does not change after that. The workshop tells you how to pay at the same time; this site never asks for a card number or a password.',
@@ -176,7 +179,7 @@ export const en: Messages = {
     lead: 'You need no account to look at the bags, and we ask you for nothing.',
     visit: 'When you visit',
     visitText:
-      'This site sets no cookies and carries no other company’s statistics or advertising. Your internet address (IP) is used to send you the page and to stop misuse, and is not recorded, unless the site has an error; it then stays in the server’s technical log until newer entries replace it.',
+      'This site sets one cookie, and only when a bag is put in the cart on its Persian pages: which bag and how many, kept in your own browser. It is deleted thirty days after the last change, or when the cart is emptied. The site carries no other company’s statistics or advertising. Your internet address (IP) is used to send you the page and to stop misuse, and is not recorded, unless the site has an error; it then stays in the server’s technical log until newer entries replace it.',
     order: 'When you order',
     orderText:
       'Your name, number and address are kept to prepare your order, deliver it and account for it. The carrier is given only what it needs to deliver the parcel, and nobody else is given any of it.',

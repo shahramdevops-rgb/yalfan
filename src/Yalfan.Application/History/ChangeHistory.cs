@@ -110,4 +110,7 @@ public enum HistoryFieldName
     /// <c>Old</c>. A save that did both, or several, has a line for each.
     /// </summary>
     Print,
+
+    /// <summary>Whether a bag in the store is sold out (ADR 0098): <c>true</c> or <c>false</c>. No new bag is.</summary>
+    SoldOut,
 }

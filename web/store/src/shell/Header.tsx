@@ -1,3 +1,4 @@
+import { CartLink } from '../cart/CartLink';
 import type { StoreTag } from '../catalog/catalog';
 import { LocalText } from '../catalog/LocalText';
 import type { Locale } from '../i18n/locales';
@@ -15,14 +16,17 @@ interface HeaderProps {
   words: Messages['shell'];
   /** The bags' groups the store shows, in the order the workshop added them (ADR 0060 point 9). */
   groups: StoreTag[];
+  /** How many bags are in the visitor's cart, or nothing on the pages that have no cart (task 11.7b). */
+  pieces: number | null;
 }
 
 /**
  * The header, as drawn (variant B): a line in the store's colour above it; then, staying in view, the
  * wordmark at the start, the groups and the story beside it, the search and the languages at the end.
- * On a phone the groups and the languages are in the menu, and the search is a sheet behind its sign.
+ * On a phone the groups and the languages are in the menu, and the search is a sheet behind its sign. The cart's sign
+ * is last at every width.
  */
-export function Header({ locale, words, groups }: HeaderProps) {
+export function Header({ locale, words, groups, pieces }: HeaderProps) {
   const wordmark = <Wordmark locale={locale} sub={words.sub} label={words.home} />;
   return (
     <>
@@ -59,6 +63,7 @@ export function Header({ locale, words, groups }: HeaderProps) {
             <LanguageSwitch locale={locale} label={words.language} />
           </div>
           <SearchSheet locale={locale} label={words.search} hint={words.searchHint} closeLabel={words.close} />
+          {pieces !== null && <CartLink locale={locale} pieces={pieces} />}
         </div>
       </header>
     </>

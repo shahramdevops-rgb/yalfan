@@ -8,7 +8,7 @@ import { addressOf, bagPath, bagsPath, links } from '../shell/links';
 import { pictureOf } from './share';
 
 // What the pages say of themselves to a search engine in its own terms (schema.org, written as JSON-LD; task
-// 11.6, ADR 0088). Only what the page itself shows, and only what the workshop has said: whether a bag is in
+// 11.6, ADR 0088). Only what the page itself shows, and only what the workshop has said: that a bag is in
 // stock, a rating or a delivery time is never made up to fill a field.
 
 const context = 'https://schema.org';
@@ -49,7 +49,8 @@ export function wayToBag(locale: Locale, words: Messages, bag: StoreBag) {
  * The model as a product with its price, one for all its bags as the page's one address is, with each bag's main
  * photo. Nothing for a model with no price, in Arabic and English none having any (ADR 0060 point 15): a search
  * engine takes a product only with a price or a review, and reports one without as an error.
- * Its bags as variants of it, each with an offer, are for a page they can be bought on (Phase 12).
+ * Its bags as variants of it, each with an offer, are for a page they can be bought on (Phase 12); until then it is
+ * said to be sold out once every bag of it is (ADR 0098).
  */
 export function productOf(locale: Locale, words: Messages, bag: StoreBag, description: string) {
   if (bag.price === null) {
@@ -66,7 +67,13 @@ export function productOf(locale: Locale, words: Messages, bag: StoreBag, descri
     category: bag.group?.name.text,
     url,
     image: bag.patterns.flatMap(({ photos: [main] }) => (main ? [absoluteUrl(pictureOf(main).url)] : [])),
-    offers: { '@type': 'Offer', price: bag.price, priceCurrency: 'IRR', url },
+    offers: {
+      '@type': 'Offer',
+      price: bag.price,
+      priceCurrency: 'IRR',
+      url,
+      availability: bag.patterns.every((pattern) => pattern.isSoldOut) ? `${context}/OutOfStock` : undefined,
+    },
   };
 }
 

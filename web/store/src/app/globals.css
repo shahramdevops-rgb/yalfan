@@ -225,6 +225,10 @@
     /* A tap flashes in the store's olive, not the phone's own grey-blue. */
     -webkit-tap-highlight-color: color-mix(in srgb, var(--color-olive) 14%, transparent);
   }
+  /* Nor under the way to buy a bag, which stays at the foot of the screen (src/cart/AddToCart.tsx). */
+  html:has([data-buy-bar]) {
+    scroll-padding-block-end: 8rem;
+  }
   html:lang(en) {
     line-height: 1.6;
   }

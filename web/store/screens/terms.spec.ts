@@ -44,7 +44,10 @@ test('with no catalog to read, the terms fail rather than say nothing of returns
   expect((await request.get(`${storeApiDown}${links.privacy('fa')}`)).status()).toBe(200);
 });
 
-test('the store keeps nothing in the browser, as the privacy page says', async ({ page, context }) => {
+test('the store keeps nothing in the browser until a bag is put in the cart (cart.spec.ts), as the privacy page says', async ({
+  page,
+  context,
+}) => {
   const words = messagesFor('fa');
   for (const [path, heading] of [
     [links.home('fa'), words.home.headline],

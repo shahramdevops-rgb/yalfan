@@ -91,6 +91,8 @@ describe('a question', () => {
     ['متن ارسال فروشگاه رو عوض کنم', 'store-notes'],
     ['شستشوی کیف رو کجا بنویسم', 'store-notes'],
     ['مرجوعی کالا', 'store-notes'],
+    ['کیف توی سایت تموم شده', 'sold-out'],
+    ['این کیف رو دیگه نداریم ناموجود کنم', 'sold-out'],
   ];
 
   it.each(asked)('«%s» finds its piece first', (question, slug) => {

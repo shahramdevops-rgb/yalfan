@@ -104,7 +104,12 @@ export function BagCards({ cards, locale, words, heading: Heading, few = false, 
               </Heading>
               {/* As drawn: at the two ends of one line, and on a phone the price on a line of its own. */}
               <div className="flex flex-col items-start justify-between gap-x-2 gap-y-[0.35rem] wide:flex-row wide:items-center">
-                {card.price !== null && <Price price={card.price} locale={locale} words={words.price} />}
+                {/* In place of its price: what it cost says nothing of a bag nobody can buy. */}
+                {card.soldOut ? (
+                  <p className="text-caption leading-[1.9] font-medium text-ink-soft">{words.bag.soldOutShort}</p>
+                ) : (
+                  card.price !== null && <Price price={card.price} locale={locale} words={words.price} />
+                )}
                 <Cloths cloths={card.cloths} locale={locale} />
               </div>
             </div>

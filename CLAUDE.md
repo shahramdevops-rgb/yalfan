@@ -38,6 +38,10 @@ works alone; the workshop owner is his brother and is treated as a client.
 - IMPORTANT: every decision, recommendation, fix or chosen option comes with its reason, in a
   short clause or line («X، چون Y»). That includes the cause of an error before its fix. When the
   developer asks "why", answer with the trade-off, not just the rule.
+- IMPORTANT: a picture, a page or a file he should look at is given as a markdown link he clicks, never as a path to
+  copy (the developer, 1405/10/08: «بهم آدرس عکس نده، بهم لینک بده بزنم روش»): `[سبد روی گوشی](web/store/screens/__screenshots__/cart-fa-phone.png)`,
+  relative to `D:\Yalfan`; one in a worktree or outside it by its whole address with forward slashes. Why: he has no time to
+  go and find a file.
 - When a decision is made in a chat, record it with its reason where it belongs (an ADR, the
   roadmap, or docs/ARCHITECTURE.md), so the "why" is not lost when the chat ends.
 
@@ -257,7 +261,7 @@ Run from the repository root. Keep this section up to date when commands change.
   image, its `.next` a volume of its own, with a stand-in API for its server in `screens/serve.ts`
   (a new API route the store reads needs its answer there; the bags' photos are drawings, `screens/drawings.ts`, ADR 0068) and a second store whose API is down,
   for the error page; each page in fa, ar and en, its menu, language switch, "not found" and error
-  page, and a bag's photos and the card's photo growing into them (`screens/gallery.spec.ts`, ADR 0072), and the first page, filled from the bags or with the workshop's own photos (`screens/home.spec.ts`, ADR 0087), and what search engines and messengers read of a page (`screens/seo.spec.ts`, ADR 0088), and the terms and the privacy page, that what they say is so, and the limit on one address's pages (`screens/terms.spec.ts`, ADR 0097), and, after all of them, what the first page, a list and a bag's page weigh and how soon their photo shows on a slow line, each under a limit written there (`screens/speed.spec.ts`, ADR 0089; its log prints the numbers). All three run `web/scripts/screens.mjs`, where the image's digest is written once. When a page changes on
+  page, and a bag's photos and the card's photo growing into them (`screens/gallery.spec.ts`, ADR 0072), and the cart and a bag sold out (`screens/cart.spec.ts`, ADR 0098), and the first page, filled from the bags or with the workshop's own photos (`screens/home.spec.ts`, ADR 0087), and what search engines and messengers read of a page (`screens/seo.spec.ts`, ADR 0088), and the terms and the privacy page, that what they say is so, and the limit on one address's pages (`screens/terms.spec.ts`, ADR 0097), and, after all of them, what the first page, a list and a bag's page weigh and how soon their photo shows on a slow line, each under a limit written there (`screens/speed.spec.ts`, ADR 0089; its log prints the numbers). All three run `web/scripts/screens.mjs`, where the image's digest is written once. When a page changes on
   purpose, `npm run screens:update`, look at the new pictures and commit them with the change.
   A page that calls a new API route needs its answer in `screens/api.ts`. The same run holds the
   panel's behaviour tests (focus, keyboard, overlays, the data table; `screens/overlays.spec.ts`,
@@ -271,7 +275,7 @@ Run from the repository root. Keep this section up to date when commands change.
   `screens/statement.spec.ts`, the printed statement and a settlement's receipt, ADR 0040;
   `screens/reports.spec.ts`, the reports' tabs and the late work orders on the home page, ADR 0043;
   `screens/sms.spec.ts`, the owner's SMS switches and the messages sent, ADR 0055;
-  `screens/photos.spec.ts`, a model's store switch, its store bags with their photos and prints, ADR 0067, 0070 and 0085;
+  `screens/photos.spec.ts`, a model's store switch, its store bags with their photos, prints and «تمام شد», ADR 0067, 0070, 0085 and 0098;
   `screens/price.spec.ts`, its price in the store, ADR 0079; `screens/measures.spec.ts`, how large its bags are, ADR 0081;
   `screens/translations.spec.ts`, its texts in Arabic and English and a fabric's, ADR 0084;
   `screens/help.spec.ts`, the how-to, ADR 0091, and asking its assistant, ADR 0092;

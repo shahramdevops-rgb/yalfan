@@ -65,6 +65,13 @@ export const patternsApi = {
         body: { colours: [...colours] },
       }),
     ),
+  /** Sold out, or to be sold again (ADR 0098): the store shows it either way. */
+  setSoldOut: (id: string, patternId: string, isSoldOut: boolean) =>
+    unwrap(
+      isSoldOut
+        ? api.POST('/panel/catalog/products/{id}/patterns/{patternId}/mark-sold-out', ofPattern(id, patternId))
+        : api.POST('/panel/catalog/products/{id}/patterns/{patternId}/mark-available', ofPattern(id, patternId)),
+    ),
   remove: (id: string, photoId: string) =>
     unwrap(api.DELETE('/panel/catalog/products/{id}/photos/{photoId}', { params: { path: { id, photoId } } })),
 };

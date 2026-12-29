@@ -36,7 +36,7 @@ filled in for its SMS line.
 4. **The privacy page, `/privacy`, says only what is so.** No cookie and nothing kept in the browser (a test holds it), no other
    company's tool (every browser test fails on a request to another address, ADR 0063). The visitor's address is written in no log
    but Caddy's line of an error, where Docker's rotation ends it. **Whatever changes one of these changes the page with it**: the
-   count of visits (11.7c), the cart (11.7b), the login (12.1), the order (12.2).
+   count of visits (11.7c), the cart (11.7b), the login (12.1), the order (12.2). Since 11.7b it names one cookie, the cart's (ADR 0098).
 5. **Their words are in the store's files**, as the story's and the contact page's are (ADR 0077 point 1), apart from what the browser
    is sent (ADR 0089 point 21): they change with what the store does, which is a task's work, and a sentence of the law changed by a
    slip in the panel would be seen by nobody. The Arabic is read by a native reader with the rest. **What they promise beyond the

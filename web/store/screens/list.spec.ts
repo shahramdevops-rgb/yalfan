@@ -1,11 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { longestSearch } from '../src/catalog/search';
+import { cartCookie } from '../src/cart/cart';
+import { cartWords } from '../src/i18n/cart';
 import { locales, type Locale } from '../src/i18n/locales';
 import { messagesFor } from '../src/i18n/messages';
 import { fill } from '../src/i18n/numbers';
 import { addressOf, links } from '../src/shell/links';
 import { desktopOnly, onPage, phoneOnly, waitUntilDrawn } from './open';
-import { storeApiDown } from './ports';
+import { ports, storeApiDown } from './ports';
 import { cardCount, catalogs, named } from './sample';
 
 // The list of bags (11.3, ADR 0064): the choice lives in the address, so it can be
@@ -454,7 +456,12 @@ for (const locale of locales) {
       { path: `/${locale}/contact`, heading: words.contact.title },
       { path: `/${locale}/terms`, heading: words.terms.title },
       { path: `/${locale}/privacy`, heading: words.privacy.title },
+      // The cart, with a bag in it (screens/cart.spec.ts); in Persian alone (ADR 0098).
+      ...(locale === 'fa' ? [{ path: links.cart(locale), heading: cartWords.title }] : []),
     ];
+    await page
+      .context()
+      .addCookies([{ name: cartCookie, value: '108-1_1.107-1_1', url: `http://127.0.0.1:${ports.store}` }]);
     for (const { path, heading } of pages) {
       await onPage(page, path, { status: 200, heading }, async () => {
         const found = await page.evaluate(() => {
@@ -463,8 +470,12 @@ for (const locale of locales) {
           const idsOf = [...document.querySelectorAll('[id]')].map((element) => element.id);
           return {
             levels: [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((each) => Number(each.tagName[1])),
-            unnamed: [...document.querySelectorAll('a, button, input, nav, dialog, form, [role=group]')]
-              .filter((element) => !named(element))
+            unnamed: [
+              ...document.querySelectorAll('a, button, input:not([type=hidden]), nav, dialog, form, [role=group]'),
+            ]
+              // Kept from a screen reader and from the keyboard alike: the photo of a bag in the cart, whose name
+              // beside it is the same link.
+              .filter((element) => !(element.matches('[aria-hidden=true][tabindex="-1"]') || named(element)))
               .map((element) => element.outerHTML.slice(0, 200)),
             mains: document.querySelectorAll('main').length,
             repeatedIds: idsOf.filter((id, index) => idsOf.indexOf(id) !== index),

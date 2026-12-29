@@ -85,7 +85,7 @@ plan's recommendation (point 1) was approved with the plan («حالا شروع 
 7. **The proxy's policy is written once** (the Caddyfile's `policy` snippet): set on every answer
    at the apps' sites, and at the store's only on an answer that comes without one, `?` in Caddy (a
    built file, Next.js's own 404 of a missing one, Caddy's error), so a page that ever lacked its own
-   would be blocked, not left without one. The other headers (HSTS, `nosniff`, `no-referrer`, no
+   would be blocked, not left without one. The other headers (HSTS, `nosniff`, `no-referrer`, at the store `same-origin` since 11.7b (ADR 0098), no
    `Server`) are one snippet for all three sites, `common_headers`. Each is set as the answer is
    written (`defer`), as before: the one block they were was deferred by its `-Server` (read from
    Caddy's adapted configuration of both). **Every page the store draws gets its nonce**, a

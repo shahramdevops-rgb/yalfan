@@ -321,6 +321,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("fabric_id");
 
+                    b.Property<bool>("IsSoldOut")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_sold_out");
+
                     b.Property<int>("Number")
                         .HasColumnType("integer")
                         .HasColumnName("number");

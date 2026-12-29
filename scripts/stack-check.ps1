@@ -332,7 +332,9 @@ function Test-SecurityHeaders {
     $hsts = if ($h.ContainsKey('strict-transport-security')) { $h['strict-transport-security'] } else { '' }
     if ($hsts -notmatch 'max-age=(\d+)' -or [long]$Matches[1] -lt 31536000) { $missing.Add("Strict-Transport-Security '$hsts'") }
     if ($h['x-content-type-options'] -ne 'nosniff') { $missing.Add('X-Content-Type-Options') }
-    if ($h['referrer-policy'] -ne 'no-referrer') { $missing.Add('Referrer-Policy') }
+    # The store's own, without which its cart's forms fail for a visitor with no script (ADR 0098).
+    $referrer = if (@($storeHost, $wwwHost) -contains $Site.Host) { 'same-origin' } else { 'no-referrer' }
+    if ($h['referrer-policy'] -ne $referrer) { $missing.Add("Referrer-Policy '$($h['referrer-policy'])'") }
     $csp = if ($h.ContainsKey('content-security-policy')) { $h['content-security-policy'] } else { '' }
     foreach ($directive in "default-src 'self'", "script-src 'self'", "style-src 'self'", "frame-ancestors 'none'") {
         if (-not $csp.Contains($directive)) { $missing.Add("Content-Security-Policy without $directive") }
@@ -931,8 +933,8 @@ function Invoke-Checks {
         else { Add-Result $name $false 'needs npm ci in web' }
     }
     if ($storeRuns) {
-        # The store at a phone's width, in its language, its menu opened by its own script (ADR 0062).
-        $name = "${storeHost}: a page comes up in Chrome under its policy and its menu opens"
+        # The store at a phone's width, in its language, its menu opened by its own script (ADR 0062), and a bag taken out of a cart (ADR 0098).
+        $name = "${storeHost}: a page comes up in Chrome under its policy, its menu opens and its cart changes"
         if (Test-Path -LiteralPath $playwright) {
             $browser = Invoke-Native node @((Join-Path $repoRoot 'web\scripts\stack-browser.mjs'), "$(Get-SiteBase $storeSite 'https')/fa", 'store')
             Add-Result $name ($browser.ExitCode -eq 0) $browser.Output

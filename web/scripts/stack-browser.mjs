@@ -3,10 +3,12 @@
 // (ADR 0052). At an app's site the login form must show, and Chrome must name nothing that stops
 // installing the app from its manifest. At the store's (ADR 0062), at a phone's width, the page must
 // be in its language and direction, and its menu must open, which only the page's own scripts do, so
-// a nonce they lack shows there. At both the stylesheet and the Vazirmatn font must load, and the
-// browser must refuse nothing and report no script error. Why: a policy that blocks the page leaves
-// it blank or dead to a tap, and a manifest Chrome cannot use leaves no «نصب برنامه» in its menu;
-// only a browser shows either. Run by scripts/stack-check.ps1 for each site, with a name for its
+// a nonce they lack shows there; and a bag must come out of a visitor's cart, which the store's server
+// refuses when the proxy does not hand on the address the visitor is at, nor the browser its own under a
+// Referrer-Policy of no-referrer: so with the page's scripts and without any (ADR 0098). At both the
+// stylesheet and the Vazirmatn font must load, and the browser must refuse nothing and report no
+// script error. Why: a policy that blocks the page leaves it blank or dead to a tap, and a manifest
+// Chrome cannot use leaves no «نصب برنامه» in its menu; only a browser shows either. Run by scripts/stack-check.ps1 for each site, with a name for its
 // picture and an app's door to the API; the store has none:
 //   node web/scripts/stack-browser.mjs https://panel.localhost:8443/ panel /panel/
 //   node web/scripts/stack-browser.mjs https://store.localhost:8443/fa store
@@ -34,19 +36,8 @@ const out = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'artifa
 mkdirSync(out, { recursive: true });
 
 const problems = [];
-// A profile of its own, thrown away afterwards: Playwright's usual context is incognito, where
-// Chrome installs nothing, so its verdict would only ever be "in-incognito".
-const profile = mkdtempSync(join(tmpdir(), 'yalfan-stack-browser-'));
-let context;
-try {
-  context = await chromium.launchPersistentContext(profile, {
-    channel: 'chrome',
-    ignoreHTTPSErrors: true,
-    // The store at a phone's width, where its menu is a button (ADR 0061); the apps as they were.
-    ...(store ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}),
-  });
-  const page = context.pages()[0] ?? (await context.newPage());
-
+/** What a browser says went wrong on a page: a refusal of its policy, a script's error, a request that failed. */
+function watch(page, scripts = true) {
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     // The page asks the API whether a session is open; without one the API answers 401, and
@@ -65,9 +56,42 @@ try {
     problems.push(`console: ${message.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`script error: ${error.message}`));
-  page.on('requestfailed', (request) =>
-    problems.push(`request failed: ${request.url()} (${request.failure()?.errorText ?? 'no reason'})`),
-  );
+  page.on('requestfailed', (request) => {
+    // With scripts off Chrome refuses every script of the page, which is what was asked of it.
+    if (!scripts && request.resourceType() === 'script') return;
+    problems.push(`request failed: ${request.url()} (${request.failure()?.errorText ?? 'no reason'})`);
+  });
+}
+
+/** Opens the cart with one bag in it and takes the bag out: the line goes, and the cookie with it. */
+async function takeOutOfCart(visitor, scripts) {
+  await visitor.addCookies([{ name: 'cart', value: '99999999-1_1', url: new URL(url).origin, httpOnly: true }]);
+  const cart = await visitor.newPage();
+  watch(cart, scripts);
+  await cart.goto(new URL('/fa/cart', url).href, { waitUntil: 'networkidle' });
+  await cart.locator('main li form button').click({ timeout: 15_000 });
+  await cart.locator('main li').waitFor({ state: 'detached', timeout: 5_000 });
+  // An error page has no line either.
+  const emptied = await cart.locator('main a[href$="/fa/bags"]').count();
+  const kept = (await visitor.cookies()).some((cookie) => cookie.name === 'cart');
+  if (emptied === 0 || kept)
+    problems.push(`the cart was not emptied: at ${cart.url()}, its cookie ${kept ? 'kept' : 'gone'}`);
+}
+
+// A profile of its own, thrown away afterwards: Playwright's usual context is incognito, where
+// Chrome installs nothing, so its verdict would only ever be "in-incognito".
+const profile = mkdtempSync(join(tmpdir(), 'yalfan-stack-browser-'));
+let context;
+try {
+  context = await chromium.launchPersistentContext(profile, {
+    channel: 'chrome',
+    ignoreHTTPSErrors: true,
+    // The store at a phone's width, where its menu is a button (ADR 0061); the apps as they were.
+    ...(store ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}),
+  });
+  const page = context.pages()[0] ?? (await context.newPage());
+
+  watch(page);
 
   await page.goto(url, { waitUntil: 'networkidle' });
   if (store) {
@@ -84,6 +108,16 @@ try {
       problems.push(`the page is lang="${html.lang}" dir="${html.dir}", not ${locale} and ${dir}`);
     await page.locator('header button[aria-haspopup="dialog"]').first().click({ timeout: 15_000 });
     await page.locator('dialog[open]').waitFor({ state: 'visible', timeout: 5_000 });
+    // The cart, whose every change is a form the store's server takes only from its own address. A bag no
+    // store has, so it needs none here and changes nothing but this browser's own cookie.
+    // In a tab of its own: leaving this one would break off what its open menu is still reading ahead.
+    await takeOutOfCart(context, true);
+    const plain = await chromium.launch({ channel: 'chrome' });
+    try {
+      await takeOutOfCart(await plain.newContext({ ignoreHTTPSErrors: true, javaScriptEnabled: false }), false);
+    } finally {
+      await plain.close();
+    }
   } else {
     const form = page.locator('input[autocomplete="tel"]');
     await form.waitFor({ state: 'visible', timeout: 15_000 });
@@ -138,6 +172,6 @@ if (problems.length > 0) {
 }
 console.log(
   store
-    ? 'The store came up in its language with its stylesheet and font, its menu opened, and the browser refused nothing.'
+    ? 'The store came up in its language with its stylesheet and font, its menu opened, a bag came out of the cart, and the browser refused nothing.'
     : 'The login page came up with its stylesheet and font, the browser refused nothing, and Chrome would install it.',
 );

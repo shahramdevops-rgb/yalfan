@@ -47,7 +47,7 @@ Proposed 1405/09/24 with the plan of 11.0.
 - **Prices are in Rial alone** (ADR 0002 point 9, 1405/09/24), with Persian digits. Whether
   Arabic and English visitors see a price, and in which currency, is asked in 11.1.
 - **No cart and no payment until Phase 12**: where a buyer would add a bag or pay, the store says
-  «به زودی» (the developer, 1405/09/24), so the quick-add and the cart drawer wait for 12.2.
+  «به زودی» (the developer, 1405/09/24). The cart came in 11.7b (1405/10/08, ADR 0098), a page of its own and no drawer; the payment waits for 12.3.
 - **Packages:** Next.js and Tailwind v4, as planned (Tailwind is already the panel's). Motion,
   GSAP, Radix, Embla and `nuqs` are each decided in the plan of the task that needs them, and taken
   only where CSS and the browser cannot do it, because each is code from outside (ADR 0059) and

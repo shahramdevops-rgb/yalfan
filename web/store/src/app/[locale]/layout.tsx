@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { connection } from 'next/server';
 import { cache, type ReactNode } from 'react';
+import { piecesIn, sellsIn } from '../../cart/cart';
+import { readCart } from '../../cart/cookie';
 import { cardsOf } from '../../catalog/cards';
 import { catalogIn, type StoreCatalog } from '../../catalog/catalog';
 import { storeOrigin } from '../../i18n/alternates';
@@ -67,6 +69,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
   const locale = await frameLocale();
   const words = messagesFor(locale);
   const groups = (await frameCatalog(locale))?.groups ?? [];
+  const pieces = sellsIn(locale) ? piecesIn(await readCart()) : null;
   return (
     <html lang={locale} dir={directionOf(locale)} className={faces}>
       <body className="flex min-h-dvh flex-col">
@@ -76,7 +79,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         >
           {words.shell.skip}
         </a>
-        <Header locale={locale} words={words.shell} groups={groups} />
+        <Header locale={locale} words={words.shell} groups={groups} pieces={pieces} />
         {/* Each page leaves its own room before the footer (`pb-page-end`). */}
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
           {children}

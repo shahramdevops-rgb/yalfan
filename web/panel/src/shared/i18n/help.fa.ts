@@ -34,6 +34,7 @@ export type HelpSlug =
   | 'buy-material'
   | 'count-material'
   | 'correct-stock'
+  | 'sold-out'
   | 'store-notes';
 
 export interface HelpTopic {
@@ -607,6 +608,25 @@ export const helpTopics: readonly HelpTopic[] = [
     see: ['buy-material', 'count-material'],
     opens: { to: '/materials', page: 'nav.materials' },
     asked: 'غلط پاک حذف لغو برگشت خرید شمارش انبار موجودی صفر زیادی متر واحد جنس پارچه زیپ یراق آستر نخ',
+  },
+  {
+    slug: 'sold-out',
+    group: 'store',
+    title: 'یکی از کیف‌های فروشگاه تمام شده؛ چه کار کنم؟',
+    intro: 'تا خریدار کیفی را که ندارید به سبد نگذارد.',
+    steps: [
+      `در ${word('nav.models')} مدل آن کیف را باز کنید و پایین صفحه به ${word('store.title')} بروید.`,
+      `کنار نام همان کیف، کلید ${word('patterns.soldOut')} را روشن کنید. تا یک دقیقه بعد در فروشگاه دیده می‌شود.`,
+      'هر وقت دوباره آماده شد، همان کلید را خاموش کنید.',
+    ],
+    notes: [
+      `کیف در فروشگاه می‌ماند و رویش ${word('patterns.soldOut')} نوشته می‌شود.`,
+      'این کلید برای همهٔ سایزهای همان کیف است.',
+      `اگر می‌خواهید همهٔ کیف‌های مدل از فروشگاه برداشته شوند، بالای همان بخش کلید ${word('store.shown')} را خاموش کنید.`,
+    ],
+    see: ['store-notes'],
+    opens: { to: '/models', page: 'nav.models' },
+    asked: 'سایت ناموجود موجود نیست نداریم فروخته رفت خلاص موجودی سبد خرید برداشتن حذف کیف فروش دوباره آماده',
   },
   {
     slug: 'store-notes',

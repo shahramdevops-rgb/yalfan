@@ -37,8 +37,10 @@ opens the accounts and buys the credit later.
 
 6. **The whole how-to with each question, no search before the model.** At about 6,500 tokens in, it costs little more than
    three pieces on the cheap service (point 20), and a search in front of the model would lose the very questions it is there for. No
-   embeddings, no `pgvector`, no search in PostgreSQL: nothing to keep in step. A test fails when the how-to passes 22,000
-   characters; then, or if the dearer service is chosen, this point is opened again.
+   embeddings, no `pgvector`, no search in PostgreSQL: nothing to keep in step. A test fails when the how-to passes 24,000
+   characters; then, or if the dearer service is chosen, this point is opened again. **It was 22,000 until 11.7b
+   (1405/10/08)**, met by the pieces of 7.3b and 7.3c: a tenth more is at most 4,000 to 6,000 Toman a month at 520
+   questions, and still well under the 16,384 tokens of the smallest model looked at.
 7. **The how-to the API sends is its own copy**, `src/Yalfan.Application/Assistant/how-to.fa.json`, written from
    `help.fa.ts` by a test (`web/checks/howTo.test.ts`) that fails until the new file is committed, as the API's contract is
    (ADR 0014). Not sent by the browser, or anyone with a login could put any text before the model at the workshop's cost.

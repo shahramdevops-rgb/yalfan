@@ -211,6 +211,7 @@ internal static class StoreShelf
                     pattern.FabricId is { } fabricId ? fabrics.GetValueOrDefault(fabricId) : null,
                     pattern.PrintIds.Where(prints.ContainsKey).Select(id => prints[id]).OrderBy(print => print.Number).ToList(),
                     pattern.ColoursShown(inOrder[0].Colours),
+                    pattern.IsSoldOut,
                     inOrder);
             })
             .ToList();
@@ -227,12 +228,13 @@ internal sealed record ShelfModel(Product Model, Category? Group, IReadOnlyList<
 
 /// <summary>
 /// One of a model's bags in the store, sold in every size of its model: what it is made of or nothing,
-/// the active prints it is found by, its colours, and its photos in the operator's order, the first being the
-/// main one, never none.
+/// the active prints it is found by, its colours, whether it is sold out, and its photos in the operator's order,
+/// the first being the main one, never none.
 /// </summary>
 internal sealed record ShelfPattern(
     int Key,
     Fabric? Fabric,
     IReadOnlyList<Print> Prints,
     IReadOnlyList<ColourFamily> Colours,
+    bool IsSoldOut,
     IReadOnlyList<ProductPhoto> Photos);

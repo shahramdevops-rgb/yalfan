@@ -83,10 +83,10 @@ test('a bag is named by its fabric and every colour guessed, and two alike by th
 test('a bag says its price in Rial, the same whichever is chosen, or to ask the workshop', async ({ page }) => {
   phoneOnly();
   await onPage(page, links.bag('fa', 109, 2), { status: 200, heading: 'الوند کتان کرم' }, async () => {
-    await expect(main(page).getByText('۳۸٬۰۰۰٬۰۰۰ ریال', { exact: true })).toBeVisible();
+    await expect(main(page).getByText('۳۸٬۰۰۰٬۰۰۰ ریال', { exact: true }).filter({ visible: true })).toBeVisible();
     await choice(page, fa.bag.size, 'بزرگ').click();
     await expect(page).toHaveURL(links.bag('fa', 109, 2, 2));
-    await expect(main(page).getByText('۳۸٬۰۰۰٬۰۰۰ ریال', { exact: true })).toBeVisible();
+    await expect(main(page).getByText('۳۸٬۰۰۰٬۰۰۰ ریال', { exact: true }).filter({ visible: true })).toBeVisible();
   });
   // One the workshop has not priced, and one whose price is not shown in English.
   await page.goto('/fa/bags/107');

@@ -9,7 +9,7 @@ import * as sample from './sample';
 // its photos, several at once, a wrong one refused by its name without stopping the others; photos added
 // to a bag, chosen or dropped from the computer; dragged into order with the mouse, a finger and the
 // keyboard, and put back when the API refuses; the bag's fabric, one of the list, a new one or none; its
-// prints, three at most (11.5d); its colours put right, three at most (11.4j); the photos said to be on their way, then saved, the browser asking
+// prints, three at most (11.5d); its colours put right, three at most (11.4j); said to be sold out (11.7b); the photos said to be on their way, then saved, the browser asking
 // before the page is left meanwhile; and photos taken off after a question, the last taking its bag with it.
 
 const address = `/models/${sample.model.id}`;
@@ -115,6 +115,32 @@ test.describe('with the mouse and the keyboard', () => {
       expect(sent.filter((each) => each.startsWith('POST') && each.includes('store'))).toEqual([
         `POST ${route}/hide-from-store`,
         `POST ${route}/show-in-store`,
+      ]);
+    });
+  });
+
+  test('pattern-sold-out', async ({ page }) => {
+    const sent = recordRequests(page);
+
+    await onPage(page, address, bagName(1), async () => {
+      const soldOut = (bag: number) =>
+        strip(page, bag).getByRole('switch', { name: t('patterns.soldOutLabel', { name: bagName(bag) }) });
+      const note = strip(page, 1).getByText(t('patterns.soldOutNote'));
+      await expect(soldOut(2)).toBeChecked();
+      await expect(soldOut(1)).not.toBeChecked();
+      await expect(note).toHaveCount(0);
+
+      // By the keyboard, which stays on the switch it turned.
+      await soldOut(1).focus();
+      await page.keyboard.press('Space');
+      await expect(soldOut(1)).toBeChecked();
+      await expect(note).toBeVisible();
+      await soldOut(1).click();
+      await expect(soldOut(1)).not.toBeChecked();
+      await expect(soldOut(2)).toBeChecked();
+      expect(sent.filter((each) => each.includes('/mark-'))).toEqual([
+        `POST ${route}/patterns/${firstBag.id}/mark-sold-out`,
+        `POST ${route}/patterns/${firstBag.id}/mark-available`,
       ]);
     });
   });

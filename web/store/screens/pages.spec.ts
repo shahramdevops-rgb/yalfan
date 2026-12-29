@@ -137,6 +137,13 @@ for (const screen of screens) {
           }),
         ),
       );
+      // The way to buy in its own place: a picture of the whole page has no foot of the screen for it to stay at, and
+      // would show it over what stands there (screens/cart.spec.ts has it at the foot).
+      await page.evaluate(() => {
+        for (const bar of document.querySelectorAll<HTMLElement>('[data-buy-bar]')) {
+          Object.assign(bar.style, { position: 'relative', bottom: 'auto' });
+        }
+      });
       await expect(page).toHaveScreenshot(`${screen.name}.png`, { fullPage: true });
     });
   });

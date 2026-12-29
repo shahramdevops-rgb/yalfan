@@ -93,6 +93,8 @@ export const contactPath = '/contact';
 /** The terms of purchase and the privacy page (task 11.7), on the footer of every page. */
 export const termsPath = '/terms';
 export const privacyPath = '/privacy';
+/** The cart (task 11.7b), on the Persian pages alone. */
+export const cartPath = '/cart';
 
 export const links = {
   home: (locale: Locale) => `/${locale}`,
@@ -103,6 +105,7 @@ export const links = {
   contact: (locale: Locale) => `/${locale}${contactPath}`,
   terms: (locale: Locale) => `/${locale}${termsPath}`,
   privacy: (locale: Locale) => `/${locale}${privacyPath}`,
+  cart: (locale: Locale) => `/${locale}${cartPath}`,
 };
 
 /**

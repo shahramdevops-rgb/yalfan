@@ -109,6 +109,7 @@ export const patterns: Schemas['PatternDetails'][] = [
     printIds: [kilim.id],
     colours: ['navy', 'pink'],
     coloursChosen: false,
+    isSoldOut: false,
     photos: [photo(1), photo(2), photo(3)],
   },
   {
@@ -118,6 +119,7 @@ export const patterns: Schemas['PatternDetails'][] = [
     printIds: [],
     colours: ['cream'],
     coloursChosen: true,
+    isSoldOut: true,
     photos: [photo(4)],
   },
 ];
@@ -179,6 +181,7 @@ export const newPattern = (n: number, first: Schemas['PhotoDetails']): Schemas['
   printIds: [],
   colours: ['grey'],
   coloursChosen: false,
+  isSoldOut: false,
   photos: [first],
 });
 

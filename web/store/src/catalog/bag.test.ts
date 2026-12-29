@@ -19,7 +19,7 @@ const bag = (sizes: StoreSize[], keys: number[]): StoreBag => ({
   price: null,
   measures: null,
   sizes,
-  patterns: keys.map((key) => ({ key, fabric: linen, colours: ['navy'], photos: [] })),
+  patterns: keys.map((key) => ({ key, fabric: linen, colours: ['navy'], isSoldOut: false, photos: [] })),
 });
 
 // Bag 2 had every photo taken off: its number is not given again (task 11.4i).
@@ -73,6 +73,7 @@ describe('the bags beside a bag', () => {
     fabric: linen,
     prints: [],
     colours: ['navy'],
+    soldOut: false,
     price: null,
     photos: [],
     cloths: [],

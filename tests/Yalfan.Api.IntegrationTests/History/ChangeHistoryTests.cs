@@ -423,6 +423,34 @@ public sealed class ChangeHistoryTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
+    public async Task A_bag_sold_out_and_sold_again_is_told_by_its_number_and_a_new_bag_says_nothing_of_it()
+    {
+        using var client = await factory.CreateClientAsAsync(Role.Operator);
+        var (id, _) = await client.CreateProductAsync(new { name = CatalogApi.UniqueName("کیف") });
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        var (bag, _) = await client.NewBagAsync(id);
+        var address = $"/panel/catalog/products/{id}/patterns/{bag}";
+        factory.Time.Advance(TimeSpan.FromSeconds(1));
+        await Step(client.PostAsync($"{address}/mark-sold-out", null, Cancel));
+
+        // Said again, a retry: nothing changed, so no save is told.
+        await Step(client.PostAsync($"{address}/mark-sold-out", null, Cancel));
+        await Step(client.PostAsync($"{address}/mark-available", null, Cancel));
+
+        using var owner = await OwnerAsync();
+        var saves = (await (await owner.GetAsync($"{History}/models/{id}", Cancel)).Body()).GetProperty("saves").EnumerateArray().ToList();
+
+        var changes = saves.Take(2).Select(save => Assert.Single(Changes(save))).ToList();
+        Assert.All(changes, change => Assert.Equal(new Head("pattern", "updated", "1"), HeadOf(change)));
+        Assert.Equal(
+            [new Field("soldOut", "true", "false"), new Field("soldOut", "false", "true")],
+            changes.Select(change => Assert.Single(Fields(change))));
+        var made = Changes(saves[2])[0];
+        Assert.Equal(new Head("pattern", "created", "1"), HeadOf(made));
+        Assert.Empty(Fields(made));
+    }
+
+    [Fact]
     public async Task A_bags_colours_put_right_are_told_by_their_codes_and_the_guess_again_by_nothing()
     {
         using var client = await factory.CreateClientAsAsync(Role.Operator);

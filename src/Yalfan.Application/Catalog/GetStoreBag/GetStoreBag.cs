@@ -30,13 +30,15 @@ public sealed record StoreBag(
 /// <summary>
 /// One of the model's bags in the store (a circle on its page, 11.0b). <paramref name="Key"/> is its
 /// number in the model, as in the catalog; <paramref name="Fabric"/> null when the workshop has not said
-/// it; <paramref name="Colours"/> guessed from its main photo (ADR 0069). <paramref name="Photos"/> are all
-/// of its photos, in the operator's order, the first being the main one (ADR 0068).
+/// it; <paramref name="Colours"/> guessed from its main photo (ADR 0069); <paramref name="IsSoldOut"/> as in the
+/// catalog (ADR 0098). <paramref name="Photos"/> are all of its photos, in the operator's order, the first being
+/// the main one (ADR 0068).
 /// </summary>
 public sealed record StorePattern(
     int Key,
     StoreOption? Fabric,
     IReadOnlyList<ColourFamily> Colours,
+    bool IsSoldOut,
     IReadOnlyList<StorePhoto> Photos);
 
 internal sealed class GetStoreBagHandler(IAppDbContext db) : IQueryHandler<GetStoreBagQuery, StoreBag>
@@ -61,6 +63,7 @@ internal sealed class GetStoreBagHandler(IAppDbContext db) : IQueryHandler<GetSt
                 pattern.Key,
                 pattern.Fabric is { } fabric ? StoreShelf.Option(fabric, locale.Value) : null,
                 pattern.Colours,
+                pattern.IsSoldOut,
                 pattern.Photos.Select(StoreShelf.Photo).ToList()))
             .ToList();
 

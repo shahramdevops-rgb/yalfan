@@ -12,6 +12,8 @@ const paths = {
   // One of the texts folded under a bag (task 11.5e), as drawn: closed, and open.
   plus: 'M12 5.5v13M5.5 12h13',
   minus: 'M5.5 12h13',
+  // The cart (task 11.7b): one of the workshop's own, a tote with its two straps.
+  cart: 'M5.2 9h13.6l1 10.5H4.2zM8.8 12V7.2a3.2 3.2 0 0 1 6.4 0V12',
 };
 
 /** Signs that point along the line, drawn for left to right: turned over in Persian and Arabic. */

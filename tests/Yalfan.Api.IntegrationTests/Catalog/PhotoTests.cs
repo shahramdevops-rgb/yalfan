@@ -367,6 +367,35 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Only_staff_say_a_bag_is_sold_out_and_only_a_bag_of_that_model()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var model = await NewModelAsync(office);
+        var (bag, _) = await office.NewBagAsync(model);
+        var (beside, _) = await office.NewBagAsync(model);
+        using var contractor = await factory.NewAppContractorAsync(office);
+        using var visitor = factory.CreateBrowserClient();
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await MarkAsync(contractor.App, model, bag, "sold-out")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await MarkAsync(visitor, model, bag, "sold-out")).StatusCode);
+        Assert.Equal("catalog.pattern_not_found", await (await MarkAsync(office, await NewModelAsync(office), bag, "sold-out")).ErrorCode());
+        Assert.Equal("catalog.product_not_found", await (await MarkAsync(office, Guid.NewGuid(), bag, "sold-out")).ErrorCode());
+        var bags = await (await office.GetAsync($"/panel/catalog/products/{model}/patterns", Cancel)).Body();
+        Assert.Equal("No No", SoldOut(bags));
+
+        var sold = await MarkAsync(office, model, bag, "sold-out");
+        Assert.Equal(HttpStatusCode.OK, sold.StatusCode);
+        Assert.Equal("Yes No", SoldOut(await sold.Body()));
+        Assert.Equal("Yes Yes", SoldOut(await (await MarkAsync(office, model, beside, "sold-out")).Body()));
+        Assert.Equal("No Yes", SoldOut(await (await MarkAsync(office, model, bag, "available")).Body()));
+
+        static Task<HttpResponseMessage> MarkAsync(HttpClient client, Guid model, Guid bag, string mark) =>
+            client.PostAsync($"/panel/catalog/products/{model}/patterns/{bag}/mark-{mark}", null, Cancel);
+        static string SoldOut(JsonElement bags) =>
+            string.Join(' ', bags.EnumerateArray().Select(each => each.GetProperty("isSoldOut").GetBoolean() ? "Yes" : "No"));
+    }
+
+    [Fact]
     public async Task A_wrong_colour_is_put_right_kept_through_a_new_guess_and_the_guess_again_is_no_correction()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);

@@ -70,6 +70,7 @@ internal sealed record HistoryVocabulary(HistoryPart Part, OwnerKey Owner, IRead
             ["number"] = null,
             ["fabricId"] = HistoryFieldName.Fabric,
             ["chosenColours"] = HistoryFieldName.Colours,
+            ["isSoldOut"] = HistoryFieldName.SoldOut,
             ["createdAt"] = null,
         }),
         [AuditedTables.ProductPatternPrints] = new(HistoryPart.Pattern, OwnerKey.First, new Dictionary<string, HistoryFieldName?>

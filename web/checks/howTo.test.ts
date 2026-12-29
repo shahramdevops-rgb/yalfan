@@ -46,7 +46,7 @@ it('is held by the API as it is written here', () => {
 
 // All of it goes to the model with each question, so its length is what a question costs, and a small model holds only so
 // much: 16,384 tokens for one of those looked at, which this many letters stay well under. Past it, ADR 0092 is opened
-// again: pieces chosen by a search first, or a larger model.
+// again: pieces chosen by a search first, or a larger model. 22,000 until 11.7b (ADR 0092 point 6).
 it('is short enough to go whole with each question', () => {
-  expect(written.length).toBeLessThan(22_000);
+  expect(written.length).toBeLessThan(24_000);
 });

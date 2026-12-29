@@ -19,12 +19,15 @@
 	skip_install_trust
 }
 
-# Why each one: ADR 0008, the images and the stack. Every site's of Yalfan, the store's included.
+# Why each one: ADR 0008, the images and the stack. Every site's of Yalfan, the store's included. The first
+# argument is the Referrer-Policy: no-referrer at the panel's and the app's; same-origin at the store's, which tells
+# another site as little, since under no-referrer a browser sends a form with "Origin: null" and the store's server
+# refuses every form of the cart from a visitor whose scripts do not run (ADR 0098).
 (common_headers) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
-		Referrer-Policy "no-referrer"
+		Referrer-Policy {args[0]}
 		-Server
 	}
 }
@@ -42,7 +45,7 @@
 }
 
 (security_headers) {
-	import common_headers
+	import common_headers no-referrer
 	import policy ""
 }
 
@@ -125,13 +128,13 @@
 # (ADR 0068): only the store's server reads its door, /store/*, from inside the stack, so at this
 # host /store/... is one more of the store's addresses, a page that does not exist.
 {$STORE_HOST} {
-	import common_headers
+	import common_headers same-origin
 	import policy ?
 	import hidden_from_search
 
 	# As at the other sites, Caddy's own errors (502 while the store's server is down) get the headers.
 	handle_errors {
-		import common_headers
+		import common_headers same-origin
 		import policy ""
 		import hidden_from_search
 		respond "{err.status_code} {err.status_text}" {err.status_code}
@@ -166,7 +169,8 @@
 # path and query kept, for good, so a search engine keeps one of the two. It needs a DNS record and gets a
 # certificate of its own; while there is no record, no visitor comes and Caddy tries for it now and then.
 www.{$STORE_HOST} {
-	import security_headers
+	import common_headers same-origin
+	import policy ""
 	import hidden_from_search
 	redir https://{$STORE_HOST}{uri} permanent
 }

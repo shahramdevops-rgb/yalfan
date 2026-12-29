@@ -20,6 +20,8 @@ export interface BagCard {
   prints: readonly StoreTag[];
   /** Guessed from its main photo (ADR 0069), most first: found and filtered by, never written on the card. */
   colours: readonly ColourCode[];
+  /** Said by the workshop to be sold out (ADR 0098): shown, and never put in a cart. */
+  soldOut: boolean;
   /** Its main photo and the one under the pointer, or fewer (ADR 0068). */
   photos: readonly StorePhoto[];
   /** Every cloth the model is made in, its own among them, in the model's order, for the small circles. */
@@ -59,6 +61,7 @@ export function cardsOf(catalog: StoreCatalog): BagCard[] {
       fabric: pattern.fabricId === null ? null : (fabrics.get(pattern.fabricId) ?? null),
       prints: pattern.printNumbers.flatMap((number) => prints.get(number) ?? []),
       colours: pattern.colours,
+      soldOut: pattern.isSoldOut,
       photos: pattern.photos,
       cloths,
     }));

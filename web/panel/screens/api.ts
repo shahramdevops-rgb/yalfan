@@ -351,6 +351,12 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         ),
     ],
     [
+      'POST',
+      new RegExp(`^/panel/catalog/products/${uuid}/patterns/${uuid}/mark-(sold-out|available)$`),
+      ([, id, patternId, mark]) =>
+        ofModel(id, () => ofPattern(patternId, (pattern) => ({ ...pattern, isSoldOut: mark === 'sold-out' }))),
+    ],
+    [
       'DELETE',
       new RegExp(`^/panel/catalog/products/${uuid}/photos/${uuid}$`),
       ([, id, photoId]) =>

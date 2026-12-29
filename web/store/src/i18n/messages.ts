@@ -155,9 +155,13 @@ export interface Messages {
     /** In the zoom, the way to the photo before and the next. */
     previous: string;
     next: string;
-    /** Where the bag will be bought (Phase 12), and how to order it until then. */
-    soon: string;
-    soonText: string;
+    /** How to order a bag that is not put in a cart: in Arabic and English, and one with no price (task 11.7b). */
+    order: string;
+    orderText: string;
+    /** The same of one the workshop has said is sold out, and the short word for it on a card and a square. */
+    soldOut: string;
+    soldOutText: string;
+    soldOutShort: string;
     /** Before the code on the bag's label, which a buyer says on the telephone. */
     code: string;
     more: string;

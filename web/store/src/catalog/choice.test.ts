@@ -60,6 +60,7 @@ const bag = (
     fabricId,
     printNumbers: [],
     colours,
+    isSoldOut: false,
     photos: [],
   })),
 });
@@ -106,9 +107,9 @@ describe('the cards', () => {
         {
           ...bag(104, null, []),
           patterns: [
-            { key: 1, fabricId: 'linen', printNumbers: [], colours: [navy], photos: [main, second] },
-            { key: 2, fabricId: 'linen', printNumbers: [], colours: [red], photos: [] },
-            { key: 3, fabricId: 'suede', printNumbers: [], colours: [navy], photos: [other] },
+            { key: 1, fabricId: 'linen', printNumbers: [], colours: [navy], isSoldOut: false, photos: [main, second] },
+            { key: 2, fabricId: 'linen', printNumbers: [], colours: [red], isSoldOut: true, photos: [] },
+            { key: 3, fabricId: 'suede', printNumbers: [], colours: [navy], isSoldOut: false, photos: [other] },
           ],
         },
       ],

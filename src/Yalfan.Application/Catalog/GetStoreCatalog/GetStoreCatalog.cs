@@ -59,7 +59,8 @@ public sealed record StoreBagSummary(
 /// which names it in the store's address and in the code said on the telephone: short, and never given to
 /// another. <paramref name="FabricId"/> is null when the workshop has not said what it is made of;
 /// <paramref name="PrintNumbers"/> are the prints a buyer finds it by, none to three, on no page's words (ADR 0085);
-/// <paramref name="Colours"/> are guessed from its main photo (ADR 0069), up to three, most first.
+/// <paramref name="Colours"/> are guessed from its main photo (ADR 0069), up to three, most first;
+/// <paramref name="IsSoldOut"/> says it cannot be bought now, though it is shown (ADR 0098).
 /// <paramref name="Photos"/> are its first two, or one: the card's, and the one shown under the pointer
 /// (ADR 0068); its page answers them all.
 /// </summary>
@@ -68,6 +69,7 @@ public sealed record StorePatternSummary(
     Guid? FabricId,
     IReadOnlyList<int> PrintNumbers,
     IReadOnlyList<ColourFamily> Colours,
+    bool IsSoldOut,
     IReadOnlyList<StorePhoto> Photos);
 
 internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<GetStoreCatalogQuery, StoreCatalog>
@@ -140,6 +142,7 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
                         p.Fabric?.Id,
                         p.Prints.Select(print => print.Number).ToList(),
                         p.Colours,
+                        p.IsSoldOut,
                         p.Photos.Take(CardPhotos).Select(StoreShelf.Photo).ToList()))
                     .ToList()))
             .ToList();

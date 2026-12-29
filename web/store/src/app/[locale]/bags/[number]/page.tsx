@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { AddToCart } from '../../../../cart/AddToCart';
+import { bagText, countOf, mostBags, sellsIn } from '../../../../cart/cart';
+import { readCart } from '../../../../cart/cookie';
 import { cardsBeside, chosenBag } from '../../../../catalog/bag';
 import { BagCards } from '../../../../catalog/BagCards';
 import { BagChoice } from '../../../../catalog/BagChoice';
+import { BagCode } from '../../../../catalog/BagCode';
 import { BagMeasures } from '../../../../catalog/BagMeasures';
 import { BagNotes } from '../../../../catalog/BagNotes';
 import { cardsOf, patternText } from '../../../../catalog/cards';
@@ -16,6 +20,7 @@ import { PatternName } from '../../../../catalog/PatternName';
 import { Price } from '../../../../catalog/Price';
 import { photoName } from '../../../../catalog/transitions';
 import { offeredAs } from '../../../../i18n/alternates';
+import { cartWords } from '../../../../i18n/cart';
 import { currentLocale } from '../../../../i18n/current';
 import { directionOf, type Locale } from '../../../../i18n/locales';
 import { messagesFor, type Messages } from '../../../../i18n/messages';
@@ -74,8 +79,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 /**
  * A bag's page (11.3b, ADR 0066), in the second look (task 11.4f): the chosen bag's photos beside a column
  * that stays in view, with its name, its price (task 11.5), the workshop's words about it, the model's bags
- * as squares and its sizes, how large it is (task 11.5b), how to order it until it can be bought here, and the
- * workshop's texts on washing, delivery and returns, folded (task 11.5e); four other bags under them. Its large photo opens the zoom (11.4c).
+ * as squares and its sizes, how large it is (task 11.5b), the way to put it in the cart, or to order it where it cannot
+ * be (task 11.7b), and the workshop's texts on washing, delivery and returns, folded (task 11.5e); four other bags under
+ * them. Its large photo opens the zoom (11.4c).
  */
 export default async function BagPage(props: Props) {
   const { locale, words, catalog, bag, chosen } = await bagAt(props);
@@ -85,6 +91,19 @@ export default async function BagPage(props: Props) {
   const name = `${bag.name.text} ${patternText(pattern, locale, words)}`.trim();
   const count = numberIn(locale, pattern.photos.length);
   const which = (place: number) => ({ name, n: numberIn(locale, place + 1), count });
+  const cartBag = { number: bag.number, key: pattern.key, size: chosen.size?.option.id ?? null };
+  const cart = sellsIn(locale) ? await readCart() : [];
+  const pieces = countOf(cart, cartBag);
+  const buyable = bag.price !== null && !pattern.isSoldOut && sellsIn(locale);
+  const price = <Price price={bag.price ?? 'ask'} locale={locale} words={words.price} large />;
+  const code = (
+    <BagCode
+      locale={locale}
+      words={words.bag}
+      code={`${bag.number}-${pattern.key}`}
+      size={chosen.size?.option.name ?? null}
+    />
+  );
   const product = productOf(locale, words, bag, describe(bag, locale, words));
   return (
     <div className="wrap pb-page-end">
@@ -131,7 +150,9 @@ export default async function BagPage(props: Props) {
             ),
           }}
         />
-        <div className="grid max-w-[32rem] grid-cols-[minmax(0,1fr)] gap-6 wide:sticky wide:top-[calc(var(--header-height)+1.5rem)]">
+        {/* Not a grid: in one, the way to buy could not stay at the foot of the screen (AddToCart), since it would
+            be held to its own row. */}
+        <div className="flex max-w-[32rem] min-w-0 flex-col gap-6 wide:sticky wide:top-[calc(var(--header-height)+1.5rem)]">
           <div className="grid gap-[0.2rem]">
             <h1 className="display text-bag-title leading-[1.3] text-balance wrap-break-word">
               <LocalText value={bag.name} locale={locale} />{' '}
@@ -145,8 +166,9 @@ export default async function BagPage(props: Props) {
               </p>
             )}
           </div>
-          {/* As drawn, under the name. In Arabic and English the API sends none (ADR 0060 point 15). */}
-          <Price price={bag.price ?? 'ask'} locale={locale} words={words.price} large />
+          {/* As drawn, under the name; on a phone, where the way to buy would lie over it as the page opens, beside the
+              button instead. In Arabic and English the API sends none (ADR 0060 point 15). */}
+          <div className={buyable ? 'hidden wide:block' : ''}>{price}</div>
           {bag.description && (
             // In the lines the workshop typed it in.
             <p
@@ -159,13 +181,38 @@ export default async function BagPage(props: Props) {
           )}
           <BagChoice bag={bag} chosen={chosen} locale={locale} words={words} />
           {measures && <BagMeasures measures={measures} locale={locale} words={words} />}
-          <HowToOrder
-            locale={locale}
-            words={words.bag}
-            contact={words.shell.contact}
-            code={`${bag.number}-${pattern.key}`}
-            size={chosen.size?.option.name ?? null}
-          />
+          {buyable ? (
+            <AddToCart
+              bag={bagText(cartBag)}
+              inCart={pieces > 0}
+              full={cart.length >= mostBags}
+              cart={links.cart(locale)}
+              words={{
+                add: cartWords.add,
+                see: cartWords.see,
+                failed: cartWords.failed,
+                full: fill(cartWords.full, { n: numberIn(locale, mostBags) }),
+              }}
+              price={price}
+            >
+              {code}
+              {pieces > 0 && ' '}
+              {pieces > 0 && (
+                <span className="block text-sm font-medium text-olive">
+                  {fill(cartWords.inCart, { n: numberIn(locale, pieces) })}
+                </span>
+              )}
+            </AddToCart>
+          ) : (
+            <HowToOrder
+              title={pattern.isSoldOut ? words.bag.soldOut : words.bag.order}
+              text={pattern.isSoldOut ? words.bag.soldOutText : words.bag.orderText}
+              href={links.contact(locale)}
+              contact={words.shell.contact}
+            >
+              {code}
+            </HowToOrder>
+          )}
           <BagNotes notes={catalog.notes} words={words.notes} />
         </div>
       </div>

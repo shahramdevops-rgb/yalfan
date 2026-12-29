@@ -74,6 +74,7 @@ const catalogs = locales.map((locale): StoreCatalog => {
         fabricId,
         printNumbers: (said[`${number}-${index + 1}`] ?? []).map((print) => numberIn(prints, print)),
         colours,
+        isSoldOut: false,
         photos: [],
       })),
     })),

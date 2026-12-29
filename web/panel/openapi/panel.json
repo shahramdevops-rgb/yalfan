@@ -1695,6 +1695,90 @@
         }
       }
     },
+    "/panel/catalog/products/{id}/patterns/{patternId}/mark-sold-out": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "patternId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PatternDetails"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/catalog/products/{id}/patterns/{patternId}/mark-available": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "patternId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PatternDetails"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/catalog/products/{id}/photos/{photoId}": {
       "delete": {
         "tags": [
@@ -6858,7 +6942,8 @@
           "arabicDescription",
           "englishName",
           "englishDescription",
-          "print"
+          "print",
+          "soldOut"
         ]
       },
       "HistoryPage": {
@@ -8426,6 +8511,7 @@
           "printIds",
           "colours",
           "coloursChosen",
+          "isSoldOut",
           "photos"
         ],
         "type": "object",
@@ -8459,6 +8545,9 @@
             }
           },
           "coloursChosen": {
+            "type": "boolean"
+          },
+          "isSoldOut": {
             "type": "boolean"
           },
           "photos": {

@@ -105,6 +105,19 @@ public class ProductPatternTests
     }
 
     [Fact]
+    public void A_bag_is_sold_out_only_when_said_so_and_may_be_sold_again()
+    {
+        var bag = ProductPattern.Create(Guid.CreateVersion7(), [], Model, Now);
+        Assert.False(bag.IsSoldOut);
+
+        bag.SetSoldOut(true);
+        Assert.True(bag.IsSoldOut);
+
+        bag.SetSoldOut(false);
+        Assert.False(bag.IsSoldOut);
+    }
+
+    [Fact]
     public void None_of_the_thirteen_is_a_correction_too_where_the_guess_named_some()
     {
         var bag = ProductPattern.Create(Guid.CreateVersion7(), [], Model, Now);

@@ -13,7 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The privacy page (task 11.7, ADR 0097): what the store and the workshop keep of a visitor and a buyer, and what they do
- * not. Each sentence is held to what is so: no cookie and nothing kept in the browser by a test (screens/terms.spec.ts),
+ * not. Each sentence is held to what is so: the cart's one cookie and nothing else kept in the browser by a test
+ * (screens/cart.spec.ts, screens/terms.spec.ts),
  * no other address asked by every test (screens/open.ts).
  */
 export default async function PrivacyPage() {

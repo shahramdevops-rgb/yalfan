@@ -50,6 +50,13 @@ public sealed class ProductPattern : Entity
     /// </summary>
     public Guid? FabricId { get; private set; }
 
+    /// <summary>
+    /// Whether the workshop has said it is sold out (task 11.7b, ADR 0098): the store still shows it, and says so
+    /// where it would be put in the cart. Said by a person, since what is in stock is not known until finished bags
+    /// are counted (6.6). Of the bag in every size of its model, as its photos are.
+    /// </summary>
+    public bool IsSoldOut { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private init; }
 
     /// <summary>
@@ -89,6 +96,8 @@ public sealed class ProductPattern : Entity
     /// switched on (ADR 0022); the one it already has may have been switched off since, and stays.
     /// </summary>
     public void SetFabric(Guid? fabricId) => FabricId = fabricId;
+
+    public void SetSoldOut(bool isSoldOut) => IsSoldOut = isSoldOut;
 
     /// <summary>
     /// Its prints as the operator left them, at most <see cref="MostPrints"/>, those kept staying as they are. The

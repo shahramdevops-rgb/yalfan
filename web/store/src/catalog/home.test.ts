@@ -19,6 +19,7 @@ const bag = (number: number, group: StoreTag | null, made: { prints?: StoreTag[]
     fabricId: null,
     printNumbers: prints.map((print) => print.number),
     colours: [],
+    isSoldOut: false,
     photos: bare ? [] : [photo(`${number}-${index + 1}`)],
   })),
 });

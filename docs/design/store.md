@@ -76,6 +76,11 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
 - **11.7 (1405/10/08, ADR 0097):** the terms of purchase and the privacy page, laid out as the contact page: the title and one line at
   the side, then each part on a hairline, its name beside what it says. The footer has the workshop's address and numbers
   under its line, and the two pages beside the copyright; the contact page a row for the landline and one for the email.
+- **11.7b (1405/10/08, ADR 0098):** the cart, which this look did not draw, in its rules: each bag a row on hairlines with its photo, code, size
+  and how many, and **the total on the workshop's own sewn label**, cream with a dashed gold line, the page's one memorable thing and the last
+  thing read before buying. On a bag's page the box of «به زودی» is where it is put in the cart; it stays at the foot of the screen, on a
+  phone with the price in it. The header ends in a tote with how many bags it holds. A bag sold out is a faint square with a line
+  through it, and its card says «تمام شد» where its price was, in the quiet of a caption: it is no alarm.
 
 - **11.5 (1405/10/03, ADR 0079):** the price, on Persian pages alone. On a card the Rial figure in semibold
   olive at one end of a line, the circles at the other; on a phone above them. On a bag's page under the name,
@@ -102,7 +107,7 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
 |---|---|---|
 | Sample photos of other brands' bags | The workshop's own | Another brand's bag cannot stand in this store |
 | Toman; dollars in Arabic and English | Rial; no price in Arabic and English | ADR 0002 point 9; ADR 0060 point 15 |
-| A cart and «add to cart» | «به زودی» with the code; the cart's place comes back with 12.2 | The developer, 1405/09/24 |
+| A cart and «add to cart» | «به زودی» with the code; the cart came back in 11.7b, as a page and not a drawer (ADR 0098) | The developer, 1405/09/24 and 1405/10/08 |
 | Fonts from Google | Served by the page | The brief, "Changed for Yalfan" |
 | «Daily bags» | Backpacks | The workshop's three groups (11.0b) |
 | Hand sewn, natural cloth, limited to twelve, shipping everywhere, a street | Taken out | Not known to be true; the words are the workshop's to write |
@@ -152,7 +157,7 @@ the patterns are chips with their names, not circles of their prints (11.4c); no
 measurements (since 11.5b, ADR 0081) and no body's colour (dropped there: each bag has its own, in its photo); none of the four folding details, whose texts were made up
 (care, delivery and returns since 11.5e, in the workshop's own words and closed at first, ADR 0095; the measurements since 11.5b, in the open). Different for good: the patterns
 and sizes are links, not radio buttons, as the list's filters are; the bag's code stands in the
-«به زودی» block, for the telephone (the developer, 1405/09/29).
+«به زودی» block, for the telephone (the developer, 1405/09/29), which is the cart's box since 11.7b.
 **To be drawn again (11.0c):** on seeing the built page the developer called it good for a start but
 too plain, one any beginner could build (1405/09/29); docs/ROADMAP.md, 11.0c.
 
@@ -207,7 +212,7 @@ Persian, Arabic and English. Persian shows Persian digits, Arabic the Arabic-Ind
 Iraq and the Gulf), English Latin ones. Arabic and English show «السعر عند الطلب» /
 «Price on request» in place of the price, so the owner sees both; whether foreign buyers see a
 price is an open question of 11.1. Since 11.0b a card opens its bag's page, and the story and
-contact pages are drawn; there is no cart, so a bag's page says «به زودی» where it would be bought.
+contact pages are drawn; there was no cart until 11.7b, so a bag's page said «به زودی» where it would be bought.
 
 **Room for videos**: the developer will add short videos of the bags later (1405/09/24), so a
 card's second picture and a bag's gallery are where a silent loop will go.
@@ -322,7 +327,7 @@ with two galleries; **the developer chose B** the same day, and the page now hol
 - **«به زودی»**, a quiet tinted block where the buy button will be, with a link to the contact
   page, not a disabled button, because a button that does nothing reads as broken. There is
   **no bar fixed to the foot of a phone's screen** until there is something to buy (Phase 12),
-  because a bar that says «soon» only takes room from the photos.
+  because a bar that says «soon» only takes room from the photos. There is since 11.7b (ADR 0098).
 - **Four folding details**: material, size, care, delivery. One that is open stays open when
   the pattern changes.
 - **Related bags**: four, the same group first, one per model.

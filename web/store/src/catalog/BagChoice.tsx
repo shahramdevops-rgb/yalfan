@@ -59,6 +59,7 @@ export function BagChoice({ bag, chosen, locale, words }: BagChoiceProps) {
                 pattern={each}
               >
                 {nameOf(each, index)}
+                {each.isSoldOut && `${words.join.between}${words.bag.soldOutShort}`}
               </Square>
             ))}
           </div>
@@ -103,7 +104,8 @@ interface SquareProps {
  * it works with no script and can be sent: it takes the place of the address before it, and the page stays
  * where it is. The chosen one is edged in olive, at 3 to 1 at least on the cream (the drawing's gold is 2.5
  * to 1), and twice as thick as the others' hairline, so it is told by more than colour; its photo keeps its
- * size, the edge taking the room of the gap inside it. Fainter while its photos are on their way.
+ * size, the edge taking the room of the gap inside it. Fainter while its photos are on their way. One sold out is
+ * faint with a line through it (task 11.7b), and opens as the others do.
  */
 function Square({ href, chosen, pattern, children }: SquareProps) {
   const [photo] = pattern.photos;
@@ -117,8 +119,23 @@ function Square({ href, chosen, pattern, children }: SquareProps) {
       className={`aspect-square overflow-hidden rounded-thumb bg-canvas transition-colors duration-300 ease-store ${chosen ? 'border-2 border-olive p-0.5' : 'border border-hair p-[3px] hover:border-hair-strong'}`}
     >
       <Pending>
-        <span className="block size-full overflow-hidden rounded-[0.3rem] bg-tint">
-          {photo && <ClothPhoto photo={photo} className="block size-full object-cover" />}
+        <span className="relative block size-full overflow-hidden rounded-[0.3rem] bg-tint">
+          {photo && (
+            <ClothPhoto
+              photo={photo}
+              className={`block size-full object-cover ${pattern.isSoldOut ? 'opacity-45' : ''}`}
+            />
+          )}
+          {pattern.isSoldOut && (
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              className="absolute inset-0 size-full stroke-ink/60"
+            >
+              <path d="M0 100L100 0" vectorEffect="non-scaling-stroke" />
+            </svg>
+          )}
         </span>
         <span className="sr-only">{children}</span>
       </Pending>

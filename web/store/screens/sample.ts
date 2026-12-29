@@ -103,6 +103,8 @@ interface Model {
   measures?: StoreMeasures;
   /** Its bags' fabric not said by the workshop yet: the store names none. */
   unsaid?: true;
+  /** Those of its bags the workshop has said are sold out, by their numbers in the model (ADR 0098). */
+  soldOut?: readonly number[];
 }
 
 // Newest first, as the API answers.
@@ -128,6 +130,7 @@ const models: readonly Model[] = [
     names: { fa: 'گنجنامه', ar: 'كنجنامه', en: 'Ganjnameh' },
     group: 'shoulder',
     price: 29_000_000,
+    soldOut: [3],
     measures: { width: 26, height: 20, depth: 8, strap: 120 },
     made: { suede: ['green', 'brown', 'navy', 'grey'], kilim: ['rust', 'brown', 'green'] },
   },
@@ -344,6 +347,7 @@ function catalogIn(locale: Locale): StoreCatalog {
         fabricId: model.unsaid ? null : fabrics[fabric][0],
         printNumbers: printsOf(fabric, colour).map((print) => prints[print][0]),
         colours: guessed,
+        isSoldOut: model.soldOut?.includes(key) ?? false,
         // The card's two, as the API sends them.
         photos: photos(index, place).slice(0, 2),
       })),
@@ -377,6 +381,7 @@ export function bagOf(locale: Locale, number: number): StoreBag | null {
       key,
       fabric: model.unsaid ? null : option(fabrics[fabric]),
       colours: guessed,
+      isSoldOut: model.soldOut?.includes(key) ?? false,
       photos: photos(index, place),
     })),
   };

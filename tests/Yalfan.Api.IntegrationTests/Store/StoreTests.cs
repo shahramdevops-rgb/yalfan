@@ -239,6 +239,35 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task A_bag_sold_out_is_still_shown_and_said_so_in_every_language_until_it_can_be_bought_again()
+    {
+        using var office = await factory.CreateClientAsAsync(Role.Operator);
+        var (id, number) = await NewModelAsync(office);
+        await office.PostAsync($"{Products}/{id}/show-in-store", null, Cancel);
+        var (second, _) = await office.NewBagAsync(id);
+
+        await office.PostAsync($"{Products}/{id}/patterns/{second}/mark-sold-out", null, Cancel);
+        foreach (var locale in new[] { "fa", "ar", "en" })
+        {
+            Assert.Equal("No Yes", await SoldOutAsync(locale));
+        }
+
+        await office.PostAsync($"{Products}/{id}/patterns/{second}/mark-available", null, Cancel);
+        Assert.Equal("No No", await SoldOutAsync("fa"));
+
+        // The same on the model's page and in the catalog, which the lists and the cart read.
+        async Task<string> SoldOutAsync(string locale)
+        {
+            var page = Read((await ReadAsync($"/store/{locale}/bags/{number}")).GetProperty("patterns").EnumerateArray());
+            Assert.Equal(page, Read(PatternsOf(Summary(await ReadAsync($"/store/{locale}/catalog"), number))));
+            return page;
+        }
+
+        static string Read(IEnumerable<JsonElement> bags) =>
+            string.Join(' ', bags.Select(bag => bag.GetProperty("isSoldOut").GetBoolean() ? "Yes" : "No"));
+    }
+
+    [Fact]
     public async Task A_bags_fabric_is_named_when_the_workshop_said_it_even_once_switched_off_and_else_nothing()
     {
         using var office = await factory.CreateClientAsAsync(Role.Operator);
@@ -553,7 +582,7 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
             "number", "word", "name", "description", "group", "groupNumber", "sizes", "patterns", "key", "fabric", "fabricId", "colours",
             "id", "text", "lang", "groups", "fabrics", "bags", "photos", "width", "height", "widths", "price",
             "measures", "depth", "strap", "prints", "printNumbers", "page", "top", "cutting", "sewing", "checking", "photo",
-            "notes", "care", "delivery", "returns",
+            "notes", "care", "delivery", "returns", "isSoldOut",
         ];
         Assert.Empty(names.Except(allowed));
 
