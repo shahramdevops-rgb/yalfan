@@ -1799,7 +1799,8 @@ is applied for with (O.13), which is slow. Decided with it:
 - **11.2d The store on the server.** Built 1405/10/04 (ADR 0062 points 17 to 23), **released 1405/10/08**: `yalfan.ir` and
   `www.yalfan.ir` answer from the server with their certificates, kept from search engines until 11.7c. What is entered there
   is kept from now on: never wipe it. Still open: the server's reboot after its security updates (the developer's, a quiet
-  hour), and how long a photo takes to make there, with the first ones put in. Whole entry and report in docs/roadmap-done.md.
+  hour). How long a photo takes there, seen with his first four the same day: 35 to 49 seconds, so 11.7d was added. Whole
+  entry and report in docs/roadmap-done.md.
 - **11.7 The store ready for eNamad.** Done 1405/10/08 (ADR 0097): the terms of purchase and the privacy page in fa, ar and en, on
   every footer with the workshop's address, postal code and both numbers; a limit on the pages one address opens;
   `www.yalfan.ir` led to `yalfan.ir`; a bag, a group or a print named in Persian alone kept from search engines in Arabic and
@@ -1808,6 +1809,17 @@ is applied for with (O.13), which is slow. Decided with it:
 - **11.7b The cart, and a bag that is sold out.** Done 1405/10/08 (ADR 0098): anyone puts bags in a cart on the Persian pages, with no number
   asked; it is one cookie of his own browser, codes and counts alone, and ends in «تماس با ما» until the payment is there (12.3). On each bag in the panel a
   switch, «تمام شد», which leaves it in the store and out of the cart. Whole entry and report in docs/roadmap-done.md.
+- **11.7d A photo sent faster, and one called back.** Added 1405/10/08 from the developer's first upload on the server («چرا انقدر طول
+  میکشه؟», and no way to stop one he regrets), and **put aside the same day at his word**: not built, and nothing more sent to the
+  server, until he takes it up. Its plan:
+  1. *The speed.* The photo itself arrives in about a second; the rest is the server making its six AVIF sizes, the 2160 one alone
+     15 to 19 seconds. ADR 0067 point 16 had guessed 3 to 5 for the whole. The way: libvips' `effort` for `Heifsave` in `PhotoFiles.cs`,
+     left at its default 4 until now, to 2. Measured with sharp on this computer, one thread, two of the workshop's photos: 7.5 and
+     13.3 seconds at 4, 1.1 and 1.7 at 2, the files about a tenth heavier; so some 5 seconds on the server, an estimate. The look
+     compared by eye before it ships, and the time measured on the server after.
+  2. *An × on each photo being sent.* One still in the queue is never sent; one on its way is stopped and not saved, the server's side
+     included (`PhotoFiles.SaveAsync` does not look at the request again once it has begun).
+  *Done when:* a photo of the workshop's is in within about 5 seconds on the server, and one called back is in neither the panel nor the store.
 - **11.7c Showcase release.** The catalog goes live on `yalfan.ir` without online payment, once the store is on the server (11.2d) and
   filled by the workshop. **From 11.2d** (ADR 0062 points 8 and 20): the proxy's `noindex` taken out with its check, and whether a CDN
   stands in front, by the speed measured from abroad. **From 11.6** (1405/10/04), since both need the public site: Google Search
