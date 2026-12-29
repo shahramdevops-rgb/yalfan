@@ -15,8 +15,13 @@ Vatan, all three «پس‌کرایه» for now; taken back within five days if t
 Asked again the same day after the first commit, he settled what was open: **seven working days** for a return, as the law has it (article 37 of the
 Electronic Commerce Act: at least seven working days to withdraw from a distance sale, without a penalty or a reason, paying only for sending the
 bag back; its text read on a law site, edalatsara.com, not in the official gazette); **the post is paid with the bag**, since it takes no parcel
-«پس‌کرایه» (his word), and the other two stay so; and **every bag of the workshop can be washed**. No release had the migration yet, so its first
-words were put right in place.
+«پس‌کرایه» (his word), and the other two stay so; and **every bag of the workshop can be washed**. Then, the same day, what the post
+costs: **2,000,000 Rial for every parcel by post, and free from a purchase of 60,000,000 Rial on**, one fixed amount and not a percentage of
+the basket (his first thought), because the post charges by weight and road, so a percentage asks too much on a dear bag and too little on
+a cheap one. The two amounts are his, from what a friend had just paid: 3,000,000 Rial for 300 grams by Tipax, Kermanshah to Tehran. What the
+assistant had read was lower and he took it for old: 800,000 Rial for a parcel up to 1 kg by the post's پیشتاز (the newspaper Taadol, spring 1405), and
+at least 708,000 at Technolife. And **a bag is taken back when the buyer is not satisfied, or when it has a tear, a worn spot or another fault**:
+«کیفیت» taken out at his word. No release had the migration yet, so its first words were put right in place each time.
 
 ## Decision
 
@@ -46,13 +51,6 @@ words were put right in place.
 
 ## Not decided here
 
-- **A return for the quality alone, or for any reason.** The text keeps the developer's words, «اگر از کیفیت کیف راضی نبودید»; the law asks for no reason.
-- **What the post costs the buyer.** Decided 1405/10/08: paid with the bag, since Iran Post takes no parcel «پس‌کرایه»,
-  and free from some amount of a purchase on. Open: the two amounts. Proposed by the assistant: one fixed amount, not a percentage of the
-  basket (his first thought), because the post charges by weight and road, so a percentage asks too much on a dear bag and too little on a
-  cheap one. What was read: a parcel up to 1 kg by پیشتاز, 800,000 Rial in 1405 (a newspaper, Taadol); at least 708,000 Rial at Technolife,
-  by weight; free from 30,000,000 Rial at Iranketab, a bookshop. No tariff for 1 to 2 kg was found, nor a bag shop's own terms. No amount
-  stands in the text before he names it. Built with the cart (12.2).
 - **The shipping methods**, each with its cost and days: later, in the delivery text or in Phase 12's checkout (his reminder of 1405/10/08).
 - **The story's and the contact page's words** stay in the store's files (ADR 0077 point 1): nobody has asked to change them.
 
@@ -61,4 +59,6 @@ words were put right in place.
 - One migration, `StoreNotes`: one new table, nothing changed in the others.
 - A change shows in the store within about a minute, ten on a quiet store (ADR 0066 point 10).
 - The store's assistant (11.8) reads the same three texts.
-- Prices, days and names of carriers in a text are plain words: when shipping changes, the text is changed by hand.
+- Prices, days and names of carriers in a text are plain words: when shipping changes, the text is changed by hand, and the checkout (12.2)
+  must ask what the text says. The two amounts stand in the Persian text alone, in Rial as every price of the store; Arabic and English pages show
+  no price (ADR 0079), so theirs say only when the post is paid.

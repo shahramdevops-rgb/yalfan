@@ -1757,8 +1757,7 @@ is applied for with (O.13), which is slow. Decided with it:
   docs/roadmap-done.md.
 - **11.5e Care, delivery and returns.** Done 1405/10/08 (ADR 0095): the workshop's three texts, written once in the panel
   on «فروشگاه», in fa, ar and en, and folded under every bag. Settled the same day: seven working days for a return, the post paid with
-  the bag (it takes no «پس‌کرایه»), every bag washable. Open, the developer's: what the post costs the buyer and from what amount it is free
-  (12.2). **Later, at his word
+  the bag (it takes no «پس‌کرایه»), 2,000,000 Rial and free from 60,000,000 on, every bag washable. **Later, at his word
   («یادت باشه»)**: the shipping methods, each with its cost and days, in the delivery text or in 12's checkout. The story's and contact
   page's words stay in the store's files until the workshop asks to change them. Whole entry and report in docs/roadmap-done.md.
 - **11.6 SEO foundation (asked by the developer 1405/08/24).** Done 1405/10/04 (ADR 0088): a priced model told to
@@ -1820,14 +1819,15 @@ is applied for with (O.13), which is slow. Decided with it:
 
 Goal: a retail buyer in Iran orders and pays online.
 
-Open questions: O.13, O.14; the post's cost to the buyer, one fixed amount proposed, and the amount from which it is free (ADR 0095, "Not decided here"); guest checkout or account only; whether the
+Open questions: O.13, O.14; guest checkout or account only; whether the
 gateway provider also offers payouts (15.0), because one provider for both is one contract.
 
 - **12.1 Customer accounts.** Phone + code login, addresses, order history. *Done when:* a customer
   sees only his own orders.
 - **12.2 Cart and checkout.** Cart, shipping cost, stock reservation, order created with channel
-  "store retail". Shipping as decided 1405/10/08 (ADR 0095): the post paid with the bag and free from some amount on; Tipax and
-  the freight company Vatan paid by the buyer on receipt. *Done when:* two buyers cannot buy the last piece.
+  "store retail". Shipping as decided 1405/10/08 (ADR 0095): the post 2,000,000 Rial, paid with the bag, and free from a purchase
+  of 60,000,000 Rial on; Tipax and the freight company Vatan paid by the buyer on receipt. The delivery text says the same two amounts, so
+  the plan asks where they are kept, that the two never differ. *Done when:* two buyers cannot buy the last piece.
 - **12.3 Payment gateway.** Iranian gateway adapter, verification, failed and abandoned payments
   release stock. *Done when:* the gateway's sandbox covers success, failure and double callback.
 - **12.4 Fulfilment.** Packing list, shipment, tracking code, status SMS. *Done when:* an order

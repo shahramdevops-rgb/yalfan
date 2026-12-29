@@ -5554,7 +5554,8 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - After the commit the developer answered what was open: seven working days for a return, the post paid with the bag since it takes no
     «پس‌کرایه», every bag washable. The first texts were put right in the migration itself, which no release had yet; all of .NET
     (1,685 passed on top of 7.3) and the stack (115) run again. In the first of these runs a ledger test was red, having found no connection free: the
-    test database's 300 were taken, 298 counted at once in the next run, and it allows 500 now (ADR 0008 point 9). What the post costs and from what amount it is free: 12.2.
+    test database's 300 were taken, 298 counted at once in the next run, and it allows 500 now (ADR 0008 point 9). Then the
+    post's two amounts, 2,000,000 Rial and free from 60,000,000 on, and a bag taken back for any reason or fault, put in the same way.
   - The checks, on top of 7.1e: .NET 1,668 passed and 1 skipped (the Linux test), web 635, screens 391, 54 and 173, the stack 115. The
     stack's first run failed for want of the port 8480, held by an outgoing connection of the developer's VPN: this Windows gives
     outgoing connections any port from 1024 up, not from 49152. It passed on `-HttpPort 18480`.
