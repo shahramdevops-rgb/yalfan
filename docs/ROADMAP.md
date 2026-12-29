@@ -229,8 +229,11 @@ and the suppliers, and 7.4 and 7.5 for the cheques. **The how-to is nearly full*
 each question, so the next task with a piece of its own opens ADR 0092's point on it first.
 **11.7 taken at the developer's word the same day** («کار رو انجام بده فقط تا بتونیم درخاست رو بذاریم») in a worktree beside 7.3b, split in
 its plan and **done the same day**: what the store needs for eNamad that waits for neither the server nor content (ADR 0097). Then, for the
-application: 11.7b (an order without payment), the release that finishes 11.2d, the store filled by the workshop, and 11.7c (public), which
-comes before eNamad: «برای گرفتن اینماد سایت باید بره بالا» (the developer, 1405/10/08); and the domain in the owner's name (O.1).
+application: a bag that can be ordered (11.7b, 12.1 and 12.2), the release that finishes 11.2d, the store filled by the workshop, and 11.7c
+(public), which comes before eNamad: «برای گرفتن اینماد سایت باید بره بالا» (the developer, 1405/10/08); and the domain in the owner's name (O.1).
+**How a bag is bought, settled the same day in 11.7b's plan** (under Phase 12): the cart first and open to anyone, then a mobile and a code, then
+where it goes, then the payment. 11.7b is now the cart, and the rest is Phase 12's 12.1 and 12.2, brought forward. **The release of 11.2d taken up
+again the same day**, at his word, so that he can work on eNamad beside the code («سایت رو ببریم روی سرور که بتونم من روی این نمادش کار کنم»).
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1800,12 +1803,12 @@ is applied for with (O.13), which is slow. Decided with it:
   `www.yalfan.ir` led to `yalfan.ir`; a bag, a group or a print named in Persian alone kept from search engines in Arabic and
   English. Split in its plan into 11.7, 11.7b and 11.7c. **Before the next release: the DNS record `www`** (docs/server.md, step
   12). Whole entry and report in docs/roadmap-done.md.
-- **11.7b An order without payment.** Split from 11.7 in its plan (1405/10/08), because Zarinpal's and Zoomit's guides say eNamad
-  wants at least one thing that can be ordered online, and the store says «به زودی»: on a bag's page the buyer leaves a name and a
-  number, the order comes to the panel, and the workshop calls. To settle in its plan: what is asked of the buyer; where it lands in
-  the panel (the orders of 2.12, or a list of requests); an SMS to the workshop; what keeps false ones away (the limit of
-  ADR 0097, a code by SMS); in Arabic and English as well, or 12.5's proforma. The terms' part «سفارش» and the privacy page change with
-  it. 12.2's cart is built on it. *Done when:* an order left in the store on a phone is seen in the panel.
+- **11.7b The cart, and a bag that is sold out.** Was «an order without payment», split from 11.7 because Zarinpal's and Zoomit's
+  guides say eNamad wants at least one thing that can be ordered online, and the store says «به زودی». Its plan (1405/10/08) turned it into
+  a whole way of buying (under Phase 12), of which this is the first part: bags put in a cart by anyone, with no number asked; and in the
+  panel a switch on each bag, «تمام شد», which leaves it in the store but out of the cart, since the store does not know what is in stock
+  until finished bags are counted (6.6). Persian pages alone. Until 12.2 the cart ends in «تماس با ما». *Done when:* two bags are put in the
+  cart on a phone, their total is right, and one switched «تمام شد» cannot be.
 - **11.7c Showcase release.** The catalog goes live on `yalfan.ir` without online payment, once the store is on the server (11.2d) and
   filled by the workshop. **From 11.2d** (ADR 0062 points 8 and 20): the proxy's `noindex` taken out with its check, and whether a CDN
   stands in front, by the speed measured from abroad. **From 11.6** (1405/10/04), since both need the public site: Google Search
@@ -1836,15 +1839,46 @@ is applied for with (O.13), which is slow. Decided with it:
 
 Goal: a retail buyer in Iran orders and pays online.
 
-Open questions: O.13, O.14; guest checkout or account only; whether the
+Open questions: O.13, O.14; whether the
 gateway provider also offers payouts (15.0), because one provider for both is one contract.
 
-- **12.1 Customer accounts.** Phone + code login, addresses, order history. *Done when:* a customer
-  sees only his own orders.
-- **12.2 Cart and checkout.** Cart, shipping cost, stock reservation, order created with channel
-  "store retail". Shipping as decided 1405/10/08 (ADR 0095): the post 2,000,000 Rial, paid with the bag, and free from a purchase
-  of 60,000,000 Rial on; Tipax and the freight company Vatan paid by the buyer on receipt. The delivery text says the same two amounts, so
-  the plan asks where they are kept, that the two never differ. *Done when:* two buyers cannot buy the last piece.
+**How a bag is bought, decided 1405/10/08** with the developer, in 11.7b's plan:
+1. **The cart is open to anyone** (11.7b): no number, no account. Why: a forced sign-up sends buyers away (his word, and Baymard's research).
+2. **A mobile and a code by SMS, only when the buyer goes on to pay** («فقط هم شماره تلفن و کد»), and nothing else is a sign-up. Why there and
+   not after: the address he used before then comes by itself, and a false order needs a real phone. The codes have a ceiling, since anyone
+   can ask for one to be sent to any number.
+3. **Then where it goes, before the payment, not after.** He left which to the assistant. Why before: the total has the shipping in it, and a
+   buyer who pays and closes the page would leave the workshop with money and no address. Quick, so nobody changes his mind: four fields
+   that must be filled (name, city, address, house number), the mobile known already, the unit and the postal code optional.
+4. **For someone else, or as a gift**: the receiver's own name and mobile, and the workshop calls the buyer, never the receiver. A gift is
+   wrapped, with a card of the buyer's words, **free for now** (his «شاید رایگانش بذاریم»), and no price goes in the parcel. A gift goes by the post
+   alone, since with Tipax and the freight company it is the receiver who would pay.
+5. **The payment last.** Zarinpal gives a gateway only with eNamad, and eNamad wants the site first, so until 12.3 the last button records the
+   order and the workshop calls about the payment; then the same button pays, and nothing before it changes.
+6. **The address is copied onto the order**: one changed later changes no earlier order.
+7. **Arabic and English keep «تماس با ما»**: the workshop does not send abroad through the store (12.5 as it was).
+8. **A map, last of all** (12.2c), for whoever knows where a home is on a map and not its address, his own or a friend's.
+Left out of the account he showed as an example (roboeq.ir): a wallet, points, a password, a picture, which a workshop's store has no use for.
+
+- **12.1 A customer's login.** A mobile and a code in the store, when he goes on from the cart; no page asks for it before. A number of the
+  staff's or a contractor's is a customer's too, each door its own (ADR 0046). The privacy page says what the browser then keeps. *Done
+  when:* a code sent to a phone opens the next step, and a session of the store reaches nothing of the panel's or the app's.
+- **12.2 The order.** Where it goes, for whom, a gift, the shipping, then the order: each price and the shipping copied onto it, a number, and
+  in the panel «سفارش‌های فروشگاه», apart from production's orders, with «تازه», «قطعی», «فرستاده شد» and «لغو شد». The first small form of the one
+  `SalesOrder` (docs/ARCHITECTURE.md 7.4), which 8.2 grows. Shipping as decided 1405/10/08 (ADR 0095): the post 2,000,000 Rial, paid with
+  the bag, and free from a purchase of 60,000,000 Rial on; Tipax and the freight company Vatan paid by the buyer on receipt. The delivery text
+  says the same two amounts, so the plan asks where they are kept, that the two never differ. To settle as well: how a buyer's name and
+  number are taken off, as the privacy page promises, kept out of the audit's copies. The terms' «سفارش» and the privacy page change with it.
+  *Done when:* an order left on a phone is seen in the panel with its address, and a customer reads only his own.
+- **12.2b An SMS to the workshop for each new order**, in a group of its own the owner turns off; to whom is asked in its plan. Before 11.7c,
+  since from then on orders come at any hour.
+- **12.1b «سفارش‌های من» and the saved addresses.** *Done when:* a customer sees only his own orders, and his second order asks for no address.
+- **12.2c The address from a map.** Optional, opened by a button. Neshan turns a point into a Persian address: 600 Toman for a thousand tiles
+  and 40,000 for a thousand addresses, so about 35,000 Toman a month at 300 uses, each of 60 tiles and two addresses (its price page,
+  1405/10/08). Its questions page forbids keeping its answers, so whether an address it wrote may stay on an order is asked of it first. If
+  not, or if another company's map is not wanted in the store: OpenStreetMap's Iran on our own server, 590 MB, which gives the point alone.
+- **12.2d Stock.** Reserved when finished bags are counted (6.6); before 12.3, since a bag paid for must be there. *Done when:* two buyers
+  cannot buy the last piece.
 - **12.3 Payment gateway.** Iranian gateway adapter, verification, failed and abandoned payments
   release stock. *Done when:* the gateway's sandbox covers success, failure and double callback.
 - **12.4 Fulfilment.** Packing list, shipment, tracking code, status SMS. *Done when:* an order

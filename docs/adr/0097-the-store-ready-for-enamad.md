@@ -21,7 +21,7 @@ filled in for its SMS line.
 ### The task
 
 1. **Split in its plan into three.** 11.7 is what needs neither the server nor content: the code below. 11.7b, an order without
-   payment, since the guides ask for one. 11.7c, the release that opens the store to search engines, with Search Console, the
+   payment, since the guides ask for one (become the cart, then 12.1 and 12.2, in its own plan). 11.7c, the release that opens the store to search engines, with Search Console, the
    count of visits and the speed from abroad, once the store is on the server and filled. **The proxy's `noindex` (ADR 0062
    point 20) stays until 11.7c**: the next release puts the store on the server empty.
 
@@ -36,7 +36,7 @@ filled in for its SMS line.
 4. **The privacy page, `/privacy`, says only what is so.** No cookie and nothing kept in the browser (a test holds it), no other
    company's tool (every browser test fails on a request to another address, ADR 0063). The visitor's address is written in no log
    but Caddy's line of an error, where Docker's rotation ends it. **Whatever changes one of these changes the page with it**: the
-   count of visits (11.7c), the order (11.7b), the accounts (12.1).
+   count of visits (11.7c), the cart (11.7b), the login (12.1), the order (12.2).
 5. **Their words are in the store's files**, as the story's and the contact page's are (ADR 0077 point 1), apart from what the browser
    is sent (ADR 0089 point 21): they change with what the store does, which is a task's work, and a sentence of the law changed by a
    slip in the panel would be seen by nobody. The Arabic is read by a native reader with the rest. **What they promise beyond the
@@ -91,4 +91,4 @@ filled in for its SMS line.
 
 ## Not decided here
 
-- Whether eNamad takes a store that is ordered from by telephone (11.7b); the seal's place on the footer comes with it (O.13).
+- Whether eNamad takes a store that is ordered from by telephone (not left to find out: the order is built, docs/ROADMAP.md, Phase 12); the seal's place on the footer comes with it (O.13).
