@@ -12,6 +12,11 @@
 shop promises a buyer is the workshop's to say. The developer gave the three texts on 1405/10/08: washed easily in a
 washing machine, with more added «اگه نیازه»; handed over within three working days, to the post, Tipax or the freight company
 Vatan, all three «پس‌کرایه» for now; taken back within five days if the buyer is not satisfied with the quality.
+Asked again the same day after the first commit, he settled what was open: **seven working days** for a return, as the law has it (article 37 of the
+Electronic Commerce Act: at least seven working days to withdraw from a distance sale, without a penalty or a reason, paying only for sending the
+bag back; its text read on a law site, edalatsara.com, not in the official gazette); **the post is paid with the bag**, since it takes no parcel
+«پس‌کرایه» (his word), and the other two stay so; and **every bag of the workshop can be washed**. No release had the migration yet, so its first
+words were put right in place.
 
 ## Decision
 
@@ -41,13 +46,13 @@ Vatan, all three «پس‌کرایه» for now; taken back within five days if t
 
 ## Not decided here
 
-- **Five days, or the law's seven working days.** Article 37 of the Electronic Commerce Act gives the buyer of a distance
-  sale at least seven working days to withdraw, without a penalty or a reason, paying only for sending the bag back (its text read
-  on a law site, edalatsara.com, not in the official gazette). A lawyer quoted by Zoomit counts them from the day the goods arrive and
-  says that a term which shortens them has no effect (articles 38 and 46, read in that lawyer's words alone). The text says what the
-  developer said, five days and for the quality, until he decides, best before the next release (point 7).
-- **Whether the post takes a parcel «پس‌کرایه»**: found for Tipax, not confirmed for Iran Post. He asks at the counter.
-- **Whether every bag goes in the washing machine**, those with a leather-like body or a leather label too.
+- **A return for the quality alone, or for any reason.** The text keeps the developer's words, «اگر از کیفیت کیف راضی نبودید»; the law asks for no reason.
+- **What the post costs the buyer.** Decided 1405/10/08: paid with the bag, since Iran Post takes no parcel «پس‌کرایه»,
+  and free from some amount of a purchase on. Open: the two amounts. Proposed by the assistant: one fixed amount, not a percentage of the
+  basket (his first thought), because the post charges by weight and road, so a percentage asks too much on a dear bag and too little on a
+  cheap one. What was read: a parcel up to 1 kg by پیشتاز, 800,000 Rial in 1405 (a newspaper, Taadol); at least 708,000 Rial at Technolife,
+  by weight; free from 30,000,000 Rial at Iranketab, a bookshop. No tariff for 1 to 2 kg was found, nor a bag shop's own terms. No amount
+  stands in the text before he names it. Built with the cart (12.2).
 - **The shipping methods**, each with its cost and days: later, in the delivery text or in Phase 12's checkout (his reminder of 1405/10/08).
 - **The story's and the contact page's words** stay in the store's files (ADR 0077 point 1): nobody has asked to change them.
 

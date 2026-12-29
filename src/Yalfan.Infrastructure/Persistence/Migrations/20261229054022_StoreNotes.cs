@@ -56,37 +56,37 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                     {
                         "Delivery", "fa",
                         "کیف تا سه روز کاری پس از خرید بسته‌بندی و به پست، تیپاکس یا باربری وطن سپرده می‌شود.\n" +
-                        "هزینهٔ ارسال در هر سه روش پس‌کرایه است: هنگام تحویل گرفتن می‌پردازید.\n" +
+                        "هزینهٔ ارسال با تیپاکس و باربری وطن پس‌کرایه است: هنگام تحویل گرفتن می‌پردازید. هزینهٔ پست را هنگام خرید می‌پردازید.\n" +
                         "اینکه از آن پس چند روزه به دستتان برسد، به روش ارسال و شهر شما بستگی دارد."
                     },
                     {
                         "Delivery", "ar",
                         "تُغلَّف الحقيبة وتُسلَّم إلى البريد الإيراني أو تيباكس أو شركة وطن للشحن خلال ثلاثة أيام عمل من الشراء.\n" +
-                        "تدفع أجرة الشحن عند الاستلام في الطرق الثلاث.\n" +
+                        "مع تيباكس وشركة وطن تدفع أجرة الشحن عند الاستلام، ومع البريد الإيراني تدفعها عند الشراء.\n" +
                         "أما مدة وصولها بعد ذلك فتعتمد على طريقة الشحن ومدينتك.\n" +
                         "للشحن إلى خارج إيران، تواصل مع الورشة."
                     },
                     {
                         "Delivery", "en",
                         "Your bag is packed and handed to Iran Post, Tipax or Vatan freight within three working days of buying it.\n" +
-                        "With all three, you pay for shipping when the bag reaches you.\n" +
+                        "With Tipax and Vatan freight, you pay for shipping when the bag reaches you; with Iran Post, when you buy it.\n" +
                         "How long it takes from there depends on the carrier and your city.\n" +
                         "For shipping outside Iran, contact the workshop."
                     },
                     {
                         "Returns", "fa",
                         "اگر از کیفیت کیف راضی نبودید، پسش می‌گیریم.\n" +
-                        "تا پنج روز پس از رسیدن کیف، با کارگاه تماس بگیرید و کد آن را بگویید."
+                        "تا هفت روز کاری پس از رسیدن کیف، با کارگاه تماس بگیرید و کد آن را بگویید."
                     },
                     {
                         "Returns", "ar",
                         "إذا لم ترضك جودة الحقيبة، نستردّها منك.\n" +
-                        "تواصل مع الورشة خلال خمسة أيام من وصولها واذكر رمزها."
+                        "تواصل مع الورشة خلال سبعة أيام عمل من وصولها واذكر رمزها."
                     },
                     {
                         "Returns", "en",
                         "If you are not happy with the quality of your bag, we take it back.\n" +
-                        "Contact the workshop within five days of receiving it, and give the bag's code."
+                        "Contact the workshop within seven working days of receiving it, and give the bag's code."
                     },
                 });
         }

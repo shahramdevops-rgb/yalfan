@@ -1756,9 +1756,9 @@ is applied for with (O.13), which is slow. Decided with it:
   three languages, written on no card and no bag's page; never asked by production. Whole entry and report in
   docs/roadmap-done.md.
 - **11.5e Care, delivery and returns.** Done 1405/10/08 (ADR 0095): the workshop's three texts, written once in the panel
-  on «فروشگاه», in fa, ar and en, and folded under every bag. Open, the developer's: five days for a return or the law's
-  seven working days; whether the post takes «پس‌کرایه»; whether every bag goes in the washing machine; best answered
-  before the next release, since visitors see the texts from then on. **Later, at his word
+  on «فروشگاه», in fa, ar and en, and folded under every bag. Settled the same day: seven working days for a return, the post paid with
+  the bag (it takes no «پس‌کرایه»), every bag washable. Open, the developer's: what the post costs the buyer and from what amount it is free
+  (12.2). **Later, at his word
   («یادت باشه»)**: the shipping methods, each with its cost and days, in the delivery text or in 12's checkout. The story's and contact
   page's words stay in the store's files until the workshop asks to change them. Whole entry and report in docs/roadmap-done.md.
 - **11.6 SEO foundation (asked by the developer 1405/08/24).** Done 1405/10/04 (ADR 0088): a priced model told to
@@ -1795,7 +1795,7 @@ is applied for with (O.13), which is slow. Decided with it:
   (docs/design/store-brief.md). To ask as well: whether an English page whose names are still in Persian is kept from
   search engines until it has them (ADR 0088, "Not decided here"). Before it: an English name for each group and print
   in «فهرست‌ها», since without one its address is a number alone, `?group=3` (ADR 0090).
-  **From 11.5e** (1405/10/08): the return period and the washing words settled first (ADR 0095, "Not decided here"), and the pages eNamad is
+  **From 11.5e** (1405/10/08): the pages eNamad is
   said to refuse a site without, the terms of purchase and the privacy page (read on payment services' blogs, not in eNamad's own list: to be
   checked there), whose words are the developer's to approve.
   This is also what eNamad is applied for with (O.13), so it comes first. *Done when:* the site is public and indexed.
@@ -1820,13 +1820,14 @@ is applied for with (O.13), which is slow. Decided with it:
 
 Goal: a retail buyer in Iran orders and pays online.
 
-Open questions: O.13, O.14; the return period (five days or the law's seven working days, ADR 0095) and the shipping methods with their costs; guest checkout or account only; whether the
+Open questions: O.13, O.14; the post's cost to the buyer, one fixed amount proposed, and the amount from which it is free (ADR 0095, "Not decided here"); guest checkout or account only; whether the
 gateway provider also offers payouts (15.0), because one provider for both is one contract.
 
 - **12.1 Customer accounts.** Phone + code login, addresses, order history. *Done when:* a customer
   sees only his own orders.
 - **12.2 Cart and checkout.** Cart, shipping cost, stock reservation, order created with channel
-  "store retail". *Done when:* two buyers cannot buy the last piece.
+  "store retail". Shipping as decided 1405/10/08 (ADR 0095): the post paid with the bag and free from some amount on; Tipax and
+  the freight company Vatan paid by the buyer on receipt. *Done when:* two buyers cannot buy the last piece.
 - **12.3 Payment gateway.** Iranian gateway adapter, verification, failed and abandoned payments
   release stock. *Done when:* the gateway's sandbox covers success, failure and double callback.
 - **12.4 Fulfilment.** Packing list, shipment, tracking code, status SMS. *Done when:* an order

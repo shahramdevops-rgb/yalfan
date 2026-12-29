@@ -5551,6 +5551,10 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
     put right in ADR 0095.
   - Seen while testing it, and left: after a refusal of a whole form the keyboard's focus is on nothing, since the save button that had it was
     off while it saved, so Escape does not close the form until something in it is pressed. Every form of the panel is so (ADR 0031 point 2).
+  - After the commit the developer answered what was open: seven working days for a return, the post paid with the bag since it takes no
+    «پس‌کرایه», every bag washable. The first texts were put right in the migration itself, which no release had yet; all of .NET
+    (1,685 passed on top of 7.3) and the stack (115) run again. In the first of these runs a ledger test was red, having found no connection free: the
+    test database's 300 were taken, 298 counted at once in the next run, and it allows 500 now (ADR 0008 point 9). What the post costs and from what amount it is free: 12.2.
   - The checks, on top of 7.1e: .NET 1,668 passed and 1 skipped (the Linux test), web 635, screens 391, 54 and 173, the stack 115. The
     stack's first run failed for want of the port 8480, held by an outgoing connection of the developer's VPN: this Windows gives
     outgoing connections any port from 1024 up, not from 49152. It passed on `-HttpPort 18480`.
