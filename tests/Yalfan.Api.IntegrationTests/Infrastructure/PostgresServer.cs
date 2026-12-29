@@ -34,8 +34,9 @@ internal static class PostgresServer
         // The same major version as docker-compose.yml. Every test class has a database and a
         // connection pool of its own, and the application role cannot use the slots PostgreSQL
         // keeps for superusers, so the default of 100 connections is too few for a whole run.
+        // A run held 298 at once on 1405/10/08, 71 classes and some 30 hosts more: raise it as they grow.
         var container = new PostgreSqlBuilder("postgres:18")
-            .WithCommand("-c", "max_connections=300")
+            .WithCommand("-c", "max_connections=500")
             .Build();
         await container.StartAsync();
 

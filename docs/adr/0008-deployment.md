@@ -85,8 +85,9 @@ on 1405/09/17 («تأیید است، شروع کن»), changed the login limits 
    migrated by its owner through the same code as `migrate`, and the API connects as
    `yalfan_app`, so every integration test also proves the role's rights are enough. A guard in
    the database (a trigger, a foreign key) is still proven with the owner's connection, because it
-   must stop the owner too. The test container allows 300 connections and the owner's pool is
-   emptied after migrating, because the role cannot use the slots PostgreSQL keeps for superusers.
+   must stop the owner too. The test container allows 500 connections and the owner's pool is
+   emptied after migrating, because the role cannot use the slots PostgreSQL keeps for superusers. (300 until 1405/10/08, when a run
+   reached 298 at once and a test was red for want of one.)
 
 ### Behind the proxy
 
