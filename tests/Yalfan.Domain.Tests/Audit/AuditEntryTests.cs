@@ -26,6 +26,16 @@ public class AuditEntryTests
         Assert.Equal(AuditActor.System, entry.Actor);
     }
 
+    [Fact]
+    public void A_change_by_a_customer_is_his_and_no_users()
+    {
+        var customer = Guid.NewGuid();
+
+        var entry = AuditEntry.Record(Now, null, null, "sales_orders", "id", AuditAction.Created, "{}", customer);
+
+        Assert.Equal((AuditActor.Customer, (Guid?)customer, (Guid?)null), (entry.Actor, entry.CustomerId, entry.UserId));
+    }
+
     [Theory]
     [InlineData("", "id", "{}")]
     [InlineData("users", "", "{}")]

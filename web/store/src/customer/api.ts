@@ -8,9 +8,10 @@ import type { paths } from '../shared/api/schema';
 /** Why the API refused, by its stable codes. */
 export type Refusal = 'mobile' | 'code' | 'wrong' | 'expired' | 'noMore';
 
-const client = () => createClient<paths>({ baseUrl: apiUrl(), cache: 'no-store' });
-const soon = () => AbortSignal.timeout(5_000);
-const asCustomer = (token: string) => ({ Authorization: `Customer ${token}` });
+/** That door, for his orders as well (src/order/api.ts). */
+export const customerApi = () => createClient<paths>({ baseUrl: apiUrl(), cache: 'no-store' });
+export const soon = () => AbortSignal.timeout(5_000);
+export const asCustomer = (token: string) => ({ Authorization: `Customer ${token}` });
 
 /** What a refusal says, in words of the page; anything else is a fault of ours and is thrown. */
 export function refusalIn(status: number, body: unknown): Refusal {
@@ -35,7 +36,7 @@ export function refusalIn(status: number, body: unknown): Refusal {
 
 /** Has a code sent to a number; how many seconds until another can be. */
 export async function sendCode(mobileNumber: string): Promise<{ resendAfter: number } | Refusal> {
-  const { data, error, response } = await client().POST('/customer/auth/otp', {
+  const { data, error, response } = await customerApi().POST('/customer/auth/otp', {
     body: { mobileNumber },
     signal: soon(),
   });
@@ -47,7 +48,7 @@ export async function startSession(
   mobileNumber: string,
   code: string,
 ): Promise<{ token: string; expiresAt: string } | Refusal> {
-  const { data, error, response } = await client().POST('/customer/auth/login', {
+  const { data, error, response } = await customerApi().POST('/customer/auth/login', {
     body: { mobileNumber, code },
     signal: soon(),
   });
@@ -56,7 +57,7 @@ export async function startSession(
 
 /** Whose session it is, or nothing once it is over. */
 export async function customerOf(token: string): Promise<{ mobileNumber: string } | null> {
-  const { data, response } = await client().GET('/customer/me', { headers: asCustomer(token), signal: soon() });
+  const { data, response } = await customerApi().GET('/customer/me', { headers: asCustomer(token), signal: soon() });
   if (data) {
     return data;
   }
@@ -68,7 +69,10 @@ export async function customerOf(token: string): Promise<{ mobileNumber: string 
 
 /** Ends a session on the server too, so the cookie's copy, if someone has one, opens nothing. */
 export async function endSession(token: string): Promise<void> {
-  const { response } = await client().POST('/customer/auth/logout', { headers: asCustomer(token), signal: soon() });
+  const { response } = await customerApi().POST('/customer/auth/logout', {
+    headers: asCustomer(token),
+    signal: soon(),
+  });
   // One that is over already is what was asked for.
   if (!response.ok && response.status !== 401) {
     throw new Error(`The API's customer door answered ${response.status} for a logout.`);

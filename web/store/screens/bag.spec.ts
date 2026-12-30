@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { locales } from '../src/i18n/locales';
 import { messagesFor } from '../src/i18n/messages';
+import { postSentence } from '../src/order/post';
 import { links } from '../src/shell/links';
 import { desktopOnly, onPage, phoneOnly, waitUntilDrawn } from './open';
 import { storeApiDown } from './ports';
-import { named } from './sample';
+import { catalogs, named } from './sample';
 
 // A bag's page (11.3b, ADR 0066): the bag of the model and the size are chosen by links and live in
 // the address, `?p=2&s=2` (task 11.4i); a choice takes the place of the one before it; the code is the
@@ -129,6 +130,8 @@ test('washing, delivery and returns are folded, and one opened stays open when a
     await choice(page, fa.bag.pattern, 'کتان سرمه‌ای').click();
     await expect(page).toHaveURL(links.bag('fa', 109, 4));
     await expect(sent(/سه روز کاری/)).toBeVisible();
+    // The store's own sentence of what the post costs, under the workshop's text (ADR 0100).
+    await expect(sent(postSentence(catalogs.fa.post!))).toBeVisible();
     await expect(folded(fa.notes.delivery)).toHaveScreenshot('notes-open-fa.png');
   });
   // One not in English yet is in Persian, and says so to the browser; one that is stands in the page's own.

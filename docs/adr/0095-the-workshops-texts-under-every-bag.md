@@ -51,7 +51,7 @@ at least 708,000 at Technolife. And **a bag is taken back when the buyer is not 
 
 ## Not decided here
 
-- **The shipping methods**, each with its cost and days: later, in the delivery text or in Phase 12's checkout (his reminder of 1405/10/08).
+- **The shipping methods**, each with its cost and days: later, in the delivery text or in Phase 12's checkout (his reminder of 1405/10/08). *Settled in 12.2: chosen at the checkout (ADR 0100).*
 - **The story's and the contact page's words** stay in the store's files (ADR 0077 point 1): nobody has asked to change them.
 
 ## Consequences
@@ -61,4 +61,5 @@ at least 708,000 at Technolife. And **a bag is taken back when the buyer is not 
 - The store's assistant (11.8) reads the same three texts.
 - Prices, days and names of carriers in a text are plain words: when shipping changes, the text is changed by hand, and the checkout (12.2)
   must ask what the text says. The two amounts stand in the Persian text alone, in Rial as every price of the store; Arabic and English pages show
-  no price (ADR 0079), so theirs say only when the post is paid.
+  no price (ADR 0079), so theirs say only when the post is paid. *Since 12.2 the two amounts are two fields
+  beside these texts and the store writes their sentence itself, so they stand in no text (ADR 0100 points 16 to 18).*

@@ -207,6 +207,7 @@ internal static class StoreShelf
             {
                 var inOrder = ProductPhoto.InOrder(photos[pattern.Id]).ToList();
                 return new ShelfPattern(
+                    pattern.Id,
                     pattern.Number,
                     pattern.FabricId is { } fabricId ? fabrics.GetValueOrDefault(fabricId) : null,
                     pattern.PrintIds.Where(prints.ContainsKey).Select(id => prints[id]).OrderBy(print => print.Number).ToList(),
@@ -232,6 +233,7 @@ internal sealed record ShelfModel(Product Model, Category? Group, IReadOnlyList<
 /// the first being the main one, never none.
 /// </summary>
 internal sealed record ShelfPattern(
+    Guid Id,
     int Key,
     Fabric? Fabric,
     IReadOnlyList<Print> Prints,

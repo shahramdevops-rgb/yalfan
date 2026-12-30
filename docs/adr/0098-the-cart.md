@@ -58,7 +58,8 @@ in stock until finished bags are counted (6.6), so the workshop needs a way to s
 13. **The total is without the shipping, and says so**, with the way to the terms, where the workshop's own text has the amounts.
 14. **It ends in «تماس با ما»** with the bags' codes in sight, until the payment is there. The developer asked on seeing it (1405/10/08) for «تکمیل خرید»
     in its place, with a page where everything is typed, then: «دکمه تماس با ما رو بذار همونجوری بمونه … بعداً که درگاه اضافه کردیم وصلش می‌کنیم به جای
-    این». So the button and its page come together (12.1 to 12.3): a button to buy that does nothing reads as broken.
+    این». So the button and its page come together (12.1 to 12.3): a button to buy that does nothing reads as broken. *Agreed again in 12.2's
+    plan (1405/10/09): it changes with 12.2e, once the panel shows the orders, and not with the payment (ADR 0100 point 24).*
 15. **Its page is kept from search engines** (`noindex`, in no sitemap): each visitor's own.
 
 ### Persian pages alone
@@ -87,5 +88,5 @@ in stock until finished bags are counted (6.6), so the workshop needs a way to s
 
 ## Not decided here
 
-- The order and the shipping's amounts in the total: 12.2. The login: done in 12.1 (ADR 0099).
+- The order and the shipping's amounts in the total: done in 12.2 (ADR 0100). The login: done in 12.1 (ADR 0099).
 - A reminder of a cart left: nobody asked for it, and it needs the visitor's number.

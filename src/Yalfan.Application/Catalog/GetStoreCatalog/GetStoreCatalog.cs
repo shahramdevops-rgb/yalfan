@@ -18,11 +18,13 @@ public sealed record GetStoreCatalogQuery(string? Locale);
 /// groups, fabrics and prints in the order they were added (by their numbers, the fabrics by their time-ordered ids),
 /// the store sorting them in its own language; the colours by their code (ADR 0069), in the fixed order of the thirteen, each
 /// frontend having its own words for them. <paramref name="Page"/> is the first page's photos of the workshop's own, and
-/// <paramref name="Notes"/> its texts on every bag's page, here and not on each bag since they are the same for all.
+/// <paramref name="Notes"/> its texts on every bag's page, here and not on each bag since they are the same for all;
+/// <paramref name="Post"/> what the post costs, on the Persian pages alone, as a price is (ADR 0060 point 15).
 /// </summary>
 public sealed record StoreCatalog(
     StorePage Page,
     StoreNotes Notes,
+    StorePost? Post,
     IReadOnlyList<StoreGroup> Groups,
     IReadOnlyList<StoreOption> Fabrics,
     IReadOnlyList<StoreTag> Prints,
@@ -41,6 +43,12 @@ public sealed record StorePage(StorePhoto? Top, StorePhoto? Cutting, StorePhoto?
 /// neither, and the page then says nothing of it.
 /// </summary>
 public sealed record StoreNotes(StoreText? Care, StoreText? Delivery, StoreText? Returns);
+
+/// <summary>
+/// What the post costs a buyer, in Rial, and from what purchase on it is free, or null for never (task 12.2, ADR 0100). The store
+/// says it in a sentence of its own under the workshop's text on delivery.
+/// </summary>
+public sealed record StorePost(long Price, long? FreeFrom);
 
 /// <summary>
 /// A model as a list shows it: one card per pattern (11.0b). <paramref name="GroupNumber"/> and each
@@ -99,6 +107,9 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
         var written = await db.StoreNotes.AsNoTracking().ToListAsync(cancellationToken);
         var notes = new StoreNotes(Note(StoreNoteKind.Care), Note(StoreNoteKind.Delivery), Note(StoreNoteKind.Returns));
 
+        var charge = locale.Value == Locale.Fa ? await db.PostCharges.AsNoTracking().SingleAsync(cancellationToken) : null;
+        var post = charge is null ? null : new StorePost(charge.Price.Amount, charge.FreeFrom?.Amount);
+
         var groups = models
             .Where(m => m.Group is not null)
             .Select(m => m.Group!)
@@ -147,7 +158,7 @@ internal sealed class GetStoreCatalogHandler(IAppDbContext db) : IQueryHandler<G
                     .ToList()))
             .ToList();
 
-        return new StoreCatalog(page, notes, groups, fabrics, prints, colours, bags);
+        return new StoreCatalog(page, notes, post, groups, fabrics, prints, colours, bags);
 
         StorePhoto? PagePhoto(StorePagePlace place, Guid? categoryId = null) =>
             pagePhotos.SingleOrDefault(photo => photo.Place == place && photo.CategoryId == categoryId) is { } photo

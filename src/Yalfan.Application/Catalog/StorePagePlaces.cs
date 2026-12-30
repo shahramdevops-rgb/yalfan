@@ -8,7 +8,8 @@ namespace Yalfan.Application.Catalog;
 /// <summary>
 /// The places of the store's first page that take a photo of the workshop's own, as the panel shows them
 /// (task 11.4h, ADR 0087), each with its photo or null: the top; each group; and the workshop's three steps. And the
-/// workshop's texts on every bag's page, which the panel writes on the same page (task 11.5e, ADR 0095).
+/// workshop's texts on every bag's page, which the panel writes on the same page (task 11.5e, ADR 0095), with what the
+/// post costs, which stands under the delivery's (task 12.2, ADR 0100).
 /// </summary>
 public sealed record StorePageDetails(
     PhotoDetails? Top,
@@ -16,7 +17,14 @@ public sealed record StorePageDetails(
     PhotoDetails? Cutting,
     PhotoDetails? Sewing,
     PhotoDetails? Checking,
-    StoreNotesDetails Notes);
+    StoreNotesDetails Notes,
+    PostChargeDetails Post);
+
+/// <summary>
+/// What the post costs a buyer, in Rial, and from what purchase on it is free, or null for never. A change names the
+/// <paramref name="Revision"/> it was made on.
+/// </summary>
+public sealed record PostChargeDetails(long Price, long? FreeFrom, int Revision);
 
 /// <summary>The three texts of every bag's page, each in its languages (ADR 0095).</summary>
 public sealed record StoreNotesDetails(StoreNoteDetails Care, StoreNoteDetails Delivery, StoreNoteDetails Returns);
@@ -51,6 +59,7 @@ internal static class StorePagePlaces
         var shelf = await StoreShelf.LoadAsync(db, number: null, cancellationToken);
         var shown = shelf.Models.Select(model => model.Group?.Id).OfType<Guid>().ToHashSet();
         var notes = await db.StoreNotes.AsNoTracking().ToListAsync(cancellationToken);
+        var post = await db.PostCharges.AsNoTracking().SingleAsync(cancellationToken);
 
         return new StorePageDetails(
             At(StorePagePlace.Top),
@@ -65,7 +74,8 @@ internal static class StorePagePlaces
             At(StorePagePlace.Cutting),
             At(StorePagePlace.Sewing),
             At(StorePagePlace.Checking),
-            new StoreNotesDetails(Note(StoreNoteKind.Care), Note(StoreNoteKind.Delivery), Note(StoreNoteKind.Returns)));
+            new StoreNotesDetails(Note(StoreNoteKind.Care), Note(StoreNoteKind.Delivery), Note(StoreNoteKind.Returns)),
+            new PostChargeDetails(post.Price.Amount, post.FreeFrom?.Amount, post.Revision));
 
         StoreNoteDetails Note(StoreNoteKind kind) => new(Text(kind, Locale.Fa), Text(kind, Locale.Ar), Text(kind, Locale.En));
 

@@ -20,7 +20,7 @@ namespace Yalfan.Infrastructure.Persistence.Interceptors;
 /// One instance per DbContext (scoped). Changes that skip the change tracker (ExecuteUpdate,
 /// ExecuteDelete, raw SQL) are not seen, which is why the build forbids them.
 /// </remarks>
-public sealed class AuditInterceptor(ICurrentUser currentUser, IClock clock) : SaveChangesInterceptor
+public sealed class AuditInterceptor(ICurrentUser currentUser, ICurrentCustomer currentCustomer, IClock clock) : SaveChangesInterceptor
 {
     private readonly List<AuditEntry> _pending = [];
 
@@ -73,6 +73,7 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, IClock clock) : S
 
         var now = clock.UtcNow;
         var userId = currentUser.UserId;
+        var customerId = currentCustomer.CustomerId;
         var traceId = Activity.Current?.TraceId.ToHexString();
 
         var changed = context.ChangeTracker.Entries()
@@ -117,7 +118,8 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, IClock clock) : S
                 entry.Metadata.GetTableName() ?? entry.Metadata.ClrType.Name,
                 KeyOf(entry),
                 action,
-                changes.ToJsonString()));
+                changes.ToJsonString(),
+                customerId));
         }
 
         context.AddRange(_pending);

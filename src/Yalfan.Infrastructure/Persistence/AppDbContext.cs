@@ -9,10 +9,12 @@ using Yalfan.Domain.Ledger;
 using Yalfan.Domain.Notifications;
 using Yalfan.Domain.Parties;
 using Yalfan.Domain.Production;
+using Yalfan.Domain.Sales;
 using Yalfan.Infrastructure.Catalog;
 using Yalfan.Infrastructure.Ledger;
 using Yalfan.Infrastructure.Production;
 using Yalfan.Infrastructure.Persistence.Encryption;
+using Yalfan.Infrastructure.Sales;
 
 namespace Yalfan.Infrastructure.Persistence;
 
@@ -57,6 +59,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
     public DbSet<Worker> Workers => Set<Worker>();
 
     public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
+
+    public DbSet<PostCharge> PostCharges => Set<PostCharge>();
 
     public DbSet<Material> Materials => Set<Material>();
 
@@ -110,6 +116,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IbanCip
 
         // Settlement numbers, for the same reason (ADR 0040).
         modelBuilder.HasSequence<int>(SettlementNumberSequence.Name).StartsAt(Settlement.FirstNumber);
+
+        // The sales orders' numbers, for the same reason (ADR 0100).
+        modelBuilder.HasSequence<int>(SalesOrderNumberSequence.Name).StartsAt(SalesOrder.FirstNumber);
 
         // After the configurations, so it sees every IBAN property they named (ADR 0019).
         modelBuilder.EncryptIbans(ibanCipher);

@@ -34,6 +34,6 @@ export const cartWords = {
   total: 'جمع',
   shipping: 'هزینهٔ ارسال در این جمع نیست.',
   shippingLink: 'روش و هزینهٔ ارسال',
-  /** Until an order is left here (12.2): how the bags are ordered, over the way to the workshop. */
+  /** Until «تکمیل خرید» takes its place (12.2e): how the bags are ordered, over the way to the workshop. */
   order: 'برای خرید، با کارگاه تماس بگیرید و کد کیف‌ها را بگویید.',
 };

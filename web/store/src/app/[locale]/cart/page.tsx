@@ -4,9 +4,9 @@ import { redirect } from 'next/navigation';
 import { sellsIn } from '../../../cart/cart';
 import { CartRow } from '../../../cart/CartRow';
 import { readCart } from '../../../cart/cookie';
-import { shownLines, totalOf } from '../../../cart/lines';
+import { totalOf } from '../../../cart/lines';
+import { shownCart } from '../../../cart/shown';
 import { TotalBox } from '../../../cart/TotalBox';
-import { bagIn, catalogIn } from '../../../catalog/catalog';
 import { cartWords } from '../../../i18n/cart';
 import { currentLocale } from '../../../i18n/current';
 import { messagesFor } from '../../../i18n/messages';
@@ -21,8 +21,8 @@ const heading = 'cart';
 
 /**
  * The cart (task 11.7b, ADR 0098): the bags put in it, each as the store sells it today, and what they cost together on the
- * workshop's own label. Until an order is left here (12.2) it ends in the way to the workshop, with each bag's code in
- * sight to be said. In Arabic and English, where the store has no cart, its address leads to the contact page, where
+ * workshop's own label. Until the panel shows the orders left at the store (12.2e) it ends in the way to the workshop, with
+ * each bag's code in sight to be said. In Arabic and English, where the store has no cart, its address leads to the contact page, where
  * a bag is ordered in them: the language switch of a visitor's cart comes here.
  */
 export default async function CartPage() {
@@ -31,14 +31,7 @@ export default async function CartPage() {
     redirect(links.contact(locale));
   }
   const words = messagesFor(locale);
-  const lines = await readCart();
-  const catalog = await catalogIn(locale);
-  const models = [...new Set(lines.map(({ number }) => number))];
-  const bags = await Promise.all(models.map((number) => bagIn(catalog, locale, String(number))));
-  const shown = shownLines(
-    lines,
-    bags.filter((bag) => bag !== null),
-  );
+  const { lines: shown } = await shownCart(locale, await readCart());
   const total = totalOf(shown);
   return (
     <div className="wrap pt-[clamp(1.5rem,3.5vw,2.75rem)] pb-page-end">

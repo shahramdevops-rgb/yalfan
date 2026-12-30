@@ -136,6 +136,7 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
       sewing: change(storePage.sewing, 'sewing'),
       checking: change(storePage.checking, 'checking'),
       notes: storePage.notes,
+      post: storePage.post,
     }),
   });
 
@@ -389,6 +390,15 @@ function routes(signedIn: boolean): [method: string, path: RegExp, handler: Hand
         return changeStorePage((photo, place, categoryId) =>
           place === asked && (categoryId ?? null) === query.get('categoryId') ? made : photo,
         );
+      },
+    ],
+    // What the post costs a buyer (ADR 0100).
+    [
+      'PUT',
+      /^\/panel\/store-page\/post$/,
+      (_, __, body) => {
+        const { price, freeFrom, revision } = body as Schemas['PostChargeDetails'];
+        return { body: (storePage = { ...storePage, post: { price, freeFrom, revision: revision + 1 } }) };
       },
     ],
     // A text of every bag's page (ADR 0095): a language not sent keeps what it has, an empty one is taken off.

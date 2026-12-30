@@ -27,6 +27,7 @@ const bag = (number: number, group: StoreTag | null, made: { prints?: StoreTag[]
 const catalogOf = (bags: StoreCatalog['bags'], top: StoreCatalog['page']['top'] = null): StoreCatalog => ({
   page: { top, cutting: null, sewing: null, checking: null },
   notes: { care: null, delivery: null, returns: null },
+  post: null,
   groups: [
     { ...hand, photo: null },
     { ...backpack, photo: null },

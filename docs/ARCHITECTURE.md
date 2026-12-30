@@ -135,7 +135,7 @@ Each module is a folder with the same name in Domain, Application and Api.
 | **Attendance** | Device, Punch, Shift, AttendanceDay, Leave | Live board. See 8 |
 | **Payroll** | PayPeriod, Payslip, Advance | Reads Attendance and Production, writes to Ledger |
 | **Payouts** | PayeeBankAccount, PayoutAccount, PayoutBatch, PayoutItem | Pays workers and contractors through a bank or provider. See 7.5 |
-| **Sales** | SalesOrder, OrderLine, Proforma, Shipment, Return | One order model for every channel. See 7.4 |
+| **Sales** | SalesOrder, SalesOrderLine, PostCharge; later Proforma, Shipment, Return | One order model for every channel. See 7.4 |
 | **Notifications** | SentSms, SmsSwitch, LateNotice, LateNoticeDay | OTP, settlement notices, order status. Every SMS handed to the provider is a `SentSms` row, never its text; the words live in the application, not as provider templates, and every message ends with «لغو11» (ADR 0044). The queue in the same table, the login code through memory, each delivery fetched (ADR 0054). One switch per group of messages, turned by the owner and audited, a group off queuing nothing; the business messages sent listed for the owner, never a login code (ADR 0055). Each event of a contractor's work and money queues its one message in its own save, through `ContractorNotices`, the module's way in for Production and the Ledger (ADR 0056). The late messages once a day from 09:00, each work order told once (`LateNotice`, `LateNoticeDay`), the summary to the numbers in the settings (ADR 0057) |
 | **Reports** | Read-only queries, no entities | Dashboard, cost and profit per model, contractor statements. The contractors' reports (ADR 0043): owed per contractor, the two sides apart; work orders with pieces still out, the late ones first; good, rework and rejected pieces over all time, the shares taken of the pieces finished. Every staff role reads them; added up from the ledger and the work orders, nothing stored |
 | **Assistant** | AssistantQuestion | Which piece of the panel's how-to answers a question, chosen by a model at an outside service; a question is kept 90 days without who asked. See 11 (ADR 0092) |
@@ -348,6 +348,10 @@ ProductionOrder (one model, its pieces per size, or one number without sizes; op
   currency. Until Phase 8 brings the lists, the retail price is one amount on the model (ADR 0079). A foreign-language visitor sees "request a proforma" instead of "pay".
 - A wholesale or custom order can create a `ProductionOrder`; that link is how the cost and real
   profit of an order are known.
+- **Built so far, an order left at the store (task 12.2, ADR 0100):** prices, the post's cost and the address copied onto it, its total added up and
+  never kept, numbers from 1001, held unchanged by the database; refused at a total the buyer was not shown, and one order to one form. It names
+  a customer (ADR 0099), who alone reads it, and the audit names him as the doer by his id, without his name, number or address. What the post costs
+  is one row, `PostCharge`, typed in the panel. It holds no stock back until finished bags are counted (6.6).
 
 ### 7.5 Payouts (money going out)
 

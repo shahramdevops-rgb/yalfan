@@ -21,6 +21,7 @@ import {
   type StorePageGroup,
   type StorePlace,
 } from './storePageApi';
+import { PostCharge } from './PostCharge';
 import { StoreNotes } from './StoreNotes';
 
 /** The workshop's steps, as the store's first page and its story have them. */
@@ -29,8 +30,8 @@ const steps = ['cutting', 'sewing', 'checking'] as const;
 /**
  * The store's first page, as the workshop fills it (task 11.4h, ADR 0087): a photo of its own at the top, on
  * each group and beside each of the workshop's steps, each place cut as the store cuts it. An empty place says
- * what the store shows there meanwhile, so none has to be filled. Under them its texts on every bag's page (task
- * 11.5e, ADR 0095). For every role, as the bags' photos are.
+ * what the store shows there meanwhile, so none has to be filled. Under them what the post costs a buyer (task
+ * 12.2, ADR 0100) and its texts on every bag's page (task 11.5e, ADR 0095). For every role, as the bags' photos are.
  */
 export function StoreFrontPage() {
   const page = useQuery({ queryKey: storePageKey, queryFn: storePageApi.read });
@@ -127,6 +128,7 @@ function Places({ page, write }: { page: StorePageDetails; write: Write<StorePag
         </ul>
       </Card>
 
+      <PostCharge post={page.post} write={write} />
       <StoreNotes notes={page.notes} write={write} />
     </>
   );

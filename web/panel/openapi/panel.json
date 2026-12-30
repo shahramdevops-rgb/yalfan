@@ -5347,6 +5347,35 @@
         }
       }
     },
+    "/panel/store-page/post": {
+      "put": {
+        "tags": [
+          "StorePage"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPostChargeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorePageDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/users": {
       "get": {
         "tags": [
@@ -8694,6 +8723,31 @@
           }
         }
       },
+      "PostChargeDetails": {
+        "required": [
+          "price",
+          "freeFrom",
+          "revision"
+        ],
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "freeFrom": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ProductDetails": {
         "required": [
           "id",
@@ -9506,6 +9560,37 @@
           }
         }
       },
+      "SetPostChargeCommand": {
+        "required": [
+          "price",
+          "freeFrom",
+          "revision"
+        ],
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "freeFrom": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "revision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SetProductPriceRequest": {
         "required": [
           "amount",
@@ -9996,7 +10081,8 @@
           "cutting",
           "sewing",
           "checking",
-          "notes"
+          "notes",
+          "post"
         ],
         "type": "object",
         "properties": {
@@ -10048,6 +10134,9 @@
           },
           "notes": {
             "$ref": "#/components/schemas/StoreNotesDetails"
+          },
+          "post": {
+            "$ref": "#/components/schemas/PostChargeDetails"
           }
         }
       },

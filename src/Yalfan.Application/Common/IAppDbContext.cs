@@ -8,6 +8,7 @@ using Yalfan.Domain.Ledger;
 using Yalfan.Domain.Notifications;
 using Yalfan.Domain.Parties;
 using Yalfan.Domain.Production;
+using Yalfan.Domain.Sales;
 
 namespace Yalfan.Application.Common;
 
@@ -71,6 +72,12 @@ public interface IAppDbContext
 
     /// <summary>The store's customers, each known by his mobile (ADR 0099).</summary>
     DbSet<Customer> Customers { get; }
+
+    /// <summary>Orders to buy bags, those left at the store; their lines are reached through the order (ADR 0100).</summary>
+    DbSet<SalesOrder> SalesOrders { get; }
+
+    /// <summary>What the post costs a buyer of the store: one row (ADR 0100).</summary>
+    DbSet<PostCharge> PostCharges { get; }
 
     /// <summary>What the workshop buys and uses up: cloth, zips, hardware, thread (ADR 0004).</summary>
     DbSet<Material> Materials { get; }

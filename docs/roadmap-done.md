@@ -5894,3 +5894,29 @@ The entry of 1.6 itself stays in the roadmap until its last part is finished.
   - The checks: .NET 1,737 passed and 1 skipped (the Linux test), web 710, screens 413, 54 and 224, the stack 121 (118 before: the customers'
     door shut from outside at each site and answering inside).
   - Not checked: on the real server; a real SMS from the store, and whether a phone offers its code; the Arabic, by a native reader.
+- **12.2 The order.** Where it goes, for whom, a gift, the shipping, then the order: each price and the shipping copied onto it, a number, and
+  in the panel «سفارش‌های فروشگاه», apart from production's orders, with «تازه», «قطعی», «فرستاده شد» and «لغو شد». The first small form of the one
+  `SalesOrder` (docs/ARCHITECTURE.md 7.4), which 8.2 grows. Shipping as decided 1405/10/08 (ADR 0095): the post 2,000,000 Rial, paid with
+  the bag, and free from a purchase of 60,000,000 Rial on; Tipax and the freight company Vatan paid by the buyer on receipt. The delivery text
+  says the same two amounts, so the plan asks where they are kept, that the two never differ. To settle as well: how a buyer's name and
+  number are taken off, as the privacy page promises, kept out of the audit's copies. The terms' «سفارش» and the privacy page change with it.
+  *Done when:* an order left on a phone is seen in the panel with its address, and a customer reads only his own.
+  **Split in its plan into 12.2 (this), 12.2e (the panel) and 12.2f (a buyer's details taken off), and done 1405/10/09** (ADR 0100). So an order is
+  left and read at the store, and is not yet seen in the panel; no button leads to it until then.
+  - The API: `POST` and `GET /customer/orders`, the customer's own alone. An order copies each bag's name, code and price, what the post cost and the address,
+    adds its total up, is numbered from 1001, and the database refuses to change what it was left with. Refused: a total the buyer was not shown, a bag not sold at
+    that moment, the eleventh in a day. One form is one order, however often it is sent.
+  - The audit names the customer who left it, by his id, and has none of his name, number, address or card.
+  - The store: `/fa/checkout` goes on after the code with for whom, where, by what and the total; `/fa/orders/1024` says what happens next. Both work with no script.
+    The privacy page says, in fa, ar and en, what an order keeps. **The terms' «سفارش» was planned here and left to 12.2e**: it says an order is left by phone, which is
+    so until a button leads to the form.
+  - The panel: «هزینهٔ پست» on «فروشگاه», two amounts, from which the store writes its own sentence under every bag and in the terms. The how-to has a piece for it.
+  - Tried on a running copy with the workshop's photos: a gift of 48,500,000 Rial and the post came to 50,500,000 and was order 1001; the post then raised in the panel to
+    2,500,000 was in the store's catalog at once, and the order kept its 2,000,000.
+  - Audited with `web-design-guidelines`: a long address with no space would have pushed the page wide, and two number fields were spell-checked; both fixed. Not done:
+    a warning on leaving the form half filled, since four fields are soon typed again.
+  - Reviewed by `reviewer` on opus: nothing that blocks, five findings. Fixed: a form put right after its answer was lost opened the first order and said nothing of the change; a
+    card's line ends were counted twice, so one the field took could be refused. Answered in ADR 0100: a number that went to another person opens the old orders (12.2f,
+    before the store is public), a bag added to an order by hand in the database, and a post that is free for all.
+  - The checks: .NET 1,796 passed and 1 skipped (the Linux test), web 744, screens 417, 54 and 240, the stack 121.
+  - Not checked: on the real server; by a real phone; the Arabic, by a native reader.

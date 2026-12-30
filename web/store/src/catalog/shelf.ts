@@ -79,7 +79,17 @@ export function createShelf<K extends string | number, T>(options: ShelfOptions<
     });
   }
 
-  return async function read(key: K): Promise<T> {
+  /**
+   * Asks the API at once, whatever the copy's age, for a visitor who was just told that what he saw is old (ADR 0100). A renewal
+   * under way may have been asked before the change, so it is waited for and another asked. When it fails the copy stays.
+   */
+  async function renewNow(key: K): Promise<void> {
+    await pending.get(key)?.catch(() => undefined);
+    const copy = copies.get(key);
+    await (copy ? renewOrKeep(key, copy) : renew(key));
+  }
+
+  async function read(key: K): Promise<T> {
     const copy = copies.get(key);
     if (!copy) {
       return renew(key);
@@ -89,5 +99,7 @@ export function createShelf<K extends string | number, T>(options: ShelfOptions<
     }
     const renewed = renewOrKeep(key, copy);
     return now() < copy.waitFrom ? copy.value : renewed;
-  };
+  }
+
+  return Object.assign(read, { renewNow });
 }

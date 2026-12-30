@@ -279,6 +279,7 @@ rules are added for it, because its people are not the office's:
   0034; `screens/issue.spec.ts`, issuing work, ADR 0003; `screens/receive.spec.ts`, receiving it and a work
   order's page, ADR 0035; `screens/store-page.spec.ts`, the photos of the store's first page, ADR 0087;
   `screens/store-notes.spec.ts`, the texts under every bag, ADR 0095;
+  `screens/post-charge.spec.ts`, what the post costs a buyer, ADR 0100;
   `screens/materials.spec.ts`, a new material and its own page, and `screens/stock.spec.ts`, what was bought and counted of it, ADR 0004;
   `screens/money.spec.ts`, the workshop's own bank accounts and cash, ADR 0093, what its money goes on, what each month cost and what of every month is not recorded, ADR 0096;
   `screens/line.spec.ts`, a lost line, where a new page whose numbers are acted on adds its address, ADR 0094;

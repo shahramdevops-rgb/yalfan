@@ -19,11 +19,13 @@ public sealed class AuditEntry : Entity
         string entityType,
         string entityId,
         AuditAction action,
-        string changes)
+        string changes,
+        Guid? customerId)
     {
         OccurredAt = occurredAt;
         UserId = userId;
-        Actor = userId is null ? AuditActor.System : AuditActor.User;
+        CustomerId = customerId;
+        Actor = userId is not null ? AuditActor.User : customerId is not null ? AuditActor.Customer : AuditActor.System;
         TraceId = traceId;
         EntityType = entityType;
         EntityId = entityId;
@@ -33,8 +35,14 @@ public sealed class AuditEntry : Entity
 
     public DateTimeOffset OccurredAt { get; private set; }
 
-    /// <summary>The logged-in user who made the change; null when the system made it.</summary>
+    /// <summary>The logged-in user who made the change; null when the system or a customer made it.</summary>
     public Guid? UserId { get; private set; }
+
+    /// <summary>
+    /// The store's customer who made it, an order he left (ADR 0100). Apart from <see cref="UserId"/>, since a customer is no
+    /// user (ADR 0099); an id alone, so it names nobody once his details are taken off.
+    /// </summary>
+    public Guid? CustomerId { get; private set; }
 
     public AuditActor Actor { get; private set; }
 
@@ -58,13 +66,14 @@ public sealed class AuditEntry : Entity
         string entityType,
         string entityId,
         AuditAction action,
-        string changes)
+        string changes,
+        Guid? customerId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(entityType);
         ArgumentException.ThrowIfNullOrWhiteSpace(entityId);
         ArgumentException.ThrowIfNullOrWhiteSpace(changes);
 
-        return new AuditEntry(occurredAt, userId, traceId, entityType, entityId, action, changes);
+        return new AuditEntry(occurredAt, userId, traceId, entityType, entityId, action, changes, customerId);
     }
 }
 
@@ -82,4 +91,7 @@ public enum AuditActor
 
     /// <summary>The system itself: start-up seeding, background jobs.</summary>
     System,
+
+    /// <summary>A customer logged in at the store, named in <see cref="AuditEntry.CustomerId"/>.</summary>
+    Customer,
 }

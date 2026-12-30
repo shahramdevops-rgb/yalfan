@@ -95,8 +95,10 @@ export const termsPath = '/terms';
 export const privacyPath = '/privacy';
 /** The cart (task 11.7b), on the Persian pages alone. */
 export const cartPath = '/cart';
-/** Where the cart is bought (task 12.1), on the Persian pages alone; nothing leads to it until the payment is there. */
+/** Where the cart is bought (task 12.1), on the Persian pages alone; nothing leads to it until the panel shows the orders (12.2e). */
 export const checkoutPath = '/checkout';
+/** A buyer's own orders, each by its number (task 12.2). */
+export const ordersPath = '/orders';
 
 export const links = {
   home: (locale: Locale) => `/${locale}`,
@@ -109,6 +111,9 @@ export const links = {
   privacy: (locale: Locale) => `/${locale}${privacyPath}`,
   cart: (locale: Locale) => `/${locale}${cartPath}`,
   checkout: (locale: Locale) => `/${locale}${checkoutPath}`,
+  /** `sentOtherwise`: his last press asked for something else than this order, which was there already. */
+  order: (locale: Locale, number: number, sentOtherwise = false) =>
+    `/${locale}${ordersPath}/${number}${sentOtherwise ? '?sent=otherwise' : ''}`,
 };
 
 /**

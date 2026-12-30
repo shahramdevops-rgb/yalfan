@@ -582,7 +582,7 @@ public sealed class StoreTests(ApiFactory factory) : IClassFixture<ApiFactory>
             "number", "word", "name", "description", "group", "groupNumber", "sizes", "patterns", "key", "fabric", "fabricId", "colours",
             "id", "text", "lang", "groups", "fabrics", "bags", "photos", "width", "height", "widths", "price",
             "measures", "depth", "strap", "prints", "printNumbers", "page", "top", "cutting", "sewing", "checking", "photo",
-            "notes", "care", "delivery", "returns", "isSoldOut",
+            "notes", "care", "delivery", "returns", "isSoldOut", "post", "freeFrom",
         ];
         Assert.Empty(names.Except(allowed));
 

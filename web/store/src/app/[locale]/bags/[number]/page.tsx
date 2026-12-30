@@ -213,7 +213,7 @@ export default async function BagPage(props: Props) {
               {code}
             </HowToOrder>
           )}
-          <BagNotes notes={catalog.notes} words={words.notes} />
+          <BagNotes notes={catalog.notes} post={catalog.post} words={words.notes} />
         </div>
       </div>
       {beside.length > 0 && (

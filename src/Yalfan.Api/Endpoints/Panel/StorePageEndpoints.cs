@@ -8,6 +8,7 @@ using Yalfan.Application.Catalog.PutStorePagePhoto;
 using Yalfan.Application.Catalog.RemoveStorePagePhoto;
 using Yalfan.Application.Catalog.WriteStoreNote;
 using Yalfan.Application.Common.Handlers;
+using Yalfan.Application.Sales.SetPostCharge;
 using Yalfan.Domain.Catalog;
 using Yalfan.Domain.Common;
 
@@ -15,7 +16,7 @@ namespace Yalfan.Api.Endpoints.Panel;
 
 /// <summary>
 /// The workshop's own photos on the store's first page (task 11.4h, ADR 0087): the top, each group, and the
-/// workshop's three steps; and its texts on every bag's page (task 11.5e, ADR 0095). Every staff role may, as for the
+/// workshop's three steps; its texts on every bag's page (task 11.5e, ADR 0095), and what the post costs a buyer (task 12.2, ADR 0100). Every staff role may, as for the
 /// bags' photos. Every change answers all the places and the texts, so the panel shows exactly what was saved; the
 /// files themselves are PhotoEndpoints'.
 /// </summary>
@@ -77,6 +78,12 @@ public sealed class StorePageEndpoints : IEndpointModule
                     new WriteStoreNoteCommand(
                         Enum.Parse<StoreNoteKind>(note, ignoreCase: true), request.Fa, request.Ar, request.En),
                     cancellationToken)).ToOk());
+
+        page.MapPut("/post", async Task<Results<Ok<StorePageDetails>, ProblemHttpResult>> (
+                SetPostChargeCommand command,
+                ICommandHandler<SetPostChargeCommand, StorePageDetails> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(command, cancellationToken)).ToOk());
     }
 }
 

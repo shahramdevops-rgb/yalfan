@@ -185,7 +185,7 @@ export const en: Messages = {
       'Before you buy on the Persian pages, we ask for your mobile number and send a code to it. The workshop records the number, the time of the message and when you log in and out, and gives the number to the SMS company that delivers the code. A cookie in your browser keeps you logged in; it is deleted after thirty days, or when you log out.',
     order: 'When you order',
     orderText:
-      'Your name, number and address are kept to prepare your order, deliver it and account for it. The carrier is given only what it needs to deliver the parcel, and nobody else is given any of it.',
+      'Your name, number and address are kept to prepare your order, deliver it and account for it. If it is for someone else or a gift, the receiver’s name and number and the words of the card are kept with the order, and the number is used only to deliver the parcel. The carrier is given only what it needs to deliver the parcel, and nobody else is given any of it.',
     elsewhere: 'Links to other places',
     elsewhereText: 'Instagram and Telegram are separate from Yalfan and have their own rules.',
     yours: 'What you can ask',

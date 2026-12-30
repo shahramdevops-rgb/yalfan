@@ -85,6 +85,11 @@ he turned the quilt down: «همه چی رفته توی هم دیگه ادم س�
   wide side, under a hairline, and the sewn label on the other with the total, the bags' photos, four at most, and the way back. The first field to
   be filled in the store: a pill as the search is and the main button under it, one size, its text 18 px so a phone does not zoom; what it is
   for under it, and what is wrong with it over that, in the ink's own weight and not in red, which the store has not.
+- **12.2 (1405/10/09, ADR 0100):** the rest of «تکمیل خرید», the store's one long form: four parts on hairlines, «خریدار», «نشانی», «روش ارسال» and, on the sewn
+  label, the total and the one button. Its fields are squarer than the login's pill, since ten pills under each other read as ten buttons, with the name
+  over each, «اختیاری» in a quieter ink beside the two that may be left out, and house number and unit side by side. A tick opens what belongs to it, indented
+  behind a line. The order's own page says first, in large type, what happens next, then the same label with what it came to, then the bags on hairlines as in the
+  cart.
 
 - **11.5 (1405/10/03, ADR 0079):** the price, on Persian pages alone. On a card the Rial figure in semibold
   olive at one end of a line, the circles at the other; on a phone above them. On a bag's page under the name,

@@ -10,9 +10,11 @@
 // The stand-in's door opens last, once both stores answer, and Playwright waits for it.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer, type Server } from 'node:http';
+import { json } from 'node:stream/consumers';
 import { customerAnswer } from './customers.ts';
 import { doorOf } from './door.ts';
 import { drawingOf } from './drawings.ts';
+import { change, changed, type Change } from './orders.ts';
 import { ports } from './ports.ts';
 import { bagOf, catalogs, drawingFor } from './sample.ts';
 
@@ -38,7 +40,7 @@ const api = createServer((request, response) => {
     const language = locale as keyof typeof catalogs;
     // A bag the stand-in has not is an address it has no answer for: the store asks only for those its
     // catalog has (ADR 0066), so asking for another is a mistake the tests should name.
-    const answer = number === undefined ? catalogs[language] : bagOf(language, Number(number));
+    const answer = number === undefined ? catalogs[language] : changed(bagOf(language, Number(number)));
     if (answer) {
       response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' });
       response.end(JSON.stringify(answer));
@@ -55,6 +57,14 @@ const api = createServer((request, response) => {
       'Cache-Control': 'public, max-age=31536000, immutable',
     });
     response.end(drawingOf(drawing, Number(width)));
+    return;
+  }
+  // A test changes a bag's price or stock under an open page (screens/order.spec.ts).
+  if (request.method === 'POST' && path === '/change') {
+    void json(request).then((made) => {
+      change(made as Change);
+      response.writeHead(204).end();
+    });
     return;
   }
   if (request.method === 'GET' && path === '/ready') {

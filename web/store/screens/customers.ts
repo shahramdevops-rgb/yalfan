@@ -1,8 +1,10 @@
 import type { IncomingMessage } from 'node:http';
 import { json } from 'node:stream/consumers';
+import type { components } from '../src/shared/api/schema';
+import { ownOrder, placeOrder } from './orders.ts';
 
-// The customer's door of the stand-in API (ADR 0099): a login as the real one answers it, with no SMS. What each number and
-// code does is written here, for the tests (screens/checkout.spec.ts).
+// The customer's door of the stand-in API (ADR 0099): a login as the real one answers it, with no SMS, and his
+// orders (screens/orders.ts). What each number and code does is written here, for the tests (screens/checkout.spec.ts).
 
 export const numbers = {
   /** Has its code, and may ask for another two minutes later. */
@@ -35,9 +37,17 @@ const latin = (text: string | null | undefined) =>
 export async function customerAnswer(request: IncomingMessage, path: string): Promise<Answer> {
   const secret = /^Customer (.+)$/.exec(request.headers.authorization ?? '')?.[1] ?? '';
   const mobileNumber = sessions.get(secret);
+  const order = /^\/customer\/orders\/(\d+)$/.exec(path)?.[1];
+  if (request.method === 'GET' && order) {
+    return mobileNumber ? ownOrder(mobileNumber, Number(order)) : refusal(401, 'auth.unauthenticated');
+  }
   switch (`${request.method} ${path}`) {
     case 'GET /customer/me':
       return mobileNumber ? { status: 200, body: { mobileNumber } } : refusal(401, 'auth.unauthenticated');
+    case 'POST /customer/orders':
+      return mobileNumber
+        ? placeOrder(mobileNumber, (await json(request)) as components['schemas']['PlaceOrderCommand'])
+        : refusal(401, 'auth.unauthenticated');
     case 'POST /customer/auth/logout':
       return sessions.delete(secret) ? { status: 204 } : refusal(401, 'auth.unauthenticated');
     case 'POST /customer/auth/otp': {

@@ -10,11 +10,14 @@ using Yalfan.Application.Identity.LogInCustomer;
 using Yalfan.Application.Identity.Logout;
 using Yalfan.Application.Identity.RequestCustomerCode;
 using Yalfan.Application.Identity.RequestLoginCode;
+using Yalfan.Application.Sales;
+using Yalfan.Application.Sales.GetOwnOrder;
+using Yalfan.Application.Sales.PlaceOrder;
 
 namespace Yalfan.Api.Endpoints.Store;
 
 /// <summary>
-/// The customer's door (task 12.1, ADR 0099), <c>/customer/…</c>: his login at the store, and later his orders. A door apart
+/// The customer's door (task 12.1, ADR 0099), <c>/customer/…</c>: his login at the store, and his orders (task 12.2, ADR 0100). A door apart
 /// from <c>/store</c>, which is open to anyone, read only and kept for a minute. Called by the store's own server from inside
 /// the stack, as <c>/store</c> is (ADR 0062 point 8); the proxy forwards it at no host. So there is no limit per address
 /// here, where every request comes from that one server: the store counts its visitors itself, and here are the limits
@@ -40,6 +43,19 @@ public sealed class CustomerEndpoints : IEndpointModule
                 await handler.Handle(new EndCustomerSessionCommand(), cancellationToken);
                 return TypedResults.NoContent();
             });
+
+        // The same form sent again answers the order it made, and whether it now asks for something else.
+        customer.MapPost("/orders", async Task<Results<Ok<PlacedOrder>, ProblemHttpResult>> (
+                PlaceOrderCommand command,
+                ICommandHandler<PlaceOrderCommand, PlacedOrder> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(command, cancellationToken)).ToOk());
+
+        customer.MapGet("/orders/{number:int}", async Task<Results<Ok<OwnOrder>, ProblemHttpResult>> (
+                int number,
+                IQueryHandler<GetOwnOrderQuery, OwnOrder> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.Handle(new GetOwnOrderQuery(number), cancellationToken)).ToOk());
 
         var auth = endpoints.MapGroup(RoutePrefix + "/auth").WithTags("Customer");
 

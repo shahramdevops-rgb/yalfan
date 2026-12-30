@@ -188,4 +188,28 @@ describe('the catalog’s copy on the store’s server', () => {
     requests[1]!.resolve('en 1');
     expect(await second).toBe('en 1');
   });
+
+  it('is read again at once when asked to be, after a request already on its way, and stays when that fails', async () => {
+    const { read, requests, errors, settle } = setup();
+    const first = read('fa');
+    const renewed = read.renewNow('fa');
+    await settle();
+    // The first may have been answered before the change: another is asked once it is back.
+    expect(requests).toHaveLength(1);
+    requests[0]!.resolve('fa 1');
+    await first;
+    await settle();
+    expect(requests).toHaveLength(2);
+    requests[1]!.resolve('fa 2');
+    await renewed;
+    expect(await read('fa')).toBe('fa 2');
+    expect(requests).toHaveLength(2);
+
+    const failed = read.renewNow('fa');
+    await settle();
+    requests[2]!.reject(new Error('down'));
+    await failed;
+    expect(await read('fa')).toBe('fa 2');
+    expect(errors).toHaveLength(1);
+  });
 });

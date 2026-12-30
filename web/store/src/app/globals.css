@@ -137,6 +137,12 @@
    (ADR 0060 point 13) is not spaced. */
 @custom-variant en (&:lang(en));
 
+/* What the order's form shows by what is ticked in it (task 12.2, ADR 0100): by CSS alone, so it follows with no script too.
+   A gift goes by the post, whichever way was chosen before it was one. */
+@custom-variant for-other (&:is(form:has([name='forSomeoneElse']:checked) *));
+@custom-variant as-gift (&:is(form:has([name='isGift']:checked) *));
+@custom-variant on-receipt (&:is(form:has([name='isGift']:not(:checked)):has([name='method']:not([value='post']):checked) *));
+
 @utility display {
   font-family: var(--font-display);
   font-weight: var(--display-weight);

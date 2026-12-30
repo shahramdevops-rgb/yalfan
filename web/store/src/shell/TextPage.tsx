@@ -6,6 +6,8 @@ import type { StoreText } from '../catalog/catalog';
 export interface TextPart {
   name: string;
   text: string | StoreText;
+  /** The store's own sentence under the workshop's text, where it has one (ADR 0100). */
+  also?: string;
 }
 
 interface TextPageProps {
@@ -36,13 +38,16 @@ export function TextPage({ id, title, lead, parts }: TextPageProps) {
         <p className="max-w-[24rem] text-pretty text-ink-soft">{lead}</p>
       </div>
       <div className="grid">
-        {parts.map(({ name, text }) => (
+        {parts.map(({ name, text, also }) => (
           <section
             key={name}
             className="grid gap-x-8 gap-y-1 border-t border-hair-strong py-[1.35rem] wide:grid-cols-[10rem_1fr]"
           >
             <h2 className="font-semibold text-balance">{name}</h2>
-            <Words text={text} />
+            <div className="grid gap-1">
+              <Words text={text} />
+              {also && <Words text={also} />}
+            </div>
           </section>
         ))}
       </div>

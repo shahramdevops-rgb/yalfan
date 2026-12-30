@@ -16,5 +16,8 @@ export const ports = {
 /** The store whose API is down, for a test that opens it by its whole address. */
 export const storeApiDown = `http://127.0.0.1:${ports.storeApiDown}`;
 
+/** Where a test changes a bag's price or stock at the stand-in API (screens/orders.ts). */
+export const changeUrl = `http://127.0.0.1:${ports.api}/change`;
+
 /** The requests the stand-in API had no answer for, as «METHOD path», read by every test. */
 export const unansweredUrl = `http://127.0.0.1:${ports.api}/unanswered`;

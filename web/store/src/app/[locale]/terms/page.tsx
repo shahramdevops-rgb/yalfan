@@ -3,6 +3,7 @@ import { catalogIn } from '../../../catalog/catalog';
 import { alternatesFor } from '../../../i18n/alternates';
 import { currentLocale } from '../../../i18n/current';
 import { messagesFor } from '../../../i18n/messages';
+import { postSentence } from '../../../order/post';
 import { termsPath } from '../../../shell/links';
 import { TextPage } from '../../../shell/TextPage';
 
@@ -20,7 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TermsPage() {
   const locale = await currentLocale();
   const { terms: words, notes: names } = messagesFor(locale);
-  const { notes } = await catalogIn(locale);
+  const { notes, post } = await catalogIn(locale);
+  const postCost = post ? postSentence(post) : undefined;
   return (
     <TextPage
       id="terms"
@@ -31,7 +33,11 @@ export default async function TermsPage() {
         { name: words.order, text: words.orderText },
         { name: words.price, text: words.priceText },
         { name: words.photos, text: words.photosText },
-        ...(notes.delivery ? [{ name: names.delivery, text: notes.delivery }] : []),
+        ...(notes.delivery
+          ? [{ name: names.delivery, text: notes.delivery, also: postCost }]
+          : postCost
+            ? [{ name: names.delivery, text: postCost }]
+            : []),
         ...(notes.returns ? [{ name: names.returns, text: notes.returns }] : []),
         { name: words.problem, text: words.problemText },
       ]}

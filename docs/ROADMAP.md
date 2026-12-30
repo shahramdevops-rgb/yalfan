@@ -226,7 +226,7 @@ come again (7.3c) were split from it.
 **7.3c done the same day**: the rent and whatever else comes every month is reminded of from its own day on, on the dashboard and in the
 month itself (ADR 0096 points 21 to 29). **Phase 7 then has nothing free to start**: 7.1d waits for the owner's bank, 7.2 for the customers
 and the suppliers, and 7.4 and 7.5 for the cheques. **The how-to's room** was opened to 24,000 letters
-in 11.7b (ADR 0092 point 6), with some 1,500 left.
+in 11.7b (ADR 0092 point 6), with some 900 left after 12.2.
 **11.7 taken at the developer's word the same day** («کار رو انجام بده فقط تا بتونیم درخاست رو بذاریم») in a worktree beside 7.3b, split in
 its plan and **done the same day**: what the store needs for eNamad that waits for neither the server nor content (ADR 0097). Then, for the
 application: a bag that can be ordered (11.7b, 12.1 and 12.2), the release that finishes 11.2d, the store filled by the workshop, and 11.7c
@@ -239,7 +239,8 @@ and **done the same day: the store is on the server at `yalfan.ir`** (release `6
 names («فقط الان میخوایم این نماد بگیریم، درب پرداخت بگیریم، سایت فروشگاه رو بالا بیاریم و در آخر بریم سراغ پنل مدیریت»). So 12.1 and 12.2 come
 next, beside the workshop filling the store from its 183 photos, sorted by model that day.
 **12.1 done the same day**: a customer logs in on «تکمیل خرید» with his mobile and an SMS code (ADR 0099); nothing leads there until the payment is
-there. **12.2, the order, is next.**
+there. **12.2 done 1405/10/09**, split in its plan: an order is left and read at the store (ADR 0100). **12.2e, the orders in the panel, is next**, and
+with it the cart's button leads to buying; then 12.2f and 12.2b before the store is public.
 Read `docs/ARCHITECTURE.md` first.
 
 How to use this file:
@@ -1945,13 +1946,17 @@ Left out of the account he showed as an example (roboeq.ir): a wallet, points, a
 
 - **12.1 done 1405/10/08**: a customer's login, at `/fa/checkout` (ADR 0099). Open: a real SMS from the store and its code offered by a phone, seen
   after the next release.
-- **12.2 The order.** Where it goes, for whom, a gift, the shipping, then the order: each price and the shipping copied onto it, a number, and
-  in the panel «سفارش‌های فروشگاه», apart from production's orders, with «تازه», «قطعی», «فرستاده شد» and «لغو شد». The first small form of the one
-  `SalesOrder` (docs/ARCHITECTURE.md 7.4), which 8.2 grows. Shipping as decided 1405/10/08 (ADR 0095): the post 2,000,000 Rial, paid with
-  the bag, and free from a purchase of 60,000,000 Rial on; Tipax and the freight company Vatan paid by the buyer on receipt. The delivery text
-  says the same two amounts, so the plan asks where they are kept, that the two never differ. To settle as well: how a buyer's name and
-  number are taken off, as the privacy page promises, kept out of the audit's copies. The terms' «سفارش» and the privacy page change with it.
-  *Done when:* an order left on a phone is seen in the panel with its address, and a customer reads only his own.
+- **12.2 done 1405/10/09**: an order left at `/fa/checkout` and read by its buyer at `/fa/orders/…`, and the post's cost typed in the panel (ADR 0100). Split in its
+  plan into 12.2, 12.2e and 12.2f. Open: nothing leads to the page until 12.2e. **For the release:** its migration takes the sentence with the post's two amounts
+  out of the workshop's delivery text only where it stands word for word; if they have changed that text on the server, it is taken out by hand on «فروشگاه».
+- **12.2e The store's orders in the panel.** «سفارش‌های فروشگاه», apart from production's orders, with «تازه», «قطعی», «فرستاده شد» and «لغو شد»: an order's bags with
+  their photos, the address to be written on the parcel, whom to call, a gift's card, and moving it on. With it: the cart's «تماس با ما» becomes «تکمیل
+  خرید» (agreed 1405/10/09), and the terms' «سفارش» and «قیمت و پرداخت», which say an order is left by phone, say how it is left on the site. *Done when:* an
+  order left on a phone is seen in the panel with its address, and is moved to «فرستاده شد».
+- **12.2f A buyer's details taken off when he asks**, as the privacy page promises, before the store is public (11.7c): his name, number and address off his orders, whose
+  bags and prices stay for the accounts; asked in its plan who presses it and how he is known on the phone. With it, how long a number that asked for a code and
+  never logged in stays in `otp_codes` and `sent_sms` (ADR 0099), and **how long an order still shows its name and address to whoever logs in with its number**, since a
+  number may go to another person (ADR 0100, proposed: 90 days). *Done when:* afterwards nothing in the database says who he was, the audit with it.
 - **12.2b An SMS to the workshop for each new order**, in a group of its own the owner turns off; to whom is asked in its plan. Before 11.7c,
   since from then on orders come at any hour.
 - **12.1b «سفارش‌های من» and the saved addresses.** *Done when:* a customer sees only his own orders, and his second order asks for no address.

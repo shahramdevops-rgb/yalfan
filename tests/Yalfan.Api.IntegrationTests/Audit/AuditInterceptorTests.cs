@@ -159,7 +159,7 @@ public sealed class AuditInterceptorTests : IAsyncLifetime
     private AuditTestDbContext NewContext() => new(new DbContextOptionsBuilder<AuditTestDbContext>()
         .UseNpgsql(_connectionString)
         .UseSnakeCaseNamingConvention()
-        .AddInterceptors(new AuditInterceptor(new FixedUser(), new FixedClock()))
+        .AddInterceptors(new AuditInterceptor(new FixedUser(), new NoCustomer(), new FixedClock()))
         .Options);
 
     private static JsonElement Parse(string json)
@@ -171,6 +171,13 @@ public sealed class AuditInterceptorTests : IAsyncLifetime
     private sealed class FixedUser : ICurrentUser
     {
         public Guid? UserId => AuditInterceptorTests.UserId;
+    }
+
+    private sealed class NoCustomer : ICurrentCustomer
+    {
+        public Guid? CustomerId => null;
+
+        public Guid? SessionId => null;
     }
 
     private sealed class FixedClock : IClock

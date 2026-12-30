@@ -79,7 +79,7 @@ browser never talks to the API**: the store's own server does, for every visitor
 
 15. **`/fa/checkout`, «تکمیل خرید»**: the number, then the code, on the page's wide side; the workshop's label with the total, the bags' photos and the way back to
     the cart on the other. A step at a time, one field and one button, because it is filled on a phone. After the code, until 12.2: who is logged in, «خروج», and
-    that an order on the site opens soon, with the way to the workshop.
+    that an order on the site opens soon, with the way to the workshop. *Since 12.2 the order's form (ADR 0100).*
 16. **Nothing leads to it yet** (ADR 0098 point 14): the cart's button changes with the payment. It is reached by its address, so that it can be tried on the
     server, is `noindex`, and in Arabic and English leads to the contact page. With nothing to buy it goes to the cart, unless someone is logged in, who may have come to log out.
 17. **It works with no script**, as the cart does: the two steps are one form's answers (`useActionState`). With one, the field asked for next has the focus, the phone
@@ -99,8 +99,8 @@ browser never talks to the API**: the store's own server does, for every visitor
 
 ## Not decided here
 
-- What the audit names as the doer when a customer leaves an order: 12.2, the first thing of his worth asking about.
-- **Taking a customer's details away when he asks**, which the privacy page promises: 12.2. Until then no page of the store leads here, so
+- What the audit names as the doer when a customer leaves an order: 12.2, the first thing of his worth asking about. *The customer, by his id (ADR 0100 point 14).*
+- **Taking a customer's details away when he asks**, which the privacy page promises: 12.2f, split off in 12.2's plan. Until 12.2e no page of the store leads here, so
   the only numbers are those of whoever tries it by its address.
-- How long a number that asked for a code and never logged in is kept in `otp_codes` and `sent_sms`: with the removal of a buyer's details, 12.2.
-- A number that went to another person, whose addresses the new owner would then see: 12.1b, which first keeps an address.
+- How long a number that asked for a code and never logged in is kept in `otp_codes` and `sent_sms`: with the removal of a buyer's details, 12.2f.
+- A number that went to another person, whose addresses the new owner would then see: 12.2f, since an order keeps one from 12.2 on (ADR 0100).

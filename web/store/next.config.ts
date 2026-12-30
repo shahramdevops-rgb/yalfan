@@ -27,9 +27,9 @@ const config: NextConfig = {
   // run a script. It delays nothing: a page waits for the same bags its title does.
   htmlLimitedBots: /.*/,
   experimental: {
-    // What a visitor may send, a hundredth of Next.js's own limit: the cart's forms (src/cart/actions.ts) are a few
-    // hundred bytes, and nothing else of the store takes any.
-    serverActions: { bodySizeLimit: '10kb' },
+    // What a visitor may send, a fiftieth of Next.js's own limit. The longest is an order (src/order): some nine kilobytes
+    // with every field full in Persian, thirty bags, and, with no script, what was typed the time before beside it.
+    serverActions: { bodySizeLimit: '20kb' },
     // Next.js 16 asks npm's registry for advisories against itself on every build and start, to
     // offer an upgrade (`security`, its default). Off: the store requests no other domain, and a flaw
     // in Next.js is already found by `web audit` over every package of the workspace (ADR 0059).

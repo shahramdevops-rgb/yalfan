@@ -31,6 +31,4 @@ export const checkoutWords = {
   /** Logged in. */
   loggedIn: 'با شمارهٔ {mobile} وارد شده‌اید.',
   logOut: 'خروج',
-  /** Until an order is left here (12.2). */
-  order: 'سفارش از خود سایت به‌زودی باز می‌شود. تا آن روز، با کارگاه تماس بگیرید و کد کیف‌ها را بگویید.',
 };

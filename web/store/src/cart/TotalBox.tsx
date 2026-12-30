@@ -6,6 +6,7 @@ import type { Locale } from '../i18n/locales';
 import type { Messages } from '../i18n/messages';
 import { links } from '../shell/links';
 import { textLink } from '../shell/linkStyles';
+import { SewnLabel } from './SewnLabel';
 
 interface TotalBoxProps {
   /** What the bags that can be bought cost together, in Rial (`totalOf`). */
@@ -16,10 +17,10 @@ interface TotalBoxProps {
   children: ReactNode;
 }
 
-/** What the cart comes to, on the workshop's own label with its stitched line: in the cart, and beside buying it. */
+/** What the cart comes to, on the workshop's own label: in the cart, and beside logging in to buy it. */
 export function TotalBox({ total, locale, words, children }: TotalBoxProps) {
   return (
-    <div className="relative grid gap-5 rounded-thumb border border-hair bg-canvas px-7 py-7 shadow-lift before:pointer-events-none before:absolute before:inset-[7px] before:rounded-[0.3rem] before:border before:border-dashed before:border-gold/65 before:content-[''] wide:sticky wide:top-[calc(var(--header-height)+1.5rem)]">
+    <SewnLabel>
       <div className="grid gap-1">
         {/* Read out as the number of a bag changes it. */}
         <div role="status" className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -34,6 +35,6 @@ export function TotalBox({ total, locale, words, children }: TotalBoxProps) {
         </p>
       </div>
       {children}
-    </div>
+    </SewnLabel>
   );
 }

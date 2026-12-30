@@ -36,6 +36,65 @@
         }
       }
     },
+    "/customer/orders": {
+      "post": {
+        "tags": [
+          "Customer"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceOrderCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customer/orders/{number}": {
+      "get": {
+        "tags": [
+          "Customer"
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/customer/auth/otp": {
       "post": {
         "tags": [
@@ -208,6 +267,13 @@
           }
         }
       },
+      "DeliveryMethod": {
+        "enum": [
+          "post",
+          "tipax",
+          "vatan"
+        ]
+      },
       "Locale": {
         "enum": [
           "fa",
@@ -305,6 +371,341 @@
             "format": "int32"
           }
         }
+      },
+      "OrderedBag": {
+        "required": [
+          "number",
+          "key",
+          "sizeId",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "key": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sizeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "OwnOrder": {
+        "required": [
+          "number",
+          "status",
+          "placedAt",
+          "bags",
+          "bagsTotal",
+          "postCost",
+          "total",
+          "method",
+          "buyerName",
+          "receiverName",
+          "receiverMobile",
+          "city",
+          "address",
+          "houseNumber",
+          "unit",
+          "postalCode",
+          "isGift",
+          "giftMessage"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SalesOrderStatus"
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnOrderBag"
+            }
+          },
+          "bagsTotal": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "postCost": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "method": {
+            "$ref": "#/components/schemas/DeliveryMethod"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "receiverName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "receiverMobile": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "city": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "houseNumber": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "postalCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isGift": {
+            "type": "boolean"
+          },
+          "giftMessage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "OwnOrderBag": {
+        "required": [
+          "number",
+          "key",
+          "name",
+          "sizeName",
+          "unitPrice",
+          "count",
+          "amount",
+          "photo"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "key": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sizeName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unitPrice": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "photo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorePhoto"
+              }
+            ]
+          }
+        }
+      },
+      "PlacedOrder": {
+        "required": [
+          "order",
+          "sentOtherwise"
+        ],
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/OwnOrder"
+          },
+          "sentOtherwise": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PlaceOrderCommand": {
+        "required": [
+          "formKey",
+          "bags",
+          "shownBags",
+          "shownPost",
+          "buyerName",
+          "forSomeoneElse",
+          "receiverName",
+          "receiverMobile",
+          "city",
+          "address",
+          "houseNumber",
+          "unit",
+          "postalCode",
+          "method",
+          "isGift",
+          "giftMessage"
+        ],
+        "type": "object",
+        "properties": {
+          "formKey": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "bags": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OrderedBag"
+            }
+          },
+          "shownBags": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "shownPost": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "buyerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "forSomeoneElse": {
+            "type": "boolean"
+          },
+          "receiverName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "receiverMobile": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "houseNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "postalCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "method": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeliveryMethod"
+              }
+            ]
+          },
+          "isGift": {
+            "type": "boolean"
+          },
+          "giftMessage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SalesOrderStatus": {
+        "enum": [
+          "new",
+          "confirmed",
+          "sent",
+          "cancelled"
+        ]
       },
       "StoreBag": {
         "required": [
@@ -420,6 +821,7 @@
         "required": [
           "page",
           "notes",
+          "post",
           "groups",
           "fabrics",
           "prints",
@@ -433,6 +835,16 @@
           },
           "notes": {
             "$ref": "#/components/schemas/StoreNotes"
+          },
+          "post": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorePost"
+              }
+            ]
           },
           "groups": {
             "type": "array",
@@ -721,6 +1133,26 @@
               "type": "integer",
               "format": "int32"
             }
+          }
+        }
+      },
+      "StorePost": {
+        "required": [
+          "price",
+          "freeFrom"
+        ],
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "freeFrom": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
           }
         }
       },

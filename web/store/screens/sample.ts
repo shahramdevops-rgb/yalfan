@@ -305,7 +305,7 @@ const notes: Record<'care' | 'delivery' | 'returns', { fa: string; ar: string; e
     en: 'The bag can go in the washing machine.\nDry it in the shade and open air, not in a tumble dryer.',
   },
   delivery: {
-    fa: 'کیف تا سه روز کاری پس از خرید بسته‌بندی و به پست، تیپاکس یا باربری وطن سپرده می‌شود.\nهزینهٔ ارسال در هر سه روش پس‌کرایه است: هنگام تحویل گرفتن می‌پردازید.',
+    fa: 'کیف تا سه روز کاری پس از خرید بسته‌بندی و به پست، تیپاکس یا باربری وطن سپرده می‌شود.\nهزینهٔ تیپاکس و باربری وطن را هنگام تحویل گرفتن می‌پردازید.',
     ar: 'تُغلَّف الحقيبة وتُسلَّم إلى البريد الإيراني أو تيباكس أو شركة وطن للشحن خلال ثلاثة أيام عمل من الشراء.\nتدفع أجرة الشحن عند الاستلام في الطرق الثلاث.',
     en: 'Your bag is packed and handed to Iran Post, Tipax or Vatan freight within three working days of buying it.\nWith all three, you pay for shipping when the bag reaches you.',
   },
@@ -330,6 +330,8 @@ function catalogIn(locale: Locale): StoreCatalog {
       delivery: text(locale, notes.delivery),
       returns: text(locale, notes.returns),
     },
+    // On the pages that sell alone, as a price is (ADR 0100).
+    post: locale === 'fa' ? { price: 2_000_000, freeFrom: 60_000_000 } : null,
     groups: tags(groups).map((group) => ({
       ...group,
       photo: locale === 'en' && group.number === groups.shoulder[0] ? own.shoulder : null,

@@ -32,6 +32,9 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence<int>("production_order_numbers");
 
+            modelBuilder.HasSequence<int>("sales_order_numbers")
+                .StartsAt(1001L);
+
             modelBuilder.HasSequence<int>("settlement_numbers");
 
             modelBuilder.HasSequence<int>("work_order_numbers");
@@ -123,6 +126,10 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("changes");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
 
                     b.Property<string>("EntityId")
                         .IsRequired()
@@ -1969,6 +1976,277 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Sales.PostCharge", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "FreeFrom", "Yalfan.Domain.Sales.PostCharge.FreeFrom#Money", b1 =>
+                        {
+                            b1.Property<long>("Amount")
+                                .HasColumnType("bigint")
+                                .HasColumnName("free_from");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("free_from_currency");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Price", "Yalfan.Domain.Sales.PostCharge.Price#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<long>("Amount")
+                                .HasColumnType("bigint")
+                                .HasColumnName("price");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("price_currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_post_charges");
+
+                    b.ToTable("post_charges", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_post_charges_free_from", "(free_from IS NULL) = (free_from_currency IS NULL) AND (free_from IS NULL OR (free_from > 0 AND free_from_currency = 'IRR'))");
+
+                            t.HasCheckConstraint("ck_post_charges_one", "id = 1");
+
+                            t.HasCheckConstraint("ck_post_charges_price", "price > 0 AND price_currency = 'IRR'");
+                        });
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Sales.SalesOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("address")
+                        .HasAnnotation("Yalfan:Audit:Redacted", true);
+
+                    b.Property<string>("BuyerName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("buyer_name")
+                        .HasAnnotation("Yalfan:Audit:Redacted", true);
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("channel");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("city")
+                        .HasAnnotation("Yalfan:Audit:Redacted", true);
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("FormKey")
+                        .HasColumnType("uuid")
+                        .HasColumnName("form_key");
+
+                    b.Property<string>("GiftMessage")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("gift_message")
+                        .HasAnnotation("Yalfan:Audit:Redacted", true);
+
+                    b.Property<string>("HouseNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("house_number")
+                        .HasAnnotation("Yalfan:Audit:Redacted", true);
+
+                    b.Property<bool>("IsGift")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_gift");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("method");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<DateTimeOffset>("PlacedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("placed_at");
+
+                    b.Property<string>("PostalCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("postal_code")
+                        .HasAnnotation("Yalfan:Audit:Redacted", true);
+
+                    b.Property<string>("ReceiverMobile")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("receiver_mobile")
+                        .HasAnnotation("Yalfan:Audit:Redacted", true);
+
+                    b.Property<string>("ReceiverName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("receiver_name")
+                        .HasAnnotation("Yalfan:Audit:Redacted", true);
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("unit")
+                        .HasAnnotation("Yalfan:Audit:Redacted", true);
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "PostCost", "Yalfan.Domain.Sales.SalesOrder.PostCost#Money", b1 =>
+                        {
+                            b1.Property<long>("Amount")
+                                .HasColumnType("bigint")
+                                .HasColumnName("post_cost");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("post_cost_currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_sales_orders");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sales_orders_number");
+
+                    b.HasIndex("CustomerId", "FormKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sales_orders_customer_id_form_key");
+
+                    b.ToTable("sales_orders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sales_orders_gift_by_post", "NOT is_gift OR method = 'Post'");
+
+                            t.HasCheckConstraint("ck_sales_orders_number", "number >= 1001");
+
+                            t.HasCheckConstraint("ck_sales_orders_post_cost", "(method = 'Post') = (post_cost IS NOT NULL) AND (post_cost IS NULL) = (post_cost_currency IS NULL) AND (post_cost IS NULL OR (post_cost >= 0 AND post_cost_currency = 'IRR'))");
+                        });
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Sales.SalesOrderLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer")
+                        .HasColumnName("count");
+
+                    b.Property<string>("ModelName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("model_name");
+
+                    b.Property<int>("ModelNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("model_number");
+
+                    b.Property<Guid>("PatternId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pattern_id");
+
+                    b.Property<int>("PatternNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("pattern_number");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("SalesOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_order_id");
+
+                    b.Property<Guid?>("SizeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("size_id");
+
+                    b.Property<string>("SizeName")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("size_name");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "UnitPrice", "Yalfan.Domain.Sales.SalesOrderLine.UnitPrice#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<long>("Amount")
+                                .HasColumnType("bigint")
+                                .HasColumnName("unit_price");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("unit_price_currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_sales_order_lines");
+
+                    b.HasIndex("PatternId")
+                        .HasDatabaseName("ix_sales_order_lines_pattern_id");
+
+                    b.HasIndex("SizeId")
+                        .HasDatabaseName("ix_sales_order_lines_size_id");
+
+                    b.HasIndex("SalesOrderId", "PatternId", "SizeId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sales_order_lines_sales_order_id_pattern_id_size_id");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("SalesOrderId", "PatternId", "SizeId"), false);
+
+                    b.ToTable("sales_order_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sales_order_lines_count", "count BETWEEN 1 AND 99");
+
+                            t.HasCheckConstraint("ck_sales_order_lines_unit_price", "unit_price > 0 AND unit_price_currency = 'IRR'");
+                        });
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Catalog.Category", b =>
                 {
                     b.OwnsMany("Yalfan.Domain.Catalog.NameTranslation", "Names", b1 =>
@@ -2599,6 +2877,39 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_work_order_deliveries_work_orders_work_order_id");
                 });
 
+            modelBuilder.Entity("Yalfan.Domain.Sales.SalesOrder", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Parties.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sales_orders_customers_customer_id");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Sales.SalesOrderLine", b =>
+                {
+                    b.HasOne("Yalfan.Domain.Catalog.ProductPattern", null)
+                        .WithMany()
+                        .HasForeignKey("PatternId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sales_order_lines_product_patterns_pattern_id");
+
+                    b.HasOne("Yalfan.Domain.Sales.SalesOrder", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("SalesOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sales_order_lines_sales_orders_sales_order_id");
+
+                    b.HasOne("Yalfan.Domain.Catalog.ProductSize", null)
+                        .WithMany()
+                        .HasForeignKey("SizeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_sales_order_lines_product_sizes_size_id");
+                });
+
             modelBuilder.Entity("Yalfan.Domain.Catalog.Product", b =>
                 {
                     b.Navigation("Sizes");
@@ -2612,6 +2923,11 @@ namespace Yalfan.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Yalfan.Domain.Production.WorkOrder", b =>
                 {
                     b.Navigation("Deliveries");
+                });
+
+            modelBuilder.Entity("Yalfan.Domain.Sales.SalesOrder", b =>
+                {
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }

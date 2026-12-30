@@ -1,6 +1,7 @@
 import { expect, test, type APIResponse } from '@playwright/test';
 import { locales } from '../src/i18n/locales';
 import { messagesFor } from '../src/i18n/messages';
+import { postSentence } from '../src/order/post';
 import { links } from '../src/shell/links';
 import { onPage, phoneOnly, waitUntilDrawn } from './open';
 import { storeApiDown } from './ports';
@@ -34,6 +35,18 @@ test('the terms say of delivery and returns what the workshop wrote in the panel
     await expect(main.getByText(delivery!.text.split('\n')[0]!)).toBeVisible();
     // Not written in English yet.
     await expect(main.getByText(returns!.text)).toHaveAttribute('lang', 'fa');
+  });
+});
+
+test('what the post costs stands on the Persian terms, the one language a bag is sold in, as an order is asked for it', async ({
+  page,
+}) => {
+  const { post } = catalogs.fa;
+  await onPage(page, links.terms('fa'), { status: 200, heading: messagesFor('fa').terms.title }, async () => {
+    await expect(page.getByRole('main').getByText(postSentence(post!))).toBeVisible();
+  });
+  await onPage(page, links.terms('en'), { status: 200, heading: messagesFor('en').terms.title }, async () => {
+    await expect(page.getByRole('main').getByText(postSentence(post!))).toHaveCount(0);
   });
 });
 

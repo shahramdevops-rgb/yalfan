@@ -6,6 +6,8 @@ import { asFile } from './patternsApi';
 export type StorePageDetails = components['schemas']['StorePageDetails'];
 export type StorePageGroup = components['schemas']['StorePageGroup'];
 export type StoreNotesDetails = components['schemas']['StoreNotesDetails'];
+/** What the post costs a buyer, in Rial, and from what purchase on it is free (ADR 0100). */
+export type PostChargeDetails = components['schemas']['PostChargeDetails'];
 /** One of the workshop's texts on every bag's page, by the API's name for it. */
 export type StoreNoteKind = keyof StoreNotesDetails;
 /** What is typed over one: each language's text, '' to take it off, or null to leave it as it is. */
@@ -16,7 +18,7 @@ export type StorePlace = { place: 'top' | 'cutting' | 'sewing' | 'checking' } | 
 
 /**
  * The workshop's own photos on the store's first page (task 11.4h, ADR 0087), one to a place, and its texts on every
- * bag's page. Every change answers all the places and the texts, so the page shows exactly what was saved.
+ * bag's page, with what the post costs. Every change answers all of it, so the page shows exactly what was saved.
  */
 export const storePageApi = {
   read: () => unwrap(api.GET('/panel/store-page')),
@@ -36,6 +38,8 @@ export const storePageApi = {
   /** A text of every bag's page (task 11.5e, ADR 0095); a language sent as null keeps what it has. */
   write: (note: StoreNoteKind, body: TypedNote) =>
     unwrap(api.PUT('/panel/store-page/notes/{note}', { params: { path: { note } }, body })),
+  /** Refused when another has changed them since the revision this page was showing (task 12.2, ADR 0100). */
+  setPost: (body: PostChargeDetails) => unwrap(api.PUT('/panel/store-page/post', { body })),
 };
 
 export const storePageKey = ['catalog', 'store-page'] as const;

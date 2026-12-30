@@ -3,6 +3,7 @@ import { cartCookie } from '../src/cart/cart';
 import { cartWords } from '../src/i18n/cart';
 import { checkoutWords as words } from '../src/i18n/checkout';
 import { messagesFor } from '../src/i18n/messages';
+import { orderWords } from '../src/i18n/order';
 import { links } from '../src/shell/links';
 import { codes, numbers } from './customers';
 import { onPage, phoneOnly, waitUntilDrawn } from './open';
@@ -86,9 +87,8 @@ test('a number, the code sent to it, and he is logged in; and out again', async 
     await code(page).press('Enter');
     await expect(main(page).getByText('با شمارهٔ ۰۹۱۲ ۱۲۳ ۴۵۶۷ وارد شده‌اید.')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-    // Until an order is left here, how the bags are bought.
-    await expect(main(page).getByRole('link', { name: fa.shell.contact })).toHaveAttribute('href', links.contact('fa'));
-    await expect(page).toHaveScreenshot('checkout-logged-in-fa.png', { fullPage: true });
+    // On the same page, what an order asks (order.spec.ts).
+    await expect(button(page, orderWords.place)).toBeVisible();
 
     const cookie = (await context.cookies()).find(({ name }) => name === customerCookie)!;
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax', path: '/' });
@@ -243,7 +243,7 @@ test('with nothing to buy it goes back to the cart; whoever is logged in can sti
   });
 });
 
-test('nothing leads to it until the payment is there, and search engines are kept from it', async ({
+test('nothing leads to it until the panel shows the orders (12.2e), and search engines are kept from it', async ({
   page,
   context,
 }) => {

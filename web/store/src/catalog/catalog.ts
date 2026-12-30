@@ -121,6 +121,14 @@ export async function bagIn(catalog: StoreCatalog, locale: Locale, number: strin
   return bagShelves[locale](known.number);
 }
 
+/** The catalog and these bags read again at once, for an order refused because the page's copy of them was old (ADR 0100). */
+export async function renewNow(locale: Locale, numbers: readonly number[]): Promise<void> {
+  await shelf.renewNow(locale);
+  const { bags } = await shelf(locale);
+  const known = bags.flatMap(({ number }) => (numbers.includes(number) ? [number] : []));
+  await Promise.all(known.map((number) => bagShelves[locale].renewNow(number)));
+}
+
 /**
  * The catalogs a search looks in: the page's own, and those of the store's other languages, whose
  * names find the same bags (search.ts). One of those that cannot be read is left out, so the search

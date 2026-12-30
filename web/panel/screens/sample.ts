@@ -154,12 +154,13 @@ export const storePage: Schemas['StorePageDetails'] = {
       en: 'The bag can go in the washing machine.\nDry it in the shade and open air, not in a tumble dryer.',
     },
     delivery: {
-      fa: 'کیف تا سه روز کاری پس از خرید بسته‌بندی و به پست، تیپاکس یا باربری وطن سپرده می‌شود.\nهزینهٔ ارسال در هر سه روش پس‌کرایه است: هنگام تحویل گرفتن می‌پردازید.',
+      fa: 'کیف تا سه روز کاری پس از خرید بسته‌بندی و به پست، تیپاکس یا باربری وطن سپرده می‌شود.\nهزینهٔ تیپاکس و باربری وطن را هنگام تحویل گرفتن می‌پردازید.',
       ar: 'تُغلَّف الحقيبة وتُسلَّم إلى البريد الإيراني أو تيباكس أو شركة وطن للشحن خلال ثلاثة أيام عمل من الشراء.\nتدفع أجرة الشحن عند الاستلام في الطرق الثلاث.',
       en: null,
     },
     returns: { fa: null, ar: null, en: null },
   },
+  post: { price: 2_000_000, freeFrom: 60_000_000, revision: 1 },
 };
 
 /** A fabric as the API adds one to the list, from the store's card of a model. */

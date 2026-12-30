@@ -5,8 +5,7 @@ using Yalfan.Domain.Audit;
 namespace Yalfan.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// No foreign key to users: the audit must never fail to save, and a later actor (contractor,
-/// customer) is still a user, so the id is enough. A trigger in the migration refuses UPDATE,
+/// No foreign key to users or customers: the audit must never fail to save, so the id is enough. A trigger in the migration refuses UPDATE,
 /// DELETE and TRUNCATE on this table.
 /// </summary>
 internal sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntry>

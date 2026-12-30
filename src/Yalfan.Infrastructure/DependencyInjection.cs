@@ -14,6 +14,7 @@ using Yalfan.Application.Identity.Sessions;
 using Yalfan.Application.Ledger;
 using Yalfan.Application.Notifications;
 using Yalfan.Application.Production;
+using Yalfan.Application.Sales;
 using Yalfan.Infrastructure.Assistant;
 using Yalfan.Infrastructure.Catalog;
 using Yalfan.Infrastructure.Identity;
@@ -22,6 +23,7 @@ using Yalfan.Infrastructure.Persistence;
 using Yalfan.Infrastructure.Persistence.Encryption;
 using Yalfan.Infrastructure.Persistence.Interceptors;
 using Yalfan.Infrastructure.Production;
+using Yalfan.Infrastructure.Sales;
 using Yalfan.Infrastructure.Sms;
 using Yalfan.Infrastructure.Time;
 
@@ -67,14 +69,16 @@ public static class DependencyInjection
         services.AddScoped<IProductionOrderNumbers, ProductionOrderNumberSequence>();
         services.AddScoped<IWorkOrderNumbers, WorkOrderNumberSequence>();
         services.AddScoped<ISettlementNumbers, SettlementNumberSequence>();
+        services.AddScoped<ISalesOrderNumbers, SalesOrderNumberSequence>();
         services.AddScoped<IMoneyAccountTurns, MoneyAccountTurns>();
 
         // One audit interceptor per DbContext: it holds the entries of the save in progress.
         services.AddScoped<AuditInterceptor>();
 
         // Outside an HTTP request (start-up, jobs) nobody is logged in: the audit says "system".
-        // The Api registers the real, token-based ICurrentUser after this.
+        // The Api registers the real, token-based ICurrentUser after this, and the session-based ICurrentCustomer.
         services.TryAddScoped<ICurrentUser, NoCurrentUser>();
+        services.TryAddScoped<ICurrentCustomer, NoCurrentCustomer>();
 
         services.AddOptions<DatabaseOptions>()
             .Bind(configuration.GetSection(DatabaseOptions.SectionName))
