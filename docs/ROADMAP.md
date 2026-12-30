@@ -1983,7 +1983,11 @@ Left out of the account he showed as an example (roboeq.ir): a wallet, points, a
     stopped. 12.3 changes it to `strict-origin`: the store's name alone, never the page's address, which is what Zarinpal's guide takes. Not `no-referrer`: that broke the cart's forms.
   - **`form-action 'self'`** in the store's policy stops a form that is led on to another site, as the button would be with no script; a plain link to the gateway, or
     its name in the checkout's policy, is settled in the plan. Zarinpal warns of 301 and 302 on the way as well: some lose the referrer.
-  - Asked of Zarinpal's support in the plan, since its pages do not say: whether the server's address has to be registered (its error -10 names one).
+  - **The server's address is registered too.** Zarinpal asks for it first and goes no further without it (the developer, 1405/10/10); since 1405/06/15 Shaparak takes a
+    payment only from an address registered for the gateway, five at most ([its guide](https://www.zarinpal.com/blog/?p=8795)). It is the address our requests leave the
+    server from, not the one the site is seen at; ours should be one and the same, checked from inside the server before 12.3 goes live. A server that moves has its new
+    address registered first, or nobody can pay: 12.3 writes that into docs/server.md, without the address. A trial from the developer's own computer is likely refused, so
+    12.3 is tried in Zarinpal's sandbox and then from the server.
 - **12.4 Fulfilment.** Packing list, shipment, tracking code, status SMS. *Done when:* an order
   goes from paid to delivered in the panel.
 - **12.5 Foreign visitors.** In ar and en, "pay" is replaced by "request a proforma", which lands
