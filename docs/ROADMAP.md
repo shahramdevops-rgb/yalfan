@@ -1118,6 +1118,8 @@ on, on the day the developer names.
 - **3.8d `vite`'s critical flaw.** Done 1405/10/03 (ADR 0059 point 1): `vite` 8.3.5 to 8.3.8, the lock alone,
   the patch line's fix rather than 8.4; both apps' build output identical; `web audit` `PASS`. Nothing open.
   Whole entry and report in docs/roadmap-done.md.
+- **3.8e `minimatch`'s moderate flaw.** Found 1405/10/09 by `web audit` (GHSA-p9q2-3w37-w9wr, slow on a pattern made to be slow): beneath ESLint alone, so nothing
+  of it reaches a visitor. Taken as ADR 0059 has it, the lock alone, once its fix is two weeks old.
 - **3.9 The monthly rebuild.** Done 1405/09/23 (ADR 0008 points 45 to 50; report in
   docs/roadmap-done.md): `deploy.ps1 -Rebuild` builds the commit checked out again on fresh base
   images under `<commit>-<yyyymmdd>` and ships only what changed; a dated tag is read as its commit
@@ -1969,6 +1971,19 @@ Left out of the account he showed as an example (roboeq.ir): a wallet, points, a
   cannot buy the last piece.
 - **12.3 Payment gateway.** Iranian gateway adapter, verification, failed and abandoned payments
   release stock. *Done when:* the gateway's sandbox covers success, failure and double callback.
+  **Zarinpal's rules on the domain, read 1405/10/10** when the developer brought its guide to a subdomain of one's own. Shaparak wants three things on the one
+  domain the gateway is registered for: the page the payment starts from, as the browser tells it (the referrer), the page that asks for the payment, and the
+  page the buyer comes back to; otherwise the payment is stopped, and the gateway may be suspended
+  ([the rule](https://www.zarinpal.com/blog/?p=7842), [an empty referrer](https://www.zarinpal.com/blog/?p=8224), errors -14 and -18 of
+  [its list](https://www.zarinpal.com/docs/paymentGateway/errorList.html)). So:
+  - **No `pay.yalfan.ir`.** It is for a shop with no site of its own, whose pages Zarinpal hosts, or for an app or a bot. The store is on `yalfan.ir`, starts the payment
+    there and takes the buyer back there, and `www` is led to it. A name under our domain in another company's hands is one more thing to guard, for nothing.
+    The gateway is registered for `yalfan.ir`.
+  - **The store tells other sites nothing of itself today** (`Referrer-Policy: same-origin`, ADR 0098 point 5), so the referrer would come empty and the payment could be
+    stopped. 12.3 changes it to `strict-origin`: the store's name alone, never the page's address, which is what Zarinpal's guide takes. Not `no-referrer`: that broke the cart's forms.
+  - **`form-action 'self'`** in the store's policy stops a form that is led on to another site, as the button would be with no script; a plain link to the gateway, or
+    its name in the checkout's policy, is settled in the plan. Zarinpal warns of 301 and 302 on the way as well: some lose the referrer.
+  - Asked of Zarinpal's support in the plan, since its pages do not say: whether the server's address has to be registered (its error -10 names one).
 - **12.4 Fulfilment.** Packing list, shipment, tracking code, status SMS. *Done when:* an order
   goes from paid to delivered in the panel.
 - **12.5 Foreign visitors.** In ar and en, "pay" is replaced by "request a proforma", which lands
